@@ -131,7 +131,12 @@ void *UI::ms_hInstance = NULL;
 namespace
 {
 
-std::unique_ptr<wxMsgCatalog> g_catalog;
+// Loaded once and kept for the life of the process, and deliberately never
+// deleted: ~wxMsgCatalog() is inline and destroys a wxPluralFormsCalculatorPtr,
+// whose destructor wxWidgets 3.2 does not export from its shared libraries, so
+// a std::unique_ptr here fails to link against a system wx 3.2 (undefined
+// reference to wxPluralFormsCalculatorPtr::~wxPluralFormsCalculatorPtr()).
+wxMsgCatalog *g_catalog = nullptr;
 // the host's idea of the screen area the dialogs may take, if it has one
 std::atomic<win_sparkle_screen_area_callback_t> g_screenAreaCallback{nullptr};
 wxLayoutDirection             g_layoutDirection = wxLayout_Default;
@@ -270,7 +275,9 @@ void InitTranslations()
         const wxsparkle_blob *blob = FindEmbeddedTranslation(match);
         wxScopedCharBuffer data = wxScopedCharBuffer::CreateNonOwned(
                                       reinterpret_cast<const char*>(blob->data), blob->size);
-        g_catalog.reset(wxMsgCatalog::CreateFromData(data, "winsparkle"));
+        // Only ever assigned over a null: the loop moves on only when this
+        // fails, and stops when it succeeds.
+        g_catalog = wxMsgCatalog::CreateFromData(data, "winsparkle");
         if ( !g_catalog )
             continue;
 
