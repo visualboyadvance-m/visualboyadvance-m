@@ -27,7 +27,7 @@ jobs:
       - name: Download and extract Windows XP toolchain
         shell: pwsh
         run: |
-          Invoke-WebRequest -Uri "https://cachemiss.com/files/winxp-mingw32.7z" -OutFile "winxp-mingw32.7z"
+          Invoke-WebRequest -Uri "https://cachemiss.com/files/MinGW32-GCC-16.2.0-XP.7z" -OutFile "winxp-mingw32.7z"
           ri -r -fo C:\msys64\mingw32
           7z x winxp-mingw32.7z -oC:\msys64 -y
 
