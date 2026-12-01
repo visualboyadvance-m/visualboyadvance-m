@@ -30,6 +30,11 @@ jobs:
           Invoke-WebRequest -Uri "https://cachemiss.com/files/MinGW32-GCC-16.2.0-XP.7z" -OutFile "winxp-mingw32.7z"
           ri -r -fo C:\msys64\mingw32
           7z x winxp-mingw32.7z -oC:\msys64 -y
+          # On PATH for the steps that follow, as in an MSYS2 MINGW32 shell. gcc
+          # runs i686-w64-mingw32\bin\as.exe, which needs libintl-8.dll from
+          # mingw32\bin; without it every compile fails with "error writing
+          # to -: Invalid argument" when the assembler dies at startup.
+          "C:\msys64\mingw32\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
 
       - name: Configure CMake
         shell: pwsh
