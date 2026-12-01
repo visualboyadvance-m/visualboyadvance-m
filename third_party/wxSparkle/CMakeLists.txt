@@ -511,8 +511,25 @@ endif()
 if(WIN32)
     target_compile_definitions(wxsparkle PRIVATE
         UNICODE _UNICODE
-        WIN32_LEAN_AND_MEAN NOMINMAX
-        WINVER=0x0601 _WIN32_WINNT=0x0601)
+        WIN32_LEAN_AND_MEAN NOMINMAX)
+
+    # Windows 7 headers, whatever the including project targets. The Vista
+    # and later functions the library uses -- GetThreadUILanguage,
+    # LCIDToLocaleName, LoadIconWithScaleDown -- are looked up at run time
+    # through LoadDynamicFunc, so the library still runs on XP, but their
+    # declarations are what the decltype()s it does that with are taken from.
+    #
+    # Take out any WINVER or _WIN32_WINNT this directory inherits first.
+    # VBA-M's Windows XP build defines both as 0x0501 for the whole tree, and
+    # with ours added as well both were on the command line: "'WINVER'
+    # redefined", an error under the Debug build's -Werror. Directory scope,
+    # so the rest of the tree keeps the project's target.
+    get_directory_property(_wxsparkle_dir_defs COMPILE_DEFINITIONS)
+    list(FILTER _wxsparkle_dir_defs EXCLUDE REGEX "^(-D)?(WINVER|_WIN32_WINNT)(=.*)?$")
+    set_directory_properties(PROPERTIES COMPILE_DEFINITIONS "${_wxsparkle_dir_defs}")
+    unset(_wxsparkle_dir_defs)
+
+    target_compile_definitions(wxsparkle PRIVATE WINVER=0x0601 _WIN32_WINNT=0x0601)
 endif()
 
 if(MSVC)
