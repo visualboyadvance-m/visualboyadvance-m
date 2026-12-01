@@ -1981,6 +1981,28 @@ if(ENABLE_ONLINEUPDATES AND ENABLE_WXSPARKLE)
     set(WXSPARKLE_WITH_DSA       OFF)
     add_subdirectory(${CMAKE_SOURCE_DIR}/third_party/wxSparkle
                      ${CMAKE_BINARY_DIR}/third_party/wxSparkle EXCLUDE_FROM_ALL)
+
+    # No LTO for wxSparkle under MinGW GCC. ui.cpp, like any file that uses
+    # wx, carries its own copies of the inline wx code it uses -- wxHtmlWindow
+    # instantiates wxScrolled<wxPanel>, wxHyperlinkCtrl brings
+    # wxHyperlinkCtrlBase's vtable, and so on -- and so do the wx archives.
+    # The linker keeps one of each, but GNU ld's PE backend only merges a
+    # copy with one of its own kind: LTO bitcode presents its copies as
+    # .gnu.linkonce.t.<name>, while wx, built without LTO, has COMDAT
+    # .text$<name>. VBA-M's own objects get away with it because they come
+    # before the wx archives on the link line, so theirs are seen first;
+    # libwxsparkle.a comes after, and the XP link failed with 29 "multiple
+    # definition" errors, one for each pair. Plain objects from wxSparkle are
+    # COMDATs like wx's and merge with them. Clang and lld are not affected.
+    #
+    # wxsparkle_ed25519 too, although it is C and uses nothing of wx: its
+    # objects go into the same archive, and with IPO off on wxsparkle CMake
+    # archives it with plain ar and ranlib rather than gcc-ar, which cannot
+    # index LTO bitcode ("plugin needed to handle lto object"). The link then
+    # finds no ed25519_verify in libwxsparkle.a at all.
+    if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        set_target_properties(wxsparkle wxsparkle_ed25519 PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
+    endif()
     foreach(_wxsparkle_var WXSPARKLE_WX_TARGET WXSPARKLE_MACTCP_TARGET BUILD_SHARED_LIBS WXSPARKLE_INSTALL
             WXSPARKLE_BUILD_EXAMPLE WXSPARKLE_BUILD_TOOL WXSPARKLE_BUILD_TESTS WXSPARKLE_WITH_DSA)
         unset(${_wxsparkle_var})
