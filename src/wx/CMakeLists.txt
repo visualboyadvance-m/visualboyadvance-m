@@ -1816,6 +1816,7 @@ set(
     xrc/DisplayConfigBitDepth.xrc
     xrc/DisplayConfigColorCorrection.xrc
     xrc/DisplayConfigDlssNr.xrc
+    xrc/DisplayConfigHdr.xrc
     xrc/DisplayConfigOSD.xrc
     xrc/DisplayConfigSpeed.xrc
     xrc/DisplayConfigZoom.xrc

@@ -538,6 +538,7 @@ bool DisplayConfig::LoadLazyTab(int index) {
         {wxT("DisplayConfigBasicPanel"),           wxT("Basic"),           &DisplayConfig::InitBasicTab},
         {wxT("DisplayConfigBitDepthPanel"),        wxT("Bit Depth"),       &DisplayConfig::InitBitDepthTab},
         {wxT("DisplayConfigColorCorrectionPanel"), wxT("Color Correction"),&DisplayConfig::InitColorCorrectionTab},
+        {wxT("DisplayConfigHdrPanel"),             wxT("HDR"),             &DisplayConfig::InitHdrTab},
         {wxT("DisplayConfigSpeedPanel"),           wxT("Speed"),           &DisplayConfig::InitSpeedTab},
         {wxT("DisplayConfigOSDPanel"),             wxT("On-Screen Display"),&DisplayConfig::InitOSDTab},
         {wxT("DisplayConfigZoomPanel"),            wxT("Zoom"),            &DisplayConfig::InitZoomTab},
@@ -558,9 +559,18 @@ bool DisplayConfig::LoadLazyTab(int index) {
         wxLogError(_("Failed to load DisplayConfig tab '%s'"), spec.xrc_name);
         return false;
     }
-    notebook_->AddPage(panel, wxGetTranslation(spec.tab_label));
+    if (index == kTabHdr) {
+        // UpdateHdrTabVisibility() decides whether it goes in the notebook.
+        hdr_page_ = panel;
+        panel->Hide();
+    } else {
+        notebook_->AddPage(panel, wxGetTranslation(spec.tab_label));
+    }
     tab_loaded_[index] = true;
     (this->*spec.init)();
+    if (index == kTabHdr) {
+        UpdateHdrTabVisibility();
+    }
 
     // Re-fit: page count just changed.
     Fit();
@@ -859,12 +869,12 @@ void DisplayConfig::InitBasicTab() {
         // shadow contrast) feed only the HDR encode, so enable them only when HDR
         // is effectively active -- they're disabled in SDR (and 10-bit-SDR).
         //
-        // The sliders live on the Color Correction tab, which is loaded lazily and
+        // The sliders live on the HDR tab, which is loaded lazily and
         // independently of this one -- during idle preload the Basic tab is built
         // first, so they may not exist yet. Look them up tolerantly (FindWindow,
-        // not the asserting GetValidatedChild): when the Color Correction tab is
-        // built it sets their initial enabled state itself, and a live HDR toggle
-        // updates them here only if they are already present.
+        // not the asserting GetValidatedChild): when the HDR tab is built it sets
+        // their initial enabled state itself, and a live HDR toggle updates them
+        // here only if they are already present.
         auto enable_hdr_sliders = [this](bool active) {
             for (const char* n : {"HDRReferenceWhite", "HDRPeakBrightness",
                                   "HDRHighlightKnee", "HDRShadowContrast"})
@@ -949,6 +959,7 @@ void DisplayConfig::InitBasicTab() {
                 OPTION(kDispHDR) = on;     // apply now: resets the panel + re-runs the checks
                 retarget_profile(on);
                 update_hdr_warning(on);
+                UpdateHdrTabVisibility();
                 // Re-show/switch renderers; also re-selects the radio and syncs
                 // the SDL backend picker (re-filtered, so a now-hidden backend
                 // drops to "default").
@@ -1060,7 +1071,9 @@ void DisplayConfig::InitColorCorrectionTab() {
     gb_variant->Bind(wxEVT_CHOICE, &DisplayConfig::ApplyLive, this);
     gba_darken_slider->Bind(wxEVT_SLIDER, &DisplayConfig::ApplyLive, this);
     gbc_lighten_slider->Bind(wxEVT_SLIDER, &DisplayConfig::ApplyLive, this);
+}
 
+void DisplayConfig::InitHdrTab() {
     // HDR brightness sliders (the HDR enable checkbox lives on the Basic tab).
     for (const auto& entry : {
              std::make_pair("HDRReferenceWhite", config::OptionID::kDispHDRReferenceWhite),
@@ -1098,6 +1111,36 @@ void DisplayConfig::InitColorCorrectionTab() {
         for (const char* n : {"HDRReferenceWhite", "HDRPeakBrightness",
                               "HDRHighlightKnee", "HDRShadowContrast"})
             GetValidatedChild(n)->Enable(hdr_active);
+    }
+}
+
+void DisplayConfig::UpdateHdrTabVisibility() {
+    if (!hdr_page_) {
+        return;
+    }
+
+    // The checkbox is hidden on X11 and wherever the startup probe found no
+    // HDR. The Basic tab loads before this one, so it exists.
+    const wxCheckBox* hdr_check = wxDynamicCast(FindWindow("HDR"), wxCheckBox);
+    const bool show = hdr_check && hdr_check->IsShown() &&
+                      hdr_check->IsEnabled() && hdr_check->GetValue();
+
+    const int page = notebook_->FindPage(hdr_page_);
+    if (show == (page != wxNOT_FOUND)) {
+        return;
+    }
+
+    if (show) {
+        // Right after Color Correction: the tabs before it are always in the
+        // notebook, and the tabs load in order, so it is a page by now.
+        notebook_->InsertPage(kTabColorCorrection + 1, hdr_page_,
+                              _("HDR"));
+    } else {
+        if (notebook_->GetSelection() == page) {
+            notebook_->SetSelection(kTabBasic);
+        }
+        notebook_->RemovePage(page);
+        hdr_page_->Hide();
     }
 }
 

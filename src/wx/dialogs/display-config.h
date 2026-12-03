@@ -44,6 +44,9 @@ private:
         kTabBasic = 0,
         kTabBitDepth,
         kTabColorCorrection,
+        // Only in the notebook while HDR is offered and on; see
+        // UpdateHdrTabVisibility().
+        kTabHdr,
         kTabSpeed,
         kTabOSD,
         kTabZoom,
@@ -63,6 +66,7 @@ private:
     void InitBasicTab();
     void InitBitDepthTab();
     void InitColorCorrectionTab();
+    void InitHdrTab();
     void InitSpeedTab();
     void InitOSDTab();
     void InitZoomTab();
@@ -98,6 +102,12 @@ private:
     // feature. Called from InitBasicTab and whenever the HDR or deep-color
     // checkbox is toggled, so turning a feature off restores all hidden radios.
     void UpdateRenderMethodVisibility();
+
+    // Puts the HDR tab in the notebook, after Color Correction, while the HDR
+    // checkbox on the Basic tab is shown, enabled and checked, and takes it out
+    // otherwise. The tab's panel is kept (hidden) while it is out, so its
+    // validators still load and save the HDR options.
+    void UpdateHdrTabVisibility();
 
     // Reconcile the dialog size with its current content on show. Widens if the
     // render-method radio row (a single horizontal row) would be clipped, and
@@ -157,6 +167,8 @@ private:
 
     wxNotebook* notebook_ = nullptr;
     std::vector<bool> tab_loaded_;
+    // The HDR tab's panel, in the notebook or not, once that tab is loaded.
+    wxPanel* hdr_page_ = nullptr;
 
     wxControl* plugin_dir_label_ = nullptr;
     wxDirPickerCtrl* plugin_dir_picker_ = nullptr;

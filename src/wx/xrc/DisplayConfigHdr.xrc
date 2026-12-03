@@ -1,0 +1,73 @@
+<?xml version="1.0"?>
+<resource version="2.5.3.0">
+  <object class="wxPanel" name="DisplayConfigHdrPanel">
+    <object class="wxFlexGridSizer">
+      <cols>2</cols>
+      <growablecols>1</growablecols>
+      <object class="sizeritem">
+        <flag>wxALL|wxALIGN_RIGHT|wxALIGN_CENTRE_VERTICAL</flag>
+        <border>5</border>
+        <object class="wxStaticText">
+          <label>White (nits):</label>
+        </object>
+      </object>
+      <object class="sizeritem">
+        <flag>wxALL|wxEXPAND</flag>
+        <border>5</border>
+        <object class="wxSlider" name="HDRReferenceWhite">
+          <min>80</min>
+          <max>400</max>
+          <value>220</value>
+        </object>
+      </object>
+      <object class="sizeritem">
+        <flag>wxALL|wxALIGN_RIGHT|wxALIGN_CENTRE_VERTICAL</flag>
+        <border>5</border>
+        <object class="wxStaticText">
+          <label>Peak (nits):</label>
+        </object>
+      </object>
+      <object class="sizeritem">
+        <flag>wxALL|wxEXPAND</flag>
+        <border>5</border>
+        <object class="wxSlider" name="HDRPeakBrightness">
+          <min>100</min>
+          <max>10000</max>
+          <value>800</value>
+        </object>
+      </object>
+      <object class="sizeritem">
+        <flag>wxALL|wxALIGN_RIGHT|wxALIGN_CENTRE_VERTICAL</flag>
+        <border>5</border>
+        <object class="wxStaticText">
+          <label>Highlight Knee:</label>
+        </object>
+      </object>
+      <object class="sizeritem">
+        <flag>wxALL|wxEXPAND</flag>
+        <border>5</border>
+        <object class="wxSlider" name="HDRHighlightKnee">
+          <min>0</min>
+          <max>100</max>
+          <value>50</value>
+        </object>
+      </object>
+      <object class="sizeritem">
+        <flag>wxALL|wxALIGN_RIGHT|wxALIGN_CENTRE_VERTICAL</flag>
+        <border>5</border>
+        <object class="wxStaticText">
+          <label>Shadow Contrast:</label>
+        </object>
+      </object>
+      <object class="sizeritem">
+        <flag>wxALL|wxEXPAND</flag>
+        <border>5</border>
+        <object class="wxSlider" name="HDRShadowContrast">
+          <min>100</min>
+          <max>300</max>
+          <value>170</value>
+        </object>
+      </object>
+    </object>
+  </object>
+</resource>
