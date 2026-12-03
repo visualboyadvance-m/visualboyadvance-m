@@ -533,6 +533,16 @@ if(WIN32)
 endif()
 
 if(MSVC)
+    # Take out a warning level the target inherited from the directory, so
+    # ours is the only one: VBA-M adds /W4 for the whole tree, and cl warned
+    # "D9025: overriding '/W4' with '/W3'" for every file.
+    get_target_property(_wxsparkle_opts wxsparkle COMPILE_OPTIONS)
+    if(_wxsparkle_opts)
+        list(FILTER _wxsparkle_opts EXCLUDE REGEX "^[-/](W[0-4]|Wall)$")
+        set_target_properties(wxsparkle PROPERTIES COMPILE_OPTIONS "${_wxsparkle_opts}")
+    endif()
+    unset(_wxsparkle_opts)
+
     target_compile_options(wxsparkle PRIVATE /W3 /utf-8 /bigobj)
 else()
     target_compile_options(wxsparkle PRIVATE -Wall -Wextra -Wno-unused-parameter)
