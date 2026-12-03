@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: VBA-M\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-14 15:00+0000\n"
+"POT-Creation-Date: 2026-12-03 05:00+0000\n"
 "PO-Revision-Date: 2011-12-03 19:42+0000\n"
 "Last-Translator: Svyatoslav <zarazafamila@gmail.com>, 2023\n"
 "Language-Team: Ukrainian (http://app.transifex.com/bgk/vba-m/language/uk/)\n"
@@ -19,12 +19,12 @@ msgstr ""
 "Language: uk\n"
 "Plural-Forms: nplurals=4; plural=(n % 1 == 0 && n % 10 == 1 && n % 100 != 11 ? 0 : n % 1 == 0 && n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 1 : n % 1 == 0 && (n % 10 ==0 || (n % 10 >=5 && n % 10 <=9) || (n % 100 >=11 && n % 100 <=14 )) ? 2: 3);\n"
 
-#: audio/audio.cpp:70 audio/internal/coreaudio.cpp:375
+#: audio/audio.cpp:74 audio/audio.cpp:80 audio/internal/coreaudio.cpp:375
 #: audio/internal/coreaudio.cpp:654 audio/internal/macos-io-cycle.cpp:55
 #: audio/internal/sdl.cpp:236 audio/internal/sdl.cpp:430
 #: audio/internal/sdl.cpp:441 audio/internal/sdl.cpp:461
-#: audio/internal/faudio.cpp:506 audio/internal/xaudio2_7.cpp:554
-#: audio/internal/xaudio2_9.cpp:481
+#: audio/internal/faudio.cpp:506 audio/internal/xaudio2_7.cpp:556
+#: audio/internal/xaudio2_9.cpp:483
 msgid "Default device"
 msgstr "Типовий пристрій"
 
@@ -42,7 +42,7 @@ msgstr "Не вдалося призначити буфер Core Audio %d: по�
 msgid "Failed to start CoreAudio queue: error %d"
 msgstr "Не вдалося почати чергу Core Audio: помилка %d."
 
-#: cmdevents.cpp:71 wxvbam.cpp:1399
+#: cmdevents.cpp:71 wxvbam.cpp:1418
 msgid "Could not create main window"
 msgstr "Неможливо створити головне вікно."
 
@@ -104,7 +104,7 @@ msgstr "Перезаписати поточний .sav-файл імпортом
 msgid "Confirm import"
 msgstr "Підтвердити імпорт"
 
-#: cmdevents.cpp:569 panel.cpp:1192
+#: cmdevents.cpp:569 panel.cpp:1194
 #, c-format
 msgid "Loaded battery %s"
 msgstr "Завантажено батарею %s."
@@ -187,7 +187,7 @@ msgstr "Помилка завантаження знімка %s."
 msgid "Wrote battery %s"
 msgstr "Записано батарею %s."
 
-#: cmdevents.cpp:772 panel.cpp:1571
+#: cmdevents.cpp:772 panel.cpp:1573
 #, c-format
 msgid "Error writing battery %s"
 msgstr "Помилка запису батареї %s."
@@ -245,7 +245,7 @@ msgstr "Вибір стану"
 msgid "Visual Boy Advance saved game files|*.sgm"
 msgstr "Visual Boy Advance-збереження|*.sgm"
 
-#: cmdevents.cpp:1579 panel.cpp:1543
+#: cmdevents.cpp:1579 panel.cpp:1545
 #, c-format
 msgid "Error saving state %s"
 msgstr "Помилка збереження стану %s."
@@ -418,22 +418,26 @@ msgstr "Огляд"
 msgid "Invalid value for Default magnification."
 msgstr "Недійсне значення типового збільшення."
 
-#: dialogs/display-config.cpp:558
+#: dialogs/display-config.cpp:559
 #, c-format
 msgid "Failed to load DisplayConfig tab '%s'"
 msgstr "Не вдалося завантажити вкладку налаштування відображення \"%s\"."
 
-#: dialogs/display-config.cpp:802
+#: dialogs/display-config.cpp:811
 msgid ""
 "Neither HDR nor 10-bit SDR is available: no native Wayland (Vulkan) renderer"
 " was found, so the display fell back to XWayland (8-bit SDR only)."
 msgstr "HDR і 10-бітний SDR недоступні: не знайдено рідного Wayland-опрацьовувача (Vulkan); повернено XWayland (лише 8-бітний SDR)."
 
-#: dialogs/display-config.cpp:993
+#: dialogs/display-config.cpp:1003
 msgid "Invalid color correction profile"
 msgstr "Недійсний профіль виправлення кольору."
 
-#: dialogs/display-config.cpp:1220 xrc/DisplayConfigBasic.xrc:176
+#: dialogs/display-config.cpp:1137
+msgid "HDR"
+msgstr ""
+
+#: dialogs/display-config.cpp:1262 xrc/DisplayConfigBasic.xrc:176
 #: xrc/DisplayConfigBasic.xrc:216 xrc/DisplayConfigOSD.xrc:20
 #: xrc/GameBoyAdvanceConfigGameOverrides.xrc:69
 #: xrc/GameBoyAdvanceConfigSaveType.xrc:25 xrc/SoundConfigGameBoy.xrc:21
@@ -441,52 +445,52 @@ msgstr "Недійсний профіль виправлення кольору.
 msgid "None"
 msgstr "Не вказано"
 
-#: dialogs/display-config.cpp:1282
+#: dialogs/display-config.cpp:1324
 #, c-format
 msgid "No usable rpi plugins found in %s"
 msgstr "Не знайдено придатних rpi-плаґінів у %s."
 
-#: dialogs/display-config.cpp:1335
+#: dialogs/display-config.cpp:1377
 msgid "DLSS-NR (Experimental)"
 msgstr "DLSS-NR (експериментально)"
 
-#: dialogs/display-config.cpp:1354
+#: dialogs/display-config.cpp:1396
 msgid "Enable &DLSS-NR"
 msgstr "Увімкнути &DLSS-NR"
 
-#: dialogs/display-config.cpp:1355
+#: dialogs/display-config.cpp:1397
 msgid ""
 "Runs every frame through the DLSS-NR neural rendering model. Very slow and "
 "experimental."
 msgstr "Пропускання кожного кадру через модель нейронного опрацювання DLSS-NR. Дуже повільно й експериментально."
 
-#: dialogs/display-config.cpp:1357
+#: dialogs/display-config.cpp:1399
 msgid "Use Frame &History"
 msgstr "Використовувати історію &кадрів"
 
-#: dialogs/display-config.cpp:1358
+#: dialogs/display-config.cpp:1400
 msgid ""
 "Feeds the previous filtered frame back into the model, for steadier motion. "
 "Unchecked, every frame is filtered on its own exactly as the nr_frame "
 "command filters a picture, and the filter runs faster."
 msgstr "Подання попереднього фільтрованого кадру до моделі для рівномірнішого руху. При знятті позначки кожен кадр фільтровано окремо - так само, як команда nr_frame фільтрує зображення, і фільтр прискорено."
 
-#: dialogs/display-config.cpp:1361
+#: dialogs/display-config.cpp:1403
 msgid "Adaptive &Frame Rate"
 msgstr "Адаптивна &частота кадрів"
 
-#: dialogs/display-config.cpp:1362
+#: dialogs/display-config.cpp:1404
 msgid ""
 "Runs the model less often while the game falls short of its full frame rate "
 "at the current throttle, so a laptop that heats up keeps the game at speed. "
 "The picture keeps its frame rate; the filtering refreshes less often."
 msgstr "Рідше оновлення моделі при недосягенні грою максимальної частоти кадрів, тож швидкість гри буде збережено на нагрітому ноутбуці. Частота кадрів зображення незмінна; рідше оновлення фільтрації."
 
-#: dialogs/display-config.cpp:1365
+#: dialogs/display-config.cpp:1407
 msgid "Compose at S&caled Height"
 msgstr "Створювати при &масштабованій висоті"
 
-#: dialogs/display-config.cpp:1366
+#: dialogs/display-config.cpp:1408
 msgid ""
 "Works the correction out at Scaled Height and spreads it over the frame, "
 "rather than at the frame's own size. Much faster at the large scale factors,"
@@ -495,226 +499,226 @@ msgid ""
 "picture is sharper, and no longer the model's exactly."
 msgstr "Виправлення масштабованої висоти та розподілення в усьому кадрі без виходу з його власного розміру. Значно швидше за великих значень масштабування та залишення на екрані уточнення фільтру відображення, яке буде замінено на масштабоване виведення моделі сформованим виправленням у повному розмірі. Зображення чіткіше, але не сама модель."
 
-#: dialogs/display-config.cpp:1380
+#: dialogs/display-config.cpp:1422
 msgid "&Pre-filter"
 msgstr "П&опереднє фільтрування"
 
-#: dialogs/display-config.cpp:1382
+#: dialogs/display-config.cpp:1424
 msgid ""
 "Run DLSS-NR on the emulated image, then let the display filter scale the "
 "result. The cheapest: the model sees the unscaled frame."
 msgstr "Початковий запуск DLSS NR на емульованому зображенні, потім - дозвіл фільтру відображення масштабувати результат. Найвигідніше: модель бачить кадр без масштабування."
 
-#: dialogs/display-config.cpp:1385
+#: dialogs/display-config.cpp:1427
 msgid "P&ost-filter"
 msgstr "П&ісляфільтрування"
 
-#: dialogs/display-config.cpp:1386
+#: dialogs/display-config.cpp:1428
 msgid "Run DLSS-NR over the display filter's output, at the filtered size."
 msgstr "Запуск DLSS NR для показу фільтра відображення у фільтрованому розмірі."
 
-#: dialogs/display-config.cpp:1389
+#: dialogs/display-config.cpp:1431
 msgid "At display si&ze"
 msgstr "За розміром &дисплея"
 
-#: dialogs/display-config.cpp:1390
+#: dialogs/display-config.cpp:1432
 msgid ""
 "Scale the display filter's output up to the size it is shown at and run "
 "DLSS-NR over that, as over a screenshot of the game. Scaled Height bounds "
 "the cost."
 msgstr "Масштабування показу фільтра відображення до вказаного розміру та застосування DLSS-NR, як до екранного кадру гри. Масштабована висота покращує продуктивність."
 
-#: dialogs/display-config.cpp:1393
+#: dialogs/display-config.cpp:1435
 msgid "Apply:"
 msgstr "Встановити:"
 
-#: dialogs/display-config.cpp:1407 dialogs/joypad-config.cpp:195
+#: dialogs/display-config.cpp:1449 dialogs/joypad-config.cpp:195
 #: xrc/GBColorPrefPanel.xrc:10
 msgid "Standard"
 msgstr "Типова"
 
-#: dialogs/display-config.cpp:1408
+#: dialogs/display-config.cpp:1450
 msgid "Natural"
 msgstr "Звичайний"
 
-#: dialogs/display-config.cpp:1409
+#: dialogs/display-config.cpp:1451
 msgid "Cinematic"
 msgstr "Кінематографічний"
 
-#: dialogs/display-config.cpp:1410
+#: dialogs/display-config.cpp:1452
 msgid "Neutral"
 msgstr "Нейтральний"
 
-#: dialogs/display-config.cpp:1411
+#: dialogs/display-config.cpp:1453
 msgid "Vendor"
 msgstr "Постачальник"
 
-#: dialogs/display-config.cpp:1412
+#: dialogs/display-config.cpp:1454
 msgid ""
 "The style, local tone and local structure the model is conditioned on. "
 "Neutral turns local tone and structure off, Vendor raises structure."
 msgstr "Стиль, локальний тон і локальна структура, за якими зумовлено модель. Нейтральний режим вимикає локальний тон і структуру, Постачальник посилює структуру."
 
-#: dialogs/display-config.cpp:1420 xrc/DisplayConfigColorCorrection.xrc:11
+#: dialogs/display-config.cpp:1462 xrc/DisplayConfigColorCorrection.xrc:11
 msgid "Profile:"
 msgstr "Профіль:"
 
-#: dialogs/display-config.cpp:1422
+#: dialogs/display-config.cpp:1464
 msgid "Intensity:"
 msgstr "Інтенсивність:"
 
-#: dialogs/display-config.cpp:1424
+#: dialogs/display-config.cpp:1466
 msgid ""
 "Blend of the model's picture against the game's. Above 100% extrapolates."
 msgstr "Суміш зображення моделі з зображенням гри. Понад 100 % - екстраполяція."
 
-#: dialogs/display-config.cpp:1426
+#: dialogs/display-config.cpp:1468
 msgid "Scaled Height:"
 msgstr "Масштабована висота:"
 
-#: dialogs/display-config.cpp:1427 dialogs/display-config.cpp:1467
+#: dialogs/display-config.cpp:1469 dialogs/display-config.cpp:1509
 msgid "px"
 msgstr "пікс"
 
-#: dialogs/display-config.cpp:1428
+#: dialogs/display-config.cpp:1470
 msgid ""
 "Frames taller than this are scaled down before the model runs, and back up "
 "after. Lower is faster."
 msgstr "Зменшення кадрів вищого розміру перед запуском моделі та збільшення після нього. Менше - швидше."
 
-#: dialogs/display-config.cpp:1433
+#: dialogs/display-config.cpp:1475
 msgid "Profile"
 msgstr "Профіль"
 
-#: dialogs/display-config.cpp:1434
+#: dialogs/display-config.cpp:1476
 msgid "Off"
 msgstr "Вимкнути"
 
-#: dialogs/display-config.cpp:1442
+#: dialogs/display-config.cpp:1484
 msgid "Style Index:"
 msgstr "Індекс стилю:"
 
-#: dialogs/display-config.cpp:1444
+#: dialogs/display-config.cpp:1486
 msgid ""
 "The vendor style index the model is conditioned on (nr_frame --style-index)."
 " Profile keeps the profile's."
 msgstr "Індекс стилю постачальника, за яким зумовлено модель (nr_frame --style-index). \"Профіль\" зберігає профіль."
 
-#: dialogs/display-config.cpp:1445
+#: dialogs/display-config.cpp:1487
 msgid "Local Tone:"
 msgstr "Локальний тон:"
 
-#: dialogs/display-config.cpp:1447
+#: dialogs/display-config.cpp:1489
 msgid ""
 "Local tone the model is conditioned on (nr_frame --local-tone). Profile "
 "keeps the profile's."
 msgstr "Локальний тон, за яким зумовлено модель (nr_frame --local-tone). \"Профіль\" зберігає профіль."
 
-#: dialogs/display-config.cpp:1448
+#: dialogs/display-config.cpp:1490
 msgid "Local Structure:"
 msgstr "Локальна структура:"
 
-#: dialogs/display-config.cpp:1450
+#: dialogs/display-config.cpp:1492
 msgid ""
 "Local structure the model is conditioned on (nr_frame --local-structure). "
 "Profile keeps the profile's."
 msgstr "Локальна структура, за якою зумовлено модель (nr_frame --local-structure). \"Профіль\" зберігає профіль."
 
-#: dialogs/display-config.cpp:1451
+#: dialogs/display-config.cpp:1493
 msgid "Skin Structure:"
 msgstr "Структура оформлення:"
 
-#: dialogs/display-config.cpp:1453
+#: dialogs/display-config.cpp:1495
 msgid ""
 "Structure on skin, through the automatic mask (nr_frame --skin-structure). "
 "Setting this or Automatic Mask turns the automatic mask on."
 msgstr "Структура оформлення за автоматичною маскою (nr_frame --skin-structure). Встановлення параметра чи \"Автоматична маска\" вмикає автоматичну маску."
 
-#: dialogs/display-config.cpp:1454
+#: dialogs/display-config.cpp:1496
 msgid "Automatic Mask:"
 msgstr "Автоматична маска:"
 
-#: dialogs/display-config.cpp:1456
+#: dialogs/display-config.cpp:1498
 msgid ""
 "Structure through the automatic mask outside skin (nr_frame --auto-mask)."
 msgstr "Структура поза оформленням за автоматичною маскою (nr_frame --auto-mask)."
 
-#: dialogs/display-config.cpp:1457
+#: dialogs/display-config.cpp:1499
 msgid "Frame Index:"
 msgstr "Індекс кадру:"
 
-#: dialogs/display-config.cpp:1459
+#: dialogs/display-config.cpp:1501
 msgid "Seeds the model's noise channels (nr_frame --frame-index)."
 msgstr "Встановлення каналів шуму моделі (nr_frame --frame-index)."
 
-#: dialogs/display-config.cpp:1460
+#: dialogs/display-config.cpp:1502
 msgid "Detail Strength:"
 msgstr "Рівень уточнення:"
 
-#: dialogs/display-config.cpp:1462
+#: dialogs/display-config.cpp:1504
 msgid ""
 "High-frequency weight of the model's change (nr_frame --detail-strength)."
 msgstr "Високочастотна важливість зміни моделі (nr_frame --detail-strength)."
 
-#: dialogs/display-config.cpp:1463
+#: dialogs/display-config.cpp:1505
 msgid "Colour Strength:"
 msgstr "Рівень кольору:"
 
-#: dialogs/display-config.cpp:1465
+#: dialogs/display-config.cpp:1507
 msgid ""
 "Low-frequency weight of the model's change (nr_frame --colour-strength)."
 msgstr "Низькочастотна важливість зміни моделі (nr_frame --colour-strength)."
 
-#: dialogs/display-config.cpp:1466
+#: dialogs/display-config.cpp:1508
 msgid "Detail Radius:"
 msgstr "Радіус уточнення:"
 
-#: dialogs/display-config.cpp:1468
+#: dialogs/display-config.cpp:1510
 msgid ""
 "Radius of the split between detail and colour (nr_frame --detail-radius)."
 msgstr "Радіус розділення між уточненням і кольором (nr_frame --detail-radius)."
 
-#: dialogs/display-config.cpp:1474
+#: dialogs/display-config.cpp:1516
 msgid ""
 "A PNG control mask (nr_frame --control-mask): red scales the blend, green "
 "the tone and blue the structure. It is resized to the filtered frame."
 msgstr "Керівна маска PNG (nr_frame --control-mask): червоний канал регулює накладання, зелений - тональність, синій - структуру. Розмір як у фільтрованого кадру."
 
-#: dialogs/display-config.cpp:1476
+#: dialogs/display-config.cpp:1518
 msgid "Browse..."
 msgstr "Огляд..."
 
-#: dialogs/display-config.cpp:1477
+#: dialogs/display-config.cpp:1519
 msgid "Clear"
 msgstr "Очистити"
 
-#: dialogs/display-config.cpp:1479
+#: dialogs/display-config.cpp:1521
 msgid "Select a DLSS-NR control mask"
 msgstr "Вибір керівної маски DLSS-NR"
 
-#: dialogs/display-config.cpp:1480
+#: dialogs/display-config.cpp:1522
 msgid "PNG Images (*.png)|*.png;*.PNG"
 msgstr "PNG-зображення|*.png;*.PNG"
 
-#: dialogs/display-config.cpp:1493
+#: dialogs/display-config.cpp:1535
 msgid "Control Mask:"
 msgstr "Керівна маска:"
 
-#: dialogs/display-config.cpp:1554
+#: dialogs/display-config.cpp:1596
 msgid "Not available while DLSS-NR is on."
 msgstr "Недоступно при увімкненому DLSS NR."
 
-#: dialogs/display-config.cpp:1615 dialogs/display-config.cpp:2006
+#: dialogs/display-config.cpp:1657 dialogs/display-config.cpp:2048
 #: xrc/DisplayConfigBasic.xrc:192
 msgid "Plugin"
 msgstr "Плаґін"
 
-#: dialogs/display-config.cpp:1624
+#: dialogs/display-config.cpp:1666
 #, c-format
 msgid "Using pixel filter: %s"
 msgstr "Використання піксельного фільтра: %s."
 
-#: dialogs/display-config.cpp:1634
+#: dialogs/display-config.cpp:1676
 #, c-format
 msgid "interframe blend: %s"
 msgstr "міжкадрове накладання: %s."
@@ -926,7 +930,7 @@ msgstr "Не вдалося завантажити підвкладку джой
 msgid "Failed to load SoundConfig tab '%s'"
 msgstr "Не вдалося завантажити вкладку налаштування звуку \"%s\"."
 
-#: dialogs/sound-config.cpp:377
+#: dialogs/sound-config.cpp:387
 #, c-format
 msgid "%d frame = %.2f ms"
 msgstr "%d кадрів = %.2f мсек"
@@ -1012,7 +1016,7 @@ msgstr "Вибір чітів"
 msgid "VBA cheat lists (*.clt)|*.clt|CHT cheat lists (*.cht)|*.cht"
 msgstr "Visual Boy Advance-чіти|*.clt|CHT-чіти|*.cht"
 
-#: guiinit.cpp:316 panel.cpp:1250
+#: guiinit.cpp:316 panel.cpp:1252
 msgid "Loaded cheats"
 msgstr "Завантажено чіти."
 
@@ -1136,58 +1140,58 @@ msgstr "Недійсне значення %s для опції %s."
 msgid "Unknown option %s with value %s"
 msgstr "Невідома опція %s зі значенням %s."
 
-#: panel.cpp:776
+#: panel.cpp:778
 #, c-format
 msgid ""
 "VisualBoyAdvance-M needs your permission to open \"%s\". Allow this folder "
 "to open it and any other ROM in it from now on, or choose the file alone."
 msgstr "Visual Boy Advance-M потребує дозволу відкриття \"%s\". Дозволь відкриття теки, а також будь-яких інших її ROM'ів, або вибери лише сам файл."
 
-#: panel.cpp:780
+#: panel.cpp:782
 msgid "Allow"
 msgstr "Дозволити"
 
-#: panel.cpp:821
+#: panel.cpp:823
 #, c-format
 msgid "%s is not a valid ROM file"
 msgstr "%s - недійсний ROM."
 
-#: panel.cpp:822 panel.cpp:888 panel.cpp:982
+#: panel.cpp:824 panel.cpp:890 panel.cpp:984
 msgid "Problem loading file"
 msgstr "Проблема завантаження файлу."
 
-#: panel.cpp:887
+#: panel.cpp:889
 #, c-format
 msgid "Unable to load Game Boy ROM %s"
 msgstr "Неможливо завантажити Game Boy ROM %s."
 
-#: panel.cpp:928
+#: panel.cpp:930
 msgid ""
 "Cannot use Game Boy BIOS file when Colorizer Hack is enabled, disabling Game"
 " Boy BIOS file."
 msgstr "Неможливо використати Game Boy BIOS при увімкненому колірному хаку, Game Boy BIOS вимкнено."
 
-#: panel.cpp:958 panel.cpp:1086
+#: panel.cpp:960 panel.cpp:1088
 #, c-format
 msgid "Could not load BIOS %s"
 msgstr "Неможливо завантажити BIOS %s."
 
-#: panel.cpp:981
+#: panel.cpp:983
 #, c-format
 msgid "Unable to load Game Boy Advance ROM %s"
 msgstr "Неможливо завантажити Game Boy Advance ROM %s."
 
-#: panel.cpp:1147
+#: panel.cpp:1149
 msgid ""
 "Active link mode does not match this ROM; use Options > Link > Start Link to"
 " reconnect."
 msgstr "Режим активного зв'язку незбіжний із ROM; для перез'єднання використовуй Опції → Зв'язок → Почати зв'язок."
 
-#: panel.cpp:1293
+#: panel.cpp:1295
 msgid " player "
 msgstr " гравець "
 
-#: panel.cpp:1350
+#: panel.cpp:1352
 #, c-format
 msgid ""
 "Could not create Native Saves directory:\n"
@@ -1196,11 +1200,11 @@ msgid ""
 "Please check your configured path in Options > Directories."
 msgstr "Неможливо створити каталог рідних збережень:\n%s.\n\nПеревір налаштований шлях у Опції → Каталоги."
 
-#: panel.cpp:1351 panel.cpp:1372 wxvbam.cpp:2188
+#: panel.cpp:1353 panel.cpp:1374 wxvbam.cpp:2209
 msgid "Directory Error"
 msgstr "Помилка каталогу."
 
-#: panel.cpp:1371
+#: panel.cpp:1373
 #, c-format
 msgid ""
 "Could not create Emulator Saves directory:\n"
@@ -1209,774 +1213,774 @@ msgid ""
 "Please check your configured path in Options > Directories."
 msgstr "Неможливо створити каталог збережень емулятора:\n%s.\n\nПеревір налаштований шлях у Опції → Каталоги."
 
-#: panel.cpp:1519
+#: panel.cpp:1521
 #, c-format
 msgid "Loaded state %s"
 msgstr "Завантажено стан %s."
 
-#: panel.cpp:1519
+#: panel.cpp:1521
 #, c-format
 msgid "Error loading state %s"
 msgstr "Помилка завантаження стану %s."
 
-#: panel.cpp:1543
+#: panel.cpp:1545
 #, c-format
 msgid "Saved state %s"
 msgstr "Збережено стан %s."
 
-#: panel.cpp:1980
+#: panel.cpp:1982
 msgid "Done"
 msgstr "Виконано."
 
-#: panel.cpp:2017
+#: panel.cpp:2019
 msgid "Running quick first-time performance test"
 msgstr "Проведення швидкого першого тесту продуктивності."
 
-#: panel.cpp:2170
+#: panel.cpp:2172
 #, c-format
 msgid "Fullscreen mode %d x %d - %d @ %d not supported; looking for another"
 msgstr "Непідтримуваний повний екран %d * %d - %d @ %d; пошук іншого."
 
-#: panel.cpp:2208
+#: panel.cpp:2210
 #, c-format
 msgid "Fullscreen mode %d x %d - %d @ %d not supported"
 msgstr "Непідтримуваний повний екран %d * %d - %d @ %d."
 
-#: panel.cpp:2213
+#: panel.cpp:2215
 #, c-format
 msgid "Valid mode: %d x %d - %d @ %d"
 msgstr "Дійсний режим: %d * %d - %d @ %d."
 
-#: panel.cpp:2221
+#: panel.cpp:2223
 #, c-format
 msgid "Chose mode %d x %d - %d @ %d"
 msgstr "Вибрано режим %d * %d - %d @ %d."
 
-#: panel.cpp:2225
+#: panel.cpp:2227
 #, c-format
 msgid "Failed to change mode to %d x %d - %d @ %d"
 msgstr "Не вдалося змінити режим на %d * %d - %d @ %d."
 
-#: panel.cpp:2329
+#: panel.cpp:2331
 msgid "Not a valid Game Boy Advance cartridge"
 msgstr "Недійсний Game Boy Advance-картридж."
 
-#: panel.cpp:2625
+#: panel.cpp:2627
 msgid "No memory for rewinding"
 msgstr "Відсутня пам'ять для звороту."
 
-#: panel.cpp:2635
+#: panel.cpp:2637
 msgid "Error writing rewind state"
 msgstr "Помилка запису стану звороту."
 
-#: panel.cpp:2853
+#: panel.cpp:2855
 msgid "Open GBA..."
 msgstr "Відкрити Game Boy Advance..."
 
-#: panel.cpp:2854
+#: panel.cpp:2856
 msgid "Open Game Boy..."
 msgstr "Відкрити Game Boy..."
 
-#: panel.cpp:2855
+#: panel.cpp:2857
 msgid "Open Game Boy Color..."
 msgstr "Відкрити Game Boy Color..."
 
-#: panel.cpp:2857
+#: panel.cpp:2859
 msgid "Pause"
 msgstr "Призупинити"
 
-#: panel.cpp:2858
+#: panel.cpp:2860
 msgid "Reset"
 msgstr "Відновити"
 
-#: panel.cpp:2859
+#: panel.cpp:2861
 msgid "Save state"
 msgstr "Зберегти стан"
 
-#: panel.cpp:2860
+#: panel.cpp:2862
 msgid "Load state"
 msgstr "Завантажити стан"
 
-#: panel.cpp:2862
+#: panel.cpp:2864
 msgid "Full screen"
 msgstr "Повний екран"
 
-#: panel.cpp:2867
+#: panel.cpp:2869
 msgid "Hide menu bar"
 msgstr "Приховати панель меню"
 
-#: panel.cpp:2882
+#: panel.cpp:2884
 msgid "Settings..."
 msgstr "Налатшування..."
 
-#: panel.cpp:2884
+#: panel.cpp:2886
 msgid "Quit"
 msgstr "Вихід"
 
-#: panel.cpp:3047
+#: panel.cpp:3049
 msgid "DLSS NR is not available in this build; turning it off."
 msgstr "DLSS NR недоступне в цьому випуску; вимкнення."
 
-#: panel.cpp:4686
+#: panel.cpp:4688
 msgid "DLSS NR: loading model..."
 msgstr "DLSS NR: завантаження моделі..."
 
-#: panel.cpp:4708
+#: panel.cpp:4710
 #, c-format
 msgid "DLSS NR filter failed: %s"
 msgstr "Не виконано фільтр DLSS NR: %s."
 
-#: panel.cpp:4709
+#: panel.cpp:4711
 msgid "DLSS NR unavailable, filter disabled"
 msgstr "DLSS NR недоступне, фільтр вимкнено."
 
-#: panel.cpp:4719
+#: panel.cpp:4721
 msgid "DLSS NR ready"
 msgstr "DLSS NR готове."
 
-#: panel.cpp:5070
+#: panel.cpp:5078
 msgid "Failed to set wayland display"
 msgstr "Не вдалося встановити Wayland-відображення."
 
-#: panel.cpp:5112
+#: panel.cpp:5120
 msgid "Failed to create Android video surface"
 msgstr "Не вдалося створити Android-відеоповерхню."
 
-#: panel.cpp:5131
+#: panel.cpp:5145
 msgid "Failed to initialize SDL video subsystem"
 msgstr "Не вдалося визначити підсистему SDL-відео."
 
-#: panel.cpp:5143
+#: panel.cpp:5157
 msgid "Failed to initialize SDL video"
 msgstr "Не вдалося визначити SDL-відео."
 
-#: panel.cpp:5158
+#: panel.cpp:5172
 msgid "Failed to set wayland surface"
 msgstr "Не вдалося встановити Wayland-поверхню."
 
-#: panel.cpp:5203
+#: panel.cpp:5220
 msgid "Failed to set parent window"
 msgstr "Не вдалося встановити головне вікно."
 
-#: panel.cpp:5215
+#: panel.cpp:5234
 msgid "Failed to set OpenGL properties"
 msgstr "Не вдалося встановити властивості Open GL."
 
-#: panel.cpp:5236 panel.cpp:5429
+#: panel.cpp:5256 panel.cpp:5449
 msgid "Failed to create SDL window"
 msgstr "Не вдалося створити SDL-вікно."
 
-#: panel.cpp:5347 panel.cpp:5458
+#: panel.cpp:5367 panel.cpp:5478
 msgid "Renderer creating failed, using default renderer"
 msgstr "Не вдалося створити опрацьовувач, використано типовий."
 
-#: panel.cpp:5348
+#: panel.cpp:5368
 #, c-format
 msgid "SDL Error: %s"
 msgstr "Помилка SDL: %s."
 
-#: panel.cpp:5355 panel.cpp:5464
+#: panel.cpp:5375 panel.cpp:5484
 msgid "Failed to create SDL renderer"
 msgstr "Не вдалося створити SDL-опрацьовувач."
 
-#: panel.cpp:5414
+#: panel.cpp:5434
 msgid "Failed to set vsync for SDL renderer"
 msgstr "Не вдалося встановити вертикальну синхронізацію для SDL-опрацьовувача."
 
-#: panel.cpp:5418 panel.cpp:5453
+#: panel.cpp:5438 panel.cpp:5473
 #, c-format
 msgid "SDL renderer: %s"
 msgstr "SDL-опрацьовувач: %s"
 
-#: panel.cpp:5438
+#: panel.cpp:5458
 msgid "SDL renderer: default"
 msgstr "SDL-опрацьовувач: типово"
 
-#: panel.cpp:7238
+#: panel.cpp:7270
 msgid "Enabling EGL VSync."
 msgstr "Увімкнення вертикальної синхронізації EGL."
 
-#: panel.cpp:7240
+#: panel.cpp:7272
 msgid "Disabling EGL VSync."
 msgstr "Вимкнення вертикальної синхронізації EGL."
 
-#: panel.cpp:7248
+#: panel.cpp:7280
 msgid "Enabling GLX VSync."
 msgstr "Увімкнення вертикальної синхронізації GLX."
 
-#: panel.cpp:7250
+#: panel.cpp:7282
 msgid "Disabling GLX VSync."
 msgstr "Вимкнення вертикальної синхронізації GLX."
 
-#: panel.cpp:7268
+#: panel.cpp:7300
 msgid "Failed to set glXSwapIntervalEXT"
 msgstr "Не вдалося встановити glXSwapIntervalEXT."
 
-#: panel.cpp:7277
+#: panel.cpp:7309
 msgid "Failed to set glXSwapIntervalSGI"
 msgstr "Не вдалося встановити glXSwapIntervalSGI."
 
-#: panel.cpp:7286
+#: panel.cpp:7318
 msgid "Failed to set glXSwapIntervalMESA"
 msgstr "Не вдалося встановити glXSwapIntervalMESA."
 
-#: panel.cpp:7295
+#: panel.cpp:7327
 msgid "No support for wglGetExtensionsStringEXT"
 msgstr "Відсутня підтримка wglGetExtensionsStringEXT."
 
-#: panel.cpp:7298
+#: panel.cpp:7330
 msgid "No support for WGL_EXT_swap_control"
 msgstr "Відсутня підтримка WGL_EXT_swap_control."
 
-#: panel.cpp:7307
+#: panel.cpp:7339
 msgid "Failed to set wglSwapIntervalEXT"
 msgstr "Не вдалося встановити wglSwapIntervalEXT."
 
-#: panel.cpp:7313
+#: panel.cpp:7345
 msgid "No VSYNC available on this platform"
 msgstr "Вертикальна синхронізація недоступна для платформи."
 
-#: panel.cpp:7402
+#: panel.cpp:7434
 msgid "HDR: failed to create BT.2020 PQ surface; falling back to SDR."
 msgstr "HDR: не вдалося створити поверхню BT.2020 PQ; повернено SDR."
 
-#: panel.cpp:7758
+#: panel.cpp:7790
 msgid "Failed to load D3D12 or D3DCompiler DLLs"
 msgstr "Не вдалося завантажити Direct 3D 12 чи Direct 3D Compiler DLL."
 
-#: panel.cpp:7784
+#: panel.cpp:7816
 msgid "Failed to get D3D12 function pointers"
 msgstr "Не вдалось отримати вказівники функцій Direct 3D 12."
 
-#: panel.cpp:7789
+#: panel.cpp:7821
 #, c-format
 msgid "Failed to create DXGI factory: 0x%08X"
 msgstr "Не вдалося створити DXGI-фабрику: 0x%08X."
 
-#: panel.cpp:7803
+#: panel.cpp:7835
 msgid "No hardware adapter found, falling back to WARP"
 msgstr "Апаратний адаптер не знайдено, повернення до WARP."
 
-#: panel.cpp:7810
+#: panel.cpp:7842
 #, c-format
 msgid "Failed to create D3D12 device: 0x%08X"
 msgstr "Не вдалося створити пристрій Direct 3D 12: 0x%08X."
 
-#: panel.cpp:7811
+#: panel.cpp:7843
 #, c-format
 msgid "D3D12 device created (%s)"
 msgstr "Пристрій Direct 3D 12 створено (%s)."
 
-#: panel.cpp:7818
+#: panel.cpp:7850
 #, c-format
 msgid "Failed to create command queue: 0x%08X"
 msgstr "Не вдалося створити чергу команд: 0x%08X."
 
-#: panel.cpp:7844
+#: panel.cpp:7876
 #, c-format
 msgid "Failed to create swap chain: 0x%08X"
 msgstr "Не вдалося створити ланцюг обміну: 0x%08X."
 
-#: panel.cpp:7850
+#: panel.cpp:7882
 #, c-format
 msgid "Failed to get IDXGISwapChain3: 0x%08X"
 msgstr "Не вдалось отримати IDXGI Swap Chain 3: 0x%08X"
 
-#: panel.cpp:7881
+#: panel.cpp:7913
 msgid ""
 "HDR: display/swapchain does not support BT.2020 PQ; output will be SDR."
 msgstr "HDR: дисплей / ланцюг обміну не підтримує BT.2020 PQ; буде показано SDR."
 
-#: panel.cpp:7891
+#: panel.cpp:7923
 #, c-format
 msgid "Failed to create RTV heap: 0x%08X"
 msgstr "Не вдалося створити RTV-сховище: 0x%08X."
 
-#: panel.cpp:7900
+#: panel.cpp:7932
 #, c-format
 msgid "Failed to create SRV heap: 0x%08X"
 msgstr "Не вдалося створити SRV-сховище: 0x%08X."
 
-#: panel.cpp:7908
+#: panel.cpp:7940
 #, c-format
 msgid "Failed to get back buffer %u: 0x%08X"
 msgstr "Не вдалось отримати задній буфер %u: 0x%08X."
 
-#: panel.cpp:7917
+#: panel.cpp:7949
 #, c-format
 msgid "Failed to create command allocator: 0x%08X"
 msgstr "Не вдалося створити розподільник команд: 0x%08X."
 
-#: panel.cpp:7923
+#: panel.cpp:7955
 #, c-format
 msgid "Failed to create command list: 0x%08X"
 msgstr "Не вдалося створити перелік команд: 0x%08X."
 
-#: panel.cpp:7962
+#: panel.cpp:7994
 #, c-format
 msgid "Failed to serialize root signature: %s"
 msgstr "Не вдалося перетворити кореневий підпис: %s."
 
-#: panel.cpp:7969
+#: panel.cpp:8001
 #, c-format
 msgid "Failed to create root signature: 0x%08X"
 msgstr "Не вдалося створити кореневий підпис: 0x%08X."
 
-#: panel.cpp:7983
+#: panel.cpp:8015
 #, c-format
 msgid "VS compile failed: %s"
 msgstr "Не вдалося компілювати VS: %s."
 
-#: panel.cpp:7991
+#: panel.cpp:8023
 #, c-format
 msgid "PS compile failed: %s"
 msgstr "Не вдалося компілювати PS: %s."
 
-#: panel.cpp:8020
+#: panel.cpp:8052
 #, c-format
 msgid "Failed to create PSO: 0x%08X"
 msgstr "Не вдалося створити об'єкт конвеєра шейдерів: 0x%08X."
 
-#: panel.cpp:8115
+#: panel.cpp:8147
 #, c-format
 msgid "Failed to create vertex buffer: 0x%08X"
 msgstr "Не вдалося створити буфер вершин: 0x%08X."
 
-#: panel.cpp:8125
+#: panel.cpp:8157
 #, c-format
 msgid "Failed to create fence: 0x%08X"
 msgstr "Не вдалося створити сітку: 0x%08X."
 
-#: panel.cpp:8128
+#: panel.cpp:8160
 msgid "Failed to create fence event"
 msgstr "Не вдалося створити подію сітки."
 
-#: panel.cpp:8130
+#: panel.cpp:8162
 msgid "D3D12 pipeline fully initialized"
 msgstr "Конвеєр Direct 3D 12 повністю визначено."
 
-#: panel.cpp:8173
+#: panel.cpp:8205
 #, c-format
 msgid "DX12DrawingPanel initialized: %dx%d (scale: %f)"
 msgstr "Direct X 12 Drawing Panel визначено: %d * %d (масштаб: %f)."
 
-#: panel.cpp:8195
+#: panel.cpp:8227
 #, c-format
 msgid "ResizeBuffers failed: 0x%08X"
 msgstr "Не вдалося змінити розмір буферів: 0x%08X."
 
-#: panel.cpp:8206
+#: panel.cpp:8238
 #, c-format
 msgid "Swap chain resized to %dx%d"
 msgstr "Розмір ланцюга обміну змінено на %d * %d."
 
-#: panel.cpp:8575 panel.cpp:8656
+#: panel.cpp:8607 panel.cpp:8688
 msgid "Texture upload failed"
 msgstr "Не вдалося завантажити текстуру."
 
-#: panel.cpp:8819
+#: panel.cpp:8851
 msgid ""
 "D3D11: failed to create device; Simple renderer will use the software (wx) "
 "path."
 msgstr "D3D11: не вдалося створити пристрій; Simple-опрацьовувач буде використовувати шлях програмного забезпечення (wx)."
 
-#: panel.cpp:8871
+#: panel.cpp:8903
 #, c-format
 msgid "D3D11: failed to create swap chain: 0x%08X"
 msgstr "D3D11: не вдалося створити ланцюг обміну: 0x%08X."
 
-#: panel.cpp:8937
+#: panel.cpp:8969
 msgid ""
 "D3D11: d3dcompiler_47.dll not found; Simple renderer will use the software "
 "(wx) path."
 msgstr "D3D11: d3dcompiler_47.dll не знайдено; Simple-опрацьовувач буде використовувати шлях програмного забезпечення (wx)."
 
-#: panel.cpp:8989
+#: panel.cpp:9021
 msgid ""
 "D3D11: blit shader setup failed; Simple renderer will use the software (wx) "
 "path."
 msgstr "D3D11: не вдалося налаштувати бліт-шейдер; Simple-опрацьовувач буде використовувати шлях програмного забезпечення (wx)."
 
-#: panel.cpp:9315
+#: panel.cpp:9347
 msgid "Using Direct3D 9Ex (dynamically loaded)"
 msgstr "Використання Direct 3D 9 Ex (динамічне завантаження)"
 
-#: panel.cpp:9319
+#: panel.cpp:9351
 msgid "Failed to load d3d9.dll"
 msgstr "Не вдалося завантажити d3d9.dll."
 
-#: panel.cpp:9328
+#: panel.cpp:9360
 msgid "Failed to create Direct3D 9 interface"
 msgstr "Не вдалося створити інтерфейс Direct 3D 9."
 
-#: panel.cpp:9331
+#: panel.cpp:9363
 msgid "Using Direct3D 9"
 msgstr "Використання Direct 3D 9"
 
-#: panel.cpp:9338
+#: panel.cpp:9370
 #, c-format
 msgid "Failed to get adapter display mode: 0x%08X"
 msgstr "Не вдалось отримати режим відображення адаптера: 0x%08X."
 
-#: panel.cpp:9362
+#: panel.cpp:9394
 msgid "FlipEx not supported, falling back to Discard swap effect"
 msgstr "Flip Ex не підтримується, повернення скасування ефекту обміну."
 
-#: panel.cpp:9378
+#: panel.cpp:9410
 msgid "Hardware vertex processing not available, falling back to software"
 msgstr "Апаратне опрацювання вершин недоступне, повернення програмного."
 
-#: panel.cpp:9402
+#: panel.cpp:9434
 #, c-format
 msgid "Failed to create Direct3D device: 0x%08X"
 msgstr "Не вдалося створити Direct 3D-пристрій: 0x%08X."
 
-#: panel.cpp:9407
+#: panel.cpp:9439
 #, c-format
 msgid "Direct3D 9%s device created successfully (SwapEffect: %s)"
 msgstr "Direct 3D 9 %s-пристрій успішно створено (ефект обміну: %s)."
 
-#: panel.cpp:9443
+#: panel.cpp:9475
 #, c-format
 msgid "DXDrawingPanel initialized: %dx%d (scale: %f)"
 msgstr "DX Drawing Panel визначено: %d * %d (масштаб: %f)."
 
-#: panel.cpp:9465
+#: panel.cpp:9497
 #, c-format
 msgid "Failed to get adapter display mode for reset: 0x%08X"
 msgstr "Не вдалось отримати режим відображення адаптера для перезавантаження: 0x%08X."
 
-#: panel.cpp:9497
+#: panel.cpp:9529
 #, c-format
 msgid "Attempting Direct3D device reset (SwapEffect: %s)"
 msgstr "Спроба відновлення налаштувань Direct 3D-пристрою (ефект обміну: %s)."
 
-#: panel.cpp:9504
+#: panel.cpp:9536
 msgid "Reset with FlipEx failed, retrying with Discard swap effect"
 msgstr "Не вдалося перезавантажити Flip Ex, повторення скасування ефекту обміну."
 
-#: panel.cpp:9516
+#: panel.cpp:9548
 #, c-format
 msgid "Failed to reset Direct3D device: 0x%08X"
 msgstr "Не вдалося перезавантажити Direct 3D-пристрій: 0x%08X."
 
-#: panel.cpp:9521
+#: panel.cpp:9553
 #, c-format
 msgid "Direct3D device reset successfully (Final SwapEffect: %s)"
 msgstr "Direct 3D-пристрій успішно перезавантажено (кінцевий ефект обміну: %s)."
 
-#: panel.cpp:9589
+#: panel.cpp:9621
 #, c-format
 msgid "Failed to create texture: 0x%08X"
 msgstr "Не вдалося створити текстуру: 0x%08X."
 
-#: panel.cpp:9601
+#: panel.cpp:9633
 #, c-format
 msgid "Failed to lock texture: 0x%08X"
 msgstr "Не вдалося заблокувати текстуру: 0x%08X."
 
-#: panel.cpp:9793
+#: panel.cpp:9825
 msgid "Memory allocation error"
 msgstr "Помилка розподілу пам'яті."
 
-#: panel.cpp:9796
+#: panel.cpp:9828
 msgid "Error initializing codec"
 msgstr "Помилка визначення кодека."
 
-#: panel.cpp:9799 panel.cpp:9864 panel.cpp:9912
+#: panel.cpp:9831 panel.cpp:9896 panel.cpp:9944
 msgid "Error writing to output file"
 msgstr "Помилка запису до кінцевого файлу."
 
-#: panel.cpp:9802
+#: panel.cpp:9834
 msgid "Can't guess output format from file name"
 msgstr "Неможливо визначити кінцевий формат імені файлу."
 
-#: panel.cpp:9807
+#: panel.cpp:9839
 msgid "Programming error; aborting!"
 msgstr "Програмна помилка; перервано!"
 
-#: panel.cpp:9825 panel.cpp:9876
+#: panel.cpp:9857 panel.cpp:9908
 #, c-format
 msgid "Unable to begin recording to %s (%s)"
 msgstr "Неможливо почати запис до %s (%s)."
 
-#: panel.cpp:9920
+#: panel.cpp:9952
 #, c-format
 msgid "Error in audio / video recording (%s); aborting"
 msgstr "Помилка аудіо- / відеозапису (%s); перервано."
 
-#: panel.cpp:9926
+#: panel.cpp:9958
 #, c-format
 msgid "Error in audio recording (%s); aborting"
 msgstr "Помилка аудіозапису (%s); перервано."
 
-#: panel.cpp:9936
+#: panel.cpp:9968
 #, c-format
 msgid "Error in video recording (%s); aborting"
 msgstr "Помилка відеозапису (%s); перервано."
 
-#: panel.cpp:10298
+#: panel.cpp:10330
 msgid "Renderer failed to initialize; trying the next available renderer."
 msgstr "Не вдалося визначити опрацьовувач; проба наступного доступного опрацьовувача."
 
-#: panel.cpp:10306
+#: panel.cpp:10338
 msgid "No renderer could be initialized."
 msgstr "Неможливо визначити опрацьовувач."
 
-#: panel.cpp:10400
+#: panel.cpp:10432
 msgid ""
 "No renderer could present 10-bit deep color; using 8-bit for this session."
 msgstr "Неможливо відобразити 10-бітну глибину кольору жодним опрацьовувачем; для сесії використано 8-бітну."
 
-#: panel.cpp:10498
+#: panel.cpp:10533
 msgid "Metal is unavailable, defaulting to OpenGL"
 msgstr "Metal недоступний, використано типову Open GL."
 
-#: panel.cpp:10511
+#: panel.cpp:10546
 msgid "OpenGL is unavailable on Wayland without EGL, using Vulkan"
 msgstr "Open GL недоступний на Wayland без EGL, використано Vulkan."
 
-#: panel.cpp:10535
+#: panel.cpp:10570
 msgid "Vulkan is unavailable, defaulting to OpenGL"
 msgstr "Vulkan недоступний, використано типову Open GL."
 
-#: panel.cpp:10848
+#: panel.cpp:10883
 #, c-format
 msgid "Volume: %d %%"
 msgstr "Гучність: %d %%"
 
-#: panel.cpp:12191
+#: panel.cpp:12226
 msgid "Vulkan device created successfully"
 msgstr "Vulkan-пристрій створено успішно."
 
-#: panel.cpp:12362
+#: panel.cpp:12397
 msgid ""
 "Neither VK_KHR_wayland_surface nor VK_KHR_xlib_surface is available — cannot"
 " create Vulkan surface on this system"
 msgstr "Поверхні VK_KHR_Wayland і VK_KHR_Xlib недоступні - неможливо створити Vulkan-поверхню в системі."
 
-#: panel.cpp:12407
+#: panel.cpp:12442
 #, c-format
 msgid "Failed to create Vulkan instance: %d"
 msgstr "Не вдалося створити Vulkan-екземпляр: %d."
 
-#: panel.cpp:12410
+#: panel.cpp:12445
 msgid "Vulkan instance created"
 msgstr "Vulkan-екземпляр створено."
 
-#: panel.cpp:12429
+#: panel.cpp:12464
 #, c-format
 msgid "Failed to create Vulkan Win32 surface: %d"
 msgstr "Не вдалося створити Vulkan-поверхню Win 32: %d."
 
-#: panel.cpp:12452
+#: panel.cpp:12487
 msgid "Failed to obtain NSView handle for Vulkan surface"
 msgstr "Не вдалось отримати NSView-опрацьовувач Vulkan-поверхні."
 
-#: panel.cpp:12463
+#: panel.cpp:12498
 #, c-format
 msgid "Failed to create Vulkan Metal surface: %d"
 msgstr "Не вдалося створити Vulkan Metal-поверхню: %d."
 
-#: panel.cpp:12488
+#: panel.cpp:12523
 msgid "Failed to obtain QWidget handle for Vulkan surface"
 msgstr "Не вдалось отримати QWidget-опрацьовувач для Vulkan-поверхні."
 
-#: panel.cpp:12498
+#: panel.cpp:12533
 msgid "Failed to obtain ANativeWindow for the panel"
 msgstr "Не вдалось отримати ANativeWindow для панелі."
 
-#: panel.cpp:12508
+#: panel.cpp:12543
 #, c-format
 msgid "Failed to create Vulkan Android surface: %d"
 msgstr "Не вдалося створити Vulkan Android-поверхню: %d."
 
-#: panel.cpp:12525
+#: panel.cpp:12560
 #, c-format
 msgid "Failed to create Vulkan Xlib surface: %d"
 msgstr "Не вдалося створити Vulkan Xlib-поверхню: %d."
 
-#: panel.cpp:12581
+#: panel.cpp:12616
 msgid ""
 "Wayland: wl_compositor/wl_subcompositor unavailable; cannot create Vulkan "
 "subsurface"
 msgstr "Wayland: wl_compositor/wl_subcompositor недоступні; неможливо створити Vulkan-підповерхню."
 
-#: panel.cpp:12590
+#: panel.cpp:12625
 msgid "Wayland: failed to create Vulkan subsurface"
 msgstr "Wayland: не вдалося створити Vulkan-підповерхню."
 
-#: panel.cpp:12636
+#: panel.cpp:12671
 #, c-format
 msgid "Failed to create Vulkan Wayland surface: %d"
 msgstr "Не вдалося створити Vulkan Wayland-поверхню: %d."
 
-#: panel.cpp:12675
+#: panel.cpp:12710
 msgid "Failed to obtain Wayland display/surface handles"
 msgstr "Не вдалось отримати Wayland-опрацьовувачі дисплея та поверхні."
 
-#: panel.cpp:12693
+#: panel.cpp:12728
 msgid "No supported Vulkan surface extension available"
 msgstr "Відсутнє підтримуване розширення Vulkan-поверхні."
 
-#: panel.cpp:12704
+#: panel.cpp:12739
 msgid "No Vulkan physical devices found"
 msgstr "Не знайдено фізичних Vulkan-пристроїв."
 
-#: panel.cpp:12763
+#: panel.cpp:12798
 #, c-format
 msgid "Selected Vulkan device: %s"
 msgstr "Вибрано Vulkan-пристрій: %s."
 
-#: panel.cpp:12767
+#: panel.cpp:12802
 msgid "No suitable Vulkan physical device found"
 msgstr "Не знайдено відповідного фізичного Vulkan-пристрою."
 
-#: panel.cpp:12975
+#: panel.cpp:13010
 #, c-format
 msgid "Failed to create Vulkan logical device: %d"
 msgstr "Не вдалося створити логічний Vulkan-пристрій: %d."
 
-#: panel.cpp:13230
+#: panel.cpp:13265
 #, c-format
 msgid "Failed to create Vulkan swapchain: %d"
 msgstr "Не вдалося створити Vulkan-ланцюг обміну: %d."
 
-#: panel.cpp:13277
+#: panel.cpp:13312
 #, c-format
 msgid "Swapchain created: %ux%u, %u images, vsync=%s, pre-transform=0x%x"
 msgstr "Ланцюг обміну створено: %u * %u, %u зображень, вертикальна синхронізація = %s, попереднє перетворення = 0x%x."
 
-#: panel.cpp:13382
+#: panel.cpp:13417
 #, c-format
 msgid "Failed to create swapchain image view %zu: %d"
 msgstr "Не вдалося створити перегляд зображення ланцюга обміну %zu: %d."
 
-#: panel.cpp:13428
+#: panel.cpp:13463
 #, c-format
 msgid "Failed to create render pass: %d"
 msgstr "Не вдалося створити рендер-прохід: %d."
 
-#: panel.cpp:13450
+#: panel.cpp:13485
 #, c-format
 msgid "Failed to create framebuffer %zu: %d"
 msgstr "Не вдалося створити буфер кадрів %zu: %d."
 
-#: panel.cpp:13473
+#: panel.cpp:13508
 #, c-format
 msgid "Failed to create descriptor set layout: %d"
 msgstr "Не вдалося створити макет набору дескрипторів: %d."
 
-#: panel.cpp:13496
+#: panel.cpp:13531
 msgid "Failed to create shader modules"
 msgstr "Не вдалося створити модулі шейдерів."
 
-#: panel.cpp:13573
+#: panel.cpp:13608
 #, c-format
 msgid "Failed to create pipeline layout: %d"
 msgstr "Не вдалося створити макет конвеєрів: %d."
 
-#: panel.cpp:13610
+#: panel.cpp:13645
 msgid "Failed to create overlay pipeline"
 msgstr "Не вдалося створити конвеєр накладання."
 
-#: panel.cpp:13620
+#: panel.cpp:13655
 #, c-format
 msgid "Failed to create graphics pipeline: %d"
 msgstr "Не вдалося створити конвеєр графіки: %d."
 
-#: panel.cpp:13636
+#: panel.cpp:13671
 #, c-format
 msgid "Failed to create command pool: %d"
 msgstr "Не вдалося створити командний пул: %d."
 
-#: panel.cpp:13654
+#: panel.cpp:13689
 #, c-format
 msgid "Failed to allocate command buffers: %d"
 msgstr "Не вдалося призначити командні буфери: %d."
 
-#: panel.cpp:13674
+#: panel.cpp:13709
 #, c-format
 msgid "Failed to create sync objects for frame %d"
 msgstr "Не вдалося створити об'єкти синхронізації кадру %d."
 
-#: panel.cpp:13698
+#: panel.cpp:13733
 #, c-format
 msgid "Failed to create descriptor pool: %d"
 msgstr "Не вдалося створити дескрипторний пул: %d."
 
-#: panel.cpp:13710
+#: panel.cpp:13745
 #, c-format
 msgid "Failed to allocate descriptor set: %d"
 msgstr "Не вдалося призначити дескрипторний набір: %d."
 
-#: panel.cpp:13718
+#: panel.cpp:13753
 #, c-format
 msgid "Failed to allocate overlay descriptor set: %d"
 msgstr "Не вдалося призначити набір дескрипторів накладання: %d."
 
-#: panel.cpp:13760
+#: panel.cpp:13795
 #, c-format
 msgid "Failed to create texture image: %d"
 msgstr "Не вдалося створити зображення текстур: %d."
 
-#: panel.cpp:13774
+#: panel.cpp:13809
 msgid "Failed to allocate texture memory"
 msgstr "Не вдалося розподілити пам'ять текстур."
 
-#: panel.cpp:13790
+#: panel.cpp:13825
 #, c-format
 msgid "Failed to create texture image view: %d"
 msgstr "Не вдалося створити перегляд зображення текстур: %d."
 
-#: panel.cpp:13808
+#: panel.cpp:13843
 #, c-format
 msgid "Failed to create texture sampler: %d"
 msgstr "Не вдалося створити семплер текстур: %d."
 
-#: panel.cpp:13848
+#: panel.cpp:13883
 msgid "Failed to create staging buffer"
 msgstr "Не вдалося створити проміжний буфер."
 
-#: panel.cpp:13863
+#: panel.cpp:13898
 msgid "Failed to allocate staging memory"
 msgstr "Не вдалося розподілити проміжну пам'ять."
 
-#: panel.cpp:14200
+#: panel.cpp:14235
 msgid "Failed to create overlay image"
 msgstr "Не вдалося створити накладене зображення."
 
-#: panel.cpp:14214
+#: panel.cpp:14249
 msgid "Failed to allocate overlay image memory"
 msgstr "Не вдалося розподілити пам'ять накладеного зображення."
 
-#: panel.cpp:14229
+#: panel.cpp:14264
 msgid "Failed to create overlay image view"
 msgstr "Не вдалося створити вигляд накладеного зображення."
 
-#: panel.cpp:14246
+#: panel.cpp:14281
 msgid "Failed to create overlay sampler"
 msgstr "Не вдалося створити семплер накладання."
 
-#: panel.cpp:14290
+#: panel.cpp:14325
 msgid "Failed to create overlay staging buffer"
 msgstr "Не вдалося створити проміжний буфер накладання."
 
-#: panel.cpp:14304
+#: panel.cpp:14339
 msgid "Failed to allocate overlay staging memory"
 msgstr "Не вдалося розподілити проміжну пам'ять накладання."
 
-#: panel.cpp:14384
+#: panel.cpp:14419
 #, c-format
 msgid "VKDrawingPanel initialized: %ux%u (scale: %f)"
 msgstr "VK Drawing Panel визначено: %u * %u (масштаб: %f)."
 
-#: panel.cpp:14480
+#: panel.cpp:14515
 #, c-format
 msgid "Failed to acquire swapchain image: %d"
 msgstr "Не вдалось отримати зображення ланцюга обміну: %d."
 
-#: panel.cpp:14892
+#: panel.cpp:14927
 #, c-format
 msgid "Failed to present swapchain image: %d"
 msgstr "Не вдалося представити зображення ланцюга обміну: %d."
@@ -2085,80 +2089,80 @@ msgstr "Синій:"
 msgid "Unable to load dialog %s from resources"
 msgstr "Неможливо завантажити вікно %s з ресурсів."
 
-#: wxvbam.cpp:1031 wxvbam.cpp:1062
+#: wxvbam.cpp:1050 wxvbam.cpp:1081
 #, c-format
 msgid "Invalid configuration file provided: %s"
 msgstr "Надано недійсний файл конфігурації: %s."
 
-#: wxvbam.cpp:1585
+#: wxvbam.cpp:1610
 msgid "Save built-in XRC file and exit"
 msgstr "Зберегти вбудований XRC та вийти"
 
-#: wxvbam.cpp:1588
+#: wxvbam.cpp:1613
 msgid "Save built-in vba-over.ini and exit"
 msgstr "Зберегти вбудований vba-over.ini та вийти"
 
-#: wxvbam.cpp:1591
+#: wxvbam.cpp:1616
 msgid "Print configuration path and exit"
 msgstr "Роздрукувати шлях конфігурації та вийти"
 
-#: wxvbam.cpp:1594
+#: wxvbam.cpp:1619
 msgid "Start in full-screen mode"
 msgstr "Запускати в повному екрані"
 
-#: wxvbam.cpp:1597
+#: wxvbam.cpp:1622
 msgid "Mute the audio for this session, without saving to the config"
 msgstr "Притлумити звук для сеансу без збереження до конфігурації"
 
-#: wxvbam.cpp:1600
+#: wxvbam.cpp:1625
 msgid "Set a configuration file"
 msgstr "Встановити файл конфігурації"
 
-#: wxvbam.cpp:1604
+#: wxvbam.cpp:1629
 msgid "Delete shared link state first, if it exists"
 msgstr "Видалити спочатку стан загального зв'язку за наявності"
 
-#: wxvbam.cpp:1611
+#: wxvbam.cpp:1636
 msgid "List all settable options and exit"
 msgstr "Показати всі налаштовувані опції та вийти"
 
-#: wxvbam.cpp:1614
+#: wxvbam.cpp:1639
 msgid "ROM file"
 msgstr "ROM-файл"
 
-#: wxvbam.cpp:1616
+#: wxvbam.cpp:1641
 msgid "<config>=<value>"
 msgstr "<config>=<value>"
 
-#: wxvbam.cpp:1647
+#: wxvbam.cpp:1672
 msgid "Configuration / build error: can't find built-in xrc"
 msgstr "Помилка конфігурації / випуску: неможливо знайти вбудований xrc."
 
-#: wxvbam.cpp:1655
+#: wxvbam.cpp:1680
 #, c-format
 msgid ""
 "Wrote built-in configuration to %s.\n"
 "To override, remove all but changed root node(s). First found root node of correct name in any .xrc or .xrs files in following search path overrides built-in:"
 msgstr "Записано вбудовану конфігурацію до %s.\nДля перевизначення вилучи всі вузли, крім змінених кореневих. Перший знайдений кореневий вузол із правильним іменем у будь-якому файлі .xrc чи .xrs у наведених шляхах пошуку перевизначає вбудований:"
 
-#: wxvbam.cpp:1669
+#: wxvbam.cpp:1694
 msgid "Configuration is read from, in order:"
 msgstr "Конфігурацію прочитано з файлів за порядком:"
 
-#: wxvbam.cpp:1683
+#: wxvbam.cpp:1708
 #, c-format
 msgid ""
 "Wrote built-in override file to %s\n"
 "To override, delete all but changed section. First found section is used from search path:"
 msgstr "Записано вбудоване перевизначення файлу до %s.\nДля перевизначення видали всі розділи, крім змінених. Перший знайдений розділ буде використано зі шляху пошуку:"
 
-#: wxvbam.cpp:1689
+#: wxvbam.cpp:1714
 msgid ""
 "\n"
 "\tbuilt-in"
 msgstr "\n\tвбудовано"
 
-#: wxvbam.cpp:1713
+#: wxvbam.cpp:1738
 msgid ""
 "Options set from the command line are saved if any configuration changes are made in the user interface.\n"
 "\n"
@@ -2166,21 +2170,21 @@ msgid ""
 "\n"
 msgstr "Встановлені опції з командного рядка буде збережено при зміні конфігурації інтерфейсу користувача.\n\nДля позначення значення \"істина\" та \"хиба\" вказуються як 1 і 0 відповідно.\n\n"
 
-#: wxvbam.cpp:1729
+#: wxvbam.cpp:1754
 msgid ""
 "The commands available for the Keyboard/* option are:\n"
 "\n"
 msgstr "Доступні команди для опцій клавіатури:\n"
 
-#: wxvbam.cpp:1747
+#: wxvbam.cpp:1772
 msgid "Configuration file not found."
 msgstr "Файл конфігурації не знайдено."
 
-#: wxvbam.cpp:1782
+#: wxvbam.cpp:1807
 msgid "Bad configuration option or multiple ROM files given:\n"
 msgstr "Неправильна опція конфігурації чи вибрано декілька ROM'ів:\n"
 
-#: wxvbam.cpp:2187
+#: wxvbam.cpp:2208
 #, c-format
 msgid ""
 "Could not create directory:\n"
@@ -2189,7 +2193,7 @@ msgid ""
 "Please check your configured path in Options > Directories."
 msgstr "Неможливо створити каталог:\n%s.\n\nПеревір налаштований шлях у Опції → Каталоги."
 
-#: wxvbam.cpp:2506
+#: wxvbam.cpp:2527
 msgid "Failed to load dialog"
 msgstr "Не вдалося завантажити вікно."
 
@@ -2294,323 +2298,323 @@ msgstr "Game Shark"
 msgid "Joypad %zu %s"
 msgstr "Джойстик %zu %s"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:563
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:568
 msgid "Use bilinear filter with 3d renderer"
 msgstr "Використовувати білінійний фільтр із 3D-опрацьовувачем"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:564
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:569
 msgid "Use the SDL pixel art filter with an SDL renderer"
 msgstr "Використовувати SDL-фільтр піксельної графіки із SDL-опрацьовувачем"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:565
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:570
 msgid "Full-screen filter to apply"
 msgstr "Повноекранний фільтр для встановлення"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:566
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:571
 msgid "Filter plugin library"
 msgstr "Бібліотека плаґінів фільтрів"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:568
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:573
 msgid "Run the DLSS NR neural filter alongside the display filter"
 msgstr "Запуск нейронного фільтра DLSS NR разом із фільтром відображення."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:570
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:575
 msgid ""
 "Whether DLSS NR runs before or after the display filter, or at display size"
 msgstr "Встановлення запуску DLSS NR до чи після фільтра відображення, чи за розміром дисплея."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:572
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:577
 msgid ""
 "Blend of the DLSS NR picture against the source, in percent; above 100 "
 "extrapolates"
 msgstr "Накладати зображення DLSS NR на початкове (у процентах); понад 100 % - екстраполяція."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:574
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:579
 msgid ""
 "DLSS NR profile: 0 standard, 1 natural, 2 cinematic, 3 neutral, 4 vendor"
 msgstr "Профіль DLSS NR: 0: типовий, 1: природний, 2: кінематографічний, 3: нейтральний, 4: постачальник."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:576
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:581
 msgid ""
 "Frames taller than this are scaled down before DLSS NR runs, and back up "
 "after"
 msgstr "Зменшення кадрів вищого розміру перед запуском DLSS NR і збільшення після нього."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:578
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:583
 msgid "Feed the previous DLSS NR output back into the model"
 msgstr "Подання попереднього DLSS NR до моделі. "
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:580
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:585
 msgid ""
 "Run DLSS NR less often while the frame rate falls short of the throttle's"
 msgstr "Рідший запуск DLSS NR при недосягненні частоти кадрів для прискорення."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:582
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:587
 msgid ""
 "Lay DLSS NR's correction down at the scaled height rather than the frame's"
 msgstr "Розміщення виправлення DLSS NR на масштабованій, а не кадровій висоті."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:584
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:589
 msgid "DLSS NR style index; -1 keeps the profile's"
 msgstr "Індекс стилю DLSS NR; -1 залишає профільний."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:586
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:591
 msgid "DLSS NR local tone; negative keeps the profile's"
 msgstr "Локальний тон DLSS NR; заперечення залишає профільний."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:588
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:593
 msgid "DLSS NR local structure; negative keeps the profile's"
 msgstr "Локальна структура DLSS NR; заперечення залишає профільну."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:590
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:595
 msgid "DLSS NR structure on skin through the automatic mask; negative is off"
 msgstr "Структура оформлення DLSS NR за автоматичною маскою; заперечення - вимкнення."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:592
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:597
 msgid ""
 "DLSS NR structure through the automatic mask outside skin; negative is off"
 msgstr "Структура поза оформленням DLSS NR за автоматичною маскою; заперечення - вимкнення."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:594
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:599
 msgid "High-frequency weight of the DLSS NR change"
 msgstr "Високочастотна важливість зміни DLSS NR."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:596
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:601
 msgid "Low-frequency weight of the DLSS NR change"
 msgstr "Низькочастотна важливість зміни DLSS NR."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:598
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:603
 msgid "Radius of the DLSS NR split between detail and colour, in pixels"
 msgstr "Радіус розділення DLSS NR між уточненням і кольором, у пікселях."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:600
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:605
 msgid "Seeds the DLSS NR model's noise channels"
 msgstr "Встановлення каналів шуму моделі DLSS NR"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:602
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:607
 msgid ""
 "PNG control mask for DLSS NR: red scales the blend, green the tone, blue the"
 " structure"
 msgstr "Керівна маска PNG для DLSS NR: червоний канал регулює накладання, зелений - тональність, синій - структуру."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:603
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:608
 msgid "Directory containing RPI filter plugins"
 msgstr "Каталог плаґінів RPI-фільтрів."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:604
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:609
 msgid "Interframe blending function"
 msgstr "Функція міжкадрового накладання"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:605
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:610
 msgid "Bit depth"
 msgstr "Бітова глибина"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:606
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:611
 msgid "Keep window on top"
 msgstr "Залишати вікно над усіма вікнами"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:608
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:613
 msgid "Maximum number of threads to run filters in"
 msgstr "Максимальна кількість потоків для запуску фільтрів"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:610
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:615
 msgid "Render method; if unsupported, simple method will be used"
 msgstr "Спосіб опрацювання; при непідтримці буде використано простий спосіб"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:611
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:616
 msgid "Default scale factor"
 msgstr "Типовий коефіцієнт масштабу"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:612
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:617
 msgid "Retain aspect ratio when resizing"
 msgstr "Зберігати співвідношення сторін при зміні розміру"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:613
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:618
 msgid "SDL renderer"
 msgstr "SDL-опрацьовувач"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:614
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:619
 msgid "Color correction profile"
 msgstr "Профіль виправлення кольору"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:616
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:621
 msgid "Auto-select color correction profile (sRGB for SDR, Rec2020 for HDR)"
 msgstr "Автовибір профілю виправлення кольору (sRGB для SDR, Rec2020 для HDR)."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:617
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:622
 msgid "Output HDR on supported displays and renderers"
 msgstr "Показати HDR на підтримуваних дисплеях і опрацьовувачах"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:619
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:624
 msgid "HDR diffuse (paper) white luminance, in nits"
 msgstr "Розсіяна (паперова) яскравість білого HDR (нт)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:621
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:626
 msgid "HDR peak/highlight luminance, in nits"
 msgstr "Пікова / освітлена яскравість HDR (нт)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:623
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:628
 msgid "Input level percentage above which HDR highlights ramp to peak"
 msgstr "Процент початкового рівня для досягнення піку HDR-освітлення"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:625
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:630
 msgid ""
 "HDR shadow contrast as a percentage gamma (100 = neutral; higher deepens "
 "blacks)"
 msgstr "Контрастність HDR-тіней у процентах гами (100: нейтральний; вище: поглиблення чорного)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:628
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:633
 msgid "Use a 10-bit deep color SDR visual for OpenGL (X11; reduces banding)"
 msgstr "Використовувати SDR-візуалізацію 10-бітної глибини кольору для Open GL (X11; зменшення смугастості)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:631
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:636
 msgid "BIOS file to use for Game Boy, if enabled"
 msgstr "BIOS для використання Game Boy"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:632
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:637
 msgid "Enable DX Colorization Hacks"
 msgstr "Увімкнути DX-хаки кольоризації"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:633
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:661
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:638
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:666
 msgid "Apply LCD filter, if enabled"
 msgstr "Встановити LCD-фільтр"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:635
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:640
 msgid "LCD panel the GBC color correction emulates (0 = GBC, 1 = NSO)"
 msgstr "LCD-панель емуляції виправлення кольорів Game Boy Color (0: Game Boy Color, 1: Switch Online)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:637
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:642
 msgid "BIOS file to use for Game Boy Color, if enabled"
 msgstr "BIOS для використання Game Boy Color"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:639
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:644
 msgid ""
 "The default palette, as 8 comma-separated 4-digit hex integers (rgb555)."
 msgstr "Типова палітра, 8 розділених комами 4-значних шістнадцяткових цілих чисел (rgb555)."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:642
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:647
 msgid ""
 "The first user palette, as 8 comma-separated 4-digit hex integers (rgb555)."
 msgstr "1-а палітра користувача, 8 розділених комами 4-значних шістнадцяткових цілих чисел (rgb555)."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:645
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:650
 msgid ""
 "The second user palette, as 8 comma-separated 4-digit hex integers (rgb555)."
 msgstr "2-а палітра користувача, 8 розділених комами 4-значних шістнадцяткових цілих чисел (rgb555)."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:648
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:653
 msgid "Automatically gather a full page before printing"
 msgstr "Автоматично збирати повну сторінку перед друком"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:650
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:655
 msgid "Automatically save printouts as screen captures with -print suffix"
 msgstr "Автоматично зберігати роздруківки захопленнями екрана з суфіксом -print"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:652
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:684
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:657
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:689
 msgid "Directory to look for ROM files"
 msgstr "Каталог пошуку ROM"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:653
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:658
 msgid "Directory to look for Game Boy Color ROM files"
 msgstr "Каталог пошуку Game Boy Color ROM"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:654
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:659
 msgid "Color lightness factor"
 msgstr "Коефіцієнт освітлення кольору"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:657
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:662
 msgid "BIOS file to use, if enabled"
 msgstr "BIOS для використання"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:664
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:669
 msgid ""
 "LCD panel the GBA color correction emulates (0 = GBA, 1 = GBASP Backlit, 2 ="
 " Micro, 3 = DS, 4 = DS-Lite, 5 = NSO)"
 msgstr "LCD-панель емуляції виправлення кольорів Game Boy Advance (0: Game Boy Advance, 1: Game Boy Advance Special Backlit, 2: Micro, 3: Dual Screen, 4: Dual Screen Lite, 5: Switch Online)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:670
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:675
 msgid "Enable link at boot"
 msgstr "Увімкнути зв'язок при завантаженні"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:675
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:680
 msgid "Enable faster network protocol by default"
 msgstr "Увімкнути швидший мережевий протокол типово"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:677
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:682
 msgid "Default network link client host"
 msgstr "Типовий хост клієнта мережевого зв'язку"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:678
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:683
 msgid "Default network link server IP to bind"
 msgstr "Типова IP-адреса сервера мережевого зв'язку для призначення"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:679
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:684
 msgid "Default network link port (server and client)"
 msgstr "Типовий порт мережевого зв'язку (сервер і клієнт)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:680
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:685
 msgid "Default network protocol"
 msgstr "Типовий мережевий протокол"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:681
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:686
 msgid "Link timeout (ms)"
 msgstr "Час очікування зв'язку (мсек)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:682
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:687
 msgid "Link cable type"
 msgstr "Тип кабелю зв'язку"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:685
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:690
 msgid "Color darkness factor"
 msgstr "Коефіцієнт затемнення кольору"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:688
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:693
 msgid "Automatically load last saved state"
 msgstr "Автоматично завантажувати останній збережений стан"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:690
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:695
 msgid ""
 "Directory to store game save files (relative paths are relative to the "
 "executable; blank is ROM dir)"
 msgstr "Каталог зберігання збережень гри (відносні шляхи до виконуваного файлу; порожнє - ROM-каталог)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:692
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:697
 msgid "Freeze recent load list"
 msgstr "Затримати перелік останніх завантажень"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:694
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:699
 msgid ""
 "Directory to store A / V and game recordings (relative paths paths are "
 "relative to the executable; blank is ROM dir)"
 msgstr "Каталог зберігання аудіо / відео та записів ігор (відносні шляхи до виконуваного файлу; порожнє - ROM-каталог)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:697
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:702
 msgid "Number of seconds between rewind snapshots (0 to disable)"
 msgstr "Кількість секунд між перемотуванням знімків назад (0: вимкнути)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:699
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:704
 msgid ""
 "Directory to store screenshots (relative paths are relative to the "
 "executable; blank is ROM dir)"
 msgstr "Каталог зберігання екранних кадрів (відносні шляхи до виконуваного файлу; порожнє - ROM-каталог)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:702
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:707
 msgid ""
 "Directory to store saved state files (relative paths are relative to the "
 "executable; blank is ROM dir)"
 msgstr "Каталог зберігання станів збереження (відносні шляхи до виконуваного файлу; порожнє - ROM-каталог)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:704
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:709
 msgid "Enable status bar"
 msgstr "Увімкнути панель стану"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:705
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:710
 msgid "INI file version (DO NOT MODIFY)"
 msgstr "Версія INI (не змінювати)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:709
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:714
 msgid ""
 "The parameter Joypad/<n>/<button> contains a comma-separated list of key "
 "names which map to joypad #<n> button <button>. Button is one of Up, Down, "
@@ -2618,279 +2622,279 @@ msgid ""
 "MotionRight, AutoA, AutoB, Speed, Capture, GS"
 msgstr "Параметр Joypad/<n>/<button> містить розділений комами перелік імен кнопок, призначених для джойстика #<n> кнопка <button>. Кнопки: ↑, ↓, ←, →, A, B, L, R, Select, Start, Motion Up, Motion Down, Motion Left, Motion Right, Autofire A, Autofire B, Speed, Capture, Game Shark."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:714
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:719
 msgid "The autofire toggle period, in frames (1/60 s)"
 msgstr "Період перемикання турбо в кадрах (1 / 60 сек)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:715
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:720
 msgid "The number of the stick to use in single-player mode"
 msgstr "Номер важеля для використання в одиничному режимі"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:717
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:722
 msgid "Whether to enable SDL GameController mode"
 msgstr "Увімкнення режиму SDL Game Controller."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:721
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:726
 msgid ""
 "The parameter Keyboard/<cmd> contains a comma-separated list of key names "
 "(e.g. Alt-Shift-F1).  When the named key is pressed, the command <cmd> is "
 "executed."
 msgstr "Параметр Keyboard/<cmd> містить розділений комами перелік імен кнопок (наприклад, Alt + Shift + F1). При натисканні вказаної кнопки буде виконано команду <cmd>."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:726
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:731
 msgid "Enable AGB debug print"
 msgstr "Увімкнути налагоджувальний AGB-друк"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:727
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:732
 msgid "Auto skip frames"
 msgstr "Автопропуск кадрів"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:729
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:734
 msgid "Apply IPS / UPS / IPF patches if found"
 msgstr "Встановити знайдені IPS / UPS / IPF-латки"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:731
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:736
 msgid "Automatically save and load cheat list"
 msgstr "Автоматично зберігати та завантажувати перелік чітів"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:735
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:740
 msgid "Automatically enable border for Super Game Boy games"
 msgstr "Автоматично вмикати межу для ігор Super Game Boy"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:737
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:742
 msgid "Always enable border"
 msgstr "Завжди вмикати межу"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:738
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:743
 msgid "Screen capture file format"
 msgstr "Формат файлу захоплення екрана"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:739
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:744
 msgid "Enable cheats"
 msgstr "Увімкнути чіти"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:740
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:745
 msgid "Disable on-screen status messages"
 msgstr "Вимкнути екранні повідомлення стану"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:741
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:746
 msgid "Type of system to emulate"
 msgstr "Тип системи для емуляції"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:742
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:747
 msgid "Flash size 0 = 64 KB 1 = 128 KB"
 msgstr "Флеш-розмір (0: 64 Кбайт; 1: 128 Кбайт)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:744
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:749
 msgid "Skip frames. Values are 0-9 or -1 to skip automatically based on time."
 msgstr "Пропуск кадрів. Значення 0-9 або -1 для автоматичного пропуску залежно від часу."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:746
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:751
 msgid "The palette to use"
 msgstr "Палітра для використання"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:747
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:752
 msgid "Enable printer emulation"
 msgstr "Увімкнути емуляцію принтера"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:749
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:754
 msgid "Break into GDB after loading the game."
 msgstr "Перехід до GDB після завантаження гри."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:750
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:755
 msgid "Port to connect GDB to"
 msgstr "Порт з'єднання GDB"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:752
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:757
 msgid "Number of players in network"
 msgstr "Кількість гравців у мережі"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:754
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:759
 msgid "Maximum scale factor (0 = no limit)"
 msgstr "Максимальний коефіцієнт масштабу (0: без обмежень)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:756
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:761
 msgid "Pause game when main window loses focus"
 msgstr "Призупинити гру при втраті виділення головного вікна"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:758
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:763
 msgid "Enable RTC (vba-over.ini override is rtcEnabled"
 msgstr "Увімкнути RTC (vba-over.ini замінено rtcEnabled)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:759
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:764
 msgid "Native save (\"battery\") hardware type"
 msgstr "Тип апаратного забезпечення (\"батарея\") рідного збереження"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:760
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:765
 msgid "Show speed indicator"
 msgstr "Показати вказівник швидкості"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:761
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:766
 msgid "Skip BIOS initialization"
 msgstr "Пропустити визначення BIOS"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:763
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:768
 msgid "Do not overwrite cheat list when loading state"
 msgstr "Не перезаписувати перелік чітів при завантаженні стану"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:765
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:770
 msgid "Do not overwrite native (battery) save when loading state"
 msgstr "Не перезаписувати рідні збереження (батарея) при завантаженні стану"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:767
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:772
 msgid "Throttle game speed, even when accelerated (0-450 %, 0 = no throttle)"
 msgstr "Прискорення швидкості гри (0-450 %, 0: без прискорення)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:770
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:775
 msgid "Set throttle for speedup key (0-3000 %, 0 = no throttle)"
 msgstr "Встановити прискорення для кнопки (0-3000 %, 0: без прискорення)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:772
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:777
 msgid "Number of frames to skip with speedup (instead of speedup throttle)"
 msgstr "Кількість кадрів для пропуску з прискоренням (замість прискорення)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:775
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:780
 msgid "Use frame skip for speedup throttle"
 msgstr "Використовувати пропуск кадрів для прискорення"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:777
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:782
 msgid "Mute sound during speedup"
 msgstr "Притлумити звук упродовж прискорення"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:778
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:783
 msgid "Use the specified BIOS file for Game Boy"
 msgstr "Використовувати вказаний BIOS для Game Boy"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:779
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:784
 msgid "Use the specified BIOS file"
 msgstr "Використовувати вказаний BIOS"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:781
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:786
 msgid "Use the specified BIOS file for Game Boy Color"
 msgstr "Використовувати вказаний BIOS для Game Boy Color"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:782
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:787
 msgid "Wait for vertical sync"
 msgstr "Чекати вертикальну синхронізацію"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:785
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:790
 msgid "Enter fullscreen mode at startup"
 msgstr "Перейти до повного екрана при запуску"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:786
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:791
 msgid "Window maximized"
 msgstr "Вікно розгорнуто"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:787
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:792
 msgid "Window height at startup"
 msgstr "Висота вікна при запуску"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:788
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:793
 msgid "Window width at startup"
 msgstr "Ширина вікна при запуску"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:789
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:794
 msgid "Window axis X position at startup"
 msgstr "Положення осі X вікна при запуску"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:790
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:795
 msgid "Window axis Y position at startup"
 msgstr "Положення осі Y вікна при запуску"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:794
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:799
 msgid "Capture key events while on background"
 msgstr "Захоплювати ключові події на фоні"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:796
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:801
 msgid "Capture joy events while on background"
 msgstr "Захоплювати радісні події на фоні"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:797
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:802
 msgid "Hide menu bar when mouse is inactive"
 msgstr "Приховати панель меню при неактивній миші"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:799
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:804
 msgid "Show the on-screen touch controller"
 msgstr "Показати сенсорний контролер на екрані"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:801
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:806
 msgid "Suspend screensaver when game is running"
 msgstr "Призупинити заставку при запущеній грі"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:804
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:809
 msgid "Sound API; if unsupported, default API will be used"
 msgstr "Звуковий API; при непідтримці буде використано типовий API"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:805
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:810
 msgid "Device ID of chosen audio device for chosen driver"
 msgstr "ID вибраного аудіопристрою для вибраного драйвера"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:806
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:811
 msgid "Number of sound buffers"
 msgstr "Кількість звукових буферів"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:807
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:812
 msgid "Bit mask of sound channels to enable"
 msgstr "Бітова маска звукових каналів для увімкнення"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:808
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:813
 msgid "Game Boy Advance sound filtering (%)"
 msgstr "Фільтрація звуку Game Boy Advance (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:810
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:815
 msgid "Game Boy Advance sound interpolation"
 msgstr "Інтерполяція звуку Game Boy Advance"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:811
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:816
 msgid "Game Boy sound declicking"
 msgstr "Без клацання звуку Game Boy"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:812
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:817
 msgid "Game Boy echo effect (%)"
 msgstr "Луна Game Boy (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:813
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:818
 msgid "Enable Game Boy sound effects"
 msgstr "Увімкнути звукові ефекти Game Boy"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:814
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:819
 msgid "Game Boy stereo effect (%)"
 msgstr "Стерео Game Boy (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:815
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:820
 msgid "Game Boy surround sound effect (%)"
 msgstr "Об'ємний звук Game Boy (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:816
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:821
 msgid "Sound sample rate (kHz)"
 msgstr "Частота дискретизації аудіо (кГц)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:817
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:822
 msgid "Use DirectSound hardware acceleration"
 msgstr "Використовувати апаратне прискорення Direct Sound"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:818
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:823
 msgid "Upmix stereo to surround"
 msgstr "Зводити стерео для об'ємного звуку"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:819
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:824
 msgid "Sound volume (%)"
 msgstr "Гучність звуку (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:820
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:825
 msgid "Language"
 msgstr "Мова"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:821
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:826
 msgid "External translations"
 msgstr "Зовнішні переклади"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:896
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:916
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:937
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:958
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:978
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:998
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:901
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:921
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:942
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:963
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:983
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:1003
 #, c-format
 msgid "Invalid value %s for option %s; valid values are %s"
 msgstr "Недійсне значення %s для опції %s; дійсні значення: %s."
@@ -3159,47 +3163,47 @@ msgstr "Alt"
 msgid "Key"
 msgstr "Кнопка"
 
-#: audio/internal/dsound.cpp:105 audio/internal/dsound.cpp:120
+#: audio/internal/dsound.cpp:107 audio/internal/dsound.cpp:122
 #, c-format
 msgid "Cannot create Direct Sound %08x"
 msgstr "Неможливо створити Direct Sound %08x."
 
-#: audio/internal/dsound.cpp:126
+#: audio/internal/dsound.cpp:128
 #, c-format
 msgid "Cannot SetCooperativeLevel %08x"
 msgstr "Неможливо встановити кооперативний рівень %08x."
 
-#: audio/internal/dsound.cpp:141
+#: audio/internal/dsound.cpp:143
 #, c-format
 msgid "Cannot CreateSoundBuffer %08x"
 msgstr "Неможливо створити звуковий буфер %08x."
 
-#: audio/internal/dsound.cpp:160
+#: audio/internal/dsound.cpp:162
 #, c-format
 msgid "CreateSoundBuffer(primary) failed %08x"
 msgstr "Не вдалося створити первинний звуковий буфер %08x."
 
-#: audio/internal/dsound.cpp:178
+#: audio/internal/dsound.cpp:180
 #, c-format
 msgid "CreateSoundBuffer(secondary) failed %08x"
 msgstr "Не вдалося створити вторинний звуковий буфер %08x."
 
-#: audio/internal/dsound.cpp:183
+#: audio/internal/dsound.cpp:185
 #, c-format
 msgid "dsbSecondary->SetCurrentPosition failed %08x"
 msgstr "Не вдалося встановити поточне положення вторинного Direct Sound-буфера %08x."
 
-#: audio/internal/dsound.cpp:207
+#: audio/internal/dsound.cpp:209
 #, c-format
 msgid "Cannot Play primary %08x"
 msgstr "Неможливо відтворити первинний %08x."
 
-#: audio/internal/dsound.cpp:218
+#: audio/internal/dsound.cpp:220
 #, c-format
 msgid "Cannot Play secondary %08x"
 msgstr "Неможливо відтворити вторинний %08x."
 
-#: audio/internal/dsound.cpp:360
+#: audio/internal/dsound.cpp:362
 #, c-format
 msgid "dsbSecondary->Lock() failed: %08x"
 msgstr "Не вдалося заблокувати вторинний Direct Sound-буфер: %08x."
@@ -3220,255 +3224,255 @@ msgstr "FAudio: не вдалося створити основний голос
 msgid "FAudio: Creating source voice failed!"
 msgstr "FAudio: не вдалося створити голос-джерело!"
 
-#: audio/internal/xaudio2.cpp:168
+#: audio/internal/xaudio2.cpp:170
 #, c-format
 msgid "XAudio2: Too many audio instances (max %d)"
 msgstr "XAudio2: забагато аудіоекземплярів (максимум %d)."
 
-#: audio/internal/xaudio2.cpp:291
+#: audio/internal/xaudio2.cpp:293
 #, c-format
 msgid "XAudio2: XAudio2_7 Initialize failed with HRESULT: 0x%08X"
 msgstr "XAudio2: не вдалося визначити XAudio2_7 з HRESULT: 0x%08X."
 
-#: audio/internal/xaudio2.cpp:296
+#: audio/internal/xaudio2.cpp:298
 msgid "XAudio2: Failed to create XAudio2 2.7"
 msgstr "XAudio2: не вдалося створити XAudio2 2.7."
 
-#: audio/internal/xaudio2.cpp:303
+#: audio/internal/xaudio2.cpp:305
 msgid ""
 "XAudio2: Could not load XAudio2_9.dll, XAudio2_8.dll, or XAudio2_7.dll!"
 msgstr "XAudio2: неможливо завантажити XAudio2_9.dll, XAudio2_8.dll або XAudio2_7.dll!"
 
-#: audio/internal/xaudio2.cpp:322
+#: audio/internal/xaudio2.cpp:324
 msgid "XAudio2: Failed to enumerate devices for XAudio2 2.7"
 msgstr "XAudio2: не вдалося визначити пристрої XAudio2 2.7."
 
-#: audio/internal/xaudio2_7.cpp:115 audio/internal/xaudio2_7.cpp:549
+#: audio/internal/xaudio2_7.cpp:117 audio/internal/xaudio2_7.cpp:551
 msgid "XAudio2: Enumerating devices failed!"
 msgstr "XAudio2: не вдалося визначити пристрої!"
 
-#: audio/internal/xaudio2_7.cpp:131
+#: audio/internal/xaudio2_7.cpp:133
 msgid "XAudio2: Device not found, using default"
 msgstr "XAudio2: пристрій не знайдено, використано типовий."
 
-#: audio/internal/xaudio2_7.cpp:144
+#: audio/internal/xaudio2_7.cpp:146
 msgid "XAudio2: Could not get device details for upmix"
 msgstr "XAudio2: неможливо отримати подробиці пристрою для зведення."
 
-#: audio/internal/xaudio2_7.cpp:158 audio/internal/xaudio2_9.cpp:134
+#: audio/internal/xaudio2_7.cpp:160 audio/internal/xaudio2_9.cpp:136
 msgid "XAudio2: Failed to allocate upmix matrix"
 msgstr "XAudio2: не вдалося призначити матрицю зведення."
 
-#: audio/internal/xaudio2_7.cpp:219 audio/internal/xaudio2_9.cpp:195
+#: audio/internal/xaudio2_7.cpp:221 audio/internal/xaudio2_9.cpp:197
 #, c-format
 msgid "XAudio2: Unsupported channel count for upmix: %d"
 msgstr "XAudio2: непідтримувана кількість каналів для зведення: %d."
 
-#: audio/internal/xaudio2_7.cpp:226 audio/internal/xaudio2_9.cpp:202
+#: audio/internal/xaudio2_7.cpp:228 audio/internal/xaudio2_9.cpp:204
 msgid "XAudio2: Failed to set output matrix for upmix"
 msgstr "XAudio2: не вдалося встановити кінцеву матрицю зведення."
 
-#: audio/internal/xaudio2_7.cpp:239
+#: audio/internal/xaudio2_7.cpp:241
 msgid "XAudio2: Null XAudio2 instance passed to driver!"
 msgstr "XAudio2: драйверу передано нульовий XAudio2-екземпляр!"
 
-#: audio/internal/xaudio2_7.cpp:308 audio/internal/xaudio2_9.cpp:270
+#: audio/internal/xaudio2_7.cpp:310 audio/internal/xaudio2_9.cpp:272
 msgid "XAudio2 instance not available!"
 msgstr "XAudio2-екземпляр недоступний!"
 
-#: audio/internal/xaudio2_7.cpp:317
+#: audio/internal/xaudio2_7.cpp:319
 msgid "XAudio2 instance appears to be invalid"
 msgstr "XAudio2-екземпляр, схоже, недійсний."
 
-#: audio/internal/xaudio2_7.cpp:326 audio/internal/xaudio2_9.cpp:279
+#: audio/internal/xaudio2_7.cpp:328 audio/internal/xaudio2_9.cpp:281
 msgid "XAudio2: Failed to allocate audio buffers!"
 msgstr "XAudio2: не вдалося призначити аудіобуфери!"
 
-#: audio/internal/xaudio2_7.cpp:349 audio/internal/xaudio2_9.cpp:304
+#: audio/internal/xaudio2_7.cpp:351 audio/internal/xaudio2_9.cpp:306
 #, c-format
 msgid "XAudio2: Creating mastering voice failed! HRESULT: 0x%08X"
 msgstr "XAudio2: не вдалося створити основний голос! HRESULT: 0x%08X."
 
-#: audio/internal/xaudio2_7.cpp:358 audio/internal/xaudio2_9.cpp:313
+#: audio/internal/xaudio2_7.cpp:360 audio/internal/xaudio2_9.cpp:315
 #, c-format
 msgid "XAudio2: Creating source voice failed! HRESULT: 0x%08X"
 msgstr "XAudio2: не вдалося створити голос-джерело! HRESULT: 0x%08X."
 
-#: audio/internal/xaudio2_7.cpp:372 audio/internal/xaudio2_9.cpp:327
+#: audio/internal/xaudio2_7.cpp:374 audio/internal/xaudio2_9.cpp:329
 #, c-format
 msgid "XAudio2: Starting source voice failed! HRESULT: 0x%08X"
 msgstr "XAudio2: не вдалося запустити голос-джерело! HRESULT: 0x%08X"
 
-#: audio/internal/xaudio2_7.cpp:400 audio/internal/xaudio2_9.cpp:353
+#: audio/internal/xaudio2_7.cpp:402 audio/internal/xaudio2_9.cpp:355
 msgid "XAudio2: Failed to reinitialize audio after device change"
 msgstr "XAudio2: не вдалося перевизначити аудіо після зміни пристрою."
 
-#: audio/internal/xaudio2_7.cpp:414 audio/internal/xaudio2_9.cpp:367
+#: audio/internal/xaudio2_7.cpp:416 audio/internal/xaudio2_9.cpp:369
 msgid "XAudio2: Too many buffers queued, resetting"
 msgstr "XAudio2: забагато буферів у черзі, відновлено."
 
-#: audio/internal/xaudio2_7.cpp:472 audio/internal/xaudio2_9.cpp:424
+#: audio/internal/xaudio2_7.cpp:474 audio/internal/xaudio2_9.cpp:426
 #, c-format
 msgid "XAudio2: SubmitSourceBuffer failed! HRESULT: 0x%08X"
 msgstr "XAudio2: не вдалося надіслати буфер-джерело! HRESULT: 0x%08X"
 
-#: audio/internal/xaudio2_7.cpp:495 audio/internal/xaudio2_9.cpp:447
+#: audio/internal/xaudio2_7.cpp:497 audio/internal/xaudio2_9.cpp:449
 msgid "XAudio2: Failed to resume playback!"
 msgstr "XAudio2: не вдалося продовжити відтворення!"
 
-#: audio/internal/xaudio2_7.cpp:523
+#: audio/internal/xaudio2_7.cpp:525
 msgid "XAudio2: Cannot create driver with null XAudio2 instance"
 msgstr "XAudio2: неможливо створити драйвер із нульовим XAudio2-екземпляром."
 
-#: audio/internal/xaudio2_7.cpp:531
+#: audio/internal/xaudio2_7.cpp:533
 msgid "XAudio2: XAudio2 instance appears to be invalid"
 msgstr "XAudio2: XAudio2-екземпляр, схоже, недійсний."
 
-#: audio/internal/xaudio2_7.cpp:564
+#: audio/internal/xaudio2_7.cpp:566
 msgid "XAudio2: Exception during device enumeration"
 msgstr "XAudio2: виняток упродовж визначення пристроїв."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:1963
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:1975
 msgid "Error, link already connected"
 msgstr "Помилка, зв'язок встановлено."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:1977
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:1989
 msgid "Unable to find link driver"
 msgstr "Неможливо знайти драйвер зв'язку."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2032
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2044
 msgid "Link connection does not need updates."
 msgstr "З'єднання зв'язку не потребує оновлення."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2396
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3059
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3624
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5528
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2408
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3071
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3636
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5540
 #, c-format
 msgid "Player %d disconnected."
 msgstr "Гравця %d роз'єднано."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2458
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2470
 msgid "Player 2 disconnected."
 msgstr "Гравця 2 роз'єднано."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2536
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2586
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2653
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3056
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3746
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2548
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2598
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2665
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3068
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3758
 msgid "Server disconnected."
 msgstr "Сервер роз'єднано."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2770
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2782
 #, c-format
 msgid ""
 "Could not resolve link server bind address \"%s\".\n"
 "Use \"*\" to listen on all interfaces."
 msgstr "Неможливо розпізнати призначену адресу сервера зв'язку \"%s\".\nВикористовуй \"*\" для прослуховування на всіх інтерфейсах."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2783
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2795
 #, c-format
 msgid ""
 "Bind address \"%s\" is not a local address; listening on all interfaces "
 "instead."
 msgstr "Призначена адреса \"%s\" - не локальна адреса; прослуховування на всіх інтерфейсах."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2795
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2807
 #, c-format
 msgid ""
 "Port %d is already in use by another program (or another emulator instance acting as server).\n"
 "Close it or change the link port."
 msgstr "Порт %d використано іншою програмою (чи іншим екземпляром емулятора як сервера).\nЗакрий або зміни порт зв'язку."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2798
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2810
 #, c-format
 msgid "Failed to start link server on port %d: %s"
 msgstr "Не вдалося запустити сервер зв'язку для порту %d: %s."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2824
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2836
 #, c-format
 msgid "Could not initiate connection to %s port %d: %s"
 msgstr "Неможливо встановити з'єднання з %s порт %d: %s."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2856
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3779
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2868
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3791
 #, c-format
 msgid "Player %d connected"
 msgstr "Гравця %d з'єднано."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2872
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3796
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2884
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3808
 msgid "All players connected"
 msgstr "Усіх гравців з'єднано."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2907
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2919
 msgid "Connecting to server..."
 msgstr "З'єднання з сервером..."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2916
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3806
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2928
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3818
 msgid "Network error."
 msgstr "Помилка мережі."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2925
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3819
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2937
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3831
 msgid "Invalid link server response."
 msgstr "Недійсна відповідь сервера зв'язку."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2933
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3827
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2945
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3839
 #, c-format
 msgid "Connected as #%d, Waiting for %d players to join"
 msgstr "З'єднано як %d, очікування приєднання %d гравців."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2946
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3835
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2958
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3847
 msgid "All players joined."
 msgstr "Усіх гравців приєднано."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3739
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3751
 msgid "Server timed out."
 msgstr "Час очікування сервера минув."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4861
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4873
 msgid ""
 "The same-machine (IPC) link is not available on this system. Use a network "
 "link instead."
 msgstr "Зв'язок у межах однієї машини (IPC) недоступний у системі. Натомість використовуй мережеве з'єднання."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4872
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4889
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4939
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4884
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4901
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4951
 msgid "Error creating file mapping"
 msgstr "Помилка створення призначення файлів."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4884
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4896
 msgid "Error mapping file"
 msgstr "Помилка призначення файлу."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5003
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5015
 msgid "5 or more GBAs not supported."
 msgstr "5+ GBA непідтримувані."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5033
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5045
 msgid "The GB link supports only 2 players."
 msgstr "Game Boy-зв'язок підтримує лише 2-ох гравців."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5059
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5080
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5071
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5092
 msgid "Error opening event"
 msgstr "Помилка відкриття події."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5253
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5265
 msgid "Lost link; reinitialize to reconnect"
 msgstr "Утрачено зв'язок; перевизначено для перез'єднання."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5267
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5279
 msgid "Lost link; reconnected"
 msgstr "Утрачено зв'язок; перез'єднано."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5593
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5605
 msgid "Unknown slave timed out; resetting comm"
 msgstr "Час очікування невідомого підпорядкування минув; перезавантаження зв'язку."
 
@@ -3889,21 +3893,21 @@ msgstr "Темніше"
 msgid "Very Light"
 msgstr "Дуже світло"
 
-#: xrc/DisplayConfigColorCorrection.xrc:165
-msgid "HDR White (nits):"
-msgstr "HDR білого (нт):"
+#: xrc/DisplayConfigHdr.xrc:11
+msgid "White (nits):"
+msgstr ""
 
-#: xrc/DisplayConfigColorCorrection.xrc:181
-msgid "HDR Peak (nits):"
-msgstr "Пік HDR (нт):"
+#: xrc/DisplayConfigHdr.xrc:27
+msgid "Peak (nits):"
+msgstr ""
 
-#: xrc/DisplayConfigColorCorrection.xrc:197
-msgid "HDR Highlight Knee:"
-msgstr "Крива освітлення HDR:"
+#: xrc/DisplayConfigHdr.xrc:43
+msgid "Highlight Knee:"
+msgstr ""
 
-#: xrc/DisplayConfigColorCorrection.xrc:213
-msgid "HDR Shadow Contrast:"
-msgstr "Контрастність тіней HDR:"
+#: xrc/DisplayConfigHdr.xrc:59
+msgid "Shadow Contrast:"
+msgstr ""
 
 #: xrc/DisplayConfigOSD.xrc:12
 msgid "Speed indicator:"
@@ -5351,23 +5355,23 @@ msgstr "Налаштування звуку"
 msgid "Direct Sound"
 msgstr "Direct Sound"
 
-#: xrc/SoundConfigAdvanced.xrc:61
+#: xrc/SoundConfigAdvanced.xrc:68
 msgid "No sound (timer paced)"
 msgstr "Без звуку (за таймером)"
 
-#: xrc/SoundConfigAdvanced.xrc:75
+#: xrc/SoundConfigAdvanced.xrc:82
 msgid "Device"
 msgstr "Пристрій"
 
-#: xrc/SoundConfigAdvanced.xrc:83
+#: xrc/SoundConfigAdvanced.xrc:90
 msgid "Enable stereo upmixing"
 msgstr "Увімкнути стерео-зведення"
 
-#: xrc/SoundConfigAdvanced.xrc:90
+#: xrc/SoundConfigAdvanced.xrc:97
 msgid "Enable hardware acceleration"
 msgstr "Увімкнути апаратне прискорення"
 
-#: xrc/SoundConfigAdvanced.xrc:119
+#: xrc/SoundConfigAdvanced.xrc:126
 msgid "Number of sound buffers:"
 msgstr "Кількість звукових буферів:"
 

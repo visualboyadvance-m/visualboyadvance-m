@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: VBA-M\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-14 15:00+0000\n"
+"POT-Creation-Date: 2026-12-03 05:00+0000\n"
 "PO-Revision-Date: 2011-12-03 19:42+0000\n"
 "Last-Translator: Greg@Cyberdyne, 2018\n"
 "Language-Team: Hungarian (Hungary) (http://app.transifex.com/bgk/vba-m/language/hu_HU/)\n"
@@ -20,12 +20,12 @@ msgstr ""
 "Language: hu_HU\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: audio/audio.cpp:70 audio/internal/coreaudio.cpp:375
+#: audio/audio.cpp:74 audio/audio.cpp:80 audio/internal/coreaudio.cpp:375
 #: audio/internal/coreaudio.cpp:654 audio/internal/macos-io-cycle.cpp:55
 #: audio/internal/sdl.cpp:236 audio/internal/sdl.cpp:430
 #: audio/internal/sdl.cpp:441 audio/internal/sdl.cpp:461
-#: audio/internal/faudio.cpp:506 audio/internal/xaudio2_7.cpp:554
-#: audio/internal/xaudio2_9.cpp:481
+#: audio/internal/faudio.cpp:506 audio/internal/xaudio2_7.cpp:556
+#: audio/internal/xaudio2_9.cpp:483
 msgid "Default device"
 msgstr "Alapértelmezett eszköz"
 
@@ -43,7 +43,7 @@ msgstr ""
 msgid "Failed to start CoreAudio queue: error %d"
 msgstr ""
 
-#: cmdevents.cpp:71 wxvbam.cpp:1399
+#: cmdevents.cpp:71 wxvbam.cpp:1418
 msgid "Could not create main window"
 msgstr "A főablak nem nyitható meg"
 
@@ -105,7 +105,7 @@ msgstr ""
 msgid "Confirm import"
 msgstr "Importálás megerősítése"
 
-#: cmdevents.cpp:569 panel.cpp:1192
+#: cmdevents.cpp:569 panel.cpp:1194
 #, c-format
 msgid "Loaded battery %s"
 msgstr "%s battery betöltve"
@@ -188,7 +188,7 @@ msgstr "A %s pillanatkép fájl betöltése sikertelen"
 msgid "Wrote battery %s"
 msgstr "%s battery megírva"
 
-#: cmdevents.cpp:772 panel.cpp:1571
+#: cmdevents.cpp:772 panel.cpp:1573
 #, c-format
 msgid "Error writing battery %s"
 msgstr "A %s battery írása sikertelen"
@@ -246,7 +246,7 @@ msgstr "Válassz mentett játékállást"
 msgid "Visual Boy Advance saved game files|*.sgm"
 msgstr ""
 
-#: cmdevents.cpp:1579 panel.cpp:1543
+#: cmdevents.cpp:1579 panel.cpp:1545
 #, c-format
 msgid "Error saving state %s"
 msgstr "Hiba a %s játékállás mentésekor"
@@ -419,22 +419,26 @@ msgstr "Tallózás"
 msgid "Invalid value for Default magnification."
 msgstr ""
 
-#: dialogs/display-config.cpp:558
+#: dialogs/display-config.cpp:559
 #, c-format
 msgid "Failed to load DisplayConfig tab '%s'"
 msgstr ""
 
-#: dialogs/display-config.cpp:802
+#: dialogs/display-config.cpp:811
 msgid ""
 "Neither HDR nor 10-bit SDR is available: no native Wayland (Vulkan) renderer"
 " was found, so the display fell back to XWayland (8-bit SDR only)."
 msgstr ""
 
-#: dialogs/display-config.cpp:993
+#: dialogs/display-config.cpp:1003
 msgid "Invalid color correction profile"
 msgstr ""
 
-#: dialogs/display-config.cpp:1220 xrc/DisplayConfigBasic.xrc:176
+#: dialogs/display-config.cpp:1137
+msgid "HDR"
+msgstr ""
+
+#: dialogs/display-config.cpp:1262 xrc/DisplayConfigBasic.xrc:176
 #: xrc/DisplayConfigBasic.xrc:216 xrc/DisplayConfigOSD.xrc:20
 #: xrc/GameBoyAdvanceConfigGameOverrides.xrc:69
 #: xrc/GameBoyAdvanceConfigSaveType.xrc:25 xrc/SoundConfigGameBoy.xrc:21
@@ -442,52 +446,52 @@ msgstr ""
 msgid "None"
 msgstr "Nincs"
 
-#: dialogs/display-config.cpp:1282
+#: dialogs/display-config.cpp:1324
 #, c-format
 msgid "No usable rpi plugins found in %s"
 msgstr "A %s helyen nincs használható RPI bővítmény"
 
-#: dialogs/display-config.cpp:1335
+#: dialogs/display-config.cpp:1377
 msgid "DLSS-NR (Experimental)"
 msgstr ""
 
-#: dialogs/display-config.cpp:1354
+#: dialogs/display-config.cpp:1396
 msgid "Enable &DLSS-NR"
 msgstr ""
 
-#: dialogs/display-config.cpp:1355
+#: dialogs/display-config.cpp:1397
 msgid ""
 "Runs every frame through the DLSS-NR neural rendering model. Very slow and "
 "experimental."
 msgstr ""
 
-#: dialogs/display-config.cpp:1357
+#: dialogs/display-config.cpp:1399
 msgid "Use Frame &History"
 msgstr ""
 
-#: dialogs/display-config.cpp:1358
+#: dialogs/display-config.cpp:1400
 msgid ""
 "Feeds the previous filtered frame back into the model, for steadier motion. "
 "Unchecked, every frame is filtered on its own exactly as the nr_frame "
 "command filters a picture, and the filter runs faster."
 msgstr ""
 
-#: dialogs/display-config.cpp:1361
+#: dialogs/display-config.cpp:1403
 msgid "Adaptive &Frame Rate"
 msgstr ""
 
-#: dialogs/display-config.cpp:1362
+#: dialogs/display-config.cpp:1404
 msgid ""
 "Runs the model less often while the game falls short of its full frame rate "
 "at the current throttle, so a laptop that heats up keeps the game at speed. "
 "The picture keeps its frame rate; the filtering refreshes less often."
 msgstr ""
 
-#: dialogs/display-config.cpp:1365
+#: dialogs/display-config.cpp:1407
 msgid "Compose at S&caled Height"
 msgstr ""
 
-#: dialogs/display-config.cpp:1366
+#: dialogs/display-config.cpp:1408
 msgid ""
 "Works the correction out at Scaled Height and spreads it over the frame, "
 "rather than at the frame's own size. Much faster at the large scale factors,"
@@ -496,226 +500,226 @@ msgid ""
 "picture is sharper, and no longer the model's exactly."
 msgstr ""
 
-#: dialogs/display-config.cpp:1380
+#: dialogs/display-config.cpp:1422
 msgid "&Pre-filter"
 msgstr ""
 
-#: dialogs/display-config.cpp:1382
+#: dialogs/display-config.cpp:1424
 msgid ""
 "Run DLSS-NR on the emulated image, then let the display filter scale the "
 "result. The cheapest: the model sees the unscaled frame."
 msgstr ""
 
-#: dialogs/display-config.cpp:1385
+#: dialogs/display-config.cpp:1427
 msgid "P&ost-filter"
 msgstr ""
 
-#: dialogs/display-config.cpp:1386
+#: dialogs/display-config.cpp:1428
 msgid "Run DLSS-NR over the display filter's output, at the filtered size."
 msgstr ""
 
-#: dialogs/display-config.cpp:1389
+#: dialogs/display-config.cpp:1431
 msgid "At display si&ze"
 msgstr ""
 
-#: dialogs/display-config.cpp:1390
+#: dialogs/display-config.cpp:1432
 msgid ""
 "Scale the display filter's output up to the size it is shown at and run "
 "DLSS-NR over that, as over a screenshot of the game. Scaled Height bounds "
 "the cost."
 msgstr ""
 
-#: dialogs/display-config.cpp:1393
+#: dialogs/display-config.cpp:1435
 msgid "Apply:"
 msgstr ""
 
-#: dialogs/display-config.cpp:1407 dialogs/joypad-config.cpp:195
+#: dialogs/display-config.cpp:1449 dialogs/joypad-config.cpp:195
 #: xrc/GBColorPrefPanel.xrc:10
 msgid "Standard"
 msgstr "Szokásos"
 
-#: dialogs/display-config.cpp:1408
+#: dialogs/display-config.cpp:1450
 msgid "Natural"
 msgstr ""
 
-#: dialogs/display-config.cpp:1409
+#: dialogs/display-config.cpp:1451
 msgid "Cinematic"
 msgstr ""
 
-#: dialogs/display-config.cpp:1410
+#: dialogs/display-config.cpp:1452
 msgid "Neutral"
 msgstr ""
 
-#: dialogs/display-config.cpp:1411
+#: dialogs/display-config.cpp:1453
 msgid "Vendor"
 msgstr ""
 
-#: dialogs/display-config.cpp:1412
+#: dialogs/display-config.cpp:1454
 msgid ""
 "The style, local tone and local structure the model is conditioned on. "
 "Neutral turns local tone and structure off, Vendor raises structure."
 msgstr ""
 
-#: dialogs/display-config.cpp:1420 xrc/DisplayConfigColorCorrection.xrc:11
+#: dialogs/display-config.cpp:1462 xrc/DisplayConfigColorCorrection.xrc:11
 msgid "Profile:"
 msgstr ""
 
-#: dialogs/display-config.cpp:1422
+#: dialogs/display-config.cpp:1464
 msgid "Intensity:"
 msgstr ""
 
-#: dialogs/display-config.cpp:1424
+#: dialogs/display-config.cpp:1466
 msgid ""
 "Blend of the model's picture against the game's. Above 100% extrapolates."
 msgstr ""
 
-#: dialogs/display-config.cpp:1426
+#: dialogs/display-config.cpp:1468
 msgid "Scaled Height:"
 msgstr ""
 
-#: dialogs/display-config.cpp:1427 dialogs/display-config.cpp:1467
+#: dialogs/display-config.cpp:1469 dialogs/display-config.cpp:1509
 msgid "px"
 msgstr ""
 
-#: dialogs/display-config.cpp:1428
+#: dialogs/display-config.cpp:1470
 msgid ""
 "Frames taller than this are scaled down before the model runs, and back up "
 "after. Lower is faster."
 msgstr ""
 
-#: dialogs/display-config.cpp:1433
+#: dialogs/display-config.cpp:1475
 msgid "Profile"
 msgstr ""
 
-#: dialogs/display-config.cpp:1434
+#: dialogs/display-config.cpp:1476
 msgid "Off"
 msgstr ""
 
-#: dialogs/display-config.cpp:1442
+#: dialogs/display-config.cpp:1484
 msgid "Style Index:"
 msgstr ""
 
-#: dialogs/display-config.cpp:1444
+#: dialogs/display-config.cpp:1486
 msgid ""
 "The vendor style index the model is conditioned on (nr_frame --style-index)."
 " Profile keeps the profile's."
 msgstr ""
 
-#: dialogs/display-config.cpp:1445
+#: dialogs/display-config.cpp:1487
 msgid "Local Tone:"
 msgstr ""
 
-#: dialogs/display-config.cpp:1447
+#: dialogs/display-config.cpp:1489
 msgid ""
 "Local tone the model is conditioned on (nr_frame --local-tone). Profile "
 "keeps the profile's."
 msgstr ""
 
-#: dialogs/display-config.cpp:1448
+#: dialogs/display-config.cpp:1490
 msgid "Local Structure:"
 msgstr ""
 
-#: dialogs/display-config.cpp:1450
+#: dialogs/display-config.cpp:1492
 msgid ""
 "Local structure the model is conditioned on (nr_frame --local-structure). "
 "Profile keeps the profile's."
 msgstr ""
 
-#: dialogs/display-config.cpp:1451
+#: dialogs/display-config.cpp:1493
 msgid "Skin Structure:"
 msgstr ""
 
-#: dialogs/display-config.cpp:1453
+#: dialogs/display-config.cpp:1495
 msgid ""
 "Structure on skin, through the automatic mask (nr_frame --skin-structure). "
 "Setting this or Automatic Mask turns the automatic mask on."
 msgstr ""
 
-#: dialogs/display-config.cpp:1454
+#: dialogs/display-config.cpp:1496
 msgid "Automatic Mask:"
 msgstr ""
 
-#: dialogs/display-config.cpp:1456
+#: dialogs/display-config.cpp:1498
 msgid ""
 "Structure through the automatic mask outside skin (nr_frame --auto-mask)."
 msgstr ""
 
-#: dialogs/display-config.cpp:1457
+#: dialogs/display-config.cpp:1499
 msgid "Frame Index:"
 msgstr ""
 
-#: dialogs/display-config.cpp:1459
+#: dialogs/display-config.cpp:1501
 msgid "Seeds the model's noise channels (nr_frame --frame-index)."
 msgstr ""
 
-#: dialogs/display-config.cpp:1460
+#: dialogs/display-config.cpp:1502
 msgid "Detail Strength:"
 msgstr ""
 
-#: dialogs/display-config.cpp:1462
+#: dialogs/display-config.cpp:1504
 msgid ""
 "High-frequency weight of the model's change (nr_frame --detail-strength)."
 msgstr ""
 
-#: dialogs/display-config.cpp:1463
+#: dialogs/display-config.cpp:1505
 msgid "Colour Strength:"
 msgstr ""
 
-#: dialogs/display-config.cpp:1465
+#: dialogs/display-config.cpp:1507
 msgid ""
 "Low-frequency weight of the model's change (nr_frame --colour-strength)."
 msgstr ""
 
-#: dialogs/display-config.cpp:1466
+#: dialogs/display-config.cpp:1508
 msgid "Detail Radius:"
 msgstr ""
 
-#: dialogs/display-config.cpp:1468
+#: dialogs/display-config.cpp:1510
 msgid ""
 "Radius of the split between detail and colour (nr_frame --detail-radius)."
 msgstr ""
 
-#: dialogs/display-config.cpp:1474
+#: dialogs/display-config.cpp:1516
 msgid ""
 "A PNG control mask (nr_frame --control-mask): red scales the blend, green "
 "the tone and blue the structure. It is resized to the filtered frame."
 msgstr ""
 
-#: dialogs/display-config.cpp:1476
+#: dialogs/display-config.cpp:1518
 msgid "Browse..."
 msgstr ""
 
-#: dialogs/display-config.cpp:1477
+#: dialogs/display-config.cpp:1519
 msgid "Clear"
 msgstr ""
 
-#: dialogs/display-config.cpp:1479
+#: dialogs/display-config.cpp:1521
 msgid "Select a DLSS-NR control mask"
 msgstr ""
 
-#: dialogs/display-config.cpp:1480
+#: dialogs/display-config.cpp:1522
 msgid "PNG Images (*.png)|*.png;*.PNG"
 msgstr ""
 
-#: dialogs/display-config.cpp:1493
+#: dialogs/display-config.cpp:1535
 msgid "Control Mask:"
 msgstr ""
 
-#: dialogs/display-config.cpp:1554
+#: dialogs/display-config.cpp:1596
 msgid "Not available while DLSS-NR is on."
 msgstr ""
 
-#: dialogs/display-config.cpp:1615 dialogs/display-config.cpp:2006
+#: dialogs/display-config.cpp:1657 dialogs/display-config.cpp:2048
 #: xrc/DisplayConfigBasic.xrc:192
 msgid "Plugin"
 msgstr "Bővítmény"
 
-#: dialogs/display-config.cpp:1624
+#: dialogs/display-config.cpp:1666
 #, c-format
 msgid "Using pixel filter: %s"
 msgstr "Alkalmazott pixelszűrő: %s"
 
-#: dialogs/display-config.cpp:1634
+#: dialogs/display-config.cpp:1676
 #, c-format
 msgid "interframe blend: %s"
 msgstr ""
@@ -927,7 +931,7 @@ msgstr ""
 msgid "Failed to load SoundConfig tab '%s'"
 msgstr ""
 
-#: dialogs/sound-config.cpp:377
+#: dialogs/sound-config.cpp:387
 #, c-format
 msgid "%d frame = %.2f ms"
 msgstr ""
@@ -1013,7 +1017,7 @@ msgstr "Válassz csalás fájlt"
 msgid "VBA cheat lists (*.clt)|*.clt|CHT cheat lists (*.cht)|*.cht"
 msgstr "VBA csaláslista (*.clt)|*.clt|CHT csaláslista (*.cht)|*.cht"
 
-#: guiinit.cpp:316 panel.cpp:1250
+#: guiinit.cpp:316 panel.cpp:1252
 msgid "Loaded cheats"
 msgstr "Betöltött csalások"
 
@@ -1137,58 +1141,58 @@ msgstr "%s érvénytelen érték a %s beállításhoz"
 msgid "Unknown option %s with value %s"
 msgstr "%s ismeretlen beállítás %s értékkel"
 
-#: panel.cpp:776
+#: panel.cpp:778
 #, c-format
 msgid ""
 "VisualBoyAdvance-M needs your permission to open \"%s\". Allow this folder "
 "to open it and any other ROM in it from now on, or choose the file alone."
 msgstr ""
 
-#: panel.cpp:780
+#: panel.cpp:782
 msgid "Allow"
 msgstr ""
 
-#: panel.cpp:821
+#: panel.cpp:823
 #, c-format
 msgid "%s is not a valid ROM file"
 msgstr "%s nem létező ROM fájl"
 
-#: panel.cpp:822 panel.cpp:888 panel.cpp:982
+#: panel.cpp:824 panel.cpp:890 panel.cpp:984
 msgid "Problem loading file"
 msgstr "Probléma a fájl betöltésénél"
 
-#: panel.cpp:887
+#: panel.cpp:889
 #, c-format
 msgid "Unable to load Game Boy ROM %s"
 msgstr "A %s Game Boy ROM nem tölthető be"
 
-#: panel.cpp:928
+#: panel.cpp:930
 msgid ""
 "Cannot use Game Boy BIOS file when Colorizer Hack is enabled, disabling Game"
 " Boy BIOS file."
 msgstr ""
 
-#: panel.cpp:958 panel.cpp:1086
+#: panel.cpp:960 panel.cpp:1088
 #, c-format
 msgid "Could not load BIOS %s"
 msgstr "A %s BIOS nem tölthető be"
 
-#: panel.cpp:981
+#: panel.cpp:983
 #, c-format
 msgid "Unable to load Game Boy Advance ROM %s"
 msgstr "A %s Game Boy Advance ROM nem tölthető be"
 
-#: panel.cpp:1147
+#: panel.cpp:1149
 msgid ""
 "Active link mode does not match this ROM; use Options > Link > Start Link to"
 " reconnect."
 msgstr ""
 
-#: panel.cpp:1293
+#: panel.cpp:1295
 msgid " player "
 msgstr " játékos "
 
-#: panel.cpp:1350
+#: panel.cpp:1352
 #, c-format
 msgid ""
 "Could not create Native Saves directory:\n"
@@ -1197,11 +1201,11 @@ msgid ""
 "Please check your configured path in Options > Directories."
 msgstr ""
 
-#: panel.cpp:1351 panel.cpp:1372 wxvbam.cpp:2188
+#: panel.cpp:1353 panel.cpp:1374 wxvbam.cpp:2209
 msgid "Directory Error"
 msgstr ""
 
-#: panel.cpp:1371
+#: panel.cpp:1373
 #, c-format
 msgid ""
 "Could not create Emulator Saves directory:\n"
@@ -1210,774 +1214,774 @@ msgid ""
 "Please check your configured path in Options > Directories."
 msgstr ""
 
-#: panel.cpp:1519
+#: panel.cpp:1521
 #, c-format
 msgid "Loaded state %s"
 msgstr "A %s játékállás betöltve"
 
-#: panel.cpp:1519
+#: panel.cpp:1521
 #, c-format
 msgid "Error loading state %s"
 msgstr "Hiba a %s játékállás betöltésekor"
 
-#: panel.cpp:1543
+#: panel.cpp:1545
 #, c-format
 msgid "Saved state %s"
 msgstr "A %s játékállás mentve"
 
-#: panel.cpp:1980
+#: panel.cpp:1982
 msgid "Done"
 msgstr ""
 
-#: panel.cpp:2017
+#: panel.cpp:2019
 msgid "Running quick first-time performance test"
 msgstr ""
 
-#: panel.cpp:2170
+#: panel.cpp:2172
 #, c-format
 msgid "Fullscreen mode %d x %d - %d @ %d not supported; looking for another"
 msgstr ""
 
-#: panel.cpp:2208
+#: panel.cpp:2210
 #, c-format
 msgid "Fullscreen mode %d x %d - %d @ %d not supported"
 msgstr ""
 
-#: panel.cpp:2213
+#: panel.cpp:2215
 #, c-format
 msgid "Valid mode: %d x %d - %d @ %d"
 msgstr ""
 
-#: panel.cpp:2221
+#: panel.cpp:2223
 #, c-format
 msgid "Chose mode %d x %d - %d @ %d"
 msgstr ""
 
-#: panel.cpp:2225
+#: panel.cpp:2227
 #, c-format
 msgid "Failed to change mode to %d x %d - %d @ %d"
 msgstr ""
 
-#: panel.cpp:2329
+#: panel.cpp:2331
 msgid "Not a valid Game Boy Advance cartridge"
 msgstr ""
 
-#: panel.cpp:2625
+#: panel.cpp:2627
 msgid "No memory for rewinding"
 msgstr "Visszajátszáshoz kevés a memória"
 
-#: panel.cpp:2635
+#: panel.cpp:2637
 msgid "Error writing rewind state"
 msgstr "Hiba a visszajátszás-állás írásakor"
 
-#: panel.cpp:2853
+#: panel.cpp:2855
 msgid "Open GBA..."
 msgstr ""
 
-#: panel.cpp:2854
+#: panel.cpp:2856
 msgid "Open Game Boy..."
 msgstr ""
 
-#: panel.cpp:2855
+#: panel.cpp:2857
 msgid "Open Game Boy Color..."
 msgstr ""
 
-#: panel.cpp:2857
+#: panel.cpp:2859
 msgid "Pause"
 msgstr ""
 
-#: panel.cpp:2858
+#: panel.cpp:2860
 msgid "Reset"
 msgstr ""
 
-#: panel.cpp:2859
+#: panel.cpp:2861
 msgid "Save state"
 msgstr ""
 
-#: panel.cpp:2860
+#: panel.cpp:2862
 msgid "Load state"
 msgstr ""
 
-#: panel.cpp:2862
+#: panel.cpp:2864
 msgid "Full screen"
 msgstr ""
 
-#: panel.cpp:2867
+#: panel.cpp:2869
 msgid "Hide menu bar"
 msgstr ""
 
-#: panel.cpp:2882
+#: panel.cpp:2884
 msgid "Settings..."
 msgstr ""
 
-#: panel.cpp:2884
+#: panel.cpp:2886
 msgid "Quit"
 msgstr ""
 
-#: panel.cpp:3047
+#: panel.cpp:3049
 msgid "DLSS NR is not available in this build; turning it off."
 msgstr ""
 
-#: panel.cpp:4686
+#: panel.cpp:4688
 msgid "DLSS NR: loading model..."
 msgstr ""
 
-#: panel.cpp:4708
+#: panel.cpp:4710
 #, c-format
 msgid "DLSS NR filter failed: %s"
 msgstr ""
 
-#: panel.cpp:4709
+#: panel.cpp:4711
 msgid "DLSS NR unavailable, filter disabled"
 msgstr ""
 
-#: panel.cpp:4719
+#: panel.cpp:4721
 msgid "DLSS NR ready"
 msgstr ""
 
-#: panel.cpp:5070
+#: panel.cpp:5078
 msgid "Failed to set wayland display"
 msgstr ""
 
-#: panel.cpp:5112
+#: panel.cpp:5120
 msgid "Failed to create Android video surface"
 msgstr ""
 
-#: panel.cpp:5131
+#: panel.cpp:5145
 msgid "Failed to initialize SDL video subsystem"
 msgstr ""
 
-#: panel.cpp:5143
+#: panel.cpp:5157
 msgid "Failed to initialize SDL video"
 msgstr ""
 
-#: panel.cpp:5158
+#: panel.cpp:5172
 msgid "Failed to set wayland surface"
 msgstr ""
 
-#: panel.cpp:5203
+#: panel.cpp:5220
 msgid "Failed to set parent window"
 msgstr ""
 
-#: panel.cpp:5215
+#: panel.cpp:5234
 msgid "Failed to set OpenGL properties"
 msgstr ""
 
-#: panel.cpp:5236 panel.cpp:5429
+#: panel.cpp:5256 panel.cpp:5449
 msgid "Failed to create SDL window"
 msgstr ""
 
-#: panel.cpp:5347 panel.cpp:5458
+#: panel.cpp:5367 panel.cpp:5478
 msgid "Renderer creating failed, using default renderer"
 msgstr ""
 
-#: panel.cpp:5348
+#: panel.cpp:5368
 #, c-format
 msgid "SDL Error: %s"
 msgstr ""
 
-#: panel.cpp:5355 panel.cpp:5464
+#: panel.cpp:5375 panel.cpp:5484
 msgid "Failed to create SDL renderer"
 msgstr ""
 
-#: panel.cpp:5414
+#: panel.cpp:5434
 msgid "Failed to set vsync for SDL renderer"
 msgstr ""
 
-#: panel.cpp:5418 panel.cpp:5453
+#: panel.cpp:5438 panel.cpp:5473
 #, c-format
 msgid "SDL renderer: %s"
 msgstr ""
 
-#: panel.cpp:5438
+#: panel.cpp:5458
 msgid "SDL renderer: default"
 msgstr ""
 
-#: panel.cpp:7238
+#: panel.cpp:7270
 msgid "Enabling EGL VSync."
 msgstr "EGL VSync bekapcsolása."
 
-#: panel.cpp:7240
+#: panel.cpp:7272
 msgid "Disabling EGL VSync."
 msgstr "EGL VSync kikapcsolása."
 
-#: panel.cpp:7248
+#: panel.cpp:7280
 msgid "Enabling GLX VSync."
 msgstr "GLX VSync bekapcsolása."
 
-#: panel.cpp:7250
+#: panel.cpp:7282
 msgid "Disabling GLX VSync."
 msgstr "GLX VSync kikapcsolása."
 
-#: panel.cpp:7268
+#: panel.cpp:7300
 msgid "Failed to set glXSwapIntervalEXT"
 msgstr "A glXSwapIntervalEXT beállítása sikertelen"
 
-#: panel.cpp:7277
+#: panel.cpp:7309
 msgid "Failed to set glXSwapIntervalSGI"
 msgstr "A glXSwapIntervalSGI beállítása sikertelen"
 
-#: panel.cpp:7286
+#: panel.cpp:7318
 msgid "Failed to set glXSwapIntervalMESA"
 msgstr "A glXSwapIntervalMESA beállítása sikertelen"
 
-#: panel.cpp:7295
+#: panel.cpp:7327
 msgid "No support for wglGetExtensionsStringEXT"
 msgstr "A wglGetExtensionsStringEXT nem támogatott"
 
-#: panel.cpp:7298
+#: panel.cpp:7330
 msgid "No support for WGL_EXT_swap_control"
 msgstr "A WGL_EXT_swap_control nem támogatott"
 
-#: panel.cpp:7307
+#: panel.cpp:7339
 msgid "Failed to set wglSwapIntervalEXT"
 msgstr "A wglSwapIntervalEXT beállítása sikertelen"
 
-#: panel.cpp:7313
+#: panel.cpp:7345
 msgid "No VSYNC available on this platform"
 msgstr "Nincs VSYNC ezen a platformon"
 
-#: panel.cpp:7402
+#: panel.cpp:7434
 msgid "HDR: failed to create BT.2020 PQ surface; falling back to SDR."
 msgstr ""
 
-#: panel.cpp:7758
+#: panel.cpp:7790
 msgid "Failed to load D3D12 or D3DCompiler DLLs"
 msgstr ""
 
-#: panel.cpp:7784
+#: panel.cpp:7816
 msgid "Failed to get D3D12 function pointers"
 msgstr ""
 
-#: panel.cpp:7789
+#: panel.cpp:7821
 #, c-format
 msgid "Failed to create DXGI factory: 0x%08X"
 msgstr ""
 
-#: panel.cpp:7803
+#: panel.cpp:7835
 msgid "No hardware adapter found, falling back to WARP"
 msgstr ""
 
-#: panel.cpp:7810
+#: panel.cpp:7842
 #, c-format
 msgid "Failed to create D3D12 device: 0x%08X"
 msgstr ""
 
-#: panel.cpp:7811
+#: panel.cpp:7843
 #, c-format
 msgid "D3D12 device created (%s)"
 msgstr ""
 
-#: panel.cpp:7818
+#: panel.cpp:7850
 #, c-format
 msgid "Failed to create command queue: 0x%08X"
 msgstr ""
 
-#: panel.cpp:7844
+#: panel.cpp:7876
 #, c-format
 msgid "Failed to create swap chain: 0x%08X"
 msgstr ""
 
-#: panel.cpp:7850
+#: panel.cpp:7882
 #, c-format
 msgid "Failed to get IDXGISwapChain3: 0x%08X"
 msgstr ""
 
-#: panel.cpp:7881
+#: panel.cpp:7913
 msgid ""
 "HDR: display/swapchain does not support BT.2020 PQ; output will be SDR."
 msgstr ""
 
-#: panel.cpp:7891
+#: panel.cpp:7923
 #, c-format
 msgid "Failed to create RTV heap: 0x%08X"
 msgstr ""
 
-#: panel.cpp:7900
+#: panel.cpp:7932
 #, c-format
 msgid "Failed to create SRV heap: 0x%08X"
 msgstr ""
 
-#: panel.cpp:7908
+#: panel.cpp:7940
 #, c-format
 msgid "Failed to get back buffer %u: 0x%08X"
 msgstr ""
 
-#: panel.cpp:7917
+#: panel.cpp:7949
 #, c-format
 msgid "Failed to create command allocator: 0x%08X"
 msgstr ""
 
-#: panel.cpp:7923
+#: panel.cpp:7955
 #, c-format
 msgid "Failed to create command list: 0x%08X"
 msgstr ""
 
-#: panel.cpp:7962
+#: panel.cpp:7994
 #, c-format
 msgid "Failed to serialize root signature: %s"
 msgstr ""
 
-#: panel.cpp:7969
+#: panel.cpp:8001
 #, c-format
 msgid "Failed to create root signature: 0x%08X"
 msgstr ""
 
-#: panel.cpp:7983
+#: panel.cpp:8015
 #, c-format
 msgid "VS compile failed: %s"
 msgstr ""
 
-#: panel.cpp:7991
+#: panel.cpp:8023
 #, c-format
 msgid "PS compile failed: %s"
 msgstr ""
 
-#: panel.cpp:8020
+#: panel.cpp:8052
 #, c-format
 msgid "Failed to create PSO: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8115
+#: panel.cpp:8147
 #, c-format
 msgid "Failed to create vertex buffer: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8125
+#: panel.cpp:8157
 #, c-format
 msgid "Failed to create fence: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8128
+#: panel.cpp:8160
 msgid "Failed to create fence event"
 msgstr ""
 
-#: panel.cpp:8130
+#: panel.cpp:8162
 msgid "D3D12 pipeline fully initialized"
 msgstr ""
 
-#: panel.cpp:8173
+#: panel.cpp:8205
 #, c-format
 msgid "DX12DrawingPanel initialized: %dx%d (scale: %f)"
 msgstr ""
 
-#: panel.cpp:8195
+#: panel.cpp:8227
 #, c-format
 msgid "ResizeBuffers failed: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8206
+#: panel.cpp:8238
 #, c-format
 msgid "Swap chain resized to %dx%d"
 msgstr ""
 
-#: panel.cpp:8575 panel.cpp:8656
+#: panel.cpp:8607 panel.cpp:8688
 msgid "Texture upload failed"
 msgstr ""
 
-#: panel.cpp:8819
+#: panel.cpp:8851
 msgid ""
 "D3D11: failed to create device; Simple renderer will use the software (wx) "
 "path."
 msgstr ""
 
-#: panel.cpp:8871
+#: panel.cpp:8903
 #, c-format
 msgid "D3D11: failed to create swap chain: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8937
+#: panel.cpp:8969
 msgid ""
 "D3D11: d3dcompiler_47.dll not found; Simple renderer will use the software "
 "(wx) path."
 msgstr ""
 
-#: panel.cpp:8989
+#: panel.cpp:9021
 msgid ""
 "D3D11: blit shader setup failed; Simple renderer will use the software (wx) "
 "path."
 msgstr ""
 
-#: panel.cpp:9315
+#: panel.cpp:9347
 msgid "Using Direct3D 9Ex (dynamically loaded)"
 msgstr ""
 
-#: panel.cpp:9319
+#: panel.cpp:9351
 msgid "Failed to load d3d9.dll"
 msgstr ""
 
-#: panel.cpp:9328
+#: panel.cpp:9360
 msgid "Failed to create Direct3D 9 interface"
 msgstr ""
 
-#: panel.cpp:9331
+#: panel.cpp:9363
 msgid "Using Direct3D 9"
 msgstr ""
 
-#: panel.cpp:9338
+#: panel.cpp:9370
 #, c-format
 msgid "Failed to get adapter display mode: 0x%08X"
 msgstr ""
 
-#: panel.cpp:9362
+#: panel.cpp:9394
 msgid "FlipEx not supported, falling back to Discard swap effect"
 msgstr ""
 
-#: panel.cpp:9378
+#: panel.cpp:9410
 msgid "Hardware vertex processing not available, falling back to software"
 msgstr ""
 
-#: panel.cpp:9402
+#: panel.cpp:9434
 #, c-format
 msgid "Failed to create Direct3D device: 0x%08X"
 msgstr ""
 
-#: panel.cpp:9407
+#: panel.cpp:9439
 #, c-format
 msgid "Direct3D 9%s device created successfully (SwapEffect: %s)"
 msgstr ""
 
-#: panel.cpp:9443
+#: panel.cpp:9475
 #, c-format
 msgid "DXDrawingPanel initialized: %dx%d (scale: %f)"
 msgstr ""
 
-#: panel.cpp:9465
+#: panel.cpp:9497
 #, c-format
 msgid "Failed to get adapter display mode for reset: 0x%08X"
 msgstr ""
 
-#: panel.cpp:9497
+#: panel.cpp:9529
 #, c-format
 msgid "Attempting Direct3D device reset (SwapEffect: %s)"
 msgstr ""
 
-#: panel.cpp:9504
+#: panel.cpp:9536
 msgid "Reset with FlipEx failed, retrying with Discard swap effect"
 msgstr ""
 
-#: panel.cpp:9516
+#: panel.cpp:9548
 #, c-format
 msgid "Failed to reset Direct3D device: 0x%08X"
 msgstr ""
 
-#: panel.cpp:9521
+#: panel.cpp:9553
 #, c-format
 msgid "Direct3D device reset successfully (Final SwapEffect: %s)"
 msgstr ""
 
-#: panel.cpp:9589
+#: panel.cpp:9621
 #, c-format
 msgid "Failed to create texture: 0x%08X"
 msgstr ""
 
-#: panel.cpp:9601
+#: panel.cpp:9633
 #, c-format
 msgid "Failed to lock texture: 0x%08X"
 msgstr ""
 
-#: panel.cpp:9793
+#: panel.cpp:9825
 msgid "Memory allocation error"
 msgstr ""
 
-#: panel.cpp:9796
+#: panel.cpp:9828
 msgid "Error initializing codec"
 msgstr ""
 
-#: panel.cpp:9799 panel.cpp:9864 panel.cpp:9912
+#: panel.cpp:9831 panel.cpp:9896 panel.cpp:9944
 msgid "Error writing to output file"
 msgstr ""
 
-#: panel.cpp:9802
+#: panel.cpp:9834
 msgid "Can't guess output format from file name"
 msgstr ""
 
-#: panel.cpp:9807
+#: panel.cpp:9839
 msgid "Programming error; aborting!"
 msgstr ""
 
-#: panel.cpp:9825 panel.cpp:9876
+#: panel.cpp:9857 panel.cpp:9908
 #, c-format
 msgid "Unable to begin recording to %s (%s)"
 msgstr "Nem lehet megkezdeni a rögzítést ide: %s (%s)"
 
-#: panel.cpp:9920
+#: panel.cpp:9952
 #, c-format
 msgid "Error in audio / video recording (%s); aborting"
 msgstr ""
 
-#: panel.cpp:9926
+#: panel.cpp:9958
 #, c-format
 msgid "Error in audio recording (%s); aborting"
 msgstr "Hiba a hangrögzítéskor (%s); megszakítás"
 
-#: panel.cpp:9936
+#: panel.cpp:9968
 #, c-format
 msgid "Error in video recording (%s); aborting"
 msgstr "Hiba a videórögzítéskor (%s); megszakítás"
 
-#: panel.cpp:10298
+#: panel.cpp:10330
 msgid "Renderer failed to initialize; trying the next available renderer."
 msgstr ""
 
-#: panel.cpp:10306
+#: panel.cpp:10338
 msgid "No renderer could be initialized."
 msgstr ""
 
-#: panel.cpp:10400
+#: panel.cpp:10432
 msgid ""
 "No renderer could present 10-bit deep color; using 8-bit for this session."
 msgstr ""
 
-#: panel.cpp:10498
+#: panel.cpp:10533
 msgid "Metal is unavailable, defaulting to OpenGL"
 msgstr ""
 
-#: panel.cpp:10511
+#: panel.cpp:10546
 msgid "OpenGL is unavailable on Wayland without EGL, using Vulkan"
 msgstr ""
 
-#: panel.cpp:10535
+#: panel.cpp:10570
 msgid "Vulkan is unavailable, defaulting to OpenGL"
 msgstr ""
 
-#: panel.cpp:10848
+#: panel.cpp:10883
 #, c-format
 msgid "Volume: %d %%"
 msgstr ""
 
-#: panel.cpp:12191
+#: panel.cpp:12226
 msgid "Vulkan device created successfully"
 msgstr ""
 
-#: panel.cpp:12362
+#: panel.cpp:12397
 msgid ""
 "Neither VK_KHR_wayland_surface nor VK_KHR_xlib_surface is available — cannot"
 " create Vulkan surface on this system"
 msgstr ""
 
-#: panel.cpp:12407
+#: panel.cpp:12442
 #, c-format
 msgid "Failed to create Vulkan instance: %d"
 msgstr ""
 
-#: panel.cpp:12410
+#: panel.cpp:12445
 msgid "Vulkan instance created"
 msgstr ""
 
-#: panel.cpp:12429
+#: panel.cpp:12464
 #, c-format
 msgid "Failed to create Vulkan Win32 surface: %d"
 msgstr ""
 
-#: panel.cpp:12452
+#: panel.cpp:12487
 msgid "Failed to obtain NSView handle for Vulkan surface"
 msgstr ""
 
-#: panel.cpp:12463
+#: panel.cpp:12498
 #, c-format
 msgid "Failed to create Vulkan Metal surface: %d"
 msgstr ""
 
-#: panel.cpp:12488
+#: panel.cpp:12523
 msgid "Failed to obtain QWidget handle for Vulkan surface"
 msgstr ""
 
-#: panel.cpp:12498
+#: panel.cpp:12533
 msgid "Failed to obtain ANativeWindow for the panel"
 msgstr ""
 
-#: panel.cpp:12508
+#: panel.cpp:12543
 #, c-format
 msgid "Failed to create Vulkan Android surface: %d"
 msgstr ""
 
-#: panel.cpp:12525
+#: panel.cpp:12560
 #, c-format
 msgid "Failed to create Vulkan Xlib surface: %d"
 msgstr ""
 
-#: panel.cpp:12581
+#: panel.cpp:12616
 msgid ""
 "Wayland: wl_compositor/wl_subcompositor unavailable; cannot create Vulkan "
 "subsurface"
 msgstr ""
 
-#: panel.cpp:12590
+#: panel.cpp:12625
 msgid "Wayland: failed to create Vulkan subsurface"
 msgstr ""
 
-#: panel.cpp:12636
+#: panel.cpp:12671
 #, c-format
 msgid "Failed to create Vulkan Wayland surface: %d"
 msgstr ""
 
-#: panel.cpp:12675
+#: panel.cpp:12710
 msgid "Failed to obtain Wayland display/surface handles"
 msgstr ""
 
-#: panel.cpp:12693
+#: panel.cpp:12728
 msgid "No supported Vulkan surface extension available"
 msgstr ""
 
-#: panel.cpp:12704
+#: panel.cpp:12739
 msgid "No Vulkan physical devices found"
 msgstr ""
 
-#: panel.cpp:12763
+#: panel.cpp:12798
 #, c-format
 msgid "Selected Vulkan device: %s"
 msgstr ""
 
-#: panel.cpp:12767
+#: panel.cpp:12802
 msgid "No suitable Vulkan physical device found"
 msgstr ""
 
-#: panel.cpp:12975
+#: panel.cpp:13010
 #, c-format
 msgid "Failed to create Vulkan logical device: %d"
 msgstr ""
 
-#: panel.cpp:13230
+#: panel.cpp:13265
 #, c-format
 msgid "Failed to create Vulkan swapchain: %d"
 msgstr ""
 
-#: panel.cpp:13277
+#: panel.cpp:13312
 #, c-format
 msgid "Swapchain created: %ux%u, %u images, vsync=%s, pre-transform=0x%x"
 msgstr ""
 
-#: panel.cpp:13382
+#: panel.cpp:13417
 #, c-format
 msgid "Failed to create swapchain image view %zu: %d"
 msgstr ""
 
-#: panel.cpp:13428
+#: panel.cpp:13463
 #, c-format
 msgid "Failed to create render pass: %d"
 msgstr ""
 
-#: panel.cpp:13450
+#: panel.cpp:13485
 #, c-format
 msgid "Failed to create framebuffer %zu: %d"
 msgstr ""
 
-#: panel.cpp:13473
+#: panel.cpp:13508
 #, c-format
 msgid "Failed to create descriptor set layout: %d"
 msgstr ""
 
-#: panel.cpp:13496
+#: panel.cpp:13531
 msgid "Failed to create shader modules"
 msgstr ""
 
-#: panel.cpp:13573
+#: panel.cpp:13608
 #, c-format
 msgid "Failed to create pipeline layout: %d"
 msgstr ""
 
-#: panel.cpp:13610
+#: panel.cpp:13645
 msgid "Failed to create overlay pipeline"
 msgstr ""
 
-#: panel.cpp:13620
+#: panel.cpp:13655
 #, c-format
 msgid "Failed to create graphics pipeline: %d"
 msgstr ""
 
-#: panel.cpp:13636
+#: panel.cpp:13671
 #, c-format
 msgid "Failed to create command pool: %d"
 msgstr ""
 
-#: panel.cpp:13654
+#: panel.cpp:13689
 #, c-format
 msgid "Failed to allocate command buffers: %d"
 msgstr ""
 
-#: panel.cpp:13674
+#: panel.cpp:13709
 #, c-format
 msgid "Failed to create sync objects for frame %d"
 msgstr ""
 
-#: panel.cpp:13698
+#: panel.cpp:13733
 #, c-format
 msgid "Failed to create descriptor pool: %d"
 msgstr ""
 
-#: panel.cpp:13710
+#: panel.cpp:13745
 #, c-format
 msgid "Failed to allocate descriptor set: %d"
 msgstr ""
 
-#: panel.cpp:13718
+#: panel.cpp:13753
 #, c-format
 msgid "Failed to allocate overlay descriptor set: %d"
 msgstr ""
 
-#: panel.cpp:13760
+#: panel.cpp:13795
 #, c-format
 msgid "Failed to create texture image: %d"
 msgstr ""
 
-#: panel.cpp:13774
+#: panel.cpp:13809
 msgid "Failed to allocate texture memory"
 msgstr ""
 
-#: panel.cpp:13790
+#: panel.cpp:13825
 #, c-format
 msgid "Failed to create texture image view: %d"
 msgstr ""
 
-#: panel.cpp:13808
+#: panel.cpp:13843
 #, c-format
 msgid "Failed to create texture sampler: %d"
 msgstr ""
 
-#: panel.cpp:13848
+#: panel.cpp:13883
 msgid "Failed to create staging buffer"
 msgstr ""
 
-#: panel.cpp:13863
+#: panel.cpp:13898
 msgid "Failed to allocate staging memory"
 msgstr ""
 
-#: panel.cpp:14200
+#: panel.cpp:14235
 msgid "Failed to create overlay image"
 msgstr ""
 
-#: panel.cpp:14214
+#: panel.cpp:14249
 msgid "Failed to allocate overlay image memory"
 msgstr ""
 
-#: panel.cpp:14229
+#: panel.cpp:14264
 msgid "Failed to create overlay image view"
 msgstr ""
 
-#: panel.cpp:14246
+#: panel.cpp:14281
 msgid "Failed to create overlay sampler"
 msgstr ""
 
-#: panel.cpp:14290
+#: panel.cpp:14325
 msgid "Failed to create overlay staging buffer"
 msgstr ""
 
-#: panel.cpp:14304
+#: panel.cpp:14339
 msgid "Failed to allocate overlay staging memory"
 msgstr ""
 
-#: panel.cpp:14384
+#: panel.cpp:14419
 #, c-format
 msgid "VKDrawingPanel initialized: %ux%u (scale: %f)"
 msgstr ""
 
-#: panel.cpp:14480
+#: panel.cpp:14515
 #, c-format
 msgid "Failed to acquire swapchain image: %d"
 msgstr ""
 
-#: panel.cpp:14892
+#: panel.cpp:14927
 #, c-format
 msgid "Failed to present swapchain image: %d"
 msgstr ""
@@ -2086,80 +2090,80 @@ msgstr ""
 msgid "Unable to load dialog %s from resources"
 msgstr "Nem tölthető be a %s párbeszédablak a forrásból"
 
-#: wxvbam.cpp:1031 wxvbam.cpp:1062
+#: wxvbam.cpp:1050 wxvbam.cpp:1081
 #, c-format
 msgid "Invalid configuration file provided: %s"
 msgstr ""
 
-#: wxvbam.cpp:1585
+#: wxvbam.cpp:1610
 msgid "Save built-in XRC file and exit"
 msgstr "Beépített XRC fájl mentése és kilépés"
 
-#: wxvbam.cpp:1588
+#: wxvbam.cpp:1613
 msgid "Save built-in vba-over.ini and exit"
 msgstr "Beépített vba-over.ini mentése és kilépés"
 
-#: wxvbam.cpp:1591
+#: wxvbam.cpp:1616
 msgid "Print configuration path and exit"
 msgstr "Konfigurációs útvonal kiírása és kilépés"
 
-#: wxvbam.cpp:1594
+#: wxvbam.cpp:1619
 msgid "Start in full-screen mode"
 msgstr "Indítás teljesképernyős módban"
 
-#: wxvbam.cpp:1597
+#: wxvbam.cpp:1622
 msgid "Mute the audio for this session, without saving to the config"
 msgstr ""
 
-#: wxvbam.cpp:1600
+#: wxvbam.cpp:1625
 msgid "Set a configuration file"
 msgstr "Adj meg konfigurációs fájlt"
 
-#: wxvbam.cpp:1604
+#: wxvbam.cpp:1629
 msgid "Delete shared link state first, if it exists"
 msgstr "Megosztott hivatkozás állapotának törlése elsőként, ha létezik"
 
-#: wxvbam.cpp:1611
+#: wxvbam.cpp:1636
 msgid "List all settable options and exit"
 msgstr "Összes beállítható elem listázása, majd kilépés"
 
-#: wxvbam.cpp:1614
+#: wxvbam.cpp:1639
 msgid "ROM file"
 msgstr "ROM fájl"
 
-#: wxvbam.cpp:1616
+#: wxvbam.cpp:1641
 msgid "<config>=<value>"
 msgstr "<elem>=<érték>"
 
-#: wxvbam.cpp:1647
+#: wxvbam.cpp:1672
 msgid "Configuration / build error: can't find built-in xrc"
 msgstr ""
 
-#: wxvbam.cpp:1655
+#: wxvbam.cpp:1680
 #, c-format
 msgid ""
 "Wrote built-in configuration to %s.\n"
 "To override, remove all but changed root node(s). First found root node of correct name in any .xrc or .xrs files in following search path overrides built-in:"
 msgstr ""
 
-#: wxvbam.cpp:1669
+#: wxvbam.cpp:1694
 msgid "Configuration is read from, in order:"
 msgstr "Kiolvasási sorrendben, a konfiguráció a következő:"
 
-#: wxvbam.cpp:1683
+#: wxvbam.cpp:1708
 #, c-format
 msgid ""
 "Wrote built-in override file to %s\n"
 "To override, delete all but changed section. First found section is used from search path:"
 msgstr ""
 
-#: wxvbam.cpp:1689
+#: wxvbam.cpp:1714
 msgid ""
 "\n"
 "\tbuilt-in"
 msgstr "\n\tbeépített"
 
-#: wxvbam.cpp:1713
+#: wxvbam.cpp:1738
 msgid ""
 "Options set from the command line are saved if any configuration changes are made in the user interface.\n"
 "\n"
@@ -2167,21 +2171,21 @@ msgid ""
 "\n"
 msgstr "A parancssorból kezdeményezett beállítási módosítások akkor kerülnek mentésre, ha a felhasználói felületről is változtatás történik.\n\nFájljelölő beállításoknál, a TRUE és FALSE, 1 és 0-ként lesz meghatározva.\n\n"
 
-#: wxvbam.cpp:1729
+#: wxvbam.cpp:1754
 msgid ""
 "The commands available for the Keyboard/* option are:\n"
 "\n"
 msgstr "A billentyűzethez rendelkezésre álló parancsok:\n\n"
 
-#: wxvbam.cpp:1747
+#: wxvbam.cpp:1772
 msgid "Configuration file not found."
 msgstr "A konfigurációs fájl nem található."
 
-#: wxvbam.cpp:1782
+#: wxvbam.cpp:1807
 msgid "Bad configuration option or multiple ROM files given:\n"
 msgstr "Hibás konfigurációs beállítás, vagy több ROM fájl lett megadva:\n"
 
-#: wxvbam.cpp:2187
+#: wxvbam.cpp:2208
 #, c-format
 msgid ""
 "Could not create directory:\n"
@@ -2190,7 +2194,7 @@ msgid ""
 "Please check your configured path in Options > Directories."
 msgstr ""
 
-#: wxvbam.cpp:2506
+#: wxvbam.cpp:2527
 msgid "Failed to load dialog"
 msgstr ""
 
@@ -2295,323 +2299,323 @@ msgstr ""
 msgid "Joypad %zu %s"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:563
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:568
 msgid "Use bilinear filter with 3d renderer"
 msgstr "Bilineáris szűrő használata 3d megjelenítővel"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:564
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:569
 msgid "Use the SDL pixel art filter with an SDL renderer"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:565
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:570
 msgid "Full-screen filter to apply"
 msgstr "Alkalmazandó teljesképernyős szűrő"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:566
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:571
 msgid "Filter plugin library"
 msgstr "Szűrő bővítmény könyvtár"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:568
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:573
 msgid "Run the DLSS NR neural filter alongside the display filter"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:570
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:575
 msgid ""
 "Whether DLSS NR runs before or after the display filter, or at display size"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:572
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:577
 msgid ""
 "Blend of the DLSS NR picture against the source, in percent; above 100 "
 "extrapolates"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:574
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:579
 msgid ""
 "DLSS NR profile: 0 standard, 1 natural, 2 cinematic, 3 neutral, 4 vendor"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:576
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:581
 msgid ""
 "Frames taller than this are scaled down before DLSS NR runs, and back up "
 "after"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:578
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:583
 msgid "Feed the previous DLSS NR output back into the model"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:580
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:585
 msgid ""
 "Run DLSS NR less often while the frame rate falls short of the throttle's"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:582
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:587
 msgid ""
 "Lay DLSS NR's correction down at the scaled height rather than the frame's"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:584
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:589
 msgid "DLSS NR style index; -1 keeps the profile's"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:586
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:591
 msgid "DLSS NR local tone; negative keeps the profile's"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:588
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:593
 msgid "DLSS NR local structure; negative keeps the profile's"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:590
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:595
 msgid "DLSS NR structure on skin through the automatic mask; negative is off"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:592
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:597
 msgid ""
 "DLSS NR structure through the automatic mask outside skin; negative is off"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:594
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:599
 msgid "High-frequency weight of the DLSS NR change"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:596
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:601
 msgid "Low-frequency weight of the DLSS NR change"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:598
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:603
 msgid "Radius of the DLSS NR split between detail and colour, in pixels"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:600
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:605
 msgid "Seeds the DLSS NR model's noise channels"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:602
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:607
 msgid ""
 "PNG control mask for DLSS NR: red scales the blend, green the tone, blue the"
 " structure"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:603
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:608
 msgid "Directory containing RPI filter plugins"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:604
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:609
 msgid "Interframe blending function"
 msgstr "Képkockaközi átmenet funkció"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:605
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:610
 msgid "Bit depth"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:606
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:611
 msgid "Keep window on top"
 msgstr "Ablak mindig legfelül"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:608
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:613
 msgid "Maximum number of threads to run filters in"
 msgstr "Szűrőket futtató szálak maximális száma"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:610
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:615
 msgid "Render method; if unsupported, simple method will be used"
 msgstr "Megjelenési mód; ha nem támogatott, egyszerű mód használata"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:611
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:616
 msgid "Default scale factor"
 msgstr "Alapértelmezett méretezési tényező"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:612
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:617
 msgid "Retain aspect ratio when resizing"
 msgstr "Képarány megőrzése átméretezéskor"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:613
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:618
 msgid "SDL renderer"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:614
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:619
 msgid "Color correction profile"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:616
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:621
 msgid "Auto-select color correction profile (sRGB for SDR, Rec2020 for HDR)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:617
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:622
 msgid "Output HDR on supported displays and renderers"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:619
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:624
 msgid "HDR diffuse (paper) white luminance, in nits"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:621
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:626
 msgid "HDR peak/highlight luminance, in nits"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:623
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:628
 msgid "Input level percentage above which HDR highlights ramp to peak"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:625
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:630
 msgid ""
 "HDR shadow contrast as a percentage gamma (100 = neutral; higher deepens "
 "blacks)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:628
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:633
 msgid "Use a 10-bit deep color SDR visual for OpenGL (X11; reduces banding)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:631
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:636
 msgid "BIOS file to use for Game Boy, if enabled"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:632
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:637
 msgid "Enable DX Colorization Hacks"
 msgstr "DX Színezési Hackek bekapcsolása"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:633
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:661
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:638
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:666
 msgid "Apply LCD filter, if enabled"
 msgstr "LCD szűrő alkalmazása, ha engedélyezett"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:635
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:640
 msgid "LCD panel the GBC color correction emulates (0 = GBC, 1 = NSO)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:637
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:642
 msgid "BIOS file to use for Game Boy Color, if enabled"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:639
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:644
 msgid ""
 "The default palette, as 8 comma-separated 4-digit hex integers (rgb555)."
 msgstr "Az alapértelmezett paletta, 8 vesszővel elválasztott 4 számjegyű hex számként (rgb555)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:642
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:647
 msgid ""
 "The first user palette, as 8 comma-separated 4-digit hex integers (rgb555)."
 msgstr "Az elsődleges felhasználói paletta, 8 vesszővel elválasztott 4 számjegyű hex számként (rgb555)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:645
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:650
 msgid ""
 "The second user palette, as 8 comma-separated 4-digit hex integers (rgb555)."
 msgstr "A másodlagos felhasználói paletta, 8 vesszővel elválasztott 4 számjegyű hex számként (rgb555)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:648
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:653
 msgid "Automatically gather a full page before printing"
 msgstr "Teljes lap automata összegyűjtése nyomtatás előtt"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:650
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:655
 msgid "Automatically save printouts as screen captures with -print suffix"
 msgstr "Nyomtatványok automata mentése képernyőképként a -print utótaggal"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:652
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:684
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:657
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:689
 msgid "Directory to look for ROM files"
 msgstr "ROM fájlok keresési könyvtára"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:653
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:658
 msgid "Directory to look for Game Boy Color ROM files"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:654
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:659
 msgid "Color lightness factor"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:657
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:662
 msgid "BIOS file to use, if enabled"
 msgstr "Használandó BIOS fájl, ha engedélyezett"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:664
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:669
 msgid ""
 "LCD panel the GBA color correction emulates (0 = GBA, 1 = GBASP Backlit, 2 ="
 " Micro, 3 = DS, 4 = DS-Lite, 5 = NSO)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:670
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:675
 msgid "Enable link at boot"
 msgstr "Link engedélyezése bootoláskor"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:675
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:680
 msgid "Enable faster network protocol by default"
 msgstr "Gyorsabb hálózati protokoll bekapcsolása alapértelmezettként"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:677
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:682
 msgid "Default network link client host"
 msgstr "Alapértelmezett hálózati kapcsolat kliens gazda"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:678
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:683
 msgid "Default network link server IP to bind"
 msgstr "Társítandó alapértelmezett hálózati kapcsolat szerver IP"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:679
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:684
 msgid "Default network link port (server and client)"
 msgstr "Alapértelmezett hálózati kapcsolat port (szerver és kliens)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:680
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:685
 msgid "Default network protocol"
 msgstr "Alapértelmezett hálózati protokoll"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:681
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:686
 msgid "Link timeout (ms)"
 msgstr "Hálózati időtúllépés (ms)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:682
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:687
 msgid "Link cable type"
 msgstr "Hálózati kábel fajta"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:685
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:690
 msgid "Color darkness factor"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:688
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:693
 msgid "Automatically load last saved state"
 msgstr "Utolsó mentett állás automata betöltése"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:690
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:695
 msgid ""
 "Directory to store game save files (relative paths are relative to the "
 "executable; blank is ROM dir)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:692
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:697
 msgid "Freeze recent load list"
 msgstr "Mostanában betöltöttek lista jegelése"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:694
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:699
 msgid ""
 "Directory to store A / V and game recordings (relative paths paths are "
 "relative to the executable; blank is ROM dir)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:697
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:702
 msgid "Number of seconds between rewind snapshots (0 to disable)"
 msgstr "Pillanatképek visszajátszása közti másodperc (0 kikapcsolja)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:699
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:704
 msgid ""
 "Directory to store screenshots (relative paths are relative to the "
 "executable; blank is ROM dir)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:702
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:707
 msgid ""
 "Directory to store saved state files (relative paths are relative to the "
 "executable; blank is ROM dir)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:704
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:709
 msgid "Enable status bar"
 msgstr "Állapotsor megjelenítése"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:705
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:710
 msgid "INI file version (DO NOT MODIFY)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:709
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:714
 msgid ""
 "The parameter Joypad/<n>/<button> contains a comma-separated list of key "
 "names which map to joypad #<n> button <button>. Button is one of Up, Down, "
@@ -2619,279 +2623,279 @@ msgid ""
 "MotionRight, AutoA, AutoB, Speed, Capture, GS"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:714
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:719
 msgid "The autofire toggle period, in frames (1/60 s)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:715
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:720
 msgid "The number of the stick to use in single-player mode"
 msgstr "Botkormány száma egyjátékos módban"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:717
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:722
 msgid "Whether to enable SDL GameController mode"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:721
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:726
 msgid ""
 "The parameter Keyboard/<cmd> contains a comma-separated list of key names "
 "(e.g. Alt-Shift-F1).  When the named key is pressed, the command <cmd> is "
 "executed."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:726
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:731
 msgid "Enable AGB debug print"
 msgstr "AGB hibakereső nyomat bekapcsolása"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:727
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:732
 msgid "Auto skip frames"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:729
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:734
 msgid "Apply IPS / UPS / IPF patches if found"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:731
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:736
 msgid "Automatically save and load cheat list"
 msgstr "Csaláslista automata mentése és betöltése"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:735
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:740
 msgid "Automatically enable border for Super Game Boy games"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:737
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:742
 msgid "Always enable border"
 msgstr "Keret állandó engedélyezése"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:738
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:743
 msgid "Screen capture file format"
 msgstr "Képrögzítés fájlformátuma"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:739
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:744
 msgid "Enable cheats"
 msgstr "Csalások engedélyezése"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:740
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:745
 msgid "Disable on-screen status messages"
 msgstr "Állapotüzenet feliratok letiltása"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:741
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:746
 msgid "Type of system to emulate"
 msgstr "Emulálandó rendszer típusa"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:742
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:747
 msgid "Flash size 0 = 64 KB 1 = 128 KB"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:744
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:749
 msgid "Skip frames. Values are 0-9 or -1 to skip automatically based on time."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:746
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:751
 msgid "The palette to use"
 msgstr "Használandó paletta"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:747
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:752
 msgid "Enable printer emulation"
 msgstr "Nyomtatóemulálás engedélyezése"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:749
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:754
 msgid "Break into GDB after loading the game."
 msgstr "Betörés GDB-be a játék betöltése után."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:750
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:755
 msgid "Port to connect GDB to"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:752
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:757
 msgid "Number of players in network"
 msgstr "Játékosok száma a hálózaton"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:754
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:759
 msgid "Maximum scale factor (0 = no limit)"
 msgstr "Maximális méretezési tényező (0 = korlátlan)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:756
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:761
 msgid "Pause game when main window loses focus"
 msgstr "Játék szünetelése a főablak fókuszvesztésekor"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:758
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:763
 msgid "Enable RTC (vba-over.ini override is rtcEnabled"
 msgstr "RTC engedélyezése (vba-over.ini felülbírálás rtcEnabled)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:759
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:764
 msgid "Native save (\"battery\") hardware type"
 msgstr "Eredeti mentés (\"battery\") hardver típus"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:760
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:765
 msgid "Show speed indicator"
 msgstr "Sebességjelző mutatása"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:761
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:766
 msgid "Skip BIOS initialization"
 msgstr "BIOS előkészítés kihagyása"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:763
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:768
 msgid "Do not overwrite cheat list when loading state"
 msgstr "Ne írja felül a csaláslistát játékállás betöltésekor"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:765
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:770
 msgid "Do not overwrite native (battery) save when loading state"
 msgstr "Ne írja felül az eredeti (battery) mentést játékállás betöltésekor"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:767
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:772
 msgid "Throttle game speed, even when accelerated (0-450 %, 0 = no throttle)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:770
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:775
 msgid "Set throttle for speedup key (0-3000 %, 0 = no throttle)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:772
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:777
 msgid "Number of frames to skip with speedup (instead of speedup throttle)"
 msgstr "Eldobandó képkockák száma gyorsításnál (erőltetett gyorsítás helyett)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:775
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:780
 msgid "Use frame skip for speedup throttle"
 msgstr "Képkockák eldobása gyorsításkor"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:777
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:782
 msgid "Mute sound during speedup"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:778
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:783
 msgid "Use the specified BIOS file for Game Boy"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:779
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:784
 msgid "Use the specified BIOS file"
 msgstr "A megadott BIOS fájl alkalmazása"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:781
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:786
 msgid "Use the specified BIOS file for Game Boy Color"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:782
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:787
 msgid "Wait for vertical sync"
 msgstr "Várakozás függőleges szinkronra"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:785
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:790
 msgid "Enter fullscreen mode at startup"
 msgstr "Teljesképernyős módba lépés induláskor"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:786
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:791
 msgid "Window maximized"
 msgstr "Ablak maximalizálva"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:787
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:792
 msgid "Window height at startup"
 msgstr "Ablak magassága induláskor"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:788
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:793
 msgid "Window width at startup"
 msgstr "Ablak szélessége induláskor"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:789
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:794
 msgid "Window axis X position at startup"
 msgstr "Ablak helyzete a vízszintes tengelyen induláskor"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:790
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:795
 msgid "Window axis Y position at startup"
 msgstr "Ablak helyzete a függőleges tengelyen induláskor"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:794
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:799
 msgid "Capture key events while on background"
 msgstr "Gombleütések észlelése a háttérben is"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:796
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:801
 msgid "Capture joy events while on background"
 msgstr "Botkormány utasítások észlelése a háttérben is"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:797
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:802
 msgid "Hide menu bar when mouse is inactive"
 msgstr "Menüsáv elrejtése amikor az egér inaktív"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:799
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:804
 msgid "Show the on-screen touch controller"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:801
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:806
 msgid "Suspend screensaver when game is running"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:804
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:809
 msgid "Sound API; if unsupported, default API will be used"
 msgstr "Hang API; az alapértelmezett API használata, ha nem támogatott"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:805
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:810
 msgid "Device ID of chosen audio device for chosen driver"
 msgstr "A kívánt meghajtóhoz választott hangeszköz ID-je"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:806
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:811
 msgid "Number of sound buffers"
 msgstr "Hangpufferek száma"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:807
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:812
 msgid "Bit mask of sound channels to enable"
 msgstr "Bekapcsolandó hangcsatornák bitmaszkja"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:808
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:813
 msgid "Game Boy Advance sound filtering (%)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:810
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:815
 msgid "Game Boy Advance sound interpolation"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:811
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:816
 msgid "Game Boy sound declicking"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:812
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:817
 msgid "Game Boy echo effect (%)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:813
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:818
 msgid "Enable Game Boy sound effects"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:814
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:819
 msgid "Game Boy stereo effect (%)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:815
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:820
 msgid "Game Boy surround sound effect (%)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:816
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:821
 msgid "Sound sample rate (kHz)"
 msgstr "Hang mintavételezés (kHz)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:817
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:822
 msgid "Use DirectSound hardware acceleration"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:818
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:823
 msgid "Upmix stereo to surround"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:819
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:824
 msgid "Sound volume (%)"
 msgstr "Hangerő (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:820
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:825
 msgid "Language"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:821
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:826
 msgid "External translations"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:896
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:916
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:937
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:958
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:978
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:998
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:901
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:921
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:942
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:963
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:983
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:1003
 #, c-format
 msgid "Invalid value %s for option %s; valid values are %s"
 msgstr "%s érvénytelen érték a %s opcióhoz; használható értékek: %s"
@@ -3160,47 +3164,47 @@ msgstr ""
 msgid "Key"
 msgstr ""
 
-#: audio/internal/dsound.cpp:105 audio/internal/dsound.cpp:120
+#: audio/internal/dsound.cpp:107 audio/internal/dsound.cpp:122
 #, c-format
 msgid "Cannot create Direct Sound %08x"
 msgstr ""
 
-#: audio/internal/dsound.cpp:126
+#: audio/internal/dsound.cpp:128
 #, c-format
 msgid "Cannot SetCooperativeLevel %08x"
 msgstr "SetCooperativeLevel nem használható %08x"
 
-#: audio/internal/dsound.cpp:141
+#: audio/internal/dsound.cpp:143
 #, c-format
 msgid "Cannot CreateSoundBuffer %08x"
 msgstr "CreateSoundBuffer nem állítható be %08x"
 
-#: audio/internal/dsound.cpp:160
+#: audio/internal/dsound.cpp:162
 #, c-format
 msgid "CreateSoundBuffer(primary) failed %08x"
 msgstr "CreateSoundBuffer(elsődleges) sikertelen %08x"
 
-#: audio/internal/dsound.cpp:178
+#: audio/internal/dsound.cpp:180
 #, c-format
 msgid "CreateSoundBuffer(secondary) failed %08x"
 msgstr "CreateSoundBuffer(másodlagos) sikertelen %08x"
 
-#: audio/internal/dsound.cpp:183
+#: audio/internal/dsound.cpp:185
 #, c-format
 msgid "dsbSecondary->SetCurrentPosition failed %08x"
 msgstr "dsbSecondary->SetCurrentPosition sikertelen %08x"
 
-#: audio/internal/dsound.cpp:207
+#: audio/internal/dsound.cpp:209
 #, c-format
 msgid "Cannot Play primary %08x"
 msgstr "Az elsődleges hang nem játszható le %08x"
 
-#: audio/internal/dsound.cpp:218
+#: audio/internal/dsound.cpp:220
 #, c-format
 msgid "Cannot Play secondary %08x"
 msgstr ""
 
-#: audio/internal/dsound.cpp:360
+#: audio/internal/dsound.cpp:362
 #, c-format
 msgid "dsbSecondary->Lock() failed: %08x"
 msgstr "dsbSecondary->Lock() sikertelen: %08x"
@@ -3221,255 +3225,255 @@ msgstr "FAudio: A főhang létrehozása sikertelen!"
 msgid "FAudio: Creating source voice failed!"
 msgstr "FAudio: A forráshang létrehozása sikertelen!"
 
-#: audio/internal/xaudio2.cpp:168
+#: audio/internal/xaudio2.cpp:170
 #, c-format
 msgid "XAudio2: Too many audio instances (max %d)"
 msgstr ""
 
-#: audio/internal/xaudio2.cpp:291
+#: audio/internal/xaudio2.cpp:293
 #, c-format
 msgid "XAudio2: XAudio2_7 Initialize failed with HRESULT: 0x%08X"
 msgstr ""
 
-#: audio/internal/xaudio2.cpp:296
+#: audio/internal/xaudio2.cpp:298
 msgid "XAudio2: Failed to create XAudio2 2.7"
 msgstr ""
 
-#: audio/internal/xaudio2.cpp:303
+#: audio/internal/xaudio2.cpp:305
 msgid ""
 "XAudio2: Could not load XAudio2_9.dll, XAudio2_8.dll, or XAudio2_7.dll!"
 msgstr ""
 
-#: audio/internal/xaudio2.cpp:322
+#: audio/internal/xaudio2.cpp:324
 msgid "XAudio2: Failed to enumerate devices for XAudio2 2.7"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:115 audio/internal/xaudio2_7.cpp:549
+#: audio/internal/xaudio2_7.cpp:117 audio/internal/xaudio2_7.cpp:551
 msgid "XAudio2: Enumerating devices failed!"
 msgstr "XAudio2: Az eszközök beolvasása sikertelen!"
 
-#: audio/internal/xaudio2_7.cpp:131
+#: audio/internal/xaudio2_7.cpp:133
 msgid "XAudio2: Device not found, using default"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:144
+#: audio/internal/xaudio2_7.cpp:146
 msgid "XAudio2: Could not get device details for upmix"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:158 audio/internal/xaudio2_9.cpp:134
+#: audio/internal/xaudio2_7.cpp:160 audio/internal/xaudio2_9.cpp:136
 msgid "XAudio2: Failed to allocate upmix matrix"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:219 audio/internal/xaudio2_9.cpp:195
+#: audio/internal/xaudio2_7.cpp:221 audio/internal/xaudio2_9.cpp:197
 #, c-format
 msgid "XAudio2: Unsupported channel count for upmix: %d"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:226 audio/internal/xaudio2_9.cpp:202
+#: audio/internal/xaudio2_7.cpp:228 audio/internal/xaudio2_9.cpp:204
 msgid "XAudio2: Failed to set output matrix for upmix"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:239
+#: audio/internal/xaudio2_7.cpp:241
 msgid "XAudio2: Null XAudio2 instance passed to driver!"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:308 audio/internal/xaudio2_9.cpp:270
+#: audio/internal/xaudio2_7.cpp:310 audio/internal/xaudio2_9.cpp:272
 msgid "XAudio2 instance not available!"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:317
+#: audio/internal/xaudio2_7.cpp:319
 msgid "XAudio2 instance appears to be invalid"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:326 audio/internal/xaudio2_9.cpp:279
+#: audio/internal/xaudio2_7.cpp:328 audio/internal/xaudio2_9.cpp:281
 msgid "XAudio2: Failed to allocate audio buffers!"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:349 audio/internal/xaudio2_9.cpp:304
+#: audio/internal/xaudio2_7.cpp:351 audio/internal/xaudio2_9.cpp:306
 #, c-format
 msgid "XAudio2: Creating mastering voice failed! HRESULT: 0x%08X"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:358 audio/internal/xaudio2_9.cpp:313
+#: audio/internal/xaudio2_7.cpp:360 audio/internal/xaudio2_9.cpp:315
 #, c-format
 msgid "XAudio2: Creating source voice failed! HRESULT: 0x%08X"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:372 audio/internal/xaudio2_9.cpp:327
+#: audio/internal/xaudio2_7.cpp:374 audio/internal/xaudio2_9.cpp:329
 #, c-format
 msgid "XAudio2: Starting source voice failed! HRESULT: 0x%08X"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:400 audio/internal/xaudio2_9.cpp:353
+#: audio/internal/xaudio2_7.cpp:402 audio/internal/xaudio2_9.cpp:355
 msgid "XAudio2: Failed to reinitialize audio after device change"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:414 audio/internal/xaudio2_9.cpp:367
+#: audio/internal/xaudio2_7.cpp:416 audio/internal/xaudio2_9.cpp:369
 msgid "XAudio2: Too many buffers queued, resetting"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:472 audio/internal/xaudio2_9.cpp:424
+#: audio/internal/xaudio2_7.cpp:474 audio/internal/xaudio2_9.cpp:426
 #, c-format
 msgid "XAudio2: SubmitSourceBuffer failed! HRESULT: 0x%08X"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:495 audio/internal/xaudio2_9.cpp:447
+#: audio/internal/xaudio2_7.cpp:497 audio/internal/xaudio2_9.cpp:449
 msgid "XAudio2: Failed to resume playback!"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:523
+#: audio/internal/xaudio2_7.cpp:525
 msgid "XAudio2: Cannot create driver with null XAudio2 instance"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:531
+#: audio/internal/xaudio2_7.cpp:533
 msgid "XAudio2: XAudio2 instance appears to be invalid"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:564
+#: audio/internal/xaudio2_7.cpp:566
 msgid "XAudio2: Exception during device enumeration"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:1963
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:1975
 msgid "Error, link already connected"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:1977
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:1989
 msgid "Unable to find link driver"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2032
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2044
 msgid "Link connection does not need updates."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2396
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3059
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3624
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5528
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2408
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3071
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3636
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5540
 #, c-format
 msgid "Player %d disconnected."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2458
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2470
 msgid "Player 2 disconnected."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2536
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2586
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2653
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3056
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3746
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2548
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2598
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2665
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3068
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3758
 msgid "Server disconnected."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2770
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2782
 #, c-format
 msgid ""
 "Could not resolve link server bind address \"%s\".\n"
 "Use \"*\" to listen on all interfaces."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2783
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2795
 #, c-format
 msgid ""
 "Bind address \"%s\" is not a local address; listening on all interfaces "
 "instead."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2795
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2807
 #, c-format
 msgid ""
 "Port %d is already in use by another program (or another emulator instance acting as server).\n"
 "Close it or change the link port."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2798
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2810
 #, c-format
 msgid "Failed to start link server on port %d: %s"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2824
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2836
 #, c-format
 msgid "Could not initiate connection to %s port %d: %s"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2856
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3779
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2868
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3791
 #, c-format
 msgid "Player %d connected"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2872
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3796
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2884
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3808
 msgid "All players connected"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2907
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2919
 msgid "Connecting to server..."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2916
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3806
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2928
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3818
 msgid "Network error."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2925
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3819
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2937
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3831
 msgid "Invalid link server response."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2933
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3827
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2945
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3839
 #, c-format
 msgid "Connected as #%d, Waiting for %d players to join"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2946
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3835
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2958
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3847
 msgid "All players joined."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3739
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3751
 msgid "Server timed out."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4861
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4873
 msgid ""
 "The same-machine (IPC) link is not available on this system. Use a network "
 "link instead."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4872
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4889
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4939
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4884
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4901
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4951
 msgid "Error creating file mapping"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4884
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4896
 msgid "Error mapping file"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5003
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5015
 msgid "5 or more GBAs not supported."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5033
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5045
 msgid "The GB link supports only 2 players."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5059
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5080
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5071
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5092
 msgid "Error opening event"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5253
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5265
 msgid "Lost link; reinitialize to reconnect"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5267
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5279
 msgid "Lost link; reconnected"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5593
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5605
 msgid "Unknown slave timed out; resetting comm"
 msgstr ""
 
@@ -3890,20 +3894,20 @@ msgstr ""
 msgid "Very Light"
 msgstr ""
 
-#: xrc/DisplayConfigColorCorrection.xrc:165
-msgid "HDR White (nits):"
+#: xrc/DisplayConfigHdr.xrc:11
+msgid "White (nits):"
 msgstr ""
 
-#: xrc/DisplayConfigColorCorrection.xrc:181
-msgid "HDR Peak (nits):"
+#: xrc/DisplayConfigHdr.xrc:27
+msgid "Peak (nits):"
 msgstr ""
 
-#: xrc/DisplayConfigColorCorrection.xrc:197
-msgid "HDR Highlight Knee:"
+#: xrc/DisplayConfigHdr.xrc:43
+msgid "Highlight Knee:"
 msgstr ""
 
-#: xrc/DisplayConfigColorCorrection.xrc:213
-msgid "HDR Shadow Contrast:"
+#: xrc/DisplayConfigHdr.xrc:59
+msgid "Shadow Contrast:"
 msgstr ""
 
 #: xrc/DisplayConfigOSD.xrc:12
@@ -5352,23 +5356,23 @@ msgstr "Hangbeállítások"
 msgid "Direct Sound"
 msgstr ""
 
-#: xrc/SoundConfigAdvanced.xrc:61
+#: xrc/SoundConfigAdvanced.xrc:68
 msgid "No sound (timer paced)"
 msgstr ""
 
-#: xrc/SoundConfigAdvanced.xrc:75
+#: xrc/SoundConfigAdvanced.xrc:82
 msgid "Device"
 msgstr "Eszköz"
 
-#: xrc/SoundConfigAdvanced.xrc:83
+#: xrc/SoundConfigAdvanced.xrc:90
 msgid "Enable stereo upmixing"
 msgstr "Sztereó felkonvertálás engedélyezése"
 
-#: xrc/SoundConfigAdvanced.xrc:90
+#: xrc/SoundConfigAdvanced.xrc:97
 msgid "Enable hardware acceleration"
 msgstr "Hardveres gyorsítás engedélyezése"
 
-#: xrc/SoundConfigAdvanced.xrc:119
+#: xrc/SoundConfigAdvanced.xrc:126
 msgid "Number of sound buffers:"
 msgstr "Ideiglenes hangtárolók száma:"
 
