@@ -473,7 +473,7 @@ msgstr "Perfil inválido de correção das cores"
 
 #: dialogs/display-config.cpp:1137
 msgid "HDR"
-msgstr ""
+msgstr "HDR"
 
 #: dialogs/display-config.cpp:1262 xrc/DisplayConfigBasic.xrc:176
 #: xrc/DisplayConfigBasic.xrc:216 xrc/DisplayConfigOSD.xrc:20
@@ -3933,19 +3933,19 @@ msgstr "Muito Claro"
 
 #: xrc/DisplayConfigHdr.xrc:11
 msgid "White (nits):"
-msgstr ""
+msgstr "Branco (nits):"
 
 #: xrc/DisplayConfigHdr.xrc:27
 msgid "Peak (nits):"
-msgstr ""
+msgstr "Pico (nits):"
 
 #: xrc/DisplayConfigHdr.xrc:43
 msgid "Highlight Knee:"
-msgstr ""
+msgstr "Joelho de Destaque:"
 
 #: xrc/DisplayConfigHdr.xrc:59
 msgid "Shadow Contrast:"
-msgstr ""
+msgstr "Contraste das Sombras:"
 
 #: xrc/DisplayConfigOSD.xrc:12
 msgid "Speed indicator:"
