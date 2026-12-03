@@ -91,7 +91,8 @@ The `vbam-core` library contains both GB and GBA emulators. These are tightly co
   `visualboyadvance-m`/`VisualBoyAdvance-M`, so WinSparkle's registry
   settings carry over; `VBAM_UPDATER_EDDSA_PUBLIC_KEY` turns on signature
   checks); `shutdownAutoupdater()` runs in `OnExit()` while wx is still up.
-  `VBAM_UPDATER_CHANNEL` (empty: `nightly` unless a tagged release) picks
+  `VBAM_UPDATER_CHANNEL` (empty: `nightly` with `NIGHTLY_BUILD`, which the
+  nightly builders pass, else `stable`) picks
   `stable` (appcast) or `nightly`: wxSparkle's directory feed
   (`win_sparkle_set_directory_feed()`, our addition) reads the autoindex at
   `nightly.visualboyadvance-m.org` for this platform's file (Windows, macOS,

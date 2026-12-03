@@ -690,6 +690,9 @@ if(ENABLE_ONLINEUPDATES AND NOT ENABLE_WXSPARKLE AND NOT (WIN32 OR APPLE))
     set(ENABLE_ONLINEUPDATES OFF)
 endif()
 option(HTTPS "Use https URL for the update feed" ON)
+# Set by the nightly builders: the online updater then checks the nightly
+# server instead of appcast.xml (see VBAM_UPDATER_CHANNEL in src/wx).
+option(NIGHTLY_BUILD "This is a nightly build: update from the nightly server" OFF)
 
 # We generally don't want LTO when debugging because it makes linking slow.
 # Retro68's 68k and PEF back ends are not LTO-tested; keep it off there.

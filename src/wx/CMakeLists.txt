@@ -2061,17 +2061,17 @@ if(ENABLE_ONLINEUPDATES AND ENABLE_WXSPARKLE)
 
     # Which builds the updater offers: "stable" (appcast.xml) or "nightly"
     # (this platform's newest file on nightly.visualboyadvance-m.org, where
-    # there is one: Windows, macOS, Android). Empty: nightly unless this is a
-    # tagged release.
-    set(VBAM_UPDATER_CHANNEL "" CACHE STRING "Online update channel: stable, nightly or empty (by version)")
+    # there is one: Windows, macOS, Android). Empty: nightly for a nightly
+    # build (NIGHTLY_BUILD, which the nightly builders pass), stable otherwise.
+    set(VBAM_UPDATER_CHANNEL "" CACHE STRING "Online update channel: stable, nightly or empty (by NIGHTLY_BUILD)")
     set(VBAM_UPDATER_NIGHTLY_GRACE_HOURS 12 CACHE STRING
         "Hours after its build time a nightly's own file may appear on the nightly server")
     set(_updater_channel "${VBAM_UPDATER_CHANNEL}")
     if(NOT _updater_channel)
-        if(VBAM_VERSION_RELEASE)
-            set(_updater_channel stable)
-        else()
+        if(NIGHTLY_BUILD)
             set(_updater_channel nightly)
+        else()
+            set(_updater_channel stable)
         endif()
     endif()
     if(_updater_channel STREQUAL "nightly")
