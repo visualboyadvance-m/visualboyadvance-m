@@ -193,7 +193,9 @@ FFMPEG_DISTS='
     libvpx libx264 libx265 libxavs libzmq libzvbi ffmpeg
 '
 
-PROJECT_ARGS="-DDISABLE_MACOS_PACKAGE_MANAGERS=TRUE -DENABLE_ONLINEUPDATES=ON -DENABLE_LUA=ON -DwxWidgets_CONFIG_EXECUTABLE='$BUILD_ROOT/root/bin/wx-config' -DwxWidgets_CONFIG_OPTIONS='--prefix=$BUILD_ROOT/root' -DBUILD_TESTING=OFF -DCMAKE_CXX_FLAGS='-I$BUILD_ROOT/root/include' -DCMAKE_C_FLAGS='-I$BUILD_ROOT/root/include' -DCMAKE_OBJC_FLAGS='-I$BUILD_ROOT/root/include' -DCMAKE_OBJCXX_FLAGS='-I$BUILD_ROOT/root/include'"
+# Arguments from the environment, such as the nightly builders'
+# -DNIGHTLY_BUILD=TRUE, go to the project's cmake only, not the dependencies'.
+PROJECT_ARGS="${PROJECT_ARGS:+$PROJECT_ARGS }-DDISABLE_MACOS_PACKAGE_MANAGERS=TRUE -DENABLE_ONLINEUPDATES=ON -DENABLE_LUA=ON -DwxWidgets_CONFIG_EXECUTABLE='$BUILD_ROOT/root/bin/wx-config' -DwxWidgets_CONFIG_OPTIONS='--prefix=$BUILD_ROOT/root' -DBUILD_TESTING=OFF -DCMAKE_CXX_FLAGS='-I$BUILD_ROOT/root/include' -DCMAKE_C_FLAGS='-I$BUILD_ROOT/root/include' -DCMAKE_OBJC_FLAGS='-I$BUILD_ROOT/root/include' -DCMAKE_OBJCXX_FLAGS='-I$BUILD_ROOT/root/include'"
 
 : ${PATH_SEP:=':'}
 
