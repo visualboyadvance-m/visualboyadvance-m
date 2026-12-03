@@ -3941,7 +3941,7 @@ msgstr "Pico (nits):"
 
 #: xrc/DisplayConfigHdr.xrc:43
 msgid "Highlight Knee:"
-msgstr "Joelho de Destaque:"
+msgstr "Ponto de Destaque:"
 
 #: xrc/DisplayConfigHdr.xrc:59
 msgid "Shadow Contrast:"
