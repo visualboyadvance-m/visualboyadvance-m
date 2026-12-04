@@ -1101,12 +1101,84 @@ delete_outdated_dists() {
             IFS=$OIFS
             dir=${dir#./}
             if ! list_contains "$dir" $DIST_NAMES; then
+                uninstall_dist_files "$dir"
+
                 puts "${NL}[32mDeleting outdated dist unpack dir: [1;34m$dir[0m${NL}${NL}"
                 rm -rf "$dir"
             fi
         done
         IFS=$OIFS
     )
+}
+
+# Takes what a dist that is no longer built installed out of the build root.
+#
+# Left there, its libraries and headers would still be found: a dependent
+# rebuilt later could link it again (wxWidgets' configure picks up a libcurl
+# it finds), and nothing would ever update it. The dist's destdir, kept in its
+# unpack dir after the install, lists what the install copied, at the same
+# paths under the dist's prefix; the files go, and so do the directories they
+# leave empty.
+uninstall_dist_files() {
+    _dist=$1
+    [ -n "$_dist" ] || die 'uninstall_dist_files: dist name required'
+
+    _destdir="$BUILD_ROOT/dists/$_dist/destdir"
+    [ -d "$_destdir" ] || return 0
+
+    _prefix=$(dist_prefix "$_dist")
+    _rel_prefix=${_prefix#/}
+
+    # as install_dist() resolves it
+    _inst_root=$(resolve_link "$BUILD_ROOT/root")
+    _inst_root="$_inst_root/${_rel_prefix#usr}"
+    _inst_root=${_inst_root%/}
+
+    _removed=
+
+    for _src_root in "$_destdir$_prefix" "$_destdir/etc"; do
+        [ -d "$_src_root" ] || continue
+
+        case "$_src_root" in
+            */etc)
+                _dst_root=$(resolve_link "$BUILD_ROOT/root")/etc
+                ;;
+            *)
+                _dst_root=$_inst_root
+                ;;
+        esac
+
+        IFS=$NL
+        for _f in $(cd "$_src_root" && find . \( -type f -o -type l \) | sed 's,^\./,,'); do
+            IFS=$OIFS
+
+            # (install_dist() moves man pages to share/man)
+            case "$_src_root:$_f" in
+                */etc:*) ;;
+                *:man/*) _f="share/$_f" ;;
+            esac
+
+            if [ -f "$_dst_root/$_f" ] || [ -h "$_dst_root/$_f" ]; then
+                rm -f "$_dst_root/$_f"
+                _removed=1
+
+                # its directories, while empty, up to the root
+                _d=${_f%/*}
+                while [ "$_d" != "$_f" ] && [ -n "$_d" ]; do
+                    rmdir "$_dst_root/$_d" 2>/dev/null || break
+                    case "$_d" in
+                        */*) _d=${_d%/*} ;;
+                        *)   break ;;
+                    esac
+                done
+            fi
+        done
+        IFS=$OIFS
+    done
+
+    if [ -n "$_removed" ]; then
+        puts "${NL}[32mRemoved the files of outdated dist [1;34m$_dist[0m[32m from the build root[0m${NL}${NL}"
+    fi
 }
 
 build_prerequisites() {
