@@ -890,6 +890,105 @@ function(vcpkg_ports_not_installed ports triplet outvar)
     set(${outvar} "${absent}" PARENT_SCOPE)
 endfunction()
 
+# Takes the ports in VCPKG_RETIRED_DEPS -- ones this build used to ask for
+# and no longer does for this target -- out of the target triplet's tree.
+#
+# Left alone they cost more than the space: get_binary_packages() offers
+# every installed package for an upgrade whether it is wanted or not, so a
+# retired port would be downloaded again each time the server rebuilt it, for
+# as long as the server still had it.
+#
+# A plain `vcpkg remove`, without --recurse, refuses while anything installed
+# depends on the port, so a port another one still needs -- or one the user
+# installed for a reason of their own that another port records -- stays, and
+# so does one a frontend selection still names. The list goes dependents
+# first, so curl goes before the openssl it was holding.
+#
+# What a configured build directory cached about a removed package -- the
+# paths find_package() and find_library() found -- would now point at files
+# that are gone, and a cached path is never searched for again, so those
+# entries are dropped for the find_*() calls to start over.
+function(remove_retired_ports)
+    if(NOT VCPKG_RETIRED_DEPS OR NO_VCPKG_UPDATES)
+        return()
+    endif()
+
+    set(wanted "")
+    foreach(dep ${VCPKG_DEPS})
+        string(REGEX REPLACE "\\[.*\\]" "" port_name "${dep}")
+        list(APPEND wanted "${port_name}")
+    endforeach()
+
+    list(LENGTH VCPKG_DEPS_OPTIONAL optionals_len)
+    if(optionals_len GREATER 0)
+        math(EXPR optionals_last "${optionals_len} - 1")
+
+        foreach(i RANGE 0 ${optionals_last} 2)
+            list(GET VCPKG_DEPS_OPTIONAL ${i} dep)
+            string(REGEX REPLACE "\\[.*\\]" "" port_name "${dep}")
+            list(APPEND wanted "${port_name}")
+        endforeach()
+    endif()
+
+    set(removed FALSE)
+
+    foreach(port ${VCPKG_RETIRED_DEPS})
+        if(port IN_LIST wanted)
+            continue()
+        endif()
+
+        vcpkg_ports_not_installed("${port}" "${VCPKG_TARGET_TRIPLET}" port_absent)
+
+        if(port_absent)
+            continue()
+        endif()
+
+        execute_process(
+            COMMAND ${VCPKG_PROGRAM_EXECUTABLE} remove "${port}:${VCPKG_TARGET_TRIPLET}"
+            WORKING_DIRECTORY ${VCPKG_ROOT}
+            RESULT_VARIABLE remove_status
+            OUTPUT_VARIABLE remove_output
+            ERROR_VARIABLE  remove_output
+        )
+
+        if(remove_status EQUAL 0)
+            message(STATUS "Removed '${port}:${VCPKG_TARGET_TRIPLET}', which this build no longer uses.")
+            set(removed TRUE)
+        else()
+            message(STATUS "Keeping '${port}:${VCPKG_TARGET_TRIPLET}', which this build no longer uses: other installed packages depend on it.")
+        endif()
+    endforeach()
+
+    if(NOT removed)
+        return()
+    endif()
+
+    # The cached listing predates the removal.
+    unset(VCPKG_INSTALLED       CACHE)
+    unset(VCPKG_INSTALLED_COUNT CACHE)
+
+    file(TO_CMAKE_PATH "${VCPKG_ROOT}/installed/${VCPKG_TARGET_TRIPLET}/" installed_prefix)
+    string(TOLOWER "${installed_prefix}" installed_prefix)
+
+    get_cmake_property(cache_vars CACHE_VARIABLES)
+
+    foreach(var ${cache_vars})
+        get_property(var_type CACHE ${var} PROPERTY TYPE)
+
+        if(NOT var_type MATCHES "^(FILEPATH|PATH|UNINITIALIZED|STRING)$")
+            continue()
+        endif()
+
+        file(TO_CMAKE_PATH "${${var}}" value)
+        string(TOLOWER "${value}" value_lower)
+        string(FIND "${value_lower}" "${installed_prefix}" at)
+
+        if(at EQUAL 0 AND NOT EXISTS "${value}")
+            unset(${var} CACHE)
+        endif()
+    endforeach()
+endfunction()
+
 function(zip_is_installed zip outvar)
     if(NOT zip MATCHES "([^_]+)_([^_]+)_([^.]+)[.]zip")
         return()
@@ -2242,6 +2341,9 @@ function(vcpkg_set_toolchain)
         "${deps_report}")
 
     setup_vcpkg_overlay()
+
+    # Before the binary packages, which would otherwise upgrade them.
+    remove_retired_ports()
 
     if (NOT (NO_VCPKG_UPDATES OR (NOT VCPKG_BINARY_PACKAGES)))
         get_binary_packages()

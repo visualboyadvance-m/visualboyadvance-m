@@ -187,8 +187,11 @@ include(FrontendOptions)
 # frontend selection.
 set(VCPKG_DEPS zlib bzip2 "liblzma[tools]" pthreads)
 
-# The online updater's two libraries, for every target: libcurl is its
-# transport and expat parses the appcast.
+# The online updater's libraries: expat parses the appcast, and libcurl is
+# its HTTP client where the OS's own isn't used. wxSparkle downloads through
+# wxWebRequest or the OS (WinHTTP, NSURLSession) on Windows and macOS, so
+# libcurl is only needed for the Windows XP build, Android and the other
+# Unix-likes.
 #
 # They used to be named under a condition that tried to work out, before
 # project() and before the options are read, whether this build would have
@@ -196,20 +199,29 @@ set(VCPKG_DEPS zlib bzip2 "liblzma[tools]" pthreads)
 # otherwise from the triplet. Asking a question that early got it wrong in both
 # directions and is not worth the two ports it saves: they are small, and a
 # build that ends up without the updater has lost nothing by having them.
+# Which platform a build is for, from the triplet, is safe to ask.
 #
 # curl asks for [core,openssl]: one TLS backend, rather than a backend added
 # to whatever the port already defaults to. Naming a feature does not displace
 # the defaults, and curl's default feature is ssl, which resolves to sspi --
-# schannel -- on Windows, so curl[openssl] had compiled both backends into
-# every Windows target and left curl's own ordering to pick between them at
-# run time. core turns the defaults off and leaves openssl alone.
+# schannel -- on Windows. core turns the defaults off and leaves openssl alone.
 #
-# One backend everywhere also settles the XP target, which is the one that
-# cannot use schannel at all: XP's negotiates TLS 1.0 at best and validates
-# SHA-1 chains, which no server still accepts, so a curl built on it connects
-# to nothing. OpenSSL carries its own TLS and its own trust store and asks the
-# system for neither.
-list(APPEND VCPKG_DEPS "curl[core,openssl]" expat)
+# The XP target cannot use schannel at all: XP's negotiates TLS 1.0 at best and
+# validates SHA-1 chains, which no server still accepts, so a curl built on it
+# connects to nothing. OpenSSL carries its own TLS, and wxSparkle gives it the
+# CA certificates it embeds.
+#
+# Ports this build used to ask for and no longer does go in VCPKG_RETIRED_DEPS,
+# dependents before what they depend on: Set-Toolchain-vcpkg takes them out of
+# a tree that still has them, unless something installed depends on them. curl
+# and the OpenSSL it brought are those on Windows and macOS.
+unset(VCPKG_RETIRED_DEPS)
+list(APPEND VCPKG_DEPS expat)
+if(VBAM_TARGET_WINXP OR NOT (VBAM_TARGET_WIN32 OR VBAM_TARGET_APPLE))
+    list(APPEND VCPKG_DEPS "curl[core,openssl]")
+else()
+    list(APPEND VCPKG_RETIRED_DEPS curl openssl)
+endif()
 
 # Ports the build *runs* rather than links: glslangValidator compiles the DLSS NR
 # shaders. In a cross build the target triplet's copy is an executable for the
