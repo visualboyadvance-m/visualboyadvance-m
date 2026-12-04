@@ -20,6 +20,7 @@
 #include <winsparkle.h>
 #include <ed25519.h>
 
+#include <wx/app.h>
 #include <wx/init.h>
 
 #if WXSPARKLE_HAS_OPENSSL
@@ -28,6 +29,7 @@
 #endif
 
 #include <atomic>
+#include <chrono>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -539,6 +541,29 @@ static void TestDirectoryListing()
     CHECK(UpdateChecker::CompareVersions("2026.11.12.0959", "2026.11.12.1000") < 0);
 }
 
+static void TestHttpHelpers()
+{
+    // RFC 9110's three date formats, all for 784111777
+    CHECK(detail::ParseHttpDate("Sun, 06 Nov 1994 08:49:37 GMT") == 784111777);
+    CHECK(detail::ParseHttpDate("Sunday, 06-Nov-94 08:49:37 GMT") == 784111777);
+    CHECK(detail::ParseHttpDate("Sun Nov  6 08:49:37 1994") == 784111777);
+    CHECK(detail::ParseHttpDate("Thu, 01 Jan 1970 00:00:00 GMT") == 0);
+    CHECK(detail::ParseHttpDate("Sat, 21 Nov 2026 03:33:07 GMT") == detail::MakeUTCTime(2026, 11, 21, 3, 33, 7));
+    CHECK(detail::ParseHttpDate("Tue, 29 Feb 2028 23:59:59 GMT") == detail::MakeUTCTime(2028, 2, 29, 23, 59, 59));
+    CHECK(detail::ParseHttpDate("") == -1);
+    CHECK(detail::ParseHttpDate("garbage") == -1);
+    CHECK(detail::ParseHttpDate("Sun, 06 Foo 1994 08:49:37 GMT") == -1);
+    CHECK(detail::ParseHttpDate("Sun, 06 Nov 1994 25:49:37 GMT") == -1);
+
+    // libcurl's ssl_version: the TLS library in use
+    CHECK(detail::ActiveTlsBackend("OpenSSL/3.4.0") == "OpenSSL");
+    CHECK(detail::ActiveTlsBackend("Schannel") == "Schannel");
+    CHECK(detail::ActiveTlsBackend("(OpenSSL/3.4.0) Schannel") == "Schannel");
+    CHECK(detail::ActiveTlsBackend("OpenSSL/3.4.0 (Schannel)") == "OpenSSL");
+    CHECK(detail::ActiveTlsBackend("rustls-ffi/0.14.0/rustls/0.23.13") == "rustls-ffi");
+    CHECK(detail::ActiveTlsBackend("") == "");
+}
+
 static void TestNetwork()
 {
     // valid certificate, verified using the embedded CA bundle
@@ -579,6 +604,54 @@ static void TestNetwork()
         CHECK(sink.name == L"cacert.pem");
         CHECK(sink.data.find("BEGIN CERTIFICATE") != std::string::npos);
     }
+    // a current Let's Encrypt chain (ISRG Root X2), which the certificate
+    // stores of macOS before 13 don't know
+    {
+        StringDownloadSink sink;
+        CHECK_NOTHROW(DownloadFile("https://valid-isrgrootx2.letsencrypt.org/", &sink, NULL));
+    }
+}
+
+static void SetEnvVar(const char *name, const char *value)
+{
+#ifdef _WIN32
+    _putenv_s(name, value);
+#else
+    if ( *value )
+        setenv(name, value, 1);
+    else
+        unsetenv(name);
+#endif
+}
+
+// The network tests, once with every HTTP backend that is compiled in.
+static void TestNetworkAllBackends()
+{
+    struct { const char *name; const char *descriptionPrefix[2]; } backends[] =
+    {
+        { "wx", { "wxWebRequest", nullptr } },
+        { "native", { "WinHTTP", "NSURLSession" } },
+        { "curl", { "libcurl", nullptr } },
+    };
+    for ( const auto& b : backends )
+    {
+        SetEnvVar("WXSPARKLE_HTTP_BACKEND", b.name);
+        const std::string desc = GetHttpBackendDescription();
+        bool picked = false;
+        for ( const char *prefix : b.descriptionPrefix )
+            picked = picked || (prefix && desc.compare(0, strlen(prefix), prefix) == 0);
+        if ( !picked )
+        {
+            std::cout << "  " << b.name << ": not available" << std::endl;
+            continue;
+        }
+        std::cout << "  " << b.name << ": " << desc << std::endl;
+        const int failuresBefore = g_failures;
+        TestNetwork();
+        if ( g_failures != failuresBefore )
+            std::cerr << "  (" << g_failures - failuresBefore << " failures with " << b.name << ")" << std::endl;
+    }
+    SetEnvVar("WXSPARKLE_HTTP_BACKEND", "");
 }
 
 
@@ -604,6 +677,7 @@ int main(int argc, char **argv)
         { "appcast", TestAppcast },
         { "directory listing", TestDirectoryListing },
         { "download helpers", TestDownloadHelpers },
+        { "HTTP helpers", TestHttpHelpers },
         { "embedded CA bundle", TestEmbeddedCABundle },
         { "EdDSA", TestEdDSA },
 #if WXSPARKLE_HAS_OPENSSL && OPENSSL_VERSION_NUMBER >= 0x30000000L
@@ -631,14 +705,35 @@ int main(int argc, char **argv)
     if ( net && *net && strcmp(net, "0") != 0 )
     {
         std::cout << "Running network tests..." << std::endl;
-        try
+        // On a worker thread, as in the library: wxWebRequest needs the main
+        // thread to run an event loop.
+        auto run = []
         {
-            TestNetwork();
+            try
+            {
+                TestNetworkAllBackends();
+            }
+            catch ( const std::exception& e )
+            {
+                g_failures++;
+                std::cerr << "  unexpected exception: " << e.what() << std::endl;
+            }
+        };
+        if ( wxAppConsole *app = wxAppConsole::GetInstance() )
+        {
+            std::thread worker([app, run]
+            {
+                for ( int i = 0; i < 500 && !wxAppConsole::IsMainLoopRunning(); ++i )
+                    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                run();
+                app->CallAfter([app] { app->ExitMainLoop(); });
+            });
+            app->MainLoop();
+            worker.join();
         }
-        catch ( const std::exception& e )
+        else
         {
-            g_failures++;
-            std::cerr << "  unexpected exception: " << e.what() << std::endl;
+            run();
         }
     }
     else

@@ -85,7 +85,16 @@ The `vbam-core` library contains both GB and GBA emulators. These are tightly co
   without `-mminimal-toc`, overflow the 64 KB TOC by ~1.5 KB, so they must be
   rebuilt with it first). `src/wx/CMakeLists.txt` hands it the app's own
   wxWidgets as `WXSPARKLE_WX_TARGET` and turns off its install, example, tool
-  and tests; it needs libcurl >= 7.77 and expat. Glue in
+  and tests; it needs expat. HTTPS (`WXSPARKLE_HTTP_BACKEND`, auto): the
+  first usable of wxWebRequest (wx `net`; only off the main thread while the
+  main loop runs, on macOS only from 13), the OS stack (WinHTTP; NSURLSession,
+  which before macOS 13 also trusts the embedded `cert.pem`) and libcurl >=
+  7.77 (Linux, or as wx's fallback; the active TLS library is read from
+  `curl_version_info()`, and the embedded Mozilla bundle is used where it has
+  no usable system store). Windows x64/ARM64 and macOS builds have no curl;
+  XP (`WINXP`) is always curl + OpenSSL with the bundle, as is Retro68;
+  `WXSPARKLE_HTTP_BACKEND=wx|native|curl` in the environment forces one at
+  run time. Glue in
   `src/wx/autoupdater/wxsparkle/autoupdater.cpp` (feed
   `data.visualboyadvance-m.org/appcast.xml`, company/app
   `visualboyadvance-m`/`VisualBoyAdvance-M`, so WinSparkle's registry

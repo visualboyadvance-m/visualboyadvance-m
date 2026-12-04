@@ -77,6 +77,18 @@ option(BUILD_SHARED_LIBS "Build wxSparkle as a shared library (DLL) instead of a
 option(WXSPARKLE_USE_WEBVIEW "Show release notes using wxWebView (if available)" ON)
 option(WXSPARKLE_WITH_DSA "Support legacy DSA signatures (requires OpenSSL)" ON)
 option(WXSPARKLE_TRUST_NATIVE_CA "Trust the OS certificate store in addition to the embedded CA bundle" OFF)
+# How downloads are made (see src/http.h): "auto" takes wxWebRequest where
+# wxWidgets has it, with the OS's own HTTP client on Windows (WinHTTP) and
+# macOS (NSURLSession) and libcurl elsewhere behind it; "wx", "native" and
+# "curl" build in only that one. Classic Mac OS always uses libcurl. (A host
+# project may set it as a normal variable before add_subdirectory(), which
+# CMake < 3.21's set(CACHE) would drop: hence the copy.)
+set(_http_backend_requested "${WXSPARKLE_HTTP_BACKEND}")
+set(WXSPARKLE_HTTP_BACKEND auto CACHE STRING "HTTP client: auto, wx, native or curl")
+if(NOT _http_backend_requested)
+    set(_http_backend_requested "${WXSPARKLE_HTTP_BACKEND}")
+endif()
+set_property(CACHE WXSPARKLE_HTTP_BACKEND PROPERTY STRINGS auto wx native curl)
 option(WXSPARKLE_TRANSLATIONS "Embed translations (requires gettext's msgfmt)" ON)
 # winsparkle-tool is a command line program to run on the developer's machine
 # and the unit tests need a POSIX file system, so neither is built for
@@ -106,7 +118,8 @@ option(WXSPARKLE_INSTALL "Install wxSparkle (library, headers, CMake package)" $
 # hand it over as a target, so that wxSparkle is built against exactly the
 # same wxWidgets build: set WXSPARKLE_WX_TARGET to a target that carries
 # wxWidgets' include directories, definitions, flags and libraries (at least
-# html, core and base), and WXSPARKLE_WX_HAS_WEBVIEW if it includes webview.
+# html, core and base), WXSPARKLE_WX_HAS_WEBVIEW if it includes webview and
+# WXSPARKLE_WX_HAS_NET if it includes net (for wxWebRequest).
 # (Normal variables, set by the host before add_subdirectory().)
 if(NOT DEFINED WXSPARKLE_WX_TARGET)
     set(WXSPARKLE_WX_TARGET "")
@@ -131,6 +144,7 @@ endif()
 # back to FindwxWidgets (wx-config on Unix).
 set(_wx_libs)
 set(WXSPARKLE_HAVE_WEBVIEW OFF)
+set(_wx_have_net OFF)
 
 if(WXSPARKLE_WX_TARGET)
     if(NOT TARGET ${WXSPARKLE_WX_TARGET})
@@ -164,6 +178,9 @@ if(WXSPARKLE_WX_TARGET)
     if(WXSPARKLE_USE_WEBVIEW AND WXSPARKLE_WX_HAS_WEBVIEW)
         set(WXSPARKLE_HAVE_WEBVIEW ON)
     endif()
+    if(WXSPARKLE_WX_HAS_NET)
+        set(_wx_have_net ON)
+    endif()
     set(WXSPARKLE_WX_CMAKE_PACKAGE OFF)
     message(STATUS "wxSparkle: using wxWidgets from ${WXSPARKLE_WX_TARGET}")
 elseif(wxWidgets_FOUND AND TARGET wx::core)
@@ -175,19 +192,37 @@ elseif(wxWidgets_FOUND AND TARGET wx::core)
         list(PREPEND _wx_libs wx::webview)
         set(WXSPARKLE_HAVE_WEBVIEW ON)
     endif()
+    if(TARGET wx::net)
+        list(PREPEND _wx_libs wx::net)
+        set(_wx_have_net ON)
+    endif()
     set(WXSPARKLE_WX_CMAKE_PACKAGE ON)
     message(STATUS "wxSparkle: using wxWidgets ${wxWidgets_VERSION} CMake package")
 else()
-    # (wxRetro68 has no wxWebView, but its wx-config doesn't complain about it)
+    # The most wanted set of libraries first: webview (release notes), net
+    # (wxWebRequest), html. (wxRetro68 has no wxWebView, but its wx-config
+    # doesn't complain about it; it has no net either.)
+    set(_wx_tries)
     if(WXSPARKLE_USE_WEBVIEW AND NOT WXSPARKLE_RETRO68)
-        find_package(wxWidgets 3.2 QUIET COMPONENTS webview html core base)
+        list(APPEND _wx_tries "webview,html,net,core,base" "webview,html,core,base")
+    endif()
+    if(NOT WXSPARKLE_RETRO68)
+        list(APPEND _wx_tries "html,net,core,base")
+    endif()
+    list(APPEND _wx_tries "html,core,base")
+    foreach(_wx_try ${_wx_tries})
+        string(REPLACE "," ";" _wx_components "${_wx_try}")
+        find_package(wxWidgets 3.2 QUIET COMPONENTS ${_wx_components})
         if(wxWidgets_FOUND)
-            set(WXSPARKLE_HAVE_WEBVIEW ON)
+            if("webview" IN_LIST _wx_components)
+                set(WXSPARKLE_HAVE_WEBVIEW ON)
+            endif()
+            if("net" IN_LIST _wx_components)
+                set(_wx_have_net ON)
+            endif()
+            break()
         endif()
-    endif()
-    if(NOT wxWidgets_FOUND)
-        find_package(wxWidgets 3.2 COMPONENTS html core base)
-    endif()
+    endforeach()
     if(NOT wxWidgets_FOUND)
         find_package(wxWidgets 3.2 REQUIRED COMPONENTS core base)
     endif()
@@ -209,8 +244,154 @@ else()
 endif()
 message(STATUS "wxSparkle: wxWebView release notes: ${WXSPARKLE_HAVE_WEBVIEW}")
 
-# libcurl >= 7.77 for CURLOPT_CAINFO_BLOB
-find_package(CURL 7.77 REQUIRED)
+#---------------------------------------------------------------------------
+# HTTP backends (see src/http.h)
+#---------------------------------------------------------------------------
+
+# Whether this wxWidgets has wxWebRequest: its net library and
+# wxUSE_WEBREQUEST, which only its setup.h knows.
+set(WXSPARKLE_WX_HAS_WEBREQUEST OFF)
+if(_wx_have_net AND NOT WXSPARKLE_RETRO68)
+    set(_wxcheck_includes)
+    set(_wxcheck_definitions)
+    set(_wxcheck_flags)
+    set(_wxcheck_libraries)
+    foreach(_wxcheck_target ${_wx_libs})
+        if(NOT TARGET ${_wxcheck_target})
+            continue()
+        endif()
+        get_target_property(_wxcheck_imported ${_wxcheck_target} IMPORTED)
+        if(_wxcheck_imported)
+            # (try_compile() can take imported targets, and their usage
+            # requirements, as they are)
+            list(APPEND _wxcheck_libraries ${_wxcheck_target})
+            continue()
+        endif()
+        foreach(_wxcheck_prop INTERFACE_INCLUDE_DIRECTORIES INTERFACE_COMPILE_DEFINITIONS
+                              INTERFACE_COMPILE_OPTIONS INTERFACE_LINK_LIBRARIES)
+            get_target_property(_wxcheck_values ${_wxcheck_target} ${_wxcheck_prop})
+            if(NOT _wxcheck_values)
+                continue()
+            endif()
+            foreach(_wxcheck_value ${_wxcheck_values})
+                if(_wxcheck_value MATCHES "\\$<")
+                    continue() # (generator expressions: Debug-only definitions)
+                endif()
+                if(_wxcheck_prop STREQUAL "INTERFACE_INCLUDE_DIRECTORIES")
+                    list(APPEND _wxcheck_includes "${_wxcheck_value}")
+                elseif(_wxcheck_prop STREQUAL "INTERFACE_COMPILE_DEFINITIONS")
+                    if(NOT _wxcheck_value MATCHES "^[-/]D")
+                        set(_wxcheck_value "-D${_wxcheck_value}")
+                    endif()
+                    list(APPEND _wxcheck_definitions "${_wxcheck_value}")
+                elseif(_wxcheck_prop STREQUAL "INTERFACE_COMPILE_OPTIONS")
+                    string(APPEND _wxcheck_flags " ${_wxcheck_value}")
+                elseif(TARGET ${_wxcheck_value})
+                    get_target_property(_wxcheck_imported ${_wxcheck_value} IMPORTED)
+                    if(_wxcheck_imported)
+                        list(APPEND _wxcheck_libraries ${_wxcheck_value})
+                    endif()
+                endif()
+            endforeach()
+        endforeach()
+    endforeach()
+
+    include(CheckCXXSourceCompiles)
+    include(CMakePushCheckState)
+    cmake_push_check_state(RESET)
+    set(CMAKE_REQUIRED_INCLUDES ${_wxcheck_includes})
+    set(CMAKE_REQUIRED_DEFINITIONS ${_wxcheck_definitions})
+    set(CMAKE_REQUIRED_FLAGS "${_wxcheck_flags}")
+    set(CMAKE_REQUIRED_LIBRARIES ${_wxcheck_libraries})
+    set(CMAKE_REQUIRED_QUIET ON)
+    set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+    # (checked on every configure: the result depends on the wxWidgets used)
+    unset(WXSPARKLE_WX_WEBREQUEST_COMPILES CACHE)
+    check_cxx_source_compiles("
+#include <wx/webrequest.h>
+#if !wxUSE_WEBREQUEST
+#error no wxWebRequest
+#endif
+int wxsparkle_check_webrequest() { return 0; }
+" WXSPARKLE_WX_WEBREQUEST_COMPILES)
+    cmake_pop_check_state()
+    if(WXSPARKLE_WX_WEBREQUEST_COMPILES)
+        set(WXSPARKLE_WX_HAS_WEBREQUEST ON)
+    endif()
+endif()
+
+# The OS's own client: WinHTTP, NSURLSession.
+if((WIN32 OR APPLE) AND NOT WXSPARKLE_RETRO68)
+    set(_http_native_possible ON)
+else()
+    set(_http_native_possible OFF)
+endif()
+
+string(TOLOWER "${_http_backend_requested}" _http_backend)
+if(WXSPARKLE_RETRO68 AND NOT _http_backend STREQUAL "curl")
+    if(NOT _http_backend STREQUAL "auto")
+        message(WARNING "WXSPARKLE_HTTP_BACKEND: classic Mac OS can only use libcurl")
+    endif()
+    set(_http_backend curl)
+endif()
+
+set(WXSPARKLE_HTTP_WX OFF)
+set(WXSPARKLE_HTTP_NATIVE OFF)
+set(WXSPARKLE_HTTP_CURL OFF)
+set(_http_curl_required OFF)
+if(_http_backend STREQUAL "auto")
+    set(WXSPARKLE_HTTP_WX ${WXSPARKLE_WX_HAS_WEBREQUEST})
+    set(WXSPARKLE_HTTP_NATIVE ${_http_native_possible})
+    if(NOT _http_native_possible)
+        # also wanted with wxWebRequest, whose libcurl it can then set up
+        set(WXSPARKLE_HTTP_CURL ON)
+        if(NOT WXSPARKLE_HTTP_WX)
+            set(_http_curl_required ON)
+        endif()
+    endif()
+elseif(_http_backend STREQUAL "wx")
+    if(NOT WXSPARKLE_WX_HAS_WEBREQUEST)
+        message(FATAL_ERROR "WXSPARKLE_HTTP_BACKEND is wx, but this wxWidgets has no wxWebRequest (its net library and wxUSE_WEBREQUEST)")
+    endif()
+    set(WXSPARKLE_HTTP_WX ON)
+    if(NOT _http_native_possible)
+        set(WXSPARKLE_HTTP_CURL ON) # (if found: for wx's libcurl's certificates)
+    endif()
+elseif(_http_backend STREQUAL "native")
+    if(NOT _http_native_possible)
+        message(FATAL_ERROR "WXSPARKLE_HTTP_BACKEND is native, which is only on Windows (WinHTTP) and macOS (NSURLSession)")
+    endif()
+    set(WXSPARKLE_HTTP_NATIVE ON)
+elseif(_http_backend STREQUAL "curl")
+    set(WXSPARKLE_HTTP_CURL ON)
+    set(_http_curl_required ON)
+else()
+    message(FATAL_ERROR "WXSPARKLE_HTTP_BACKEND must be auto, wx, native or curl, not '${_http_backend_requested}'")
+endif()
+
+set(_curl_lib)
+if(WXSPARKLE_HTTP_CURL)
+    # libcurl >= 7.77 for CURLOPT_CAINFO_BLOB
+    if(_http_curl_required)
+        find_package(CURL 7.77 REQUIRED)
+    else()
+        find_package(CURL 7.77 QUIET)
+        if(NOT CURL_FOUND)
+            set(WXSPARKLE_HTTP_CURL OFF)
+        endif()
+    endif()
+endif()
+
+set(_http_backends)
+foreach(_http_name WX NATIVE CURL)
+    if(WXSPARKLE_HTTP_${_http_name})
+        list(APPEND _http_backends ${_http_name})
+    endif()
+endforeach()
+string(REPLACE ";" ", " _http_backends "${_http_backends}")
+message(STATUS "wxSparkle: HTTP backends: ${_http_backends}")
+
+if(WXSPARKLE_HTTP_CURL)
 if(TARGET CURL::libcurl_static AND NOT TARGET CURL::libcurl)
     set(_curl_target CURL::libcurl_static)
 else()
@@ -299,6 +480,7 @@ elseif(_curl_type STREQUAL "STATIC_LIBRARY" AND WXSPARKLE_CURL_PKGCONFIG_STATIC 
         message(STATUS "wxSparkle: static libcurl, using pkg-config for its dependencies")
     endif()
 endif()
+endif() # WXSPARKLE_HTTP_CURL
 
 find_package(EXPAT REQUIRED)
 
@@ -449,6 +631,8 @@ set(WXSPARKLE_SOURCES
     src/appcast.h
     src/appcontroller.h
     src/download.h
+    src/download_relay.h
+    src/http.h
     src/error.h
     src/fs.h
     src/platform.h
@@ -473,6 +657,20 @@ else()
 endif()
 if(APPLE)
     list(APPEND WXSPARKLE_SOURCES src/platform_mac.mm)
+endif()
+if(WXSPARKLE_HTTP_CURL)
+    list(APPEND WXSPARKLE_SOURCES src/download_curl.cpp)
+endif()
+if(WXSPARKLE_HTTP_WX)
+    list(APPEND WXSPARKLE_SOURCES src/download_wx.cpp)
+endif()
+if(WIN32 AND WXSPARKLE_HTTP_NATIVE)
+    list(APPEND WXSPARKLE_SOURCES src/download_winhttp.cpp)
+endif()
+if(APPLE)
+    # (always: it also tells the other backends whether the OS's
+    # certificates can be relied on)
+    list(APPEND WXSPARKLE_SOURCES src/download_urlsession.mm)
 endif()
 if(WXSPARKLE_RETRO68)
     list(APPEND WXSPARKLE_SOURCES src/platform_classicmac.cpp)
@@ -502,6 +700,9 @@ target_compile_definitions(wxsparkle
         BUILDING_WIN_SPARKLE
         WXSPARKLE_USE_WEBVIEW=$<BOOL:${WXSPARKLE_HAVE_WEBVIEW}>
         WXSPARKLE_HAS_OPENSSL=$<BOOL:${WXSPARKLE_HAVE_OPENSSL}>
+        WXSPARKLE_HTTP_WX=$<BOOL:${WXSPARKLE_HTTP_WX}>
+        WXSPARKLE_HTTP_NATIVE=$<BOOL:${WXSPARKLE_HTTP_NATIVE}>
+        WXSPARKLE_HTTP_CURL=$<BOOL:${WXSPARKLE_HTTP_CURL}>
         $<$<BOOL:${WXSPARKLE_TRUST_NATIVE_CA}>:WXSPARKLE_TRUST_NATIVE_CA>)
 
 if(NOT BUILD_SHARED_LIBS)
@@ -512,6 +713,10 @@ if(WIN32)
     target_compile_definitions(wxsparkle PRIVATE
         UNICODE _UNICODE
         WIN32_LEAN_AND_MEAN NOMINMAX)
+    if(MSVC)
+        # (sscanf(), getenv() & co. are fine as they're used)
+        target_compile_definitions(wxsparkle PRIVATE _CRT_SECURE_NO_WARNINGS)
+    endif()
 
     # Windows 7 headers, whatever the including project targets. The Vista
     # and later functions the library uses -- GetThreadUILanguage,
@@ -604,8 +809,12 @@ endif()
 
 if(WIN32)
     target_link_libraries(wxsparkle PRIVATE version shell32 advapi32 comctl32)
+    if(WXSPARKLE_HTTP_NATIVE)
+        target_link_libraries(wxsparkle PRIVATE winhttp)
+    endif()
 elseif(APPLE)
-    target_link_libraries(wxsparkle PRIVATE "-framework AppKit" "-framework CoreFoundation")
+    target_link_libraries(wxsparkle PRIVATE "-framework AppKit" "-framework CoreFoundation"
+                                            "-framework Foundation" "-framework Security")
 endif()
 
 #---------------------------------------------------------------------------
@@ -674,6 +883,15 @@ if(WXSPARKLE_BUILD_TESTS)
     target_include_directories(wxsparkle-tests PRIVATE src "${_gen_dir}" 3rdparty/ed25519/src)
     target_compile_definitions(wxsparkle-tests PRIVATE
         WXSPARKLE_HAS_OPENSSL=$<BOOL:${WXSPARKLE_HAVE_OPENSSL}>)
+    if(WIN32)
+        # (as the library: the tests include its headers, and <windows.h>)
+        target_compile_definitions(wxsparkle-tests PRIVATE
+            UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+    endif()
+    if(MSVC)
+        # (the source has UTF-8 string literals)
+        target_compile_options(wxsparkle-tests PRIVATE /utf-8)
+    endif()
     target_link_libraries(wxsparkle-tests PRIVATE wxsparkle ${_wx_libs} ${_curl_lib} EXPAT::EXPAT)
     if(WXSPARKLE_HAVE_OPENSSL)
         target_link_libraries(wxsparkle-tests PRIVATE OpenSSL::Crypto)
@@ -715,7 +933,9 @@ if(WXSPARKLE_BUILD_TOOL)
 endif()
 
 if(NOT BUILD_SHARED_LIBS)
-    install(TARGETS wxsparkle_curl EXPORT wxSparkleTargets)
+    if(TARGET wxsparkle_curl)
+        install(TARGETS wxsparkle_curl EXPORT wxSparkleTargets)
+    endif()
     if(TARGET wxsparkle_wx)
         install(TARGETS wxsparkle_wx EXPORT wxSparkleTargets)
     endif()

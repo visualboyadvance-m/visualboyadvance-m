@@ -20,7 +20,9 @@ if(NOT @BUILD_SHARED_LIBS@)
     endif()
 
     find_dependency(Threads)
-    find_dependency(CURL)
+    if(@WXSPARKLE_HTTP_CURL@)
+        find_dependency(CURL)
+    endif()
     if(@WXSPARKLE_RETRO68@)
         # Retro68's libcurl dependencies
         find_dependency(OpenSSL)

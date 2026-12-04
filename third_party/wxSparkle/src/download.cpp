@@ -8,6 +8,7 @@
 
 #include "download.h"
 
+#include "http.h"
 #include "error.h"
 #include "settings.h"
 #include "threads.h"
@@ -17,27 +18,13 @@
 // Generated at build time from cert.pem by cmake/bin2c.cmake:
 #include "wxsparkle_cacert.h"
 
-#include <curl/curl.h>
-
-#if WXSPARKLE_CLASSIC_MAC
-    #include <pthread.h>
-    #include <sys/socket.h> // libmactcp's, for mactcp_set_idle_func()
-    // (Retro68's libcurl always uses OpenSSL)
-    #include <openssl/err.h>
-    #include <openssl/pem.h>
-    #include <openssl/ssl.h>
-    #include <openssl/x509.h>
-#endif
-
 #include <algorithm>
 #include <cctype>
-#include <exception>
-#include <memory>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <string>
-
-#if LIBCURL_VERSION_NUM < 0x074D00
-    #error "libcurl >= 7.77.0 is required (for CURLOPT_CAINFO_BLOB)"
-#endif
+#include <vector>
 
 namespace winsparkle
 {
@@ -111,166 +98,6 @@ std::string MakeUserAgent()
 }
 
 
-CriticalSection g_curlInitCS;
-bool g_curlInitialized = false;
-
-#if WXSPARKLE_CLASSIC_MAC
-
-// Threads are cooperative on classic Mac OS: while a transfer waits for the
-// network, other threads -- in particular the main one running the UI --
-// only get to run if the waiting thread yields. libmactcp calls an idle
-// function while waiting, which does this; it also cancels the wait if the
-// thread doing the transfer is asked to terminate.
-
-pthread_key_t g_transferThreadKey;      // Thread* doing a transfer
-mactcp_idle_func g_prevMacTcpIdle = NULL;
-
-int MacTcpIdle()
-{
-    // the default one calls SystemTask(); chain to it
-    int rc = g_prevMacTcpIdle ? g_prevMacTcpIdle() : 0;
-
-    sched_yield();
-
-    Thread *thread = static_cast<Thread*>(pthread_getspecific(g_transferThreadKey));
-    if ( thread && thread->IsTerminationRequested() )
-        rc = 1; // cancel the wait
-
-    return rc;
-}
-
-// Associates the transfer with the current (OS) thread for MacTcpIdle().
-class TransferThreadSetter
-{
-public:
-    explicit TransferThreadSetter(Thread *thread)
-    {
-        pthread_setspecific(g_transferThreadKey, thread);
-    }
-
-    ~TransferThreadSetter()
-    {
-        pthread_setspecific(g_transferThreadKey, NULL);
-    }
-
-    TransferThreadSetter(const TransferThreadSetter&) = delete;
-    TransferThreadSetter& operator=(const TransferThreadSetter&) = delete;
-};
-
-// Parsing the embedded CA bundle (~150 certificates) is very slow on classic
-// Macs: it takes many seconds even on fast ones. libcurl would do it for
-// every transfer, after connecting but before starting the TLS handshake,
-// so servers drop the idle connection in the meantime (and, threads being
-// cooperative, nothing else could run while it's parsed). Instead, parse it
-// once, before connecting and yielding to other threads after every
-// certificate, and give the resulting store to libcurl's SSL_CTX.
-
-CriticalSection g_caStoreCS;
-X509_STORE *g_caStore = NULL;
-
-X509_STORE *GetCAStore(Thread *thread)
-{
-    CriticalSectionLocker lock(g_caStoreCS);
-    if ( g_caStore )
-        return g_caStore;
-
-    X509_STORE *store = X509_STORE_new();
-    BIO *bio = BIO_new_mem_buf(wxsparkle_cacert_pem, int(wxsparkle_cacert_pem_size));
-    if ( !store || !bio )
-    {
-        X509_STORE_free(store);
-        BIO_free(bio);
-        throw std::runtime_error("Out of memory");
-    }
-
-    int count = 0;
-    bool cancelled = false;
-    while ( X509 *cert = PEM_read_bio_X509(bio, NULL, NULL, NULL) )
-    {
-        if ( X509_STORE_add_cert(store, cert) )
-            count++;
-        X509_free(cert);
-
-        sched_yield();
-        if ( thread && thread->IsTerminationRequested() )
-        {
-            cancelled = true;
-            break;
-        }
-    }
-    ERR_clear_error(); // (end of data is reported as an error)
-    BIO_free(bio);
-
-    if ( cancelled || count == 0 )
-    {
-        X509_STORE_free(store);
-        if ( cancelled )
-            throw Thread::TerminateThreadException();
-        throw std::runtime_error("Failed to load the CA certificates");
-    }
-
-    g_caStore = store; // kept for the lifetime of the process
-    return store;
-}
-
-CURLcode SetCAStoreCallback(CURL *, void *sslctx, void *store)
-{
-    // (takes a reference to the store)
-    SSL_CTX_set1_cert_store(static_cast<SSL_CTX*>(sslctx), static_cast<X509_STORE*>(store));
-    return CURLE_OK;
-}
-
-#endif // WXSPARKLE_CLASSIC_MAC
-
-void EnsureCurlInitialized()
-{
-    CriticalSectionLocker lock(g_curlInitCS);
-    if ( g_curlInitialized )
-        return;
-
-#if WXSPARKLE_CLASSIC_MAC
-    const int err = pthread_key_create(&g_transferThreadKey, NULL);
-    if ( err )
-        throw std::runtime_error(std::string("Failed to initialize networking: ") + strerror(err));
-    g_prevMacTcpIdle = mactcp_set_idle_func(&MacTcpIdle);
-#endif
-
-    const CURLcode rc = curl_global_init(CURL_GLOBAL_DEFAULT);
-    if ( rc != CURLE_OK )
-        throw std::runtime_error(std::string("Failed to initialize libcurl: ") + curl_easy_strerror(rc));
-    g_curlInitialized = true;
-}
-
-
-bool StartsWithNoCase(const std::string& s, const char *prefix)
-{
-    const size_t len = strlen(prefix);
-    if ( s.size() < len )
-        return false;
-    for ( size_t i = 0; i < len; ++i )
-    {
-        if ( tolower(static_cast<unsigned char>(s[i])) != tolower(static_cast<unsigned char>(prefix[i])) )
-            return false;
-    }
-    return true;
-}
-
-std::string Trim(const std::string& s)
-{
-    const size_t start = s.find_first_not_of(" \t\r\n");
-    if ( start == std::string::npos )
-        return std::string();
-    const size_t end = s.find_last_not_of(" \t\r\n");
-    return s.substr(start, end - start + 1);
-}
-
-std::string ToLower(std::string s)
-{
-    std::transform(s.begin(), s.end(), s.begin(),
-                   [](unsigned char c) { return static_cast<char>(tolower(c)); });
-    return s;
-}
-
 std::string PercentDecode(const std::string& s)
 {
     std::string out;
@@ -293,159 +120,18 @@ std::string PercentDecode(const std::string& s)
 }
 
 
-struct CurlEasyDeleter
+// Days since 1970-01-01 of a proleptic Gregorian date (Howard Hinnant's
+// days_from_civil), so that dates convert to time_t without timegm(), which
+// not every platform has, or mktime(), which works in local time.
+long long DaysFromCivil(long long y, unsigned m, unsigned d)
 {
-    void operator()(CURL *c) const { curl_easy_cleanup(c); }
-};
-
-struct CurlSlistDeleter
-{
-    void operator()(curl_slist *l) const { curl_slist_free_all(l); }
-};
-
-
-// State shared by the libcurl callbacks of a single transfer.
-struct TransferContext
-{
-    CURL               *curl = nullptr;
-    IDownloadSink      *sink = nullptr;
-    Thread             *thread = nullptr;
-    std::string         url;
-
-    // headers of the *last* response (redirects reset them)
-    std::string         contentDisposition;
-    std::string         contentEncoding;
-
-    bool                headersProcessed = false;
-    std::exception_ptr  error;
-};
-
-
-// Called once, before the first chunk of data (or after the transfer, if
-// there was no body), to pass response metadata to the sink.
-void ProcessResponseHeaders(TransferContext& ctx)
-{
-    ctx.headersProcessed = true;
-
-    // Check returned status code - we need to detect 404 instead of
-    // downloading the human-readable 404 page:
-    long statusCode = 0;
-    curl_easy_getinfo(ctx.curl, CURLINFO_RESPONSE_CODE, &statusCode);
-    if ( statusCode >= 400 )
-    {
-        throw std::runtime_error("Update file not found on the server (HTTP " +
-                                 std::to_string(statusCode) + ").");
-    }
-
-    // Get content length if possible. Note that if the content is compressed,
-    // Content-Length is the compressed size and useless for progress reporting.
-    curl_off_t contentLength = -1;
-    if ( curl_easy_getinfo(ctx.curl, CURLINFO_CONTENT_LENGTH_DOWNLOAD_T, &contentLength) == CURLE_OK &&
-         contentLength >= 0 &&
-         (ctx.contentEncoding.empty() || ToLower(ctx.contentEncoding) == "identity") )
-    {
-        ctx.sink->SetLength(static_cast<size_t>(contentLength));
-    }
-
-    // Get filename from Content-Disposition, if available, or from the
-    // (final, after redirects) URL otherwise:
-    std::string filename = detail::ParseContentDispositionFilename(ctx.contentDisposition);
-    if ( filename.empty() )
-    {
-        char *effectiveUrl = nullptr;
-        if ( curl_easy_getinfo(ctx.curl, CURLINFO_EFFECTIVE_URL, &effectiveUrl) == CURLE_OK && effectiveUrl )
-            filename = detail::GetURLFileName(effectiveUrl);
-        if ( filename.empty() )
-            filename = detail::GetURLFileName(ctx.url);
-    }
-
-    ctx.sink->SetFilename(detail::SanitizeFileName(FromUtf8(filename)));
+    y -= m <= 2;
+    const long long era = (y >= 0 ? y : y - 399) / 400;
+    const unsigned yoe = static_cast<unsigned>(y - era * 400);
+    const unsigned doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+    const unsigned doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    return era * 146097 + static_cast<long long>(doe) - 719468;
 }
-
-
-extern "C" size_t CurlHeaderCallback(char *buffer, size_t size, size_t nitems, void *userdata)
-{
-    TransferContext& ctx = *static_cast<TransferContext*>(userdata);
-    const size_t len = size * nitems;
-
-    try
-    {
-        const std::string line(buffer, len);
-
-        if ( StartsWithNoCase(line, "HTTP/") )
-        {
-            // new response (e.g. after a redirect): forget previous headers
-            ctx.contentDisposition.clear();
-            ctx.contentEncoding.clear();
-        }
-        else if ( StartsWithNoCase(line, "Content-Disposition:") )
-        {
-            ctx.contentDisposition = Trim(line.substr(strlen("Content-Disposition:")));
-        }
-        else if ( StartsWithNoCase(line, "Content-Encoding:") )
-        {
-            ctx.contentEncoding = Trim(line.substr(strlen("Content-Encoding:")));
-        }
-    }
-    catch ( ... )
-    {
-        ctx.error = std::current_exception();
-        return 0; // abort the transfer
-    }
-
-    return len;
-}
-
-
-extern "C" size_t CurlWriteCallback(char *ptr, size_t size, size_t nmemb, void *userdata)
-{
-    TransferContext& ctx = *static_cast<TransferContext*>(userdata);
-    const size_t len = size * nmemb;
-
-    try
-    {
-        if ( !ctx.headersProcessed )
-            ProcessResponseHeaders(ctx);
-
-        if ( len )
-            ctx.sink->Add(ptr, len);
-    }
-    catch ( ... )
-    {
-        ctx.error = std::current_exception();
-#ifdef CURL_WRITEFUNC_ERROR
-        return CURL_WRITEFUNC_ERROR;
-#else
-        return len ? 0 : 1; // anything != len aborts the transfer
-#endif
-    }
-
-    return len;
-}
-
-
-extern "C" int CurlProgressCallback(void *clientp, curl_off_t dltotal, curl_off_t dlnow, curl_off_t, curl_off_t)
-{
-    TransferContext& ctx = *static_cast<TransferContext*>(clientp);
-
-    // abort the transfer if the thread was asked to terminate
-    if ( ctx.thread && ctx.thread->IsTerminationRequested() )
-        return 1;
-
-    return 0;
-}
-
-
-void SetOpt(CURLcode rc, const char *what)
-{
-    if ( rc != CURLE_OK )
-    {
-        throw std::runtime_error(std::string("Failed to set libcurl option ") + what +
-                                 ": " + curl_easy_strerror(rc));
-    }
-}
-
-#define SET_CURL_OPT(curl, opt, val) SetOpt(curl_easy_setopt(curl, opt, val), #opt)
 
 } // anonymous namespace
 
@@ -459,6 +145,9 @@ namespace detail
 
 std::string ParseContentDispositionFilename(const std::string& value)
 {
+    using http::Trim;
+    using http::ToLower;
+
     // Parameters are separated by ';'. Prefer RFC 5987/6266 "filename*"
     // (e.g. filename*=UTF-8''na%C3%AFve.exe) over plain "filename".
     std::string plain, extended;
@@ -605,174 +294,371 @@ const unsigned char *GetEmbeddedCABundle(size_t *size)
     return wxsparkle_cacert_pem;
 }
 
+
+time_t ParseHttpDate(const std::string& value)
+{
+    // All three formats are, after turning ',' and '-' into spaces, a series
+    // of words: a weekday (ignored), the day, the month's name, the year
+    // (two digits in RFC 850), hh:mm:ss, and "GMT" (absent from asctime).
+    std::string s = value;
+    std::replace(s.begin(), s.end(), ',', ' ');
+    std::replace(s.begin(), s.end(), '-', ' ');
+
+    static const char *const months[] =
+        { "jan", "feb", "mar", "apr", "may", "jun",
+          "jul", "aug", "sep", "oct", "nov", "dec" };
+
+    int day = -1, month = -1, year = -1, hour = -1, minute = -1, second = -1;
+
+    size_t pos = 0;
+    while ( pos < s.size() )
+    {
+        const size_t start = s.find_first_not_of(" \t", pos);
+        if ( start == std::string::npos )
+            break;
+        size_t end = s.find_first_of(" \t", start);
+        if ( end == std::string::npos )
+            end = s.size();
+        const std::string word = s.substr(start, end - start);
+        pos = end;
+
+        if ( word.find(':') != std::string::npos )
+        {
+            int h, m, sec;
+            char extra;
+            if ( sscanf(word.c_str(), "%d:%d:%d%c", &h, &m, &sec, &extra) != 3 )
+                return -1;
+            hour = h; minute = m; second = sec;
+        }
+        else if ( isdigit(static_cast<unsigned char>(word[0])) )
+        {
+            if ( word.find_first_not_of("0123456789") != std::string::npos || word.size() > 4 )
+                return -1;
+            const int n = atoi(word.c_str());
+            if ( word.size() <= 2 && day < 0 )
+                day = n;
+            else if ( word.size() == 2 )
+                year = n + (n < 70 ? 2000 : 1900); // RFC 9110 5.6.7
+            else if ( word.size() == 4 )
+                year = n;
+            else
+                return -1;
+        }
+        else
+        {
+            const std::string lower = http::ToLower(word);
+            for ( int i = 0; i < 12; ++i )
+            {
+                if ( lower.compare(0, 3, months[i]) == 0 && lower.size() == 3 )
+                    month = i + 1;
+            }
+            // anything else is the weekday or "GMT"
+        }
+    }
+
+    if ( day < 1 || day > 31 || month < 1 || year < 1970 ||
+         hour < 0 || hour > 23 || minute < 0 || minute > 59 || second < 0 || second > 60 )
+    {
+        return -1;
+    }
+
+    const long long t = DaysFromCivil(year, unsigned(month), unsigned(day)) * 86400LL +
+                        hour * 3600LL + minute * 60LL + second;
+    if ( sizeof(time_t) < 8 && t > 0x7FFFFFFFLL )
+        return -1;
+    return static_cast<time_t>(t);
+}
+
+
+std::string ActiveTlsBackend(const std::string& sslVersion)
+{
+    size_t pos = 0;
+    while ( pos < sslVersion.size() )
+    {
+        const size_t start = sslVersion.find_first_not_of(' ', pos);
+        if ( start == std::string::npos )
+            break;
+        size_t end = sslVersion.find(' ', start);
+        if ( end == std::string::npos )
+            end = sslVersion.size();
+        pos = end;
+
+        if ( sslVersion[start] == '(' )
+            continue; // compiled in, but not the one in use
+
+        const std::string word = sslVersion.substr(start, end - start);
+        return word.substr(0, word.find('/'));
+    }
+    return std::string();
+}
+
 } // namespace detail
+
+
+/*--------------------------------------------------------------------------*
+                          shared by the backends
+ *--------------------------------------------------------------------------*/
+
+namespace http
+{
+
+bool StartsWithNoCase(const std::string& s, const char *prefix)
+{
+    const size_t len = strlen(prefix);
+    if ( s.size() < len )
+        return false;
+    for ( size_t i = 0; i < len; ++i )
+    {
+        if ( tolower(static_cast<unsigned char>(s[i])) != tolower(static_cast<unsigned char>(prefix[i])) )
+            return false;
+    }
+    return true;
+}
+
+std::string Trim(const std::string& s)
+{
+    const size_t start = s.find_first_not_of(" \t\r\n");
+    if ( start == std::string::npos )
+        return std::string();
+    const size_t end = s.find_last_not_of(" \t\r\n");
+    return s.substr(start, end - start + 1);
+}
+
+std::string ToLower(std::string s)
+{
+    std::transform(s.begin(), s.end(), s.begin(),
+                   [](unsigned char c) { return static_cast<char>(tolower(c)); });
+    return s;
+}
+
+
+bool Request::IsHttps() const
+{
+    return StartsWithNoCase(url, "https://");
+}
+
+
+std::runtime_error TransferError(const Request& req, const std::string& why)
+{
+    return std::runtime_error("Download of " + req.url + " failed: " + why);
+}
+
+
+void BeginResponse(const Request& req, const ResponseInfo& info)
+{
+    // Every backend follows redirects itself, and not all of them can be
+    // told to stay on HTTPS, so check where the request ended up before any
+    // of the response is used.
+    if ( req.IsHttps() && !info.effectiveUrl.empty() && !StartsWithNoCase(info.effectiveUrl, "https://") )
+        throw TransferError(req, "it was redirected to " + info.effectiveUrl + ", which isn't HTTPS.");
+
+    // Check returned status code - we need to detect 404 instead of
+    // downloading the human-readable 404 page:
+    if ( info.status >= 400 )
+    {
+        throw std::runtime_error("Update file not found on the server (HTTP " +
+                                 std::to_string(info.status) + ").");
+    }
+    // (a redirect the backend refused to follow)
+    if ( info.status >= 300 )
+        throw TransferError(req, "the server redirected it (HTTP " + std::to_string(info.status) + ") and the redirect wasn't followed.");
+
+    // Get content length if possible. Note that if the content is compressed,
+    // Content-Length is the compressed size and useless for progress reporting.
+    if ( info.contentLength >= 0 &&
+         (info.contentEncoding.empty() || ToLower(info.contentEncoding) == "identity") )
+    {
+        req.sink->SetLength(static_cast<size_t>(info.contentLength));
+    }
+
+    // Get filename from Content-Disposition, if available, or from the
+    // (final, after redirects) URL otherwise:
+    std::string filename = detail::ParseContentDispositionFilename(info.contentDisposition);
+    if ( filename.empty() && !info.effectiveUrl.empty() )
+        filename = detail::GetURLFileName(info.effectiveUrl);
+    if ( filename.empty() )
+        filename = detail::GetURLFileName(req.url);
+
+    req.sink->SetFilename(detail::SanitizeFileName(FromUtf8(filename)));
+}
+
+
+void EndResponse(const Request& req, const ResponseInfo& info)
+{
+    if ( info.lastModified.empty() )
+        return;
+    const time_t t = detail::ParseHttpDate(info.lastModified);
+    if ( t >= 0 )
+        req.sink->SetFileTime(t);
+}
+
+} // namespace http
+
+
+/*--------------------------------------------------------------------------*
+                            choosing a backend
+ *--------------------------------------------------------------------------*/
+
+namespace
+{
+
+enum class Backend
+{
+    None,
+    Wx,
+    Native,
+    Curl
+};
+
+bool IsUsable(Backend b)
+{
+    switch ( b )
+    {
+        case Backend::Wx:
+#if WXSPARKLE_HTTP_WX
+    #if defined(__APPLE__)
+            // (the OS store, which before macOS 13 lacks current roots)
+            if ( !http::MacSystemTrustIsCurrent() )
+                return false;
+    #endif
+            return http::WxAvailable();
+#else
+            return false;
+#endif
+
+        case Backend::Native:
+            return WXSPARKLE_HTTP_NATIVE != 0;
+
+        case Backend::Curl:
+            return WXSPARKLE_HTTP_CURL != 0;
+
+        case Backend::None:
+            break;
+    }
+    return false;
+}
+
+Backend ChooseBackend()
+{
+    // a backend picked for testing, if it's there
+    if ( const char *env = getenv("WXSPARKLE_HTTP_BACKEND") )
+    {
+        const std::string name = http::ToLower(env);
+        Backend wanted = Backend::None;
+        if ( name == "wx" )
+            wanted = Backend::Wx;
+        else if ( name == "native" )
+            wanted = Backend::Native;
+        else if ( name == "curl" )
+            wanted = Backend::Curl;
+
+        if ( wanted == Backend::Wx )
+        {
+#if WXSPARKLE_HTTP_WX
+            if ( http::WxAvailable() )
+                return wanted;
+#endif
+        }
+        else if ( wanted != Backend::None && IsUsable(wanted) )
+        {
+            return wanted;
+        }
+    }
+
+    for ( Backend b : { Backend::Wx, Backend::Native, Backend::Curl } )
+    {
+        if ( IsUsable(b) )
+            return b;
+    }
+    return Backend::None;
+}
+
+} // anonymous namespace
 
 
 /*--------------------------------------------------------------------------*
                                 public functions
  *--------------------------------------------------------------------------*/
 
+std::string GetHttpBackendDescription()
+{
+    switch ( ChooseBackend() )
+    {
+#if WXSPARKLE_HTTP_WX
+        case Backend::Wx:
+            return http::WxDescription();
+#endif
+#if WXSPARKLE_HTTP_NATIVE
+        case Backend::Native:
+            return http::NativeDescription();
+#endif
+#if WXSPARKLE_HTTP_CURL
+        case Backend::Curl:
+            return http::CurlTlsDescription();
+#endif
+        default:
+            break;
+    }
+    return "none";
+}
+
+
 void DownloadFile(const std::string& url, IDownloadSink* sink, Thread* onThread, const std::string& headers, int flags)
 {
-    EnsureCurlInitialized();
-
-#if WXSPARKLE_CLASSIC_MAC
-    TransferThreadSetter transferThread(onThread);
-#endif
-
-    std::unique_ptr<CURL, CurlEasyDeleter> curl(curl_easy_init());
-    if ( !curl )
-        throw std::runtime_error("Failed to create libcurl handle");
-
-    CURL *c = curl.get();
-
-    TransferContext ctx;
-    ctx.curl = c;
-    ctx.sink = sink;
-    ctx.thread = onThread;
-    ctx.url = url;
+    http::Request req;
+    req.url = url;
+    req.sink = sink;
+    req.thread = onThread;
+    req.userAgent = MakeUserAgent();
+    req.headOnly = (flags & Download_HeadOnly) != 0;
 
     // Custom headers, each terminated with "\r\n":
-    curl_slist *rawHeaders = nullptr;
-    std::unique_ptr<curl_slist, CurlSlistDeleter> headerList;
-    auto addHeader = [&](const std::string& h)
-    {
-        curl_slist *l = curl_slist_append(rawHeaders, h.c_str());
-        if ( !l )
-            throw std::runtime_error("Out of memory");
-        rawHeaders = l;
-        headerList.release();
-        headerList.reset(rawHeaders);
-    };
-
     size_t start = 0;
     while ( start < headers.size() )
     {
         size_t end = headers.find("\r\n", start);
         if ( end == std::string::npos )
             end = headers.size();
-        const std::string line = Trim(headers.substr(start, end - start));
-        if ( !line.empty() )
-            addHeader(line);
+        const std::string line = http::Trim(headers.substr(start, end - start));
         start = end + 2;
+
+        const size_t colon = line.find(':');
+        if ( colon == std::string::npos || colon == 0 )
+            continue;
+        req.headers.emplace_back(http::Trim(line.substr(0, colon)), http::Trim(line.substr(colon + 1)));
     }
 
     // For some requests (appcast feeds), don't even allow proxies to cache,
     // as we need the most up-to-date information.
     if ( flags & Download_BypassProxies )
     {
-        addHeader("Pragma: no-cache");
-        addHeader("Cache-Control: no-cache");
+        req.noCache = true;
+        req.headers.emplace_back("Pragma", "no-cache");
+        req.headers.emplace_back("Cache-Control", "no-cache");
     }
 
-    char errorBuffer[CURL_ERROR_SIZE];
-    errorBuffer[0] = '\0';
-
-    const std::string userAgent = MakeUserAgent();
-    const bool isHttps = StartsWithNoCase(url, "https://");
-
-    SET_CURL_OPT(c, CURLOPT_URL, url.c_str());
-    SET_CURL_OPT(c, CURLOPT_ERRORBUFFER, errorBuffer);
-    SET_CURL_OPT(c, CURLOPT_USERAGENT, userAgent.c_str());
-    if ( rawHeaders )
-        SET_CURL_OPT(c, CURLOPT_HTTPHEADER, rawHeaders);
-    SET_CURL_OPT(c, CURLOPT_NOSIGNAL, 1L);
-
-    // only HTTP(S) is allowed; never follow redirects from HTTPS to plain HTTP
-#if LIBCURL_VERSION_NUM >= 0x075500
-    SET_CURL_OPT(c, CURLOPT_PROTOCOLS_STR, "http,https");
-    SET_CURL_OPT(c, CURLOPT_REDIR_PROTOCOLS_STR, isHttps ? "https" : "http,https");
-#else
-    SET_CURL_OPT(c, CURLOPT_PROTOCOLS, long(CURLPROTO_HTTP | CURLPROTO_HTTPS));
-    SET_CURL_OPT(c, CURLOPT_REDIR_PROTOCOLS, isHttps ? long(CURLPROTO_HTTPS) : long(CURLPROTO_HTTP | CURLPROTO_HTTPS));
-#endif
-    SET_CURL_OPT(c, CURLOPT_FOLLOWLOCATION, 1L);
-    SET_CURL_OPT(c, CURLOPT_MAXREDIRS, 10L);
-
-    // transparently decompress any encoding supported by libcurl
-    SET_CURL_OPT(c, CURLOPT_ACCEPT_ENCODING, "");
-    // prefer HTTP/2 over TLS when available (ignored if unsupported)
-    curl_easy_setopt(c, CURLOPT_HTTP_VERSION, long(CURL_HTTP_VERSION_2TLS));
-
-    // timeouts: give up on stalled connections, but allow slow downloads
-    SET_CURL_OPT(c, CURLOPT_CONNECTTIMEOUT, 30L);
-    SET_CURL_OPT(c, CURLOPT_LOW_SPEED_LIMIT, 1L);
-    SET_CURL_OPT(c, CURLOPT_LOW_SPEED_TIME, 60L);
-
-    // TLS: verify against the CA certificates embedded from cert.pem
-    SET_CURL_OPT(c, CURLOPT_SSL_VERIFYPEER, 1L);
-    SET_CURL_OPT(c, CURLOPT_SSL_VERIFYHOST, 2L);
-#if WXSPARKLE_CLASSIC_MAC
-    // (see GetCAStore(); only needed for HTTPS, but redirects may lead there)
-    SET_CURL_OPT(c, CURLOPT_SSL_CTX_FUNCTION, &SetCAStoreCallback);
-    SET_CURL_OPT(c, CURLOPT_SSL_CTX_DATA, GetCAStore(onThread));
-    // don't use any CA file configured into libcurl
-    curl_easy_setopt(c, CURLOPT_CAINFO, static_cast<char*>(nullptr));
-#else
-    curl_blob caBlob;
-    caBlob.data = const_cast<unsigned char*>(wxsparkle_cacert_pem);
-    caBlob.len = wxsparkle_cacert_pem_size;
-    caBlob.flags = CURL_BLOB_NOCOPY;
-    SET_CURL_OPT(c, CURLOPT_CAINFO_BLOB, &caBlob);
-#endif
-    // don't use any CA directory configured into libcurl
-    curl_easy_setopt(c, CURLOPT_CAPATH, static_cast<char*>(nullptr));
-#if defined(WXSPARKLE_TRUST_NATIVE_CA) && defined(CURLSSLOPT_NATIVE_CA)
-    // additionally trust the operating system's certificate store
-    curl_easy_setopt(c, CURLOPT_SSL_OPTIONS, long(CURLSSLOPT_NATIVE_CA));
-#endif
-
-    // fail on HTTP errors >= 400 instead of downloading error pages
-    SET_CURL_OPT(c, CURLOPT_FAILONERROR, 1L);
-
-    // callbacks
-    SET_CURL_OPT(c, CURLOPT_HEADERFUNCTION, &CurlHeaderCallback);
-    SET_CURL_OPT(c, CURLOPT_HEADERDATA, &ctx);
-    SET_CURL_OPT(c, CURLOPT_WRITEFUNCTION, &CurlWriteCallback);
-    SET_CURL_OPT(c, CURLOPT_WRITEDATA, &ctx);
-    SET_CURL_OPT(c, CURLOPT_XFERINFOFUNCTION, &CurlProgressCallback);
-    SET_CURL_OPT(c, CURLOPT_XFERINFODATA, &ctx);
-    SET_CURL_OPT(c, CURLOPT_NOPROGRESS, 0L);
-
-    // the server's Last-Modified, for IDownloadSink::SetFileTime()
-    SET_CURL_OPT(c, CURLOPT_FILETIME, 1L);
-    if ( flags & Download_HeadOnly )
-        SET_CURL_OPT(c, CURLOPT_NOBODY, 1L);
-
-    const CURLcode rc = curl_easy_perform(c);
-
-    // errors thrown from our callbacks (including thread termination) take
-    // precedence over libcurl's own error reporting
-    if ( ctx.error )
-        std::rethrow_exception(ctx.error);
-
-    if ( onThread )
-        onThread->CheckShouldTerminate();
-
-    if ( rc == CURLE_HTTP_RETURNED_ERROR )
+    switch ( ChooseBackend() )
     {
-        long statusCode = 0;
-        curl_easy_getinfo(c, CURLINFO_RESPONSE_CODE, &statusCode);
-        throw std::runtime_error("Update file not found on the server (HTTP " +
-                                 std::to_string(statusCode) + ").");
+#if WXSPARKLE_HTTP_WX
+        case Backend::Wx:
+            http::WxPerform(req);
+            return;
+#endif
+#if WXSPARKLE_HTTP_NATIVE
+        case Backend::Native:
+            http::NativePerform(req);
+            return;
+#endif
+#if WXSPARKLE_HTTP_CURL
+        case Backend::Curl:
+            http::CurlPerform(req);
+            return;
+#endif
+        default:
+            break;
     }
 
-    if ( rc != CURLE_OK )
-    {
-        std::string msg("Download of ");
-        msg += url;
-        msg += " failed: ";
-        msg += errorBuffer[0] ? errorBuffer : curl_easy_strerror(rc);
-        throw std::runtime_error(msg);
-    }
-
-    // empty response body: the write callback was never called
-    if ( !ctx.headersProcessed )
-        ProcessResponseHeaders(ctx);
-
-    curl_off_t fileTime = -1;
-    if ( curl_easy_getinfo(c, CURLINFO_FILETIME_T, &fileTime) == CURLE_OK && fileTime >= 0 )
-        sink->SetFileTime(time_t(fileTime));
+    throw http::TransferError(req, "no HTTP client is available.");
 }
 
 } // namespace winsparkle

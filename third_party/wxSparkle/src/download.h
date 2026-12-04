@@ -87,10 +87,16 @@ enum DownloadFlag
 };
 
 /**
-    Downloads a HTTP resource using libcurl.
+    Downloads a HTTP resource.
 
-    TLS certificates are verified against the CA bundle embedded into the
-    library at build time (cert.pem).
+    It goes through wxWebRequest, the OS's own HTTP client (WinHTTP or
+    NSURLSession) or libcurl, whichever is the first available (see http.h).
+    TLS certificates are verified against the OS's store where it can be
+    relied on, and otherwise against the CA bundle embedded into the library
+    at build time (cert.pem).
+
+    The WXSPARKLE_HTTP_BACKEND environment variable (wx, native or curl)
+    picks a backend that is compiled in, for testing.
 
     Throws on error.
 
@@ -101,6 +107,9 @@ enum DownloadFlag
     @param flags     Or-combination of DownloadFlag values.
  */
 void DownloadFile(const std::string& url, IDownloadSink *sink, Thread *onThread, const std::string &headers = "", int flags = 0);
+
+/// Describes the HTTP backend DownloadFile() would use now, and its TLS.
+std::string GetHttpBackendDescription();
 
 
 /// Helpers exposed for unit testing.
@@ -119,6 +128,15 @@ std::wstring SanitizeFileName(const std::wstring& name);
 
 /// Returns the embedded CA bundle (PEM) and its size.
 const unsigned char *GetEmbeddedCABundle(size_t *size);
+
+/// Parses an HTTP date (RFC 9110: IMF-fixdate, RFC 850 or asctime format).
+/// Returns -1 if it can't.
+time_t ParseHttpDate(const std::string& value);
+
+/// The TLS library libcurl uses, from curl_version_info()'s ssl_version
+/// ("OpenSSL/3.4.0" -> "OpenSSL"). In a build with several, the ones not in
+/// use are in parentheses: "(OpenSSL/3.4.0) Schannel" -> "Schannel".
+std::string ActiveTlsBackend(const std::string& sslVersion);
 
 } // namespace detail
 

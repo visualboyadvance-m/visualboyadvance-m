@@ -7,7 +7,7 @@ but all platform-specific parts were replaced:
 
 | WinSparkle (Windows only)              | wxSparkle                                                        |
 |----------------------------------------|------------------------------------------------------------------|
-| WinInet downloads                      | **libcurl**, verified against the **embedded CA bundle** (`cert.pem`) |
+| WinInet downloads                      | **wxWebRequest**, else WinHTTP / NSURLSession, else **libcurl** (see below) |
 | UI in its own thread with private wxApp| UI in the host wxApp's main thread (required by macOS/GTK); the private-thread mode is kept for non-wx Windows hosts |
 | Registry                               | Registry on Windows, INI file elsewhere                          |
 | VERSIONINFO / custom resources         | Same on Windows; `Info.plist` (Sparkle keys) on macOS; API/wxApp elsewhere |
@@ -17,37 +17,69 @@ but all platform-specific parts were replaced:
 | Win32 threads, rpc, SHFileOperation    | Native Win32 primitives on Windows, C++ std elsewhere; `std::filesystem` |
 
 
-## Embedded CA certificates
+## HTTPS
 
-HTTPS certificates are verified **only** against the certificates in
-`cert.pem` in the root of the source tree. At build time,
-`cmake/bin2c.cmake` extracts the PEM certificate blocks from it (dropping the
-human-readable dumps) and writes them, bin2c-style, into
+Downloads go through the first of these that is compiled in and usable:
+
+1. **wxWebRequest**, when wxWidgets has it (`wxUSE_WEBREQUEST`, the `net`
+   library): WinHTTP on Windows, NSURLSession on macOS, libcurl elsewhere.
+   Its asynchronous API is driven from the main thread and relayed to the
+   worker thread doing the download, so it is only used while the
+   application's main loop runs. On macOS it is only used from macOS 13,
+   whose certificate store has the current Let's Encrypt roots.
+2. **The OS's own HTTP stack**: WinHTTP (Schannel, Windows certificate
+   store, system proxy settings) on Windows; NSURLSession (Secure
+   Transport) on macOS, which before macOS 13 also trusts the embedded
+   bundle.
+3. **libcurl** (≥ 7.77), with whatever TLS library it was built with: the
+   active one is read from `curl_version_info()`. Schannel uses the Windows
+   store (from Windows 7) and Secure Transport the macOS one (from macOS
+   13); OpenSSL and the other TLS libraries use the system store: the CA
+   file or directory libcurl was configured with if it exists, else
+   `SSL_CERT_FILE`/`SSL_CERT_DIR` or the distribution's usual bundle
+   (`/etc/ssl/certs/ca-certificates.crt`, `/etc/pki/...`, ...), and the
+   embedded bundle only where there is none (always on Windows, macOS,
+   Android and Classic Mac OS).
+   A curl-based wxWebRequest is given the embedded bundle by the same rule
+   (wxWidgets ≥ 3.3).
+
+`WXSPARKLE_HTTP_BACKEND` (`auto`, `wx`, `native` or `curl`) chooses what is
+compiled in: `auto` takes wxWebRequest if available, the OS stack on Windows
+and macOS, and libcurl elsewhere (as the fallback to wxWebRequest, or
+required without it). Windows XP's Schannel has no TLS 1.2, so an XP build
+must use `curl` with OpenSSL. At run time, the `WXSPARKLE_HTTP_BACKEND`
+environment variable forces one of the compiled-in backends (for testing),
+and `GetHttpBackendDescription()` (in `src/download.h`) says which one is
+used, and with which TLS library and certificates.
+
+Redirects are followed, but never from HTTPS to HTTP.
+
+### Embedded CA certificates
+
+`cert.pem` in the root of the source tree is Mozilla's CA bundle as
+published by curl (<https://curl.se/ca/cacert.pem>). At build time,
+`cmake/bin2c.cmake` extracts the PEM certificate blocks from it (dropping
+any human-readable dumps) and writes them, bin2c-style, into
 `build/generated/wxsparkle_cacert.h`:
 
 ```c
 static const unsigned char wxsparkle_cacert_pem[] = { 0x2d,0x2d,0x2d, ... , 0x00 };
-static const size_t wxsparkle_cacert_pem_size = 192502;
+static const size_t wxsparkle_cacert_pem_size = ...;
 ```
 
-which is passed to libcurl with `CURLOPT_CAINFO_BLOB` (libcurl ≥ 7.77 is
-required). Neither the system store nor libcurl's built-in CA path is used.
-To update the certificates, replace `cert.pem` (e.g. with
-<https://curl.se/ca/cacert.pem>) and rebuild. To use a different file, pass
-`-DWXSPARKLE_CA_BUNDLE=/path/to/bundle.pem`. Setting
-`-DWXSPARKLE_TRUST_NATIVE_CA=ON` additionally trusts the OS store, which is
-useful for corporate TLS-intercepting proxies.
-
-Other transfer details: HTTP/2 when available, transparent compression,
-redirects are followed (but never from HTTPS to HTTP), only `http`/`https`
-protocols are allowed, and proxies are taken from the usual
-`http_proxy`/`https_proxy`/`no_proxy` environment variables.
+It is passed to libcurl with `CURLOPT_CAINFO_BLOB`, and to NSURLSession as
+extra anchors. To update the certificates, replace `cert.pem` and rebuild;
+to use a different file, pass `-DWXSPARKLE_CA_BUNDLE=/path/to/bundle.pem`.
+Setting `-DWXSPARKLE_TRUST_NATIVE_CA=ON` makes libcurl also trust the OS
+store where it uses the bundle, which is useful for corporate
+TLS-intercepting proxies.
 
 
 ## Building
 
 Requirements: CMake ≥ 3.16, a C++17 compiler, wxWidgets ≥ 3.2 (with
-`webview` for HTML release notes, optional), libcurl ≥ 7.77, expat, and
+`webview` for HTML release notes and `net` for wxWebRequest, both optional),
+libcurl ≥ 7.77 (where it is used, see above), expat, and
 optionally OpenSSL (legacy DSA signatures) and gettext's `msgfmt`
 (translations).
 
@@ -60,7 +92,7 @@ WXSPARKLE_TEST_NETWORK=1 ./build/wxsparkle-tests   # optional
 On Windows, the dependencies are most easily obtained from vcpkg:
 
 ```bat
-vcpkg install wxwidgets curl expat openssl
+vcpkg install wxwidgets expat openssl
 cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%/scripts/buildsystems/vcpkg.cmake
 cmake --build build --config Release
 ```
@@ -68,8 +100,9 @@ cmake --build build --config Release
 | CMake option                    | Default | Meaning |
 |---------------------------------|---------|---------|
 | `BUILD_SHARED_LIBS`             | OFF     | Build a shared library / DLL instead of a static one |
+| `WXSPARKLE_HTTP_BACKEND`        | `auto`  | HTTP backends to compile in: `auto`, `wx`, `native`, `curl` |
 | `WXSPARKLE_CA_BUNDLE`           | `cert.pem` | CA bundle embedded into the library |
-| `WXSPARKLE_TRUST_NATIVE_CA`     | OFF     | Also trust the OS certificate store |
+| `WXSPARKLE_TRUST_NATIVE_CA`     | OFF     | libcurl: also trust the OS store where the bundle is used |
 | `WXSPARKLE_USE_WEBVIEW`         | ON      | Show release notes with wxWebView (falls back to wxHtmlWindow) |
 | `WXSPARKLE_WITH_DSA`            | ON      | Support legacy DSA signatures (needs OpenSSL) |
 | `WXSPARKLE_TRANSLATIONS`        | ON      | Embed translations (needs `msgfmt`) |
@@ -205,8 +238,9 @@ the host's current `wxUILocale`, then the user's preferred UI languages.
 * On macOS, right-to-left translations are shown in the correct language, but
   the dialog layout isn't mirrored (wxOSX doesn't support per-window layout
   direction).
-* System proxy settings (Windows Internet Options, macOS network settings)
-  aren't read; libcurl uses the `*_proxy` environment variables.
+* libcurl doesn't read the system proxy settings (Windows Internet Options,
+  macOS network settings), only the `*_proxy` environment variables;
+  wxWebRequest and the OS backends use the system's.
 
 
 ## License

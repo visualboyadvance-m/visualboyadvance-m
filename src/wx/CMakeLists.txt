@@ -1980,6 +1980,17 @@ if(ENABLE_ONLINEUPDATES AND ENABLE_WXSPARKLE)
     set(WXSPARKLE_BUILD_TESTS    OFF)
     # The feed has EdDSA signatures or none; legacy DSA would need OpenSSL.
     set(WXSPARKLE_WITH_DSA       OFF)
+    # Every port but Retro68's asks wxWidgets for net, which has wxWebRequest
+    # where wxWidgets was built with it.
+    if(NOT RETRO68)
+        set(WXSPARKLE_WX_HAS_NET ON)
+    endif()
+    # Windows XP's Schannel has no TLS 1.2, so neither WinHTTP nor
+    # wxWebRequest on it can reach anything: libcurl with OpenSSL and the
+    # embedded CA certificates, on every Windows the XP build runs on.
+    if(WINXP)
+        set(WXSPARKLE_HTTP_BACKEND curl)
+    endif()
     add_subdirectory(${CMAKE_SOURCE_DIR}/third_party/wxSparkle
                      ${CMAKE_BINARY_DIR}/third_party/wxSparkle EXCLUDE_FROM_ALL)
 
@@ -2005,7 +2016,8 @@ if(ENABLE_ONLINEUPDATES AND ENABLE_WXSPARKLE)
         set_target_properties(wxsparkle wxsparkle_ed25519 PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
     endif()
     foreach(_wxsparkle_var WXSPARKLE_WX_TARGET WXSPARKLE_MACTCP_TARGET BUILD_SHARED_LIBS WXSPARKLE_INSTALL
-            WXSPARKLE_BUILD_EXAMPLE WXSPARKLE_BUILD_TOOL WXSPARKLE_BUILD_TESTS WXSPARKLE_WITH_DSA)
+            WXSPARKLE_BUILD_EXAMPLE WXSPARKLE_BUILD_TOOL WXSPARKLE_BUILD_TESTS WXSPARKLE_WITH_DSA
+            WXSPARKLE_WX_HAS_NET WXSPARKLE_HTTP_BACKEND)
         unset(${_wxsparkle_var})
     endforeach()
     unset(_wxsparkle_var)
