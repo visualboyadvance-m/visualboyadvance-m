@@ -1111,70 +1111,95 @@ delete_outdated_dists() {
     )
 }
 
+# Where install_dist() records what a dist put in the build root: one path
+# per line, relative to the root, in <root>/share/info/shport/<dist> -- the
+# /usr/share/info/shport of the /usr prefix the dists install to, which the
+# root stands for.
+dist_manifest() {
+    _dist=$1
+    [ -n "$_dist" ] || die 'dist_manifest: dist name required'
+
+    putsln "$(resolve_link "$BUILD_ROOT/root")/share/info/shport/$_dist"
+}
+
+# Removes a file a dist installed, by its path under the root, and the
+# directories it leaves empty, up to the root.
+remove_root_file() {
+    _root=$1 _f=$2
+    [ -n "$_root" ] && [ -n "$_f" ] || die 'remove_root_file: root and path required'
+
+    [ -f "$_root/$_f" ] || [ -h "$_root/$_f" ] || return 0
+
+    rm -f "$_root/$_f"
+
+    _d=${_f%/*}
+    while [ "$_d" != "$_f" ] && [ -n "$_d" ]; do
+        rmdir "$_root/$_d" 2>/dev/null || break
+        case "$_d" in
+            */*) _d=${_d%/*} ;;
+            *)   break ;;
+        esac
+    done
+}
+
 # Takes what a dist that is no longer built installed out of the build root.
 #
 # Left there, its libraries and headers would still be found: a dependent
 # rebuilt later could link it again (wxWidgets' configure picks up a libcurl
-# it finds), and nothing would ever update it. The dist's destdir, kept in its
-# unpack dir after the install, lists what the install copied, at the same
-# paths under the dist's prefix; the files go, and so do the directories they
-# leave empty.
+# it finds), and nothing would ever update it. The dist's manifest says what
+# its install put there. A dist installed before there were manifests has
+# none, and then its destdir, kept in its unpack dir after the install, lists
+# the same files at the same paths under the dist's prefix.
 uninstall_dist_files() {
     _dist=$1
     [ -n "$_dist" ] || die 'uninstall_dist_files: dist name required'
 
-    _destdir="$BUILD_ROOT/dists/$_dist/destdir"
-    [ -d "$_destdir" ] || return 0
-
-    _prefix=$(dist_prefix "$_dist")
-    _rel_prefix=${_prefix#/}
-
-    # as install_dist() resolves it
-    _inst_root=$(resolve_link "$BUILD_ROOT/root")
-    _inst_root="$_inst_root/${_rel_prefix#usr}"
-    _inst_root=${_inst_root%/}
-
+    _root=$(resolve_link "$BUILD_ROOT/root")
+    _manifest=$(dist_manifest "$_dist")
     _removed=
 
-    for _src_root in "$_destdir$_prefix" "$_destdir/etc"; do
-        [ -d "$_src_root" ] || continue
-
-        case "$_src_root" in
-            */etc)
-                _dst_root=$(resolve_link "$BUILD_ROOT/root")/etc
-                ;;
-            *)
-                _dst_root=$_inst_root
-                ;;
-        esac
-
+    if [ -f "$_manifest" ]; then
         IFS=$NL
-        for _f in $(cd "$_src_root" && find . \( -type f -o -type l \) | sed 's,^\./,,'); do
+        for _mf in $(cat "$_manifest"); do
             IFS=$OIFS
-
-            # (install_dist() moves man pages to share/man)
-            case "$_src_root:$_f" in
-                */etc:*) ;;
-                *:man/*) _f="share/$_f" ;;
-            esac
-
-            if [ -f "$_dst_root/$_f" ] || [ -h "$_dst_root/$_f" ]; then
-                rm -f "$_dst_root/$_f"
+            if [ -f "$_root/$_mf" ] || [ -h "$_root/$_mf" ]; then
+                remove_root_file "$_root" "$_mf"
                 _removed=1
-
-                # its directories, while empty, up to the root
-                _d=${_f%/*}
-                while [ "$_d" != "$_f" ] && [ -n "$_d" ]; do
-                    rmdir "$_dst_root/$_d" 2>/dev/null || break
-                    case "$_d" in
-                        */*) _d=${_d%/*} ;;
-                        *)   break ;;
-                    esac
-                done
             fi
         done
         IFS=$OIFS
-    done
+
+        rm -f "$_manifest"
+    elif [ -d "$BUILD_ROOT/dists/$_dist/destdir" ]; then
+        _destdir="$BUILD_ROOT/dists/$_dist/destdir"
+        _prefix=$(dist_prefix "$_dist")
+        _rel_prefix=${_prefix#/}
+        _rel_prefix=${_rel_prefix#usr}
+        _rel_prefix=${_rel_prefix#/}
+
+        for _src_root in "$_destdir$_prefix" "$_destdir/etc"; do
+            [ -d "$_src_root" ] || continue
+
+            IFS=$NL
+            for _mf in $(cd "$_src_root" && find . \( -type f -o -type l \) | sed 's,^\./,,'); do
+                IFS=$OIFS
+
+                # as install_dist() places them: etc/ under the root, man
+                # pages under share/man, the rest under the prefix
+                case "$_src_root:$_mf" in
+                    */etc:*) _mf="etc/$_mf" ;;
+                    *:man/*) _mf="${_rel_prefix:+$_rel_prefix/}share/$_mf" ;;
+                    *)       _mf="${_rel_prefix:+$_rel_prefix/}$_mf" ;;
+                esac
+
+                if [ -f "$_root/$_mf" ] || [ -h "$_root/$_mf" ]; then
+                    remove_root_file "$_root" "$_mf"
+                    _removed=1
+                fi
+            done
+            IFS=$OIFS
+        done
+    fi
 
     if [ -n "$_removed" ]; then
         puts "${NL}[32mRemoved the files of outdated dist [1;34m$_dist[0m[32m from the build root[0m${NL}${NL}"
@@ -2332,6 +2357,17 @@ EOF
     defer_cmds=
     OLDPWD=$PWD
     mkdir -p "$inst_root"
+
+    # The manifest of what this install puts in the build root, by path under
+    # the root; see dist_manifest().
+    manifest=$(dist_manifest "$current_dist")
+    mkdir -p "${manifest%/*}"
+    : > "$manifest.new"
+    manifest_root=$(resolve_link "$BUILD_ROOT/root")
+    manifest_rel=${inst_root#$manifest_root}
+    manifest_rel=${manifest_rel#/}
+    manifest_rel=${manifest_rel%/}
+
     cd "$inst_root"
     IFS=$NL
     for f in $(cat "$file_list"); do
@@ -2363,6 +2399,8 @@ EOF
         # if destination exists as a symlink, remove it first instead of
         # overwriting the destination of the symlink
         rm -f "$dest_f" 2>/dev/null || :
+
+        putsln "${manifest_rel:+$manifest_rel/}$dest_f" >> "$manifest.new"
 
         # rewrite symlinks pointing to /usr/*
         if [ -h "$tmp_prefix/$f" ]; then
@@ -2454,6 +2492,7 @@ ln -sf \"$link_dest\" \"$dest_f\" || :
             case "$f" in
                 */lib/*-${target_arch}.a)
                     echo_run ln -sf "$PWD/$dest_f" "${dest_f%%-${target_arch}.a}.a"
+                    putsln "${manifest_rel:+$manifest_rel/}${dest_f%%-${target_arch}.a}.a" >> "$manifest.new"
                     ;;
             esac
         fi
@@ -2475,6 +2514,26 @@ ln -sf \"$link_dest\" \"$dest_f\" || :
     fi
 
     cd "$OLDPWD"
+
+    # What the previous install of this dist had and this one does not -- a
+    # header or library a new version dropped -- goes, so it cannot be found
+    # in place of nothing.
+    if [ -f "$manifest" ]; then
+        sort -u "$manifest"     > "$manifest.old.sorted"
+        sort -u "$manifest.new" > "$manifest.new.sorted"
+        comm -23 "$manifest.old.sorted" "$manifest.new.sorted" > "$manifest.gone"
+
+        IFS=$NL
+        for gone in $(cat "$manifest.gone"); do
+            IFS=$OIFS
+            remove_root_file "$manifest_root" "$gone"
+        done
+        IFS=$OIFS
+
+        rm -f "$manifest.old.sorted" "$manifest.new.sorted" "$manifest.gone"
+    fi
+    sort -u "$manifest.new" > "$manifest"
+    rm -f "$manifest.new"
 
     rm -f "$file_list" "$sed_scr"
 
