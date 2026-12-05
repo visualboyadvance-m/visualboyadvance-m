@@ -259,3 +259,28 @@ function(vbam_drop_missing_link_items)
         endif()
     endforeach()
 endfunction()
+
+# find_package(Qt6 ${ARGN}), with Qt's own lookups of OpenGL, EGL and OpenGL
+# ES 2 (FindWrapOpenGL, FindEGL, FindGLESv2) kept off the console: they repeat
+# what the OpenGL check in cmake/Dependencies.cmake reports, and on Android,
+# which has no desktop OpenGL, say "Could NOT find OpenGL" each time. Status
+# messages are dropped for the call; warnings and errors still show, and
+# --log-level on the command line overrides it. A macro, so the variables
+# find_package() sets reach the caller.
+macro(vbam_find_qt6)
+    if(DEFINED CMAKE_MESSAGE_LOG_LEVEL)
+        set(_vbam_find_qt6_log_level "${CMAKE_MESSAGE_LOG_LEVEL}")
+    else()
+        unset(_vbam_find_qt6_log_level)
+    endif()
+
+    set(CMAKE_MESSAGE_LOG_LEVEL NOTICE)
+    find_package(Qt6 ${ARGN})
+
+    if(DEFINED _vbam_find_qt6_log_level)
+        set(CMAKE_MESSAGE_LOG_LEVEL "${_vbam_find_qt6_log_level}")
+        unset(_vbam_find_qt6_log_level)
+    else()
+        unset(CMAKE_MESSAGE_LOG_LEVEL)
+    endif()
+endmacro()

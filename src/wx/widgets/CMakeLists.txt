@@ -62,7 +62,7 @@ configure_wx_target(vbam-wx-widgets)
 # The on-screen controller uses Qt multi-touch events on the wxQt/Android
 # backend. Link Qt so <QtGui/QTouchEvent> and friends are on the include path.
 if(ANDROID)
-    find_package(Qt6 COMPONENTS Core Gui Widgets REQUIRED)
+    vbam_find_qt6(COMPONENTS Core Gui Widgets REQUIRED)
     target_link_libraries(vbam-wx-widgets PUBLIC Qt6::Core Qt6::Gui Qt6::Widgets)
     # Physical controllers arrive from the activity over JNI instead of SDL;
     # SdlPoller drains them from widgets::AndroidGamepad.

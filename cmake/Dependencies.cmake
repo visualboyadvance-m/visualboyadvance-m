@@ -33,24 +33,99 @@ if(RETRO68 AND ENABLE_RETRO68_PTHREADS)
     endif()
 endif()
 
-# OpenGL is a renderer backend in the wx and SDL ports.
-if(VBAM_NEED_OPENGL)
+# OpenGL: one check for the three GL APIs the renderers use, reported on one
+# line.
+#
+#   - Desktop OpenGL (VBAM_OPENGL_FOUND): the wx, Qt and SDL ports' OpenGL
+#     renderers. Without it, or with DISABLE_OPENGL, they are compiled out:
+#     NO_OGL (wx, Qt) and NO_OPENGL (SDL) are defined everywhere.
+#   - OpenGL ES 2 (VBAM_GLES2_FOUND): the wx port's GLES renderer on Linux,
+#     which calls it directly (src/wx/gles-panel.cpp). The GLES renderers that
+#     run on Qt -- the wx port's on Android, the Qt port's -- reach it through
+#     Qt instead, whose Gui module needs it on Android.
+#   - EGL (VBAM_EGL_FOUND): wx's OpenGL canvas on Wayland, where the wx port
+#     uses it directly (HAVE_EGL: swap interval, HDR surfaces), and the context
+#     OpenGL ES comes from on Android.
+#
+# A plain find_package(OpenGL) looks for all three on Linux, the BSDs and
+# Android (the EGL and GLES2 paths since CMake 3.27, so they are searched for
+# here when it does not), and gives the same desktop libraries as before.
+# Asking it for the EGL or GLES2 components would change those: with EGL
+# requested it stops requiring GLX. Qt looks all three up again for itself
+# (FindWrapOpenGL, FindEGL, FindGLESv2); vbam_find_qt6() keeps that quiet, so
+# the line below is the one place the result is reported.
+set(VBAM_OPENGL_FOUND OFF)
+set(VBAM_GLES2_FOUND  OFF)
+set(VBAM_EGL_FOUND    OFF)
+unset(VBAM_GLES2_LIBRARIES)
+unset(VBAM_GLES2_INCLUDE_DIRS)
+unset(VBAM_EGL_LIBRARIES)
+unset(VBAM_EGL_INCLUDE_DIRS)
+
+if(VBAM_NEED_OPENGL AND NOT DISABLE_OPENGL)
     set(OpenGL_GL_PREFERENCE GLVND)
 
     if(CMAKE_SYSTEM_NAME STREQUAL FreeBSD)
         set(OpenGL_GL_PREFERENCE LEGACY)
     endif()
 
-    if(NOT DISABLE_OPENGL)
-        find_package(OpenGL)
+    find_package(OpenGL QUIET)
 
-        if(NOT OpenGL_FOUND)
-            set(CMAKE_C_FLAGS      "-DNO_OPENGL -DNO_OGL ${CMAKE_C_FLAGS}")
-            set(CMAKE_CXX_FLAGS    "-DNO_OPENGL -DNO_OGL ${CMAKE_CXX_FLAGS}")
-            set(CMAKE_OBJC_FLAGS   "-DNO_OPENGL -DNO_OGL ${CMAKE_OBJC_FLAGS}")
-            set(CMAKE_OBJCXX_FLAGS "-DNO_OPENGL -DNO_OGL ${CMAKE_OBJCXX_FLAGS}")
+    if(OpenGL_FOUND)
+        set(VBAM_OPENGL_FOUND ON)
+    endif()
+
+    if(UNIX AND NOT APPLE)
+        find_path(OPENGL_EGL_INCLUDE_DIR   EGL/egl.h)
+        find_path(OPENGL_GLES2_INCLUDE_DIR GLES2/gl2.h)
+        find_library(OPENGL_egl_LIBRARY   NAMES EGL)
+        find_library(OPENGL_gles2_LIBRARY NAMES GLESv2)
+        mark_as_advanced(OPENGL_EGL_INCLUDE_DIR OPENGL_GLES2_INCLUDE_DIR
+                         OPENGL_egl_LIBRARY     OPENGL_gles2_LIBRARY)
+
+        if(OPENGL_EGL_INCLUDE_DIR AND OPENGL_egl_LIBRARY)
+            set(VBAM_EGL_FOUND ON)
+            set(VBAM_EGL_INCLUDE_DIRS ${OPENGL_EGL_INCLUDE_DIR})
+            set(VBAM_EGL_LIBRARIES    ${OPENGL_egl_LIBRARY})
+        endif()
+
+        if(OPENGL_GLES2_INCLUDE_DIR AND OPENGL_gles2_LIBRARY)
+            set(VBAM_GLES2_FOUND ON)
+            set(VBAM_GLES2_INCLUDE_DIRS ${OPENGL_GLES2_INCLUDE_DIR})
+            set(VBAM_GLES2_LIBRARIES    ${OPENGL_gles2_LIBRARY})
         endif()
     endif()
+endif()
+
+if(NOT VBAM_OPENGL_FOUND)
+    add_compile_definitions(NO_OPENGL NO_OGL)
+endif()
+
+if(VBAM_NEED_OPENGL)
+    if(DISABLE_OPENGL)
+        set(_vbam_gl_status "disabled (DISABLE_OPENGL)")
+    else()
+        set(_vbam_gl_found)
+        if(VBAM_OPENGL_FOUND)
+            list(APPEND _vbam_gl_found "desktop OpenGL")
+        endif()
+        if(VBAM_GLES2_FOUND)
+            list(APPEND _vbam_gl_found "OpenGL ES 2")
+        endif()
+        if(VBAM_EGL_FOUND)
+            list(APPEND _vbam_gl_found "EGL")
+        endif()
+
+        if(_vbam_gl_found)
+            list(JOIN _vbam_gl_found ", " _vbam_gl_status)
+        else()
+            set(_vbam_gl_status "not found")
+        endif()
+        unset(_vbam_gl_found)
+    endif()
+
+    message(STATUS "OpenGL: ${_vbam_gl_status}")
+    unset(_vbam_gl_status)
 endif()
 
 # SDL, shared by the SDL port and the wx port's audio/game controller code.

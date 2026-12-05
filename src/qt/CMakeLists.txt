@@ -14,7 +14,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
 set(vbam_qt_components Core Gui Widgets OpenGL OpenGLWidgets Network PrintSupport)
-find_package(Qt6 REQUIRED COMPONENTS ${vbam_qt_components} OPTIONAL_COMPONENTS LinguistTools)
+vbam_find_qt6(REQUIRED COMPONENTS ${vbam_qt_components} OPTIONAL_COMPONENTS LinguistTools)
 
 # Every binary this project builds lands at the top of the build tree
 # (EXECUTABLE_OUTPUT_PATH, cmake/Toolchain.cmake). qt_standard_project_setup()
@@ -273,8 +273,8 @@ function(configure_qt_target target)
         target_compile_definitions(${target} PRIVATE ENABLE_SDL3)
     endif()
 
-    # OpenGL.
-    if(OpenGL_FOUND AND NOT DISABLE_OPENGL)
+    # OpenGL (the OpenGL check in cmake/Dependencies.cmake).
+    if(VBAM_OPENGL_FOUND)
         target_link_libraries(${target} PRIVATE ${OPENGL_LIBRARIES})
     else()
         target_compile_definitions(${target} PRIVATE NO_OGL)

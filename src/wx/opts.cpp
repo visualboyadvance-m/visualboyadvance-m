@@ -463,7 +463,7 @@ void load_opts(bool first_time_launch) {
                 [[fallthrough]];
             }
             case 3: { // new default for Android: the GLES renderer.
-#if defined(VBAM_ENABLE_GLES)
+#if defined(VBAM_ENABLE_GLES) && defined(__ANDROID__)
                 // Android gained an explicit "gles" render method; before it,
                 // every accelerated choice (opengl, sdl_video, ...) was silently
                 // drawn by the GLES panel anyway, and the static default was

@@ -611,9 +611,8 @@ void DisplayConfig::InitBasicTab() {
 #endif
 
     // Android has no working SDL video or desktop-OpenGL output (see
-    // NewPanelForRenderMethod); the accelerated choice there is GLES, which is
-    // offered only when it was compiled in (ENABLE_GLES). Everywhere else the
-    // GLES radio does not apply.
+    // NewPanelForRenderMethod); the accelerated choice there is GLES. GLES is
+    // offered wherever it was compiled in (ENABLE_GLES: Android, Linux/BSD).
 #if defined(__ANDROID__)
     GetValidatedChild("OutputSDL")->Hide();
 #else

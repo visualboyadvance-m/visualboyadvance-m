@@ -62,7 +62,8 @@ enum class RenderMethod {
     kOpenGL,
     kSDL,
 #if defined(VBAM_ENABLE_GLES)
-    // Android only: the in-tree OpenGL ES 2 renderer (GLESDrawingPanel).
+    // The OpenGL ES 2 renderer (GLESDrawingPanel): Android, and Linux/BSD
+    // with ENABLE_GLES.
     kGLES,
 #endif  // VBAM_ENABLE_GLES
 #if defined(__WXMSW__)

@@ -192,7 +192,7 @@ std::array<Option, kNbOptions>& Option::All() {
         // Linux/BSD and other X11/Wayland platforms. Priority head is Vulkan
         // (then SDL, OpenGL, Simple via the runtime fallback); pick the first
         // that is compiled in for the static default.
-#if defined(VBAM_ENABLE_GLES)
+#if defined(VBAM_ENABLE_GLES) && defined(__ANDROID__)
         // wxQt/Android: render in-tree via a GLES2 QOpenGLWidget
         // (GLESDrawingPanel). Desktop OpenGL and SDL video don't work there, so
         // GLES is the only accelerated choice; Simple is the fallback.

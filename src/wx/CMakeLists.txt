@@ -431,6 +431,28 @@ else()
     endif()
 endif()
 
+# ENABLE_OPENGL so far says whether wx has its OpenGL canvas (the `gl`
+# component). The OpenGL renderer also needs desktop OpenGL from the OpenGL
+# check in cmake/Dependencies.cmake.
+set(VBAM_WX_GL_CANVAS ${ENABLE_OPENGL})
+if(NOT VBAM_OPENGL_FOUND)
+    set(ENABLE_OPENGL FALSE)
+endif()
+
+# The OpenGL ES 2 renderer (ENABLE_GLES, cmake/Options.cmake): on Android it
+# draws through Qt, elsewhere on a wxGLCanvas with an OpenGL ES 2 context
+# (gles-panel.cpp), which needs that canvas and OpenGL ES 2.
+set(VBAM_WX_GLES OFF)
+if(ENABLE_GLES)
+    if(ANDROID)
+        set(VBAM_WX_GLES ON)
+    elseif(VBAM_WX_GL_CANVAS AND VBAM_GLES2_FOUND)
+        set(VBAM_WX_GLES ON)
+    else()
+        message(STATUS "OpenGL ES 2 renderer: off, it needs OpenGL ES 2 and the wxWidgets OpenGL canvas")
+    endif()
+endif()
+
 # wx-config for a wxQt build echoes Qt's INTERFACE_COMPILE_DEFINITIONS
 # verbatim, unevaluated generator expressions included (Qt6::Test contributes a
 # QT_TESTCASE_BUILDDIR one). They mean nothing outside Qt's own test targets,
@@ -721,10 +743,17 @@ function(configure_wx_target target)
         _add_compile_definitions(VBAM_ENABLE_AAUDIO)
     endif()
 
-    # OpenGL ES 2 renderer (Android only). Compiles out the GLES drawing panel,
-    # the widgets/android-gl.cpp Qt widget and the kGLES render method.
-    if(ENABLE_GLES)
+    # OpenGL ES 2 renderer (VBAM_WX_GLES above). Compiles out the GLES drawing
+    # panel, its Qt widget (widgets/android-gl.cpp) or wxGLCanvas
+    # (gles-panel.cpp), and the kGLES render method. Off Android the panel calls
+    # OpenGL ES 2 itself.
+    if(VBAM_WX_GLES)
         _add_compile_definitions(VBAM_ENABLE_GLES)
+
+        if(NOT ANDROID)
+            _add_include_directories(${VBAM_GLES2_INCLUDE_DIRS})
+            _add_link_libraries(${VBAM_GLES2_LIBRARIES})
+        endif()
     endif()
 
     # Vukan.
@@ -842,10 +871,10 @@ elseif(ANDROID)
     # PrintSupport is needed because the wxQt build references QPrinter/QPrinterInfo.
     # OpenGLWidgets is only required by the GLES renderer (widgets/android-gl.cpp).
     set(_vbam_qt_components Core Gui Widgets PrintSupport)
-    if(ENABLE_GLES)
+    if(VBAM_WX_GLES)
         list(APPEND _vbam_qt_components OpenGLWidgets)
     endif()
-    find_package(Qt6 REQUIRED COMPONENTS ${_vbam_qt_components})
+    vbam_find_qt6(REQUIRED COMPONENTS ${_vbam_qt_components})
     unset(_vbam_qt_components)
 
     # Take the values of the QT_ANDROID_* path properties set below as they are,
@@ -917,11 +946,15 @@ if(ANDROID)
     target_link_options(visualboyadvance-m PRIVATE
         -Wl,--wrap=iconv -Wl,--wrap=iconv_open -Wl,--wrap=iconv_close)
 
-    if(ENABLE_GLES)
+    if(VBAM_WX_GLES)
         target_sources(visualboyadvance-m PRIVATE widgets/android-gl.cpp)
     endif()
 else()
     target_sources(visualboyadvance-m PRIVATE ${VBAM_WX_COMMON} ${VBAM_ICON_PATH})
+
+    if(VBAM_WX_GLES)
+        target_sources(visualboyadvance-m PRIVATE gles-panel.cpp)
+    endif()
 endif()
 
 # On Android the target is a MODULE library and Qt's finalizer links it with the
@@ -943,8 +976,16 @@ if(ANDROID)
         Qt6::Core Qt6::Gui Qt6::Widgets Qt6::PrintSupport android)
 
     # QOpenGLWidgets is only pulled in by the GLES renderer.
-    if(ENABLE_GLES)
+    if(VBAM_WX_GLES)
         target_link_libraries(visualboyadvance-m PUBLIC Qt6::OpenGLWidgets)
+    endif()
+
+    # EGL is what OpenGL ES runs on here; Qt makes the GLES renderer's context
+    # with it, and HAVE_EGL says the same as on Linux.
+    if(VBAM_EGL_FOUND)
+        target_include_directories(visualboyadvance-m PRIVATE ${VBAM_EGL_INCLUDE_DIRS})
+        target_link_libraries(visualboyadvance-m PUBLIC ${VBAM_EGL_LIBRARIES})
+        target_compile_definitions(visualboyadvance-m PRIVATE HAVE_EGL)
     endif()
 
     if(ENABLE_AAUDIO)
@@ -1278,11 +1319,13 @@ if(NOT WIN32 AND NOT APPLE AND NOT ANDROID AND NOT RETRO68)
         endif()
     endif()
 
-    find_library(EGL_LIBRARY EGL)
-
-    if(EGL_LIBRARY)
+    # EGL, from the OpenGL check in cmake/Dependencies.cmake: wx's OpenGL
+    # canvas on Wayland (swap interval, HDR surfaces), and the GLES renderer's
+    # swap interval where wx gives it an EGL context.
+    if(VBAM_EGL_FOUND)
+        target_include_directories(visualboyadvance-m PRIVATE ${VBAM_EGL_INCLUDE_DIRS})
         if(NOT COMPILE_ONLY)
-            target_link_libraries(visualboyadvance-m ${EGL_LIBRARY})
+            target_link_libraries(visualboyadvance-m ${VBAM_EGL_LIBRARIES})
         endif()
         target_compile_definitions(visualboyadvance-m PRIVATE HAVE_EGL)
     endif()

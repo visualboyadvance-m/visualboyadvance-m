@@ -926,24 +926,40 @@ else()
     set(ENABLE_AAUDIO OFF)
 endif()
 
-# The in-tree GLES2 renderer (a QOpenGLWidget hosted in Qt's scene graph).
-# Turning it off leaves the software Simple renderer as the only output module
-# on Android, since neither desktop OpenGL nor SDL video works on wxQt/Android.
-# For the wx port it only exists on Android; the Qt port's version uses the
-# GLES2 subset through QOpenGLFunctions and so also builds on a desktop GL
-# context, where it is off by default and can be turned on for testing.
-if(ENABLE_WX AND ANDROID)
-    option(ENABLE_GLES "Enable the OpenGL ES 2 renderer for the wxWidgets port (Android only)" ON)
-elseif(ENABLE_QT)
-    if(ANDROID)
+# The OpenGL ES 2 renderer.
+#
+# wx port: on Android it is a QOpenGLWidget hosted in Qt's scene graph, and
+# turning it off leaves the software Simple renderer as the only output module
+# there, since neither desktop OpenGL nor SDL video works on wxQt/Android. On
+# Linux and the BSDs it is a wxGLCanvas with an OpenGL ES 2 context
+# (src/wx/gles-panel.cpp), on by default on ARM, where boards such as the
+# Raspberry Pi can have OpenGL ES drivers and no desktop OpenGL, and there to
+# turn on elsewhere; it needs OpenGL ES 2 from the OpenGL check
+# (cmake/Dependencies.cmake) and wx's OpenGL canvas.
+#
+# Qt port: it uses the GLES2 subset through QOpenGLFunctions and so also runs
+# on a desktop GL context; on by default on Android and ARM Linux.
+set(gles_offered OFF)
+set(gles_default OFF)
+if(ANDROID AND (ENABLE_WX OR ENABLE_QT))
+    set(gles_offered ON)
+    set(gles_default ON)
+elseif(UNIX AND NOT APPLE AND NOT VBAM_TARGET_RETRO68 AND (ENABLE_WX OR ENABLE_QT))
+    set(gles_offered ON)
+    if(ARM64 OR ARM32)
         set(gles_default ON)
-    else()
-        set(gles_default OFF)
     endif()
-    option(ENABLE_GLES "Enable the OpenGL ES 2 renderer for the Qt port (default on Android)" ${gles_default})
+elseif(ENABLE_QT)
+    set(gles_offered ON)
+endif()
+
+if(gles_offered)
+    option(ENABLE_GLES "Enable the OpenGL ES 2 renderer (default on Android and ARM Linux)" ${gles_default})
 else()
     set(ENABLE_GLES OFF)
 endif()
+unset(gles_offered)
+unset(gles_default)
 
 option(ZIP_SUFFIX [=[suffix for release zip files, e.g.  "-somebranch".zip]=] OFF)
 

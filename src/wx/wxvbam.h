@@ -1080,6 +1080,10 @@ public:
 protected:
     virtual void DrawArea(wxWindowDC&) = 0;
     virtual void DrawOSD(wxWindowDC&);
+    // The current frame (`todraw`) as a 24-bit RGB wxImage, which the caller
+    // owns: the Simple renderer's wx path draws it, the GLES renderers upload
+    // it as a texture.
+    wxImage* BuildImage();
     int width, height;
     double scale;
     virtual void DrawingPanelInit();

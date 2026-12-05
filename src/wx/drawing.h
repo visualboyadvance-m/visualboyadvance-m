@@ -11,9 +11,6 @@ public:
 protected:
     void DrawArea(wxWindowDC& dc);
     virtual void DrawImage(wxWindowDC& dc, wxImage* im);
-    // Build the current frame (`todraw`) as a 24-bit RGB wxImage (caller owns
-    // it). Shared by DrawArea(dc) and the GLES panel's direct present path.
-    wxImage* BuildImage();
 };
 
 #if defined(__WXRETRO68__)
@@ -208,7 +205,7 @@ protected:
 
 #include <wx/string.h>
 
-#if defined(VBAM_ENABLE_GLES)
+#if defined(VBAM_ENABLE_GLES) && defined(__ANDROID__)
 // In-tree GLES2 renderer for Android/wxQt. Reuses BasicDrawingPanel's filter and
 // bit-depth -> 24-bit RGB conversion, then overrides DrawImage to upload the
 // finished frame to a QOpenGLWidget (see widgets/android-gl.cpp) instead of
@@ -230,6 +227,37 @@ protected:
 private:
     void SyncGeometry();
     void* gl_widget_ = nullptr;  // VbamGLWidget* (QOpenGLWidget), opaque here
+};
+#elif defined(VBAM_ENABLE_GLES)
+#include <wx/glcanvas.h>
+
+// The OpenGL ES 2 renderer everywhere else: a wxGLCanvas with an OpenGL ES 2
+// context (EGL, or GLX's ES2 profile), for systems whose drivers have OpenGL
+// ES and no desktop OpenGL, such as ARM boards like the Raspberry Pi. The
+// desktop panel above is fixed-function OpenGL, which OpenGL ES 2 does not
+// have; this one draws the frame BuildImage() makes (24-bit RGB) as a texture
+// through a shader. See gles-panel.cpp.
+class GLESDrawingPanel : public DrawingPanelBase, public wxGLCanvas {
+public:
+    GLESDrawingPanel(wxWindow* parent, int _width, int _height);
+    ~GLESDrawingPanel() override;
+
+protected:
+    void DrawArea(wxWindowDC& dc) override;
+    void PaintEv(wxPaintEvent& ev) override;
+    void OnSize(wxSizeEvent& ev) override;
+    void DrawingPanelInit() override;
+
+private:
+    bool MakeCurrent();
+    bool InitGL();
+    void FreeGL();
+
+    wxGLContext* ctx_ = nullptr;
+    bool gl_ready_ = false;  // the program, texture and buffer exist
+    unsigned int prog_ = 0, tex_ = 0, vbo_ = 0;  // GLuint
+    int pos_loc_ = -1, uv_loc_ = -1, tex_loc_ = -1;
+    int tex_w_ = 0, tex_h_ = 0;  // the texture's size, to reallocate on change
 };
 #endif  // defined(VBAM_ENABLE_GLES)
 

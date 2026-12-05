@@ -6068,7 +6068,7 @@ BasicDrawingPanel::BasicDrawingPanel(wxWindow* parent, int _width, int _height)
     DrawingPanelInit();
 }
         
-wxImage* BasicDrawingPanel::BuildImage()
+wxImage* DrawingPanelBase::BuildImage()
 {
     wxImage* im;
 
@@ -6205,8 +6205,9 @@ void BasicDrawingPanel::DrawImage(wxWindowDC& dc, wxImage* im)
     dc.DrawBitmap(bm, 0, 0);
 }
 
-#if defined(VBAM_ENABLE_GLES)
+#if defined(VBAM_ENABLE_GLES) && defined(__ANDROID__)
 // ─── GLES2 in-tree renderer (Android/wxQt) ──────────────────────────────────
+// (The OpenGL ES 2 renderer elsewhere, on a wxGLCanvas, is in gles-panel.cpp.)
 
 extern "C" void* VbamAndroidGLCreate(void* parent_qwidget);
 extern "C" void VbamAndroidGLResize(void* widget, int w, int h);
@@ -6313,7 +6314,7 @@ void GLESDrawingPanel::PresentFrame()
     ClampOnScreenControllerToVisible(GetWindow());
 #endif
 }
-#endif  // defined(VBAM_ENABLE_GLES)
+#endif  // defined(VBAM_ENABLE_GLES) && defined(__ANDROID__)
 
 #if defined(__WXGTK__)
 // ─── XOrg native software driver (backs Simple on X11) ──────────────────────
@@ -10289,9 +10290,10 @@ void GameArea::EvaluateRenderer() {
     // Method cases), so the list is exactly:
     //   Windows: DX12, Vulkan, SDL, OpenGL, Direct3D 9, Simple
     //   macOS:   Metal, Vulkan, SDL, OpenGL, Simple
-    //   Linux:   Vulkan, SDL, OpenGL, Simple
+    //   Linux:   Vulkan, SDL, OpenGL, OpenGL ES (ENABLE_GLES), Simple
+    //   Android: OpenGL ES (ENABLE_GLES), Simple
     static const RM kRendererPriority[] = {
-#if defined(VBAM_ENABLE_GLES)
+#if defined(VBAM_ENABLE_GLES) && defined(__ANDROID__)
         // Android: GLES is the only accelerated renderer, Simple the only other
         // entry (SDL video and desktop OpenGL don't work under wxQt/Android).
         RM::kGLES,
@@ -10308,6 +10310,11 @@ void GameArea::EvaluateRenderer() {
         RM::kSDL,
 #ifndef NO_OGL
         RM::kOpenGL,
+#endif
+#if defined(VBAM_ENABLE_GLES) && !defined(__ANDROID__)
+        // After desktop OpenGL: where both work that is the better one; this
+        // is for the systems (ARM boards) with OpenGL ES and no desktop GL.
+        RM::kGLES,
 #endif
 #if defined(__WXMSW__) && !defined(NO_D3D)
         RM::kDirect3d,  // legacy D3D9, after OpenGL
@@ -10521,8 +10528,7 @@ DrawingPanelBase* GameArea::NewPanelForRenderMethod(config::RenderMethod method)
             return new SDLDrawingPanel(this, basic_width, basic_height);
 #if defined(VBAM_ENABLE_GLES)
         case config::RenderMethod::kGLES:
-            // Only reachable on Android, which returns above; kept so the switch
-            // stays exhaustive over RenderMethod.
+            // The wxGLCanvas panel (gles-panel.cpp); Android returns above.
             return new GLESDrawingPanel(this, basic_width, basic_height);
 #endif
 #ifdef __WXMAC__
