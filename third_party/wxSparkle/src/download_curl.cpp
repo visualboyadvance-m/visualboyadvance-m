@@ -212,7 +212,8 @@ bool IsWindows7OrGreater()
 }
 #endif
 
-#if !defined(_WIN32) && !defined(__APPLE__) && !WXSPARKLE_CLASSIC_MAC
+#if !defined(_WIN32) && !defined(__APPLE__) && !WXSPARKLE_CLASSIC_MAC \
+    && !defined(__ANDROID__) && !defined(ANDROID)
 bool PathExists(const char *path, bool dir)
 {
     struct stat st;
