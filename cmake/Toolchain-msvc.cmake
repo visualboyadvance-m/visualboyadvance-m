@@ -77,6 +77,16 @@ else()
     endif()
 endif()
 
+# ccache does not cache /Zi ("Compiler option -Zi is unsupported"), where every
+# compile of a target writes into one PDB, so with it the debug information goes
+# into the objects (/Z7) and the linker still writes the PDB from them. Edit and
+# Continue needs /ZI, which it does not cache either, so a Debug build with MSVC
+# keeps that.
+if(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT STREQUAL "ProgramDatabase"
+   AND (CMAKE_C_COMPILER_LAUNCHER MATCHES "ccache" OR CMAKE_CXX_COMPILER_LAUNCHER MATCHES "ccache"))
+    set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "Embedded" CACHE STRING "" FORCE)
+endif()
+
 if(CMAKE_VERSION VERSION_LESS "3.25")
     # Backwards-compatible way of setting the /Z option.
     if(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT STREQUAL "EditAndContinue")

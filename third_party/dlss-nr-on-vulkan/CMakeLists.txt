@@ -1208,6 +1208,9 @@ const size_t nr_embedded_weights_size = ${NR_WEIGHTS_SIZE};
   # bitcode they crash Apple's linker (ld-1230, signal 11) at the host's final link; they are
   # compiled to plain objects on every toolchain, not only on MSVC as nr_no_ipo does.
   set_target_properties(nr_weights_blob PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
+  # Nor do they need debug information. Under MSVC it would be /Zi or /ZI, writing into a
+  # PDB the target's compiles share, which ccache does not cache (each slice is ~1 minute).
+  set_target_properties(nr_weights_blob PROPERTIES MSVC_DEBUG_INFORMATION_FORMAT "")
   # each slice costs the compiler ~0.75 GB; the pool keeps a parallel build inside memory
   set_property(GLOBAL APPEND PROPERTY JOB_POOLS nr_embed=${NR_EMBED_JOBS})
   set_target_properties(nr_weights_blob PROPERTIES JOB_POOL_COMPILE nr_embed)
