@@ -37,19 +37,27 @@ make -j$(nproc)
 
 ### Important CMake Options
 
-- `ENABLE_SDL`: Build the SDL port (default: OFF)
+- `ENABLE_SDL`: Build the SDL port (default: ON on Linux/BSD, OFF elsewhere)
 - `ENABLE_WX`: Build the wxWidgets port (default: ON)
 - `ENABLE_QT`: Build the Qt 6 port (default: OFF; needs Qt6 Core/Gui/Widgets/OpenGL/OpenGLWidgets/Network/PrintSupport)
-- `ENABLE_DEBUGGER`: Enable the debugger (default: ON)
-- `ENABLE_LINK`: Enable GBA linking functionality (default: AUTO)
+- `ENABLE_DEBUGGER`: Enable the debugger (default: ON; OFF on Android, Retro68)
+- `ENABLE_LINK`: Enable GBA linking functionality (default: ON; OFF on Android)
 - `ENABLE_FFMPEG`: Enable ffmpeg A/V recording (default: AUTO)
-- `ENABLE_ONLINEUPDATES`: "Check for updates" in the wx port (default: OFF,
-  ON with `UPSTREAM_RELEASE` except on Android; Linux and Android have only
-  wxSparkle, and the Android APK then asks for `REQUEST_INSTALL_PACKAGES`)
+- `ENABLE_ONLINEUPDATES`: "Check for updates" in the wx port (default: ON;
+  Linux and Android have only wxSparkle, and the Android APK then asks for
+  `REQUEST_INSTALL_PACKAGES`)
 - `ENABLE_WXSPARKLE`: use wxSparkle for it (default: ON); OFF falls back to
   the WinSparkle DLL (Windows) / Sparkle.framework (macOS)
 - `BUILD_TESTING`: Build tests and enable ctest support (default: ON)
-- `ENABLE_ASAN`: Enable libasan sanitizers (debug mode only, default: OFF)
+- `ENABLE_ASAN`: Enable AddressSanitizer (GCC/Clang: Debug builds only;
+  default: OFF)
+- `ENABLE_GLES`: the OpenGL ES 2 renderer (default: ON on Android and ARM
+  Linux): the wx port's is a QOpenGLWidget on Android and a wxGLCanvas with an
+  OpenGL ES 2 context elsewhere (`src/wx/gles-panel.cpp`); one OpenGL check
+  in `cmake/Dependencies.cmake` reports desktop OpenGL, OpenGL ES 2 and EGL
+  (`VBAM_OPENGL_FOUND`, `VBAM_GLES2_FOUND`, `VBAM_EGL_FOUND`; `NO_OGL`,
+  `NO_OPENGL`, `HAVE_EGL`), and `vbam_find_qt6()` keeps Qt's own lookups of
+  them quiet
 
 ## Architecture
 

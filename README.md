@@ -172,49 +172,64 @@ override them, for example:
 cmake .. -DCMAKE_BUILD_TYPE=Release -DENABLE_LINK=NO -G Ninja
 ```
 
-. Here is the list:
+Here is the list:
 
-| **CMake Option**                          | **What it Does**                                                     | **Defaults**          |
-|-------------------------------------------|----------------------------------------------------------------------|-----------------------|
-| `ENABLE_SDL`                              | Build the SDL port                                                   | OFF - Win, ON - rest  |
-| `ENABLE_WX`                               | Build the wxWidgets port                                             | ON                    |
-| `ENABLE_LINK`                             | Enable GBA/GB linking functionality                                  | ON                    |
-| `ENABLE_LIBRETRO`                         | Build the libretro core                                              | ON                    |
-| `BUILD_TESTING`                           | Build the tests                                                      | ON                    |
-| `UPSTREAM_RELEASE`                        | Do some release tasks, like codesigning and making zips              | OFF                   |
-| `TRANSLATIONS_ONLY`                       | Build only the translations.zip and nothing else                     | OFF                   |
-| `ENABLE_LTO`                              | Compile with Link Time Optimization                                  | ON for release build  |
-| `VCPKG_BINARY_PACKAGES`                   | Download/use vcpkg binary packages                                   | ON - Win, OFF - rest  |
-| `VCPKG_TARGET_TRIPLET`                    | Enable vcpkg download/use of vcpkg binary packages for that triplet  | ON - Win, OFF - rest  |
-| `VCPKG_SOURCE_PACKAGES`                   | Enable builds of vcpkg deps when binary packageas are not available  | ON - Win, OFF - rest  |
-| `NO_VCPKG_UPDATES`                        | Do not update vcpkg ports from either binaries or source             | OFF                   |
-| `VBAM_STATIC`                             | Try to link as many libraries statically as possible                 | ON - Win/MSYS2 or OFF |
-| `DISABLE_MACOS_PACKAGE_MANAGERS`          | Do not use the detected brew/Nix/MacPorts on macOS                   | OFF                   |
-| `ENABLE_SDL3`                             | Use SDL3 not SDL2                                                    | ON if detected        |
-| `ENABLE_GENERIC_FILE_DIALOGS`             | Use generic file open/selection dialogs on macOS                     | OFF                   |
-| `DISABLE_OPENGL`                          | Disable OpenGL support                                               | OFF                   |
-| `ENABLE_DEBUGGER`                         | Enable the debugger                                                  | ON                    |
-| `ENABLE_LUA`                              | Enable Lua scripting support for wxWidgets port                      | ON                    |
-| `ENABLE_ASAN`                             | Use `-fsanitize=address` for GCC/Clang Debug builds                  | OFF                   |
-| `ENABLE_BZ2`                              | Enable bzip2 .bz2 archive support                                    | ON                    |
-| `ENABLE_LZMA`                             | Enable lzma .xz archive support                                      | ON                    |
-| `ENABLE_LIRC`                             | Enable LIRC support                                                  | OFF                   |
-| `ENABLE_FFMPEG`                           | Enable ffmpeg A/V recording                                          | ON                    |
-| `ENABLE_ONLINEUPDATES`                    | Enable online update checks                                          | ON (release builds)   |
-| `ENABLE_GBA_LOGGING`                      | Enable extended GBA logging                                          | ON                    |
-| `ENABLE_OPENAL`                           | Enable openal-soft sound output for wxWidgets                        | ON                    |
-| `ENABLE_XAUDIO2`                          | Enable xaudio2 sound output for wxWidgets (Windows only)             | ON                    |
-| `ENABLE_FAUDIO`                           | Enable faudio sound output for wxWidgets                             | ON                    |
-| `ENABLE_AAUDIO`                           | Enable AAudio sound output for wxWidgets (Android only)              | ON - Android          |
-| `ENABLE_VULKAN`                           | Enable Vulkan video output                                           | ON                    |
-| `ENABLE_GLES`                             | Enable the OpenGL ES 2 video output (Android only)                   | ON - Android          |
-| `ENABLE_DIRECT3D`                         | Enable Direct3D 9 support (Windows only)                             | ON - Win              |
-| `ENABLE_DIRECT3D12`                       | Enable Direct3D 12 support (Windows only)                            | ON - Win              |
-| `ENABLE_DIRECT3D11`                       | Enable Direct3D 11 support (Windows only)                            | ON - Win              |
-| `ENABLE_WAYLAND_PROTOCOLS`                | Generate Wayland protocol client glue (HDR, viewporter)              | ON if detected        |
+| **CMake Option**                 | **What it Does**                                                                   | **Defaults**                                      |
+|----------------------------------|------------------------------------------------------------------------------------|---------------------------------------------------|
+| `ENABLE_WX`                      | Build the wxWidgets port                                                           | ON                                                |
+| `ENABLE_QT`                      | Build the Qt 6 port                                                                | OFF                                               |
+| `ENABLE_SDL`                     | Build the SDL port                                                                 | ON - Linux/BSD, OFF - rest                        |
+| `ENABLE_LIBRETRO`                | Build the libretro core                                                            | ON (OFF - Retro68)                                |
+| `ENABLE_LINK`                    | Enable GBA/GB linking functionality                                                | ON (OFF - Android)                                |
+| `BUILD_TESTING`                  | Build the tests                                                                    | ON (OFF - Android, Retro68, not a git checkout)   |
+| `UPSTREAM_RELEASE`               | Official release build: release CPU tuning, codesigning, release zips              | OFF                                               |
+| `NIGHTLY_BUILD`                  | Nightly build: check the nightly server for updates                                | OFF                                               |
+| `TRANSLATIONS_ONLY`              | Build only the translations.zip and nothing else                                   | OFF                                               |
+| `COMPILE_ONLY`                   | Compile the sources only, do not link the programs                                 | OFF                                               |
+| `ENABLE_LTO`                     | Compile with Link Time Optimization                                                | ON except Debug builds, MinGW GCC                 |
+| `ENABLE_WERROR`                  | Treat compiler warnings as errors                                                  | ON in CI, OFF - rest                              |
+| `VCPKG_TARGET_TRIPLET`           | The vcpkg triplet to build with, e.g. `x64-linux`; setting it uses vcpkg on any OS | *-windows-static - MSVC, unset - rest             |
+| `VCPKG_BINARY_PACKAGES`          | Download/use vcpkg binary packages (when using vcpkg)                              | ON                                                |
+| `VCPKG_SOURCE_PACKAGES`          | Build vcpkg deps from source when binary packages are not available                | ON                                                |
+| `NO_VCPKG_UPDATES`               | Use the vcpkg checkout and installed ports as they are: no updates or installs     | OFF                                               |
+| `VCPKG_OVERLAY_PORTS`            | vcpkg overlay ports directory or git URL, empty for none                           | VBA-M's vcpkg-overlay                             |
+| `VBAM_STATIC`                    | Try to link as many libraries statically as possible                               | ON - MinGW/MSYS2, `*-static` triplets, OFF - rest |
+| `DISABLE_MACOS_PACKAGE_MANAGERS` | Do not use the detected Nix/Homebrew/MacPorts/Fink on macOS (without vcpkg)        | OFF                                               |
+| `ENABLE_SDL3`                    | Use SDL3 not SDL2                                                                  | ON if detected (required on Android)              |
+| `ENABLE_GENERIC_FILE_DIALOGS`    | Use wxWidgets' generic file dialogs, not the native ones                           | OFF                                               |
+| `DISABLE_OPENGL`                 | Build without OpenGL: no OpenGL renderers, OpenGL ES or EGL                        | OFF                                               |
+| `ENABLE_GLES`                    | Enable the OpenGL ES 2 renderer (wx: Android, Linux/BSD; Qt port)                  | ON - Android, ARM Linux                           |
+| `ENABLE_VULKAN`                  | Enable Vulkan video output                                                         | ON if detected (not 32-bit Windows)               |
+| `ENABLE_MOLTENVK`                | Use MoltenVK for Vulkan on macOS                                                   | ON if detected                                    |
+| `ENABLE_DIRECT3D`                | Enable Direct3D 9 video output (Windows only)                                      | ON - Win                                          |
+| `ENABLE_DIRECT3D11`              | Enable the Direct3D 11 HDR path of the Simple renderer (wx, Windows only)          | ON - Win (OFF - XP)                               |
+| `ENABLE_DIRECT3D12`              | Enable Direct3D 12 video output (Windows only)                                     | ON - Win (OFF - XP)                               |
+| `ENABLE_WAYLAND_PROTOCOLS`       | Generate Wayland protocol client glue for HDR and viewporter (wx, Linux/BSD)       | ON if detected                                    |
+| `NO_WAYLAND`                     | Build the wx port without Wayland support                                          | ON if GTK has no Wayland                          |
+| `ENABLE_DEBUGGER`                | Enable the debugger (required by the SDL port)                                     | ON (OFF - Android, Retro68)                       |
+| `ENABLE_LUA`                     | Enable Lua scripting (wx and Qt ports)                                             | ON if detected                                    |
+| `ENABLE_ASAN`                    | Use AddressSanitizer (GCC/Clang: Debug builds only)                                | OFF                                               |
+| `ENABLE_BZ2`                     | Enable bzip2 .bz2 archive support                                                  | ON (OFF - Retro68)                                |
+| `ENABLE_LZMA`                    | Enable lzma .xz archive support                                                    | ON (OFF - Retro68)                                |
+| `ENABLE_LIRC`                    | Enable LIRC support (SDL port)                                                     | OFF                                               |
+| `ENABLE_FFMPEG`                  | Enable ffmpeg A/V recording (wx and Qt ports)                                      | ON if detected                                    |
+| `ENABLE_ONLINEUPDATES`           | Enable online update checks (wx port)                                              | ON                                                |
+| `ENABLE_WXSPARKLE`               | Use wxSparkle for online updates, OFF for WinSparkle/Sparkle (Win/macOS)           | ON                                                |
+| `ENABLE_GBA_LOGGING`             | Enable extended GBA logging                                                        | ON                                                |
+| `ENABLE_OPENAL`                  | Enable openal-soft sound output (wx and Qt ports)                                  | ON if detected (OFF - 32-bit MinGW, macOS vcpkg)  |
+| `ENABLE_XAUDIO2`                 | Enable xaudio2 sound output (wx and Qt ports, Windows only)                        | ON - Win (OFF - clang-cl)                         |
+| `ENABLE_FAUDIO`                  | Enable faudio sound output (wx and Qt ports)                                       | ON if detected                                    |
+| `ENABLE_AAUDIO`                  | Enable AAudio sound output (wx and Qt ports, Android only)                         | ON - Android                                      |
+| `ENABLE_ASM`                     | Enable the x86 ASM options below                                                   | OFF (ON - 32-bit Win release)                     |
+| `ENABLE_ASM_CORE`                | Enable the x86 ASM CPU core (experimental)                                         | OFF                                               |
+| `ENABLE_ASM_SCALERS`             | Enable the x86 ASM graphics filters                                                | value of `ENABLE_ASM`                             |
+| `ENABLE_MMX`                     | Enable the MMX graphics filters (with `ENABLE_ASM_SCALERS`)                        | value of `ENABLE_ASM`                             |
+| `ENABLE_MAC_SANDBOX`             | Sign the macOS .app with App Sandbox entitlements                                  | ON - macOS                                        |
+| `BUNDLE_DYLIBS`                  | Bundle dylibs into the .app on macOS                                               | OFF (ON - `UPSTREAM_RELEASE`)                     |
+| `ENABLE_RETRO68_PTHREADS`        | Use pthreads-retro68 on classic Mac OS (Retro68)                                   | ON - Retro68                                      |
 
 Note for distro packagers, we use the CMake module
-[GNUInstallDirs](https://cmake.org/cmake/help/v2.8.12/cmake.html#module:GNUInstallDirs)
+[GNUInstallDirs](https://cmake.org/cmake/help/latest/module/GNUInstallDirs.html)
 to configure installation directories.
 
 On Linux or macOS, to use a different version of wxWidgets, set
