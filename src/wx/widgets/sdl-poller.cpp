@@ -29,6 +29,7 @@ namespace {
 
 enum class JoyAxisStatus { Neutral = 0, Plus, Minus };
 
+#if !defined(__ANDROID__)
 JoyAxisStatus AxisValueToStatus(const int16_t& x) {
     if (x > 0x1fff)
         return JoyAxisStatus::Plus;
@@ -36,6 +37,7 @@ JoyAxisStatus AxisValueToStatus(const int16_t& x) {
         return JoyAxisStatus::Minus;
     return JoyAxisStatus::Neutral;
 }
+#endif
 
 config::JoyControl AxisStatusToJoyControl(const JoyAxisStatus& status) {
     switch (status) {

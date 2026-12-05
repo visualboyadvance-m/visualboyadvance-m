@@ -1429,6 +1429,7 @@ bool wxvbamApp::OnInit() {
     // geometry logic (90%-of-display 3:2 box, saved window rect) produces a
     // frame larger than the screen (wxDisplay reports the wrong area on
     // Android), which clips the content. Just fill the surface.
+    (void)client_rect;
     (void)dimensions_unset;
     (void)is_fullscreen;
     (void)is_maximized;

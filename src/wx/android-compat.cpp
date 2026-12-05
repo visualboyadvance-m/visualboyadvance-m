@@ -93,6 +93,12 @@ protected:
 void VbamAndroidAssertHandler(const wxString& file, int line, const wxString& func,
                               const wxString& cond, const wxString& msg) {
     wxLogDebug("Suppressed assert %s(%d) in %s: %s %s", file, line, func, cond, msg);
+    // (wxLogDebug() is compiled out unless wx has debug logging)
+    wxUnusedVar(file);
+    wxUnusedVar(line);
+    wxUnusedVar(func);
+    wxUnusedVar(cond);
+    wxUnusedVar(msg);
 }
 
 }  // namespace
