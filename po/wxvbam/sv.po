@@ -442,7 +442,7 @@ msgstr "Ogiltig färgkorrigeringsprofil"
 
 #: dialogs/display-config.cpp:1137
 msgid "HDR"
-msgstr ""
+msgstr "HDR"
 
 #: dialogs/display-config.cpp:1262 xrc/DisplayConfigBasic.xrc:176
 #: xrc/DisplayConfigBasic.xrc:216 xrc/DisplayConfigOSD.xrc:20
@@ -3446,7 +3446,7 @@ msgstr "Servern har överskridit tidsgränsen."
 msgid ""
 "The same-machine (IPC) link is not available on this system. Use a network "
 "link instead."
-msgstr ""
+msgstr "Länken mellan processer på samma dator (IPC) är inte tillgänglig på det här systemet. Använd en nätverkslänk i stället."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4884
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4901
@@ -3902,19 +3902,19 @@ msgstr "Mycket ljust"
 
 #: xrc/DisplayConfigHdr.xrc:11
 msgid "White (nits):"
-msgstr ""
+msgstr "Vit (nit):"
 
 #: xrc/DisplayConfigHdr.xrc:27
 msgid "Peak (nits):"
-msgstr ""
+msgstr "Toppljusstyrka (nit):"
 
 #: xrc/DisplayConfigHdr.xrc:43
 msgid "Highlight Knee:"
-msgstr ""
+msgstr "Högdagrarnas brytpunkt:"
 
 #: xrc/DisplayConfigHdr.xrc:59
 msgid "Shadow Contrast:"
-msgstr ""
+msgstr "Skuggkontrast:"
 
 #: xrc/DisplayConfigOSD.xrc:12
 msgid "Speed indicator:"
