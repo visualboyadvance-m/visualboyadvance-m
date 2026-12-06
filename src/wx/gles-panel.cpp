@@ -73,11 +73,6 @@
 #define VBAM_GLES_GLX 1
 #endif
 
-// wx's canvas is an EGL one: the panel makes its ES context with EGL.
-#if defined(HAVE_EGL) && defined(wxUSE_GLCANVAS_EGL) && wxUSE_GLCANVAS_EGL
-#define VBAM_GLES_EGL_CANVAS 1
-#endif
-
 namespace {
 
 const char kVertexShader[] =
@@ -200,7 +195,7 @@ void SetSwapInterval(int interval) {
 // eglSwapInterval() go by the context current for the bound API.
 class EsApiScope {
 public:
-#ifdef VBAM_GLES_EGL_CANVAS
+#ifdef VBAM_WX_EGL_CANVAS
     EsApiScope() : saved_(eglQueryAPI()) {
         if (saved_ != EGL_OPENGL_ES_API)
             eglBindAPI(EGL_OPENGL_ES_API);
@@ -219,24 +214,25 @@ private:
 #endif
 };
 
-// An ES2-renderable config on an EGL canvas (see the top of the file). A
-// 10-bit surface only where HDR can be presented (Wayland with EGL) and is
-// asked for, as the desktop OpenGL panel does, leaving the 8-bit path alone.
+// On an EGL canvas, an ES2-renderable config of at least 8 bits per colour
+// (see VbamEglCanvasAttributes()), and a 10-bit one only where HDR can be
+// presented (Wayland with EGL) and is asked for, as the desktop OpenGL panel
+// does, leaving the 8-bit path alone.
 wxGLAttributes CanvasAttributes() {
-    wxGLAttributes attrs;
-    attrs.PlatformDefaults().RGBA().DoubleBuffer();
-#ifdef VBAM_GLES_EGL_CANVAS
-    attrs.AddAttribBits(EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT);
-#endif
+#ifdef VBAM_WX_EGL_CANVAS
+    bool deep = false;
 #ifdef HAVE_WAYLAND_EGL
-    if (hdr::HdrAvailable() && OPTION(kDispHDR) && IsWayland())
-        attrs.MinRGBA(10, 10, 10, 2);
+    deep = hdr::HdrAvailable() && OPTION(kDispHDR) && IsWayland();
 #endif
-    attrs.EndList();
+    return VbamEglCanvasAttributes(EGL_OPENGL_ES2_BIT, deep);
+#else
+    wxGLAttributes attrs;
+    attrs.PlatformDefaults().RGBA().DoubleBuffer().EndList();
     return attrs;
+#endif
 }
 
-#ifdef VBAM_GLES_EGL_CANVAS
+#ifdef VBAM_WX_EGL_CANVAS
 // wxGLCanvasEGL::GetEGLConfig() returns EGLConfig* on wx 3.2 but EGLConfig on
 // wx 3.3; normalize both to a single EGLConfig value.
 inline EGLConfig VbamEglConfig(EGLConfig* c) { return c ? *c : nullptr; }
@@ -251,7 +247,7 @@ GLESDrawingPanel::GLESDrawingPanel(wxWindow* parent, int _width, int _height)
                  parent->GetClientSize(), wxFULL_REPAINT_ON_RESIZE | wxWANTS_CHARS) {
     widgets::RequestHighResolutionOpenGlSurfaceForWindow(this);
 
-#ifdef VBAM_GLES_EGL_CANVAS
+#ifdef VBAM_WX_EGL_CANVAS
     EGLDisplay dpy = GetEGLDisplay();
     EGLConfig cfg = VbamEglConfig(GetEGLConfig());
     if (dpy != EGL_NO_DISPLAY && cfg) {
@@ -285,7 +281,7 @@ GLESDrawingPanel::~GLESDrawingPanel() {
     DestroyHdrSurface();
     if (gl_ready_ && MakeCurrent())
         FreeGL();
-#ifdef VBAM_GLES_EGL_CANVAS
+#ifdef VBAM_WX_EGL_CANVAS
     if (egl_ctx_) {
         EGLDisplay dpy = GetEGLDisplay();
         if (eglGetCurrentContext() == static_cast<EGLContext>(egl_ctx_))
@@ -303,7 +299,7 @@ bool GLESDrawingPanel::HasContext() const {
 }
 
 bool GLESDrawingPanel::MakeCurrent() {
-#ifdef VBAM_GLES_EGL_CANVAS
+#ifdef VBAM_WX_EGL_CANVAS
     // The canvas has no surface until GTK realizes it.
     EGLSurface surf = GetEGLSurface();
     if (!egl_ctx_ || !surf)

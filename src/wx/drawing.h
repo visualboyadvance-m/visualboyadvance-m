@@ -11,6 +11,24 @@
 void VbamSetEglHdrMetadata(void* egl_display, void* egl_surface);
 #endif
 
+// wx's GL canvas uses EGL (wx built with wxUSE_GLCANVAS_EGL, on X11 and
+// Wayland alike), and a GL panel is built.
+#if defined(HAVE_EGL) && defined(wxUSE_GLCANVAS_EGL) && wxUSE_GLCANVAS_EGL && \
+    (!defined(NO_OGL) || defined(VBAM_ENABLE_GLES))
+#define VBAM_WX_EGL_CANVAS 1
+#include <wx/glcanvas.h>
+
+// The display attributes for a GL panel on wx's EGL canvas, which hands them
+// to eglChooseConfig(): its defaults ask for an OpenGL ES 1 renderable config
+// and, with no colour sizes, sort the smallest colour buffer first, which
+// gave the panels RGB565 surfaces, and no 10-bit config is ES 1 renderable.
+// So: double-buffered RGBA renderable by `renderable` (an EGL_*_BIT), with a
+// colour buffer of 24 bits or more (8 bits per colour), or 10 bits per colour
+// and 2 of alpha when `deep` and the display has such a config; with neither,
+// wx's default. In panel.cpp.
+wxGLAttributes VbamEglCanvasAttributes(int renderable, bool deep);
+#endif
+
 class BasicDrawingPanel : public DrawingPanel {
 public:
     BasicDrawingPanel(wxWindow* parent, int _width, int _height);

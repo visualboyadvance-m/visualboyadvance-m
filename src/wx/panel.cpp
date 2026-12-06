@@ -7043,7 +7043,48 @@ void VbamSetEglHdrMetadata(void* egl_display, void* egl_surface)
 #endif
 }
 #endif  // HAVE_WAYLAND_EGL
-        
+
+#ifdef VBAM_WX_EGL_CANVAS
+// wxGLCanvasEGL::InitConfig() returns a new EGLConfig* (or null) on wx 3.2 and
+// an EGLConfig on 3.3: whether it found one, freeing what it returned.
+static inline bool VbamEglConfigFound(EGLConfig* c) {
+    const bool found = c != nullptr;
+    delete c;
+    return found;
+}
+static inline bool VbamEglConfigFound(EGLConfig c) { return c != nullptr; }
+
+wxGLAttributes VbamEglCanvasAttributes(int renderable, bool deep)
+{
+    // min_bits 8 asks for a colour buffer of 24 bits or more rather than 8
+    // bits per colour: eglChooseConfig() sorts the configs with the most colour
+    // bits first when colour sizes are given, which picked a 10-bit one, and
+    // the smallest colour buffer first otherwise. 0: wx's default.
+    auto make = [renderable](int min_bits) {
+        wxGLAttributes attrs;
+        attrs.PlatformDefaults().RGBA().DoubleBuffer();
+        attrs.AddAttribBits(EGL_RENDERABLE_TYPE, renderable);
+        if (min_bits == 10)
+            attrs.MinRGBA(10, 10, 10, 2);
+        else if (min_bits == 8)
+            attrs.BufferSize(24);
+        attrs.EndList();
+        return attrs;
+    };
+
+    // InitConfig() matches as the canvas will, without its assertion when
+    // nothing does, so ask for each only where the display has one.
+    for (const int min_bits : { 10, 8 }) {
+        if (min_bits == 10 && !deep)
+            continue;
+        wxGLAttributes attrs = make(min_bits);
+        if (VbamEglConfigFound(wxGLCanvasEGL::InitConfig(attrs)))
+            return attrs;
+    }
+    return make(0);
+}
+#endif  // VBAM_WX_EGL_CANVAS
+
 #ifndef NO_OGL
 // following 3 for vsync
 #ifdef __WXMAC__
@@ -7198,8 +7239,18 @@ bool GLDrawingPanel::SetContext()
         
 GLDrawingPanel::GLDrawingPanel(wxWindow* parent, int _width, int _height)
         : DrawingPanelBase(_width, _height)
+#ifdef VBAM_WX_EGL_CANVAS
+        // The same choice as SelectGlOpts(), in EGL terms (see
+        // VbamEglCanvasAttributes()): the legacy list gets an RGB565 surface
+        // there, and a 10-bit request that matches nothing asserts.
+        , wxGLCanvas(parent,
+                     VbamEglCanvasAttributes(EGL_OPENGL_BIT, SelectGlOpts() == glopts_hdr),
+                     wxID_ANY, wxPoint(0, 0), parent->GetClientSize(),
+                     wxFULL_REPAINT_ON_RESIZE | wxWANTS_CHARS)
+#else
         , wxglc(parent, wxID_ANY, SelectGlOpts(), wxPoint(0, 0), parent->GetClientSize(),
                 wxFULL_REPAINT_ON_RESIZE | wxWANTS_CHARS)
+#endif
 {
     widgets::RequestHighResolutionOpenGlSurfaceForWindow(this);
     SetContext();
@@ -10247,11 +10298,11 @@ void GameArea::EvaluateHdrRenderer() {
 #ifndef NO_VULKAN
         RM::kVulkan,
 #endif
-#if !defined(NO_OGL) && defined(HAVE_WAYLAND_EGL)
-        RM::kOpenGL,
-#endif
 #if defined(VBAM_ENABLE_GLES) && !defined(__ANDROID__) && defined(HAVE_WAYLAND_EGL)
         RM::kGLES,
+#endif
+#if !defined(NO_OGL) && defined(HAVE_WAYLAND_EGL)
+        RM::kOpenGL,
 #endif
 #ifdef ENABLE_SDL3
         RM::kSDL,
@@ -10310,7 +10361,7 @@ void GameArea::EvaluateRenderer() {
     // Method cases), so the list is exactly:
     //   Windows: DX12, Vulkan, SDL, OpenGL, Direct3D 9, Simple
     //   macOS:   Metal, Vulkan, SDL, OpenGL, Simple
-    //   Linux:   Vulkan, SDL, OpenGL, OpenGL ES (ENABLE_GLES), Simple
+    //   Linux:   Vulkan, SDL, OpenGL ES (ENABLE_GLES), OpenGL, Simple
     //   Android: OpenGL ES (ENABLE_GLES), Simple
     static const RM kRendererPriority[] = {
 #if defined(VBAM_ENABLE_GLES) && defined(__ANDROID__)
@@ -10328,13 +10379,14 @@ void GameArea::EvaluateRenderer() {
         RM::kVulkan,
 #endif
         RM::kSDL,
+#if defined(VBAM_ENABLE_GLES) && !defined(__ANDROID__)
+        // Before desktop OpenGL: the GLES panel draws through a shader, where
+        // the OpenGL one is fixed-function GL, and it is the one that works on
+        // the systems (ARM boards) with OpenGL ES and no desktop GL.
+        RM::kGLES,
+#endif
 #ifndef NO_OGL
         RM::kOpenGL,
-#endif
-#if defined(VBAM_ENABLE_GLES) && !defined(__ANDROID__)
-        // After desktop OpenGL: where both work that is the better one; this
-        // is for the systems (ARM boards) with OpenGL ES and no desktop GL.
-        RM::kGLES,
 #endif
 #if defined(__WXMSW__) && !defined(NO_D3D)
         RM::kDirect3d,  // legacy D3D9, after OpenGL
@@ -10680,6 +10732,13 @@ void GameArea::ProbeOutputCapabilities() {
         if (dynamic_cast<VKDrawingPanel*>(p))
             p->EnsureInitialized();
 #endif
+#if defined(VBAM_ENABLE_GLES) && !defined(__ANDROID__)
+        // Neither does the GLES panel on wx's EGL canvas, a Wayland subsurface
+        // drawn on frame callbacks, so it was never credited with HDR either.
+        // Its init needs only the canvas's EGL surface, there once it is shown.
+        if (!p->DrawingInitialized() && dynamic_cast<GLESDrawingPanel*>(p))
+            p->EnsureInitialized();
+#endif
         return p;
     };
 
@@ -10719,11 +10778,11 @@ void GameArea::ProbeOutputCapabilities() {
 #ifndef NO_VULKAN
             RM::kVulkan,
 #endif
-#if !defined(NO_OGL) && defined(HAVE_WAYLAND_EGL)
-            RM::kOpenGL,
-#endif
 #if defined(VBAM_ENABLE_GLES) && !defined(__ANDROID__) && defined(HAVE_WAYLAND_EGL)
             RM::kGLES,
+#endif
+#if !defined(NO_OGL) && defined(HAVE_WAYLAND_EGL)
+            RM::kOpenGL,
 #endif
 #ifdef ENABLE_SDL3
             RM::kSDL,
