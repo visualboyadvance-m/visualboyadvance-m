@@ -227,6 +227,7 @@ Here is the list:
 | `ENABLE_MAC_SANDBOX`             | Sign the macOS .app with App Sandbox entitlements                                  | ON - macOS                                        |
 | `BUNDLE_DYLIBS`                  | Bundle dylibs into the .app on macOS                                               | OFF (ON - `UPSTREAM_RELEASE`)                     |
 | `ENABLE_RETRO68_PTHREADS`        | Use pthreads-retro68 on classic Mac OS (Retro68)                                   | ON - Retro68                                      |
+| `ZIP_SUFFIX`                     | Suffix for the release zip names, e.g. `-somebranch`                               | empty                                             |
 
 Note for distro packagers, we use the CMake module
 [GNUInstallDirs](https://cmake.org/cmake/help/latest/module/GNUInstallDirs.html)

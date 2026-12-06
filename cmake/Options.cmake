@@ -465,52 +465,91 @@ if(VBAM_NEED_GUI_DEPS AND ANDROID)
 elseif(VBAM_NEED_GUI_DEPS AND NOT (X86 AND WIN32) AND NOT VBAM_TARGET_RETRO68)
     find_package(Vulkan)
 
-    option(ENABLE_VULKAN "Enable Vulkan" ${Vulkan_FOUND})
+    # macOS: MoltenVK from Homebrew or MacPorts is the Vulkan implementation
+    # when there is no Vulkan SDK. Look for it before ENABLE_VULKAN is
+    # declared, so that it counts towards the default and an explicit
+    # -DENABLE_VULKAN=OFF still wins.
+    set(vbam_moltenvk_found OFF)
+    if(APPLE)
+        # Prefer a linkable libMoltenVK.dylib over the .xcframework that
+        # Homebrew also ships under Frameworks/: an .xcframework is a
+        # directory and cannot be linked (CMake drops it). Searching
+        # frameworks last makes the dylib win.
+        set(_vbam_save_find_framework ${CMAKE_FIND_FRAMEWORK})
+        set(CMAKE_FIND_FRAMEWORK LAST)
+        find_library(MOLTENVK NAMES MoltenVK)
+        # Restore by unsetting when it was unset: writing back an empty
+        # string is not the same thing, and a later find_package() can
+        # reject an empty value.
+        if(_vbam_save_find_framework)
+            set(CMAKE_FIND_FRAMEWORK ${_vbam_save_find_framework})
+        else()
+            unset(CMAKE_FIND_FRAMEWORK)
+        endif()
+        unset(_vbam_save_find_framework)
+
+        if(MOLTENVK)
+            # check_include_file() only searches the compiler's default include
+            # paths, which miss Homebrew/MacPorts. find_path() honors
+            # CMAKE_INCLUDE_PATH (set by MacPackageManagers), so it locates
+            # vulkan-headers installed via brew.
+            find_path(VULKAN_INCLUDE_DIR vulkan/vulkan.h)
+            if(VULKAN_INCLUDE_DIR)
+                set(vbam_moltenvk_found ON)
+            endif()
+        endif()
+
+        # Build directories configured before this check have ENABLE_MOLTENVK
+        # cached OFF, and ENABLE_VULKAN cached OFF without the Vulkan SDK,
+        # whatever was asked for: both were then turned on for MoltenVK. Drop
+        # them once so they get the new defaults. A fresh cache has no
+        # CMAKE_CACHE_MAJOR_VERSION yet, so options given to it are kept.
+        if(DEFINED CACHE{CMAKE_CACHE_MAJOR_VERSION} AND NOT VBAM_VULKAN_MOLTENVK_MIGRATED)
+            unset(ENABLE_MOLTENVK CACHE)
+            if(vbam_moltenvk_found)
+                unset(ENABLE_VULKAN CACHE)
+            endif()
+        endif()
+        set(VBAM_VULKAN_MOLTENVK_MIGRATED ON CACHE INTERNAL "")
+
+        option(ENABLE_MOLTENVK "Use MoltenVK for Vulkan on macOS" ${vbam_moltenvk_found})
+        if(ENABLE_MOLTENVK AND NOT vbam_moltenvk_found)
+            message(WARNING "ENABLE_MOLTENVK=ON but MoltenVK and the Vulkan headers were not found. Disabling it.")
+            set(ENABLE_MOLTENVK OFF CACHE BOOL "Use MoltenVK for Vulkan on macOS" FORCE)
+        endif()
+    else()
+        set(ENABLE_MOLTENVK OFF)
+    endif()
+
+    if(Vulkan_FOUND OR ENABLE_MOLTENVK)
+        set(vbam_vulkan_available ON)
+    else()
+        set(vbam_vulkan_available OFF)
+    endif()
+
+    option(ENABLE_VULKAN "Enable Vulkan" ${vbam_vulkan_available})
 
     # Catch stale cache or explicit -DENABLE_VULKAN=ON without the SDK present.
-    if(ENABLE_VULKAN AND NOT Vulkan_FOUND)
+    if(ENABLE_VULKAN AND NOT vbam_vulkan_available)
         message(WARNING
             "ENABLE_VULKAN=ON but Vulkan was not found. "
             "For an SDK install, set the VULKAN_SDK environment variable. "
             "For vcpkg, ensure the vulkan-headers and vulkan-loader ports are "
-            "installed for your triplet. Disabling Vulkan."
+            "installed for your triplet. On macOS, install MoltenVK and "
+            "vulkan-headers. Disabling Vulkan."
         )
         set(ENABLE_VULKAN OFF CACHE BOOL "Enable Vulkan" FORCE)
     endif()
+
+    # MoltenVK is only linked for the Vulkan renderer.
+    if(NOT ENABLE_VULKAN)
+        set(ENABLE_MOLTENVK OFF)
+    endif()
+    unset(vbam_moltenvk_found)
+    unset(vbam_vulkan_available)
 else()
     set(ENABLE_VULKAN OFF)
-endif()
-
-option(ENABLE_MOLTENVK "Enable MoltenVK" OFF)
-
-if(VBAM_NEED_GUI_DEPS AND APPLE)
-   # Prefer a linkable libMoltenVK.dylib over the .xcframework that Homebrew also
-   # ships under Frameworks/: an .xcframework is a directory and cannot be linked
-   # (CMake drops it). Searching frameworks last makes the dylib win.
-   set(_vbam_save_find_framework ${CMAKE_FIND_FRAMEWORK})
-   set(CMAKE_FIND_FRAMEWORK LAST)
-   find_library(MOLTENVK NAMES MoltenVK)
-   # Restore by unsetting when it was unset: writing back an empty string is
-   # not the same thing, and a later find_package() can reject an empty value.
-   if(_vbam_save_find_framework)
-      set(CMAKE_FIND_FRAMEWORK ${_vbam_save_find_framework})
-   else()
-      unset(CMAKE_FIND_FRAMEWORK)
-   endif()
-   unset(_vbam_save_find_framework)
-
-   if(MOLTENVK)
-      # check_include_file() only searches the compiler's default include paths,
-      # which miss Homebrew/MacPorts. find_path() honors CMAKE_INCLUDE_PATH (set
-      # by MacPackageManagers), so it locates vulkan-headers installed via brew.
-      find_path(VULKAN_INCLUDE_DIR vulkan/vulkan.h)
-      if(VULKAN_INCLUDE_DIR)
-         set(ENABLE_VULKAN ON)
-         set(ENABLE_MOLTENVK ON)
-      endif()
-   else()
-      unset(MOLTENVK)
-   endif()
+    set(ENABLE_MOLTENVK OFF)
 endif()
 
 if(ENABLE_SDL3)
@@ -670,13 +709,10 @@ endif()
 # Defaults to ON now since it auto checks the nightly updater
 # It is available on Android, Windows and macOS.
 set(ONLINEUPDATES_DEFAULT ON)
-# wxSparkle needs libcurl, and libcurl stopped building for Windows XP in 8.x:
-#
-#   CMake Error at CMakeLists.txt:1515 (message):
-#     Building for Windows Vista or newer is required.
-#
-# so the 32 bit Windows build, which targets XP (_WIN32_WINNT=0x0501), keeps
-# the WinSparkle DLL backend instead.
+# wxSparkle is the updater everywhere, the 32 bit Windows XP build (WINXP)
+# included: there it always uses libcurl and OpenSSL with the embedded CA
+# bundle, as the WinHTTP and wxWebRequest backends cannot do modern TLS on XP.
+# OFF falls back to the WinSparkle DLL (Windows) or Sparkle.framework (macOS).
 set(WXSPARKLE_DEFAULT ON)
 if(ENABLE_WX)
     option(ENABLE_ONLINEUPDATES "Enable online update checks" ${ONLINEUPDATES_DEFAULT})
@@ -961,7 +997,11 @@ endif()
 unset(gles_offered)
 unset(gles_default)
 
-option(ZIP_SUFFIX [=[suffix for release zip files, e.g.  "-somebranch".zip]=] OFF)
+set(ZIP_SUFFIX "" CACHE STRING [=[Suffix for release zip file names, e.g. "-somebranch" for ...-somebranch.zip]=])
+# Earlier versions declared it with option(), which cached the string OFF.
+if(ZIP_SUFFIX MATCHES "^(OFF|FALSE|NO|0)$")
+    set(ZIP_SUFFIX "" CACHE STRING [=[Suffix for release zip file names, e.g. "-somebranch" for ...-somebranch.zip]=] FORCE)
+endif()
 
 # The SDL port can't be built without debugging support
 if(NOT ENABLE_DEBUGGER AND ENABLE_SDL)

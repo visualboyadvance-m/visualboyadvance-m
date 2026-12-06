@@ -2301,10 +2301,6 @@ if(GPG_PROGRAM)
     )
 endif()
 
-if(NOT ZIP_SUFFIX)
-    set(ZIP_SUFFIX "")
-endif()
-
 # Strip the binary at $path (relative to CMAKE_BINARY_DIR) in optimized
 # builds. Keyed off the build type rather than UPSTREAM_RELEASE: a static link
 # against distro-supplied libraries inherits their debug info, which can dwarf
