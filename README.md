@@ -82,6 +82,7 @@ cmake .. -DVCPKG_TARGET_TRIPLET=**<SYSTEM>** -DCMAKE_BUILD_TYPE=Release -G Ninja
 , where **SYSTEM** is one of:
 
 - x64-linux,
+- arm64-linux,
 - arm64-macos,
 - x64-macos
 
