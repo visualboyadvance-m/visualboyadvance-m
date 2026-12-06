@@ -541,6 +541,20 @@ bool QueryOutputInfo(wl_output* wlout, InfoState* out) {
     return got;
 }
 
+uint32_t OutputPeakNits(const InfoState& is) {
+    return is.target_lum_max ? is.target_lum_max : is.lum_max;
+}
+
+// In HDR mode where the output can go brighter than its SDR white. Not the
+// transfer function: KWin describes an output in its blending space, gamma 2.2
+// with the luminance range extended (a laptop panel in HDR mode: 617 nits over
+// an SDR white of 281), never as PQ; a compositor that does say PQ is in HDR
+// mode by that alone.
+bool OutputInHdrMode(const InfoState& is) {
+    return is.tf_named == WP_COLOR_MANAGER_V1_TRANSFER_FUNCTION_ST2084_PQ ||
+           (is.has_lum && is.lum_ref > 0 && OutputPeakNits(is) > is.lum_ref);
+}
+
 // The wl_output of the monitor GDK puts `gdk_window` on, else the primary
 // monitor's, else the first one's.
 wl_output* FallbackOutput(void* gdk_window) {
@@ -582,14 +596,8 @@ bool WaylandWindowOutputs(void* gdk_window, std::vector<WaylandOutputColor>* out
         if (!QueryOutputInfo(output, &is))
             continue;
         WaylandOutputColor color;
-        color.peak_nits = is.target_lum_max ? is.target_lum_max : is.lum_max;
-        // In HDR mode where the output can go brighter than its SDR white. Not
-        // the transfer function: KWin describes an output in its blending space,
-        // gamma 2.2 with the luminance range extended (a laptop panel in HDR
-        // mode: 617 nits over an SDR white of 281), never as PQ; a compositor
-        // that does say PQ is in HDR mode by that alone.
-        color.hdr = is.tf_named == WP_COLOR_MANAGER_V1_TRANSFER_FUNCTION_ST2084_PQ ||
-                    (is.has_lum && is.lum_ref > 0 && color.peak_nits > is.lum_ref);
+        color.peak_nits = OutputPeakNits(is);
+        color.hdr = OutputInHdrMode(is);
         // Scaled by 10000 on the wire; see InfoState.
         const uint32_t scaled = std::max(is.has_lum ? is.lum_min : 0u,
                                          is.has_target_lum ? is.target_lum_min : 0u);
@@ -597,6 +605,23 @@ bool WaylandWindowOutputs(void* gdk_window, std::vector<WaylandOutputColor>* out
         out->push_back(color);
     }
     return !out->empty();
+}
+
+bool WaylandAnyOutputHdr() {
+    if (!IsWayland() || !EnsureColorManager())
+        return false;
+    GdkDisplay* gd = gdk_display_get_default();
+    const int n = gd ? gdk_display_get_n_monitors(gd) : 0;
+    for (int i = 0; i < n; i++) {
+        GdkMonitor* mon = gdk_display_get_monitor(gd, i);
+        if (!mon || !GDK_IS_WAYLAND_MONITOR(mon))
+            continue;
+        InfoState is;
+        if (QueryOutputInfo(gdk_wayland_monitor_get_wl_output(mon), &is) &&
+            OutputInHdrMode(is))
+            return true;
+    }
+    return false;
 }
 
 uint32_t WaylandDisplayPeakNits(void* gdk_window) {

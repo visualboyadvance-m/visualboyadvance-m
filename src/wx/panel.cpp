@@ -15511,6 +15511,14 @@ void DetectAvailability() {
 #if !defined(NO_VULKAN) && !defined(NO_WAYLAND)
         hdr_avail = VbamProbeWaylandVulkanHdr();
 #endif
+        // Without Vulkan (not built, no loader or driver), or with a Vulkan WSI
+        // offering no HDR10 format, ask the compositor itself: it takes BT.2020
+        // PQ surfaces and a monitor is in HDR mode. The Simple (shm), OpenGL and
+        // GLES renderers present HDR through that protocol with no Vulkan, and
+        // ProbeOutputCapabilities() still brings each up and keeps HDR only if
+        // one of them actually presents it.
+        if (!hdr_avail)
+            hdr_avail = WaylandHdrPqSupported() && WaylandAnyOutputHdr();
         // On KDE, if the display's HDR mode is off the compositor still accepts
         // PQ content (it tone-maps it), so the protocol probe says "available".
         // But there is no real HDR to present, so treat it as unavailable: the

@@ -161,6 +161,9 @@ void WaylandClearWlSurfaceColor(struct wl_surface* surface);
 // HDR mode and its luminance range, from the color-management output image
 // description. False when it cannot tell (no color manager, no output known).
 bool WaylandWindowOutputs(void* gdk_window, std::vector<WaylandOutputColor>* out);
+// Whether any output (monitor) is in HDR mode, by its color-management image
+// description as above, wherever the window is.
+bool WaylandAnyOutputHdr();
 // The compositor's reported peak luminance (nits) for the displays the window is
 // on, the lowest where it spans several: content above it clips on one of them.
 // 0 when unknown / HDR off. Absolute nits (Wayland HDR is PQ), so used directly
@@ -180,6 +183,7 @@ inline bool WaylandSetWlSurfaceHdrPq([[maybe_unused]] struct wl_surface* surface
 inline void WaylandClearWlSurfaceColor([[maybe_unused]] struct wl_surface* surface) {}
 inline bool WaylandWindowOutputs([[maybe_unused]] void* gdk_window,
                                  [[maybe_unused]] std::vector<WaylandOutputColor>* out) { return false; }
+constexpr bool WaylandAnyOutputHdr() { return false; }
 constexpr uint32_t WaylandDisplayPeakNits([[maybe_unused]] void* gdk_window) { return 0; }
 constexpr float WaylandDisplayMinNits([[maybe_unused]] void* gdk_window) { return 0.0f; }
 #endif
