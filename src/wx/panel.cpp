@@ -6981,6 +6981,68 @@ void WaylandDrawingPanel::Teardown()
     wl_mapped_    = false;
 }
 #endif  // HAVE_WAYLAND_SUPPORT
+
+#ifdef HAVE_WAYLAND_EGL
+// Declare the content luminance envelope on a BT.2020 PQ EGL surface; shared
+// by the OpenGL panel and the OpenGL ES one (gles-panel.cpp), so outside the
+// desktop OpenGL section.
+void VbamSetEglHdrMetadata(void* egl_display, void* egl_surface)
+{
+    // A bare PQ surface is assumed to carry PQ's full 0..10000-nit range, so
+    // the compositor tone-maps that phantom range down to the display and
+    // squashes our real highlights -- which only reach peak_nits -- back near
+    // reference white, making the luminance settings invisible. The NVIDIA driver carries
+    // this via the SMPTE 2086 / CTA-861.3 EGL metadata extensions; mirrors the
+    // Wayland wp_color_manager_v1, Vulkan vkSetHdrMetadataEXT and D3D12 paths.
+#if defined(EGL_EXT_surface_SMPTE2086_metadata) && \
+    defined(EGL_EXT_surface_CTA861_3_metadata)
+    EGLDisplay dpy = static_cast<EGLDisplay>(egl_display);
+    EGLSurface surf = static_cast<EGLSurface>(egl_surface);
+    {
+        const char* surf_exts = eglQueryString(dpy, EGL_EXTENSIONS);
+        const bool have_smpte2086 = surf_exts &&
+            strstr(surf_exts, "EGL_EXT_surface_SMPTE2086_metadata");
+        const bool have_cta861_3 = surf_exts &&
+            strstr(surf_exts, "EGL_EXT_surface_CTA861_3_metadata");
+
+        const int peak_nits = static_cast<int>(OPTION(kDispHDRPeakBrightness));
+        const int ref_nits  = static_cast<int>(OPTION(kDispHDRReferenceWhite));
+        // All metadata values are passed as integers scaled by
+        // EGL_METADATA_SCALING_EXT (chromaticities in [0,1], luminance in cd/m²).
+        const int S = EGL_METADATA_SCALING_EXT;
+        auto attr = [&](EGLint a, EGLint v) {
+            eglSurfaceAttrib(dpy, surf, a, v);
+        };
+
+        if (have_smpte2086) {
+            // BT.2020 primaries + D65 white, matching the PQ color space.
+            attr(EGL_SMPTE2086_DISPLAY_PRIMARY_RX_EXT, (EGLint)(0.708f * S));
+            attr(EGL_SMPTE2086_DISPLAY_PRIMARY_RY_EXT, (EGLint)(0.292f * S));
+            attr(EGL_SMPTE2086_DISPLAY_PRIMARY_GX_EXT, (EGLint)(0.170f * S));
+            attr(EGL_SMPTE2086_DISPLAY_PRIMARY_GY_EXT, (EGLint)(0.797f * S));
+            attr(EGL_SMPTE2086_DISPLAY_PRIMARY_BX_EXT, (EGLint)(0.131f * S));
+            attr(EGL_SMPTE2086_DISPLAY_PRIMARY_BY_EXT, (EGLint)(0.046f * S));
+            attr(EGL_SMPTE2086_WHITE_POINT_X_EXT,      (EGLint)(0.3127f * S));
+            attr(EGL_SMPTE2086_WHITE_POINT_Y_EXT,      (EGLint)(0.3290f * S));
+            attr(EGL_SMPTE2086_MAX_LUMINANCE_EXT,      peak_nits * S);
+            attr(EGL_SMPTE2086_MIN_LUMINANCE_EXT,      0);
+        }
+        if (have_cta861_3) {
+            attr(EGL_CTA861_3_MAX_CONTENT_LIGHT_LEVEL_EXT, peak_nits * S);
+            // Frame-average light level must not exceed peak.
+            attr(EGL_CTA861_3_MAX_FRAME_AVERAGE_LEVEL_EXT,
+                 std::min(ref_nits, peak_nits) * S);
+        }
+        if (!have_smpte2086 && !have_cta861_3)
+            wxLogDebug(wxT("HDR: no EGL HDR metadata extension; luminance hints "
+                           "not signaled to compositor."));
+    }
+#else
+    (void)egl_display;
+    (void)egl_surface;
+#endif
+}
+#endif  // HAVE_WAYLAND_EGL
         
 #ifndef NO_OGL
 // following 3 for vsync
@@ -7440,55 +7502,7 @@ void GLDrawingPanel::SetupHdrSurface()
     hdr_egl_surface_ = surf;
     wxLogDebug(wxT("HDR: created BT.2020 PQ EGL surface."));
 
-    // Declare the content luminance envelope on the PQ surface. A bare PQ
-    // surface is assumed to carry PQ's full 0..10000-nit range, so the
-    // compositor tone-maps that phantom range down to the display and squashes
-    // our real highlights -- which only reach peak_nits -- back near reference
-    // white, making the luminance settings invisible. The NVIDIA driver carries
-    // this via the SMPTE 2086 / CTA-861.3 EGL metadata extensions; mirrors the
-    // Wayland wp_color_manager_v1, Vulkan vkSetHdrMetadataEXT and D3D12 paths.
-#if defined(EGL_EXT_surface_SMPTE2086_metadata) && \
-    defined(EGL_EXT_surface_CTA861_3_metadata)
-    {
-        const char* surf_exts = eglQueryString(dpy, EGL_EXTENSIONS);
-        const bool have_smpte2086 = surf_exts &&
-            strstr(surf_exts, "EGL_EXT_surface_SMPTE2086_metadata");
-        const bool have_cta861_3 = surf_exts &&
-            strstr(surf_exts, "EGL_EXT_surface_CTA861_3_metadata");
-
-        const int peak_nits = static_cast<int>(OPTION(kDispHDRPeakBrightness));
-        const int ref_nits  = static_cast<int>(OPTION(kDispHDRReferenceWhite));
-        // All metadata values are passed as integers scaled by
-        // EGL_METADATA_SCALING_EXT (chromaticities in [0,1], luminance in cd/m²).
-        const int S = EGL_METADATA_SCALING_EXT;
-        auto attr = [&](EGLint a, EGLint v) {
-            eglSurfaceAttrib(dpy, surf, a, v);
-        };
-
-        if (have_smpte2086) {
-            // BT.2020 primaries + D65 white, matching the PQ color space.
-            attr(EGL_SMPTE2086_DISPLAY_PRIMARY_RX_EXT, (EGLint)(0.708f * S));
-            attr(EGL_SMPTE2086_DISPLAY_PRIMARY_RY_EXT, (EGLint)(0.292f * S));
-            attr(EGL_SMPTE2086_DISPLAY_PRIMARY_GX_EXT, (EGLint)(0.170f * S));
-            attr(EGL_SMPTE2086_DISPLAY_PRIMARY_GY_EXT, (EGLint)(0.797f * S));
-            attr(EGL_SMPTE2086_DISPLAY_PRIMARY_BX_EXT, (EGLint)(0.131f * S));
-            attr(EGL_SMPTE2086_DISPLAY_PRIMARY_BY_EXT, (EGLint)(0.046f * S));
-            attr(EGL_SMPTE2086_WHITE_POINT_X_EXT,      (EGLint)(0.3127f * S));
-            attr(EGL_SMPTE2086_WHITE_POINT_Y_EXT,      (EGLint)(0.3290f * S));
-            attr(EGL_SMPTE2086_MAX_LUMINANCE_EXT,      peak_nits * S);
-            attr(EGL_SMPTE2086_MIN_LUMINANCE_EXT,      0);
-        }
-        if (have_cta861_3) {
-            attr(EGL_CTA861_3_MAX_CONTENT_LIGHT_LEVEL_EXT, peak_nits * S);
-            // Frame-average light level must not exceed peak.
-            attr(EGL_CTA861_3_MAX_FRAME_AVERAGE_LEVEL_EXT,
-                 std::min(ref_nits, peak_nits) * S);
-        }
-        if (!have_smpte2086 && !have_cta861_3)
-            wxLogDebug(wxT("HDR: no EGL HDR metadata extension; luminance hints "
-                           "not signaled to compositor."));
-    }
-#endif
+    VbamSetEglHdrMetadata(dpy, surf);
 #endif
 }
 
@@ -10122,6 +10136,9 @@ bool GameArea::IsHdrCapableRenderer(config::RenderMethod m) const {
 #if !defined(NO_OGL) && defined(HAVE_WAYLAND_EGL)
     if (m == RM::kOpenGL) return true;    // Wayland EGL only
 #endif
+#if defined(VBAM_ENABLE_GLES) && !defined(__ANDROID__) && defined(HAVE_WAYLAND_EGL)
+    if (m == RM::kGLES) return true;      // Wayland EGL only, as OpenGL
+#endif
 #ifdef ENABLE_SDL3
     if (m == RM::kSDL) return true;
 #endif
@@ -10232,6 +10249,9 @@ void GameArea::EvaluateHdrRenderer() {
 #endif
 #if !defined(NO_OGL) && defined(HAVE_WAYLAND_EGL)
         RM::kOpenGL,
+#endif
+#if defined(VBAM_ENABLE_GLES) && !defined(__ANDROID__) && defined(HAVE_WAYLAND_EGL)
+        RM::kGLES,
 #endif
 #ifdef ENABLE_SDL3
         RM::kSDL,
@@ -10701,6 +10721,9 @@ void GameArea::ProbeOutputCapabilities() {
 #endif
 #if !defined(NO_OGL) && defined(HAVE_WAYLAND_EGL)
             RM::kOpenGL,
+#endif
+#if defined(VBAM_ENABLE_GLES) && !defined(__ANDROID__) && defined(HAVE_WAYLAND_EGL)
+            RM::kGLES,
 #endif
 #ifdef ENABLE_SDL3
             RM::kSDL,

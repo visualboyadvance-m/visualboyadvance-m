@@ -4,6 +4,13 @@
 #include "wx/wxvbam.h"
 #include "wx/wayland.h"
 
+#ifdef HAVE_WAYLAND_EGL
+// Declares the HDR content light levels on a BT.2020 PQ EGLSurface, through
+// the SMPTE 2086 / CTA-861.3 EGL extensions where the display has them; in
+// panel.cpp, used by both GL panels.
+void VbamSetEglHdrMetadata(void* egl_display, void* egl_surface);
+#endif
+
 class BasicDrawingPanel : public DrawingPanel {
 public:
     BasicDrawingPanel(wxWindow* parent, int _width, int _height);
@@ -236,7 +243,10 @@ private:
 // ES and no desktop OpenGL, such as ARM boards like the Raspberry Pi. The
 // desktop panel above is fixed-function OpenGL, which OpenGL ES 2 does not
 // have; this one draws the frame BuildImage() makes (24-bit RGB) as a texture
-// through a shader. See gles-panel.cpp.
+// through a shader. On Wayland with EGL it presents HDR (BT.2020 PQ) the way
+// the desktop panel does there: the frame re-encoded to 10 bits, on a surface
+// tagged through wp_color_manager_v1 or made with
+// EGL_EXT_gl_colorspace_bt2020_pq. See gles-panel.cpp.
 class GLESDrawingPanel : public DrawingPanelBase, public wxGLCanvas {
 public:
     GLESDrawingPanel(wxWindow* parent, int _width, int _height);
@@ -247,14 +257,27 @@ protected:
     void PaintEv(wxPaintEvent& ev) override;
     void OnSize(wxSizeEvent& ev) override;
     void DrawingPanelInit() override;
+    bool SupportsHdr() const override;
 
 private:
+    bool HasContext() const;
     bool MakeCurrent();
     bool InitGL();
     void FreeGL();
+    // True if the EGL display has EGL_EXT_gl_colorspace_bt2020_pq.
+    bool HdrEglColorspaceAvailable() const;
+    void SetupHdrSurface();
+    void DestroyHdrSurface();
 
-    wxGLContext* ctx_ = nullptr;
+    wxGLContext* ctx_ = nullptr;  // made by wx (GLX)
+    void* egl_ctx_ = nullptr;     // EGLContext, made here on an EGL canvas
     bool gl_ready_ = false;  // the program, texture and buffer exist
+    // The context takes 10-bit RGB10_A2 textures: OpenGL ES 3, or ES 2 with
+    // GL_EXT_texture_type_2_10_10_10_REV. HDR needs it for the PQ frame.
+    bool rgb10_textures_ = false;
+    bool rgb10_sized_ = false;    // with the sized RGB10_A2 format (ES 3)
+    bool tex_rgb10_ = false;      // the texture holds a 10-bit frame now
+    void* hdr_egl_surface_ = nullptr;  // EGLSurface: the BT.2020 PQ surface
     unsigned int prog_ = 0, tex_ = 0, vbo_ = 0;  // GLuint
     int pos_loc_ = -1, uv_loc_ = -1, tex_loc_ = -1;
     int tex_w_ = 0, tex_h_ = 0;  // the texture's size, to reallocate on change
