@@ -311,6 +311,75 @@ private:
     const config::RenderMethod render_method_;
 };
 
+// The renderer the dialog's one "OpenGL" choice stands for. OpenGL ES where it
+// is built (ENABLE_GLES): it is the only GL there is on Android, and elsewhere
+// it is ahead of desktop OpenGL in the renderer priority, drawing through a
+// shader where the OpenGL panel is fixed-function. Desktop OpenGL where GLES is
+// not built, or where GLES failed to initialize this session.
+config::RenderMethod GlRenderMethod() {
+#if defined(VBAM_ENABLE_GLES)
+#if !defined(NO_OGL) && !defined(__ANDROID__)
+    GameArea* ga = wxGetApp().frame ? wxGetApp().frame->GetPanel() : nullptr;
+    if (ga && ga->RenderMethodInitFailed(config::RenderMethod::kGLES))
+        return config::RenderMethod::kOpenGL;
+#endif
+    return config::RenderMethod::kGLES;
+#else
+    return config::RenderMethod::kOpenGL;
+#endif
+}
+
+// Whether the "OpenGL" choice is offered: there is a GL renderer that can run
+// here. Neither runs on a native Wayland client without the wx EGL canvas, and
+// Android has only GLES (wxQt has no wxGLCanvas for the desktop-GL panel).
+bool GlRenderMethodAvailable() {
+#if defined(__ANDROID__)
+#if defined(VBAM_ENABLE_GLES)
+    return true;
+#else
+    return false;
+#endif
+#elif defined(NO_OGL) && !defined(VBAM_ENABLE_GLES)
+    return false;
+#elif defined(HAVE_WAYLAND_SUPPORT) && !defined(HAVE_WAYLAND_EGL)
+    return !IsWayland();
+#else
+    return true;
+#endif
+}
+
+// Validator for the "OpenGL" radio: checked for either GL renderer, and saves
+// whichever GlRenderMethod() picks.
+class GlRenderValidator : public widgets::OptionValidator {
+public:
+    GlRenderValidator() : OptionValidator(config::OptionID::kDispRenderMethod) {}
+    ~GlRenderValidator() override = default;
+
+private:
+    // OptionValidator implementation.
+    wxObject* Clone() const override { return new GlRenderValidator(); }
+
+    bool IsWindowValueValid() override { return true; }
+
+    bool WriteToWindow() override {
+        const config::RenderMethod m = option()->GetRenderMethod();
+        bool gl = m == config::RenderMethod::kOpenGL;
+#if defined(VBAM_ENABLE_GLES)
+        gl = gl || m == config::RenderMethod::kGLES;
+#endif
+        wxDynamicCast(GetWindow(), wxRadioButton)->SetValue(gl);
+        return true;
+    }
+
+    bool WriteToOption() override {
+        if (wxDynamicCast(GetWindow(), wxRadioButton)->GetValue()) {
+            return option()->SetRenderMethod(GlRenderMethod());
+        }
+
+        return true;
+    }
+};
+
 // Validator for a wxRadioButton with a ColorCorrectionProfile value.
 class ColorCorrectionProfileValidator : public widgets::OptionValidator {
 public:
@@ -611,18 +680,12 @@ void DisplayConfig::InitBasicTab() {
 #endif
 
     // Android has no working SDL video or desktop-OpenGL output (see
-    // NewPanelForRenderMethod); the accelerated choice there is GLES. GLES is
-    // offered wherever it was compiled in (ENABLE_GLES: Android, Linux/BSD).
+    // NewPanelForRenderMethod); the accelerated choice there is GLES, which the
+    // "OpenGL" radio below stands for.
 #if defined(__ANDROID__)
     GetValidatedChild("OutputSDL")->Hide();
 #else
     add_radio("OutputSDL", config::RenderMethod::kSDL);
-#endif
-
-#if defined(VBAM_ENABLE_GLES)
-    add_radio("OutputGLES", config::RenderMethod::kGLES);
-#else
-    GetValidatedChild("OutputGLES")->Hide();
 #endif
 
     // Quartz2D is no longer a separate choice: on macOS the Simple renderer is
@@ -634,19 +697,13 @@ void DisplayConfig::InitBasicTab() {
     GetValidatedChild("OutputMetal")->Hide();
 #endif
 
-#if defined(NO_OGL) || defined(__ANDROID__)
-    // Android: wxQt has no wxGLCanvas and the legacy panel is fixed-function
-    // desktop GL, which GLES2 cannot run -- the GLES radio above covers it.
-    GetValidatedChild("OutputOpenGL")->Hide();
-#elif defined(HAVE_WAYLAND_SUPPORT) && !defined(HAVE_WAYLAND_EGL)
-    if (IsWayland()) {
-        GetValidatedChild("OutputOpenGL")->Hide();
+    // One "OpenGL" choice for both GL renderers: GlRenderMethod() picks which.
+    if (GlRenderMethodAvailable() && !gpu_absent) {
+        GetValidatedChild("OutputOpenGL")->SetValidator(GlRenderValidator());
+        render_method_radios_.push_back({"OutputOpenGL", GlRenderMethod()});
     } else {
-        add_radio("OutputOpenGL", config::RenderMethod::kOpenGL);
+        GetValidatedChild("OutputOpenGL")->Hide();
     }
-#else
-    add_radio("OutputOpenGL", config::RenderMethod::kOpenGL);
-#endif
 
 #if defined(__WXMSW__) && !defined(NO_D3D)
     add_radio("OutputDirect3D", config::RenderMethod::kDirect3d);
@@ -707,25 +764,14 @@ void DisplayConfig::InitBasicTab() {
     GetValidatedChild("OutputSDL")->Bind(wxEVT_RADIOBUTTON,
         &DisplayConfig::UpdateSDLOptionsVisibility, this);
 #endif
-#if defined(VBAM_ENABLE_GLES)
-    GetValidatedChild("OutputGLES")->Bind(wxEVT_RADIOBUTTON,
-        &DisplayConfig::UpdateSDLOptionsVisibility, this);
-#endif
 #if defined(__WXMAC__) && !defined(NO_METAL)
     GetValidatedChild("OutputMetal")->Bind(wxEVT_RADIOBUTTON,
         &DisplayConfig::UpdateSDLOptionsVisibility, this);
 #endif
-#if !defined(NO_OGL) && !defined(__ANDROID__)
-#if defined(HAVE_WAYLAND_SUPPORT) && !defined(HAVE_WAYLAND_EGL)
-    if (!IsWayland()) {
+    if (GlRenderMethodAvailable()) {
         GetValidatedChild("OutputOpenGL")->Bind(wxEVT_RADIOBUTTON,
             &DisplayConfig::UpdateSDLOptionsVisibility, this);
     }
-#else
-    GetValidatedChild("OutputOpenGL")->Bind(wxEVT_RADIOBUTTON,
-        &DisplayConfig::UpdateSDLOptionsVisibility, this);
-#endif
-#endif
 #if defined(__WXMSW__) && !defined(NO_D3D)
     GetValidatedChild("OutputDirect3D")->Bind(wxEVT_RADIOBUTTON,
         &DisplayConfig::UpdateSDLOptionsVisibility, this);

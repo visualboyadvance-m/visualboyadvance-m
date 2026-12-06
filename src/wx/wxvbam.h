@@ -592,6 +592,12 @@ public:
     // failed to present it.
     bool RenderMethodHiddenForHdr(config::RenderMethod method) const;
 
+    // True if the render method failed to initialize this session (and the
+    // fallback moved off it).
+    bool RenderMethodInitFailed(config::RenderMethod method) const {
+        return render_init_failed_.count(method) != 0;
+    }
+
     // 10-bit deep color (X11): available when a 10-bit visual was probed AND a
     // capable renderer has not failed to present 10-bit this session.
     bool DeepColorEffectivelyAvailable() const;
