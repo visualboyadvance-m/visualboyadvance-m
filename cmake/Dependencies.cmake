@@ -44,8 +44,9 @@ endif()
 #     run on Qt -- the wx port's on Android, the Qt port's -- reach it through
 #     Qt instead, whose Gui module needs it on Android.
 #   - EGL (VBAM_EGL_FOUND): wx's OpenGL canvas on Wayland, where the wx port
-#     uses it directly (HAVE_EGL: swap interval, HDR surfaces), and the context
-#     OpenGL ES comes from on Android.
+#     uses it directly (HAVE_EGL: swap interval, HDR surfaces), the wx port's
+#     GLES renderer on Linux, which makes its context and surface with it, and
+#     the context OpenGL ES comes from on Android.
 #
 # A plain find_package(OpenGL) looks for all three on Linux, the BSDs and
 # Android (the EGL and GLES2 paths since CMake 3.27, so they are searched for

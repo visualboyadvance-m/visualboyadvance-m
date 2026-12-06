@@ -440,16 +440,18 @@ if(NOT VBAM_OPENGL_FOUND)
 endif()
 
 # The OpenGL ES 2 renderer (ENABLE_GLES, cmake/Options.cmake): on Android it
-# draws through Qt, elsewhere on a wxGLCanvas with an OpenGL ES 2 context
-# (gles-panel.cpp), which needs that canvas and OpenGL ES 2.
+# draws through Qt, elsewhere (GTK) it makes its own EGL display, context and
+# surface (gles-panel.cpp), on an X11 child window or a Wayland subsurface, so
+# it needs OpenGL ES 2 and EGL but not wx's OpenGL canvas, and on Wayland
+# libwayland-egl.
 set(VBAM_WX_GLES OFF)
 if(ENABLE_GLES)
     if(ANDROID)
         set(VBAM_WX_GLES ON)
-    elseif(VBAM_WX_GL_CANVAS AND VBAM_GLES2_FOUND)
+    elseif(VBAM_GLES2_FOUND AND VBAM_EGL_FOUND)
         set(VBAM_WX_GLES ON)
     else()
-        message(STATUS "OpenGL ES 2 renderer: off, it needs OpenGL ES 2 and the wxWidgets OpenGL canvas")
+        message(STATUS "OpenGL ES 2 renderer: off, it needs OpenGL ES 2 and EGL")
     endif()
 endif()
 
@@ -744,9 +746,9 @@ function(configure_wx_target target)
     endif()
 
     # OpenGL ES 2 renderer (VBAM_WX_GLES above). Compiles out the GLES drawing
-    # panel, its Qt widget (widgets/android-gl.cpp) or wxGLCanvas
+    # panel, its Qt widget (widgets/android-gl.cpp) or EGL panel
     # (gles-panel.cpp), and the kGLES render method. Off Android the panel calls
-    # OpenGL ES 2 itself.
+    # OpenGL ES 2 and EGL itself.
     if(VBAM_WX_GLES)
         _add_compile_definitions(VBAM_ENABLE_GLES)
 
@@ -1320,8 +1322,8 @@ if(NOT WIN32 AND NOT APPLE AND NOT ANDROID AND NOT RETRO68)
     endif()
 
     # EGL, from the OpenGL check in cmake/Dependencies.cmake: wx's OpenGL
-    # canvas on Wayland (swap interval, HDR surfaces), and the GLES renderer's
-    # swap interval where wx gives it an EGL context.
+    # canvas on Wayland (swap interval, HDR surfaces), and the GLES renderer,
+    # which makes its context and surface with it.
     if(VBAM_EGL_FOUND)
         target_include_directories(visualboyadvance-m PRIVATE ${VBAM_EGL_INCLUDE_DIRS})
         if(NOT COMPILE_ONLY)
@@ -1333,6 +1335,23 @@ if(NOT WIN32 AND NOT APPLE AND NOT ANDROID AND NOT RETRO68)
     find_library(WAYLAND_LIBRARY wayland-client)
     if(WAYLAND_LIBRARY AND NOT COMPILE_ONLY)
         target_link_libraries(visualboyadvance-m ${WAYLAND_LIBRARY})
+    endif()
+
+    # libwayland-egl, for the GLES renderer's wl_egl_window on Wayland; without
+    # it that renderer is X11 only.
+    if(VBAM_WX_GLES)
+        find_path(WAYLAND_EGL_INCLUDE_DIR wayland-egl.h)
+        find_library(WAYLAND_EGL_LIBRARY wayland-egl)
+        mark_as_advanced(WAYLAND_EGL_INCLUDE_DIR WAYLAND_EGL_LIBRARY)
+        if(WAYLAND_LIBRARY AND WAYLAND_EGL_INCLUDE_DIR AND WAYLAND_EGL_LIBRARY)
+            target_include_directories(visualboyadvance-m PRIVATE ${WAYLAND_EGL_INCLUDE_DIR})
+            if(NOT COMPILE_ONLY)
+                target_link_libraries(visualboyadvance-m ${WAYLAND_EGL_LIBRARY})
+            endif()
+            target_compile_definitions(visualboyadvance-m PRIVATE HAVE_WAYLAND_EGL_WINDOW)
+        else()
+            message(STATUS "libwayland-egl not found; the OpenGL ES renderer is X11 only")
+        endif()
     endif()
 
     # Wayland protocol client glue. ENABLE_WAYLAND_PROTOCOLS (cmake/Options.cmake)

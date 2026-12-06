@@ -6982,7 +6982,7 @@ void WaylandDrawingPanel::Teardown()
 }
 #endif  // HAVE_WAYLAND_SUPPORT
 
-#ifdef HAVE_WAYLAND_EGL
+#if defined(HAVE_EGL) && defined(HAVE_WAYLAND_SUPPORT)
 // Declare the content luminance envelope on a BT.2020 PQ EGL surface; shared
 // by the OpenGL panel and the OpenGL ES one (gles-panel.cpp), so outside the
 // desktop OpenGL section.
@@ -7042,7 +7042,7 @@ void VbamSetEglHdrMetadata(void* egl_display, void* egl_surface)
     (void)egl_surface;
 #endif
 }
-#endif  // HAVE_WAYLAND_EGL
+#endif  // HAVE_EGL && HAVE_WAYLAND_SUPPORT
 
 #ifdef VBAM_WX_EGL_CANVAS
 // wxGLCanvasEGL::InitConfig() returns a new EGLConfig* (or null) on wx 3.2 and
@@ -10187,8 +10187,9 @@ bool GameArea::IsHdrCapableRenderer(config::RenderMethod m) const {
 #if !defined(NO_OGL) && defined(HAVE_WAYLAND_EGL)
     if (m == RM::kOpenGL) return true;    // Wayland EGL only
 #endif
-#if defined(VBAM_ENABLE_GLES) && !defined(__ANDROID__) && defined(HAVE_WAYLAND_EGL)
-    if (m == RM::kGLES) return true;      // Wayland EGL only, as OpenGL
+#ifdef VBAM_GLES_WAYLAND_PANEL
+    // Its own Wayland subsurface, tagged BT.2020 PQ; X11 cannot signal HDR.
+    if (m == RM::kGLES) return IsWayland();
 #endif
 #ifdef ENABLE_SDL3
     if (m == RM::kSDL) return true;
@@ -10298,7 +10299,7 @@ void GameArea::EvaluateHdrRenderer() {
 #ifndef NO_VULKAN
         RM::kVulkan,
 #endif
-#if defined(VBAM_ENABLE_GLES) && !defined(__ANDROID__) && defined(HAVE_WAYLAND_EGL)
+#ifdef VBAM_GLES_WAYLAND_PANEL
         RM::kGLES,
 #endif
 #if !defined(NO_OGL) && defined(HAVE_WAYLAND_EGL)
@@ -10426,6 +10427,10 @@ bool GameArea::IsDeepColorCapableRenderer(config::RenderMethod m) const {
 #if !defined(NO_OGL)
     if (m == RM::kOpenGL) return true;
 #endif
+#if defined(VBAM_ENABLE_GLES) && defined(__WXGTK__)
+    // A 10-bit EGL config on a depth-30 visual, on its own X11 child window.
+    if (m == RM::kGLES) return !IsWayland();
+#endif
 #ifndef NO_VULKAN
     if (m == RM::kVulkan) return VbamVulkanRuntimeAvailable();
 #endif
@@ -10485,6 +10490,9 @@ void GameArea::EvaluateDeepColorRenderer() {
     static const RM kDeepColorPreference[] = {
 #ifndef NO_VULKAN
         RM::kVulkan,
+#endif
+#if defined(VBAM_ENABLE_GLES) && defined(__WXGTK__)
+        RM::kGLES,
 #endif
 #if !defined(NO_OGL)
         RM::kOpenGL,
@@ -10616,16 +10624,25 @@ DrawingPanelBase* GameArea::NewPanelForRenderMethod(config::RenderMethod method)
 #endif
         case config::RenderMethod::kOpenGL:
 #ifndef NO_OGL
-#if !defined(HAVE_WAYLAND_EGL) && !defined(NO_VULKAN)
+#if !defined(HAVE_WAYLAND_EGL)
             // OpenGL needs EGL/GLX, which a native Wayland client without
-            // the wx EGL canvas cannot provide. Fall back to Vulkan, which
-            // presents natively (and can do HDR).
+            // the wx EGL canvas cannot provide. Fall back to the OpenGL ES
+            // panel, which makes its own EGL surface, or to Vulkan; both
+            // present natively (and can do HDR).
             if (IsWayland()) {
+#if defined(VBAM_GLES_WAYLAND_PANEL)
+                wxLogDebug(wxT("OpenGL is unavailable on Wayland without EGL, using OpenGL ES"));
+                return new GLESDrawingPanel(this, basic_width, basic_height);
+#elif !defined(NO_VULKAN)
                 wxLogInfo(_("OpenGL is unavailable on Wayland without EGL, using Vulkan"));
                 return new VKDrawingPanel(this, basic_width, basic_height);
+#endif
             }
 #endif
             return new GLDrawingPanel(this, basic_width, basic_height);
+#elif defined(VBAM_ENABLE_GLES)
+            // OpenGL compiled out (NO_OGL): the OpenGL ES panel is the GL here.
+            return new GLESDrawingPanel(this, basic_width, basic_height);
 #else
             // OpenGL compiled out (NO_OGL). The enumerator is still declared,
             // so the label stays for the switch to cover RenderMethod; the
@@ -10778,7 +10795,7 @@ void GameArea::ProbeOutputCapabilities() {
 #ifndef NO_VULKAN
             RM::kVulkan,
 #endif
-#if defined(VBAM_ENABLE_GLES) && !defined(__ANDROID__) && defined(HAVE_WAYLAND_EGL)
+#ifdef VBAM_GLES_WAYLAND_PANEL
             RM::kGLES,
 #endif
 #if !defined(NO_OGL) && defined(HAVE_WAYLAND_EGL)
@@ -10811,6 +10828,9 @@ void GameArea::ProbeOutputCapabilities() {
         static const RM kDeepColorPreference[] = {
 #ifndef NO_VULKAN
             RM::kVulkan,
+#endif
+#if defined(VBAM_ENABLE_GLES) && defined(__WXGTK__)
+            RM::kGLES,
 #endif
 #if !defined(NO_OGL)
             RM::kOpenGL,
@@ -15530,6 +15550,12 @@ void DetectAvailability() {
         // X11/Xorg cannot signal HDR per window; only offer 10-bit deep color.
 #ifndef NO_OGL
         deep10 = VbamProbeX11DeepColor();
+#endif
+#if defined(VBAM_ENABLE_GLES)
+        // The same through EGL, for the OpenGL ES renderer (and where there is
+        // no GLX, as on boards with only OpenGL ES).
+        if (!deep10)
+            deep10 = VbamGlesX11DeepColor();
 #endif
     }
 #endif

@@ -413,12 +413,15 @@ int main(int argc, char** argv) {
 
     // Without the wx EGL GL canvas, OpenGL on Wayland would need GLX, which only
     // works under XWayland. We would rather stay a native Wayland client and let
-    // the Vulkan renderer present (it can also do HDR), so OpenGL is disabled on
-    // Wayland in this configuration (the dialog hides it, panel creation falls
-    // back to Vulkan) and GLX is never needed.
+    // the OpenGL ES renderer (its own EGL surface, VBAM_GLES_WAYLAND_PANEL) or
+    // the Vulkan one present (both can also do HDR), so desktop OpenGL is
+    // disabled on Wayland in this configuration (the dialog's OpenGL choice
+    // means OpenGL ES there, panel creation falls back to it or to Vulkan) and
+    // GLX is never needed.
     //
     // With SDL3 both SDL and Vulkan present natively on Wayland, so we always
-    // stay native. With SDL2 the SDL renderer needs an X11 window, so the only
+    // stay native, and so with the OpenGL ES renderer. With SDL2 the SDL
+    // renderer needs an X11 window, so without OpenGL ES the only
     // native-Wayland renderer is Vulkan: stay native only when Vulkan actually
     // works, otherwise fall back to XWayland (GDK_BACKEND=x11) so the SDL2
     // outputs still render -- at the cost of HDR and 10-bit SDR, which XWayland
@@ -430,7 +433,7 @@ int main(int argc, char** argv) {
 
     if (xdg_session_type == "wayland" || wayland_display.Contains("wayland")) {
         if (wxGetenv("GDK_BACKEND") == NULL) {
-#ifdef ENABLE_SDL3
+#if defined(ENABLE_SDL3) || defined(VBAM_GLES_WAYLAND_PANEL)
             wxSetEnv("GDK_BACKEND", "wayland");
 #else
             if (VbamVulkanRuntimeUsable()) {
@@ -1293,14 +1296,17 @@ bool wxvbamApp::OnInit() {
 #endif
 
     // OpenGL can't run on a native Wayland client without the wx EGL canvas
-    // (it would need GLX). Redirect it to Vulkan, which presents natively and
-    // supports HDR; only fall back to the simple renderer if Vulkan is
-    // unavailable. Renderers the user explicitly chose that already work on
-    // Wayland (Vulkan, SDL, simple) are left untouched.
+    // (it would need GLX). Redirect it to OpenGL ES, which makes its own EGL
+    // surface, or to Vulkan; both present natively and support HDR. Only fall
+    // back to the simple renderer if neither is there. Renderers the user
+    // explicitly chose that already work on Wayland (Vulkan, SDL, simple) are
+    // left untouched.
 #if defined(HAVE_WAYLAND_SUPPORT) && !defined(HAVE_WAYLAND_EGL)
     if (UsingWayland() &&
         OPTION(kDispRenderMethod) == config::RenderMethod::kOpenGL) {
-#ifndef NO_VULKAN
+#if defined(VBAM_GLES_WAYLAND_PANEL)
+        OPTION(kDispRenderMethod) = config::RenderMethod::kGLES;
+#elif !defined(NO_VULKAN)
         OPTION(kDispRenderMethod) = config::RenderMethod::kVulkan;
 #else
         OPTION(kDispRenderMethod) = config::RenderMethod::kSimple;

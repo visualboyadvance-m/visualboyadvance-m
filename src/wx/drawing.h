@@ -4,7 +4,7 @@
 #include "wx/wxvbam.h"
 #include "wx/wayland.h"
 
-#ifdef HAVE_WAYLAND_EGL
+#if defined(HAVE_EGL) && defined(HAVE_WAYLAND_SUPPORT)
 // Declares the HDR content light levels on a BT.2020 PQ EGLSurface, through
 // the SMPTE 2086 / CTA-861.3 EGL extensions where the display has them; in
 // panel.cpp, used by both GL panels.
@@ -12,13 +12,13 @@ void VbamSetEglHdrMetadata(void* egl_display, void* egl_surface);
 #endif
 
 // wx's GL canvas uses EGL (wx built with wxUSE_GLCANVAS_EGL, on X11 and
-// Wayland alike), and a GL panel is built.
+// Wayland alike), and the OpenGL panel is built.
 #if defined(HAVE_EGL) && defined(wxUSE_GLCANVAS_EGL) && wxUSE_GLCANVAS_EGL && \
-    (!defined(NO_OGL) || defined(VBAM_ENABLE_GLES))
+    !defined(NO_OGL)
 #define VBAM_WX_EGL_CANVAS 1
 #include <wx/glcanvas.h>
 
-// The display attributes for a GL panel on wx's EGL canvas, which hands them
+// The display attributes for the OpenGL panel on wx's EGL canvas, which hands them
 // to eglChooseConfig(): its defaults ask for an OpenGL ES 1 renderable config
 // and, with no colour sizes, sort the smallest colour buffer first, which
 // gave the panels RGB565 surfaces, and no 10-bit config is ES 1 renderable.
@@ -254,18 +254,17 @@ private:
     void* gl_widget_ = nullptr;  // VbamGLWidget* (QOpenGLWidget), opaque here
 };
 #elif defined(VBAM_ENABLE_GLES)
-#include <wx/glcanvas.h>
-
-// The OpenGL ES 2 renderer everywhere else: a wxGLCanvas with an OpenGL ES 2
-// context (EGL, or GLX's ES2 profile), for systems whose drivers have OpenGL
-// ES and no desktop OpenGL, such as ARM boards like the Raspberry Pi. The
-// desktop panel above is fixed-function OpenGL, which OpenGL ES 2 does not
-// have; this one draws the frame BuildImage() makes (24-bit RGB) as a texture
-// through a shader. On Wayland with EGL it presents HDR (BT.2020 PQ) the way
-// the desktop panel does there: the frame re-encoded to 10 bits, on a surface
-// tagged through wp_color_manager_v1 or made with
-// EGL_EXT_gl_colorspace_bt2020_pq. See gles-panel.cpp.
-class GLESDrawingPanel : public DrawingPanelBase, public wxGLCanvas {
+// The OpenGL ES 2 renderer everywhere else (GTK): for systems whose drivers
+// have OpenGL ES and no desktop OpenGL, such as ARM boards like the Raspberry
+// Pi, and ahead of the desktop panel above, which is fixed-function OpenGL.
+// It draws the frame BuildImage() makes (24-bit RGB) as a texture through a
+// shader. It does not use wx's OpenGL canvas: it makes its own EGL display,
+// context and surface, on a child window of its own on X11 (10-bit SDR on a
+// depth-30 visual where deep color is on) and on a Wayland subsurface of its
+// own (HDR, BT.2020 PQ, tagged through wp_color_manager_v1 or made with
+// EGL_EXT_gl_colorspace_bt2020_pq), so it works whether or not wx was built
+// with EGL. See gles-panel.cpp.
+class GLESDrawingPanel : public DrawingPanel {
 public:
     GLESDrawingPanel(wxWindow* parent, int _width, int _height);
     ~GLESDrawingPanel() override;
@@ -276,30 +275,71 @@ protected:
     void OnSize(wxSizeEvent& ev) override;
     void DrawingPanelInit() override;
     bool SupportsHdr() const override;
+    bool DeepColorActive() const override { return deep_color_; }
+    bool PresentsDirectly() const override { return egl_surface_ != nullptr; }
 
 private:
-    bool HasContext() const;
+    // The native window and EGL surface: a Wayland subsurface with a
+    // wl_egl_window, or an X11 child window, of a 10-bit config where HDR
+    // (Wayland) or deep color (X11) is wanted and the display has one.
+    bool CreateSurface();
+    bool CreateWaylandSurface();
+    bool CreateX11Surface();
+    void DestroySurface();
+    // Keeps the native window over the panel and sized to it (in pixels).
+    void SyncGeometry();
+    // Wayland: false while the compositor has not yet asked for the frame
+    // after the last one (its frame callback), so the frame is skipped.
+    bool ReadyForFrame();
     bool MakeCurrent();
     bool InitGL();
     void FreeGL();
-    // True if the EGL display has EGL_EXT_gl_colorspace_bt2020_pq.
-    bool HdrEglColorspaceAvailable() const;
-    void SetupHdrSurface();
-    void DestroyHdrSurface();
 
-    wxGLContext* ctx_ = nullptr;  // made by wx (GLX)
-    void* egl_ctx_ = nullptr;     // EGLContext, made here on an EGL canvas
+    void* egl_display_ = nullptr;  // EGLDisplay
+    void* egl_config_ = nullptr;   // EGLConfig
+    void* egl_ctx_ = nullptr;      // EGLContext
+    void* egl_surface_ = nullptr;  // EGLSurface
+    bool surface_10bit_ = false;   // the config has 10 bits per colour
+    bool deep_color_ = false;      // X11: 10-bit SDR on a depth-30 window
+    bool hdr_tagged_ = false;      // Wayland: tagged BT.2020 PQ (color manager)
+    bool hdr_pq_surface_ = false;  // made with EGL_EXT_gl_colorspace_bt2020_pq
+    int surf_w_ = 0, surf_h_ = 0;  // the native window's size in pixels
+
+    // X11.
+    void* x_display_ = nullptr;    // Display*
+    unsigned long x_window_ = 0;   // Window
+    unsigned long x_colormap_ = 0; // Colormap
+
+    // Wayland.
+    void* wl_display_ = nullptr;      // wl_display*
+    void* wl_queue_ = nullptr;        // wl_event_queue*, ours
+    void* wl_compositor_ = nullptr;   // wl_compositor*
+    void* wl_subcompositor_ = nullptr;
+    void* wl_surface_ = nullptr;      // wl_surface*, the child
+    void* wl_subsurface_ = nullptr;   // wl_subsurface*
+    void* wl_egl_window_ = nullptr;   // wl_egl_window*
+    void* wl_frame_cb_ = nullptr;     // wl_callback*, pending frame callback
+    long long wl_frame_cb_time_ = 0;  // when it was asked for (ms)
+    int wl_scale_ = 1;                // the buffer scale set on wl_surface_
+    bool wl_can_scale_ = false;       // wl_compositor v3 (set_buffer_scale)
+
     bool gl_ready_ = false;  // the program, texture and buffer exist
     // The context takes 10-bit RGB10_A2 textures: OpenGL ES 3, or ES 2 with
     // GL_EXT_texture_type_2_10_10_10_REV. HDR needs it for the PQ frame.
     bool rgb10_textures_ = false;
     bool rgb10_sized_ = false;    // with the sized RGB10_A2 format (ES 3)
     bool tex_rgb10_ = false;      // the texture holds a 10-bit frame now
-    void* hdr_egl_surface_ = nullptr;  // EGLSurface: the BT.2020 PQ surface
     unsigned int prog_ = 0, tex_ = 0, vbo_ = 0;  // GLuint
     int pos_loc_ = -1, uv_loc_ = -1, tex_loc_ = -1;
     int tex_w_ = 0, tex_h_ = 0;  // the texture's size, to reallocate on change
+
+    friend struct GlesWaylandCallbacks;
 };
+
+// True if EGL on this X11 display has an OpenGL ES 2 window config of 10 bits
+// per colour on a depth-30 visual, for the GLES renderer's 10-bit SDR. In
+// gles-panel.cpp.
+bool VbamGlesX11DeepColor();
 #endif  // defined(VBAM_ENABLE_GLES)
 
 class SDLDrawingPanel : public DrawingPanel {

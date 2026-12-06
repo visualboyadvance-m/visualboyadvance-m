@@ -52,11 +52,15 @@ make -j$(nproc)
 - `ENABLE_ASAN`: Enable AddressSanitizer (GCC/Clang: Debug builds only;
   default: OFF)
 - `ENABLE_GLES`: the OpenGL ES 2 renderer (default: ON on Android and ARM
-  Linux): the wx port's is a QOpenGLWidget on Android and a wxGLCanvas with an
-  OpenGL ES 2 context elsewhere (`src/wx/gles-panel.cpp`, HDR on Wayland
-  with wx's EGL canvas as the OpenGL panel: wp_color_manager_v1 or
-  `EGL_EXT_gl_colorspace_bt2020_pq`, plus an ES 3 or
-  `GL_EXT_texture_type_2_10_10_10_REV` 10-bit texture); one OpenGL check
+  Linux): the wx port's is a QOpenGLWidget on Android and elsewhere a plain
+  panel with its own EGL display, context and surface, not wx's GL canvas, so
+  wx may be built with EGL or GLX (`src/wx/gles-panel.cpp`; needs OpenGL ES 2
+  and EGL): an X11 child window (10-bit SDR on a depth-30 visual with deep
+  color) or a Wayland subsurface with a wl_egl_window (libwayland-egl,
+  `VBAM_GLES_WAYLAND_PANEL`; paced by frame callbacks; HDR through
+  wp_color_manager_v1 or `EGL_EXT_gl_colorspace_bt2020_pq`, plus an ES 3 or
+  `GL_EXT_texture_type_2_10_10_10_REV` 10-bit texture); the dialog's one
+  "OpenGL" choice saves it where it is built; one OpenGL check
   in `cmake/Dependencies.cmake` reports desktop OpenGL, OpenGL ES 2 and EGL
   (`VBAM_OPENGL_FOUND`, `VBAM_GLES2_FOUND`, `VBAM_EGL_FOUND`; `NO_OGL`,
   `NO_OPENGL`, `HAVE_EGL`), and `vbam_find_qt6()` keeps Qt's own lookups of

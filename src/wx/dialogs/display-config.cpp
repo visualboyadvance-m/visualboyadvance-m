@@ -319,8 +319,14 @@ private:
 config::RenderMethod GlRenderMethod() {
 #if defined(VBAM_ENABLE_GLES)
 #if !defined(NO_OGL) && !defined(__ANDROID__)
+    // (Not on Wayland without the wx EGL canvas, where desktop OpenGL cannot
+    // run and would be drawn by the OpenGL ES panel anyway.)
     GameArea* ga = wxGetApp().frame ? wxGetApp().frame->GetPanel() : nullptr;
-    if (ga && ga->RenderMethodInitFailed(config::RenderMethod::kGLES))
+    bool desktop_gl = true;
+#if defined(HAVE_WAYLAND_SUPPORT) && !defined(HAVE_WAYLAND_EGL)
+    desktop_gl = !IsWayland();
+#endif
+    if (desktop_gl && ga && ga->RenderMethodInitFailed(config::RenderMethod::kGLES))
         return config::RenderMethod::kOpenGL;
 #endif
     return config::RenderMethod::kGLES;
@@ -330,8 +336,10 @@ config::RenderMethod GlRenderMethod() {
 }
 
 // Whether the "OpenGL" choice is offered: there is a GL renderer that can run
-// here. Neither runs on a native Wayland client without the wx EGL canvas, and
-// Android has only GLES (wxQt has no wxGLCanvas for the desktop-GL panel).
+// here. Desktop OpenGL does not run on a native Wayland client without the wx
+// EGL canvas, OpenGL ES there only with libwayland-egl
+// (VBAM_GLES_WAYLAND_PANEL), and Android has only GLES (wxQt has no wxGLCanvas
+// for the desktop-GL panel).
 bool GlRenderMethodAvailable() {
 #if defined(__ANDROID__)
 #if defined(VBAM_ENABLE_GLES)
@@ -341,7 +349,8 @@ bool GlRenderMethodAvailable() {
 #endif
 #elif defined(NO_OGL) && !defined(VBAM_ENABLE_GLES)
     return false;
-#elif defined(HAVE_WAYLAND_SUPPORT) && !defined(HAVE_WAYLAND_EGL)
+#elif defined(HAVE_WAYLAND_SUPPORT) && !defined(HAVE_WAYLAND_EGL) && \
+    !defined(VBAM_GLES_WAYLAND_PANEL)
     return !IsWayland();
 #else
     return true;

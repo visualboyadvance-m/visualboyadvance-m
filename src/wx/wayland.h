@@ -80,6 +80,17 @@ class wxGLCanvasEGL;
 #  define HAVE_WAYLAND_CM 1
 #endif
 
+//   VBAM_GLES_WAYLAND_PANEL := HAVE_WAYLAND_SUPPORT AND HAVE_WAYLAND_EGL_WINDOW
+//                              AND VBAM_ENABLE_GLES AND NOT __ANDROID__
+//                          The OpenGL ES renderer presents on Wayland, on a
+//                          subsurface of its own with a wl_egl_window
+//                          (libwayland-egl, HAVE_WAYLAND_EGL_WINDOW from CMake),
+//                          whether or not wx was built with EGL.
+#if defined(HAVE_WAYLAND_SUPPORT) && defined(HAVE_WAYLAND_EGL_WINDOW) && \
+    defined(VBAM_ENABLE_GLES) && !defined(__ANDROID__)
+#  define VBAM_GLES_WAYLAND_PANEL 1
+#endif
+
 // ----------------------------------------------------------------------------
 // Public interface.
 //
