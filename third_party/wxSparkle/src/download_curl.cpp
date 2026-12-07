@@ -202,7 +202,11 @@ void EnsureCurlInitialized()
 #ifdef _WIN32
 bool IsWindows7OrGreater()
 {
-    OSVERSIONINFOEXW osvi = { sizeof(osvi), 0, 0, 0, 0, {0}, 0, 0 };
+    // Zero-initialize then set the size: a positional initializer would
+    // leave wSuiteMask/wProductType/wReserved unmentioned, which
+    // -Wmissing-field-initializers (an error under -Werror) rejects.
+    OSVERSIONINFOEXW osvi = {};
+    osvi.dwOSVersionInfoSize = sizeof(osvi);
     DWORDLONG const mask = VerSetConditionMask(
         VerSetConditionMask(0, VER_MAJORVERSION, VER_GREATER_EQUAL),
         VER_MINORVERSION, VER_GREATER_EQUAL);
