@@ -208,31 +208,36 @@ endif()
 # -----------------------------------------------------------------------------
 # Test ROM integration
 #
-# The runners need third-party ROM blobs that we do *not* bundle in the
-# repo for licensing reasons. There are two ways to enable the CTest
-# tests:
+# The runners need third-party ROM blobs. mGBA's suite.gba (with its
+# suite.sav SRAM baseline) is vendored in this directory and copied into
+# the build tree, so gba.suite runs everywhere by default. Blargg's
+# gb-test-roms are not bundled for licensing reasons; there are two
+# ways to enable gb.blargg:
 #
-# 1. Auto-fetch from upstream (recommended for CI):
+# 1. Auto-fetch from upstream:
 #
 #       cmake -DVBAM_FETCH_TEST_ROMS=ON ...
 #
-#    fetches Blargg's gb-test-roms (`github.com/retrio/gb-test-roms`)
-#    and mGBA's suite.gba (`github.com/mgba-emu/suite`) into the build
-#    tree at configure time and points the per-suite path variables at
-#    them automatically.
+#    clones Blargg's gb-test-roms (`github.com/retrio/gb-test-roms`)
+#    into the build tree at configure time and points the per-suite
+#    path variables at them automatically.
 #
 # 2. Point at a pre-installed local copy:
 #
-#       VBAM_TEST_GB_ROMS    — directory containing Blargg's gb-test-roms
-#                              (https://github.com/retrio/gb-test-roms).
-#                              Run with gb_suite_runner.
+#       VBAM_TEST_GB_ROMS     — directory containing Blargg's
+#                               gb-test-roms (https://github.com/retrio/
+#                               gb-test-roms). Run with gb_suite_runner.
 #
-#       VBAM_TEST_GBA_ROM    — full path to mGBA's suite.gba accuracy ROM
-#                              (https://github.com/mgba-emu/suite). Run
-#                              with suite_runner.
+#       VBAM_TEST_GB_MTS_ROMS — extracted mts-*/acceptance directory of
+#                               gekkio's mooneye-test-suite. Run with
+#                               gb_suite_runner.
 #
-#       VBAM_TEST_GBA_BIOS   — optional GBA BIOS for suite_runner. If
-#                              unset, `--hle` is used instead.
+#       VBAM_TEST_GBA_ROM     — full path to a different mGBA suite.gba
+#                               than the vendored one. Run with
+#                               suite_runner.
+#
+#       VBAM_TEST_GBA_BIOS    — optional GBA BIOS for suite_runner. If
+#                               unset, `--hle` is used instead.
 #
 #       VBAM_TEST_GB_CGB_BIOS — optional CGB boot ROM for gb_suite_runner.
 #       VBAM_TEST_GB_DMG_BIOS — optional DMG boot ROM for gb_suite_runner.
@@ -240,19 +245,69 @@ endif()
 # Each test is registered only if its required ROM(s) exist. If they
 # don't, the test is logged as skipped at configure time and CTest
 # reports nothing for it.
+#
+# Rebuilding the vendored suite.gba from upstream (mgba-emu/suite) with a
+# build-local devkitPro toolchain is opt-in: -DUPDATE_SUITE_ROM=ON clones
+# the source, provisions the toolchain and compiles a fresh suite.gba into
+# the build tree, then copies it — and a suite.sav regenerated from it —
+# back over the vendored pair for a follow-up commit. The vendored binary
+# stays the default because cycle-sensitive sub-tests (hblankBit,
+# dmaPrefetch::Break) are tuned to its exact compiler output; a fresh
+# devkitARM build drifts expected vs measured by 1-2 cycles per polling
+# iteration.
 # -----------------------------------------------------------------------------
 
 option(VBAM_FETCH_TEST_ROMS
-       "Download GB / GBA accuracy test ROMs from their upstream repos \
-at configure time and point the test infrastructure at them"
+       "Download GB accuracy test ROMs from their upstream repos at configure time and point the test infrastructure at them"
        OFF)
 
-option(VBAM_INSTALL_DEVKITPRO
-       "If devkitPro isn't already installed, run the upstream \
-dkp-pacman bootstrap (with sudo) and pull in `gba-dev` so mGBA's \
-suite.gba can be built from source. Only effective when \
-VBAM_FETCH_TEST_ROMS is also enabled."
+option(UPDATE_SUITE_ROM
+       "Rebuild mGBA's suite.gba from upstream (mgba-emu/suite) with a build-local devkitPro toolchain instead of using the vendored copy, and copy the fresh ROM and its regenerated .sav over the vendored pair"
        OFF)
+
+if(UPDATE_SUITE_ROM)
+    include(GbaSuiteRom)
+    vbam_update_mgba_suite()
+endif()
+
+# The vendored suite.gba/suite.sav pair: always the source of the ROM the
+# runner is pointed at, unless UPDATE_SUITE_ROM rebuilt it (then the
+# regenerated pair in the build tree is what got copied over the vendored
+# one). Copy both into the build tree so the runner never writes next to
+# the source tree's checkout.
+set(_vbam_vendored_gba "${CMAKE_CURRENT_SOURCE_DIR}/suite.gba")
+set(_vbam_vendored_sav "${CMAKE_CURRENT_SOURCE_DIR}/suite.sav")
+if(EXISTS "${_vbam_vendored_gba}")
+    # Copy unconditionally: UPDATE_SUITE_ROM may have replaced the vendored
+    # pair with a freshly built one, and the runner should always see the
+    # current source-tree contents.
+    configure_file("${_vbam_vendored_gba}"
+                   "${CMAKE_CURRENT_BINARY_DIR}/suite.gba" COPYONLY)
+    if(EXISTS "${_vbam_vendored_sav}")
+        configure_file("${_vbam_vendored_sav}"
+                       "${CMAKE_CURRENT_BINARY_DIR}/suite.sav" COPYONLY)
+    endif()
+    if(NOT DEFINED VBAM_TEST_GBA_ROM)
+        set(VBAM_TEST_GBA_ROM "${CMAKE_CURRENT_BINARY_DIR}/suite.gba"
+            CACHE FILEPATH "mGBA suite.gba for the suite_runner test" FORCE)
+    endif()
+
+    # UPDATE_SUITE_ROM: once suite_runner is linked, run it over the fresh
+    # ROM and copy the regenerated SRAM over the vendored suite.sav (see
+    # cmake/UpdateSuiteSav.cmake; the fresh suite.gba was copied over the
+    # vendored one at configure time by cmake/GbaSuiteRom.cmake).
+    if(UPDATE_SUITE_ROM AND VBAM_SUITE_UPDATE_FRESH_ROM)
+        add_custom_command(TARGET suite_runner POST_BUILD
+            COMMAND "${CMAKE_COMMAND}"
+                -D "RUNNER=$<TARGET_FILE:suite_runner>"
+                -D "FRESH_ROM=${VBAM_SUITE_UPDATE_FRESH_ROM}"
+                -D "BUILD_DIR=${CMAKE_CURRENT_BINARY_DIR}"
+                -D "VENDORED_DIR=${VBAM_SUITE_UPDATE_VENDORED_DIR}"
+                -P "${CMAKE_SOURCE_DIR}/cmake/UpdateSuiteSav.cmake"
+            COMMENT "UPDATE_SUITE_ROM: regenerating suite.sav"
+            VERBATIM)
+    endif()
+endif()
 
 if(VBAM_FETCH_TEST_ROMS)
     set(_vbam_roms_dir "${CMAKE_BINARY_DIR}/_test_roms")
@@ -273,253 +328,6 @@ if(VBAM_FETCH_TEST_ROMS)
     if(NOT DEFINED VBAM_TEST_GB_ROMS)
         set(VBAM_TEST_GB_ROMS "${_vbam_roms_dir}/gb-test-roms" CACHE PATH
             "Auto-fetched Blargg gb-test-roms")
-    endif()
-
-    # mGBA's suite — source repo only; the suite.gba binary has to be
-    # built from C with devkitPro arm-none-eabi-gcc + libgba. We clone
-    # the upstream repo regardless, then probe several sensible places
-    # for a prebuilt suite.gba. CI workflows that want to run the GBA
-    # test should either:
-    #   (a) install devkitPro and run `make -C _test_roms/mgba-suite` so
-    #       the build artifact lands at <SOURCE_DIR>/suite.gba, OR
-    #   (b) supply a pre-built suite.gba via -DVBAM_TEST_GBA_ROM=...
-    FetchContent_Declare(
-        vbam_mgba_suite
-        GIT_REPOSITORY https://github.com/mgba-emu/suite.git
-        GIT_TAG        master
-        SOURCE_DIR     "${_vbam_roms_dir}/mgba-suite"
-    )
-    FetchContent_MakeAvailable(vbam_mgba_suite)
-
-    set(_vbam_suite_gba "")
-    foreach(_cand
-            # Vendored copy in the source tree takes priority over any
-            # rebuild attempt. Cycle-sensitive sub-tests (hblankBit,
-            # dmaPrefetch::Break) are tuned to a specific compiler
-            # output, so a fresh devkitARM build with newer GCC will
-            # drift expected vs measured by 1-2 cycles per polling
-            # iteration. Vendoring keeps the test deterministic across
-            # hosts and CI runners. Delete suite.gba/suite.elf and
-            # invoke the Docker/devkitARM rebuild path below to
-            # regenerate when upstream test source changes.
-            "${CMAKE_CURRENT_SOURCE_DIR}/suite.gba"
-            "${_vbam_roms_dir}/mgba-suite/suite.gba"
-            "${_vbam_roms_dir}/mgba-suite/build/suite.gba"
-            "${_vbam_roms_dir}/suite.gba")
-        if(EXISTS "${_cand}")
-            set(_vbam_suite_gba "${_cand}")
-            break()
-        endif()
-    endforeach()
-
-    # Probe for a usable devkitPro install. The user can pre-set
-    # DEVKITPRO/DEVKITARM env vars; if not, we fall back to the
-    # standard /opt/devkitpro layout that dkp-pacman uses.
-    set(_vbam_dkp "")
-    if(DEFINED ENV{DEVKITPRO} AND IS_DIRECTORY "$ENV{DEVKITPRO}")
-        set(_vbam_dkp "$ENV{DEVKITPRO}")
-    elseif(IS_DIRECTORY "/opt/devkitpro/devkitARM")
-        set(_vbam_dkp "/opt/devkitpro")
-    endif()
-
-    # If no devkitPro, try to install it. Linux has a pacman bootstrap
-    # script (apt.devkitpro.org); macOS has a .pkg installer. Both
-    # require sudo, so we ask the user to opt in via -DVBAM_INSTALL_DEVKITPRO.
-    if(NOT _vbam_dkp AND VBAM_INSTALL_DEVKITPRO)
-        if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
-            message(STATUS "vbam-core test: installing devkitPro (Linux)…")
-            execute_process(
-                COMMAND bash -c "
-                    set -e
-                    if ! command -v sudo >/dev/null 2>&1; then SUDO=; else SUDO=sudo; fi
-                    tmp=$(mktemp)
-                    curl -sSL -o \$tmp https://apt.devkitpro.org/install-devkitpro-pacman
-                    chmod +x \$tmp
-                    \$SUDO \$tmp
-                    \$SUDO /opt/devkitpro/pacman/bin/dkp-pacman -S --noconfirm gba-dev
-                "
-                RESULT_VARIABLE _vbam_dkp_install_rc
-                OUTPUT_QUIET ERROR_QUIET)
-            if(_vbam_dkp_install_rc EQUAL 0 AND IS_DIRECTORY "/opt/devkitpro/devkitARM")
-                set(_vbam_dkp "/opt/devkitpro")
-            endif()
-        elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
-            message(STATUS "vbam-core test: installing devkitPro (macOS)…")
-            execute_process(
-                COMMAND bash -c "
-                    set -e
-                    pkg=$(mktemp -t dkp).pkg
-                    curl -sSL -o \$pkg https://github.com/devkitPro/pacman/releases/latest/download/devkitpro-pacman.pkg \
-                      || curl -sSL -o \$pkg https://apt.devkitpro.org/install-devkitpro-pacman.pkg
-                    sudo installer -pkg \$pkg -target /
-                    sudo /opt/devkitpro/pacman/bin/dkp-pacman -Sy --noconfirm gba-dev
-                "
-                RESULT_VARIABLE _vbam_dkp_install_rc
-                OUTPUT_QUIET ERROR_QUIET)
-            if(_vbam_dkp_install_rc EQUAL 0 AND IS_DIRECTORY "/opt/devkitpro/devkitARM")
-                set(_vbam_dkp "/opt/devkitpro")
-            endif()
-        endif()
-        if(_vbam_dkp)
-            message(STATUS "vbam-core test: devkitPro installed at ${_vbam_dkp}")
-        else()
-            message(WARNING "vbam-core test: devkitPro auto-install failed")
-        endif()
-    endif()
-
-    # First try a one-shot build via local devkitPro (`make` with
-    # DEVKITARM/DEVKITPRO env vars — same toolchain the upstream
-    # Makefile expects).
-    if(NOT _vbam_suite_gba AND _vbam_dkp)
-        find_program(_vbam_devkitarm_make NAMES make
-            HINTS "${_vbam_dkp}/devkitARM/bin" "${_vbam_dkp}/tools/bin")
-        if(NOT _vbam_devkitarm_make)
-            find_program(_vbam_devkitarm_make NAMES make)
-        endif()
-        if(_vbam_devkitarm_make)
-            message(STATUS "vbam-core test: building mGBA suite.gba via devkitPro…")
-            execute_process(
-                COMMAND ${CMAKE_COMMAND} -E env
-                        "DEVKITPRO=${_vbam_dkp}"
-                        "DEVKITARM=${_vbam_dkp}/devkitARM"
-                        "PATH=${_vbam_dkp}/devkitARM/bin:${_vbam_dkp}/tools/bin:$ENV{PATH}"
-                        ${_vbam_devkitarm_make}
-                WORKING_DIRECTORY "${_vbam_roms_dir}/mgba-suite"
-                RESULT_VARIABLE _vbam_suite_build_rc
-                OUTPUT_QUIET ERROR_QUIET)
-            if(_vbam_suite_build_rc EQUAL 0 AND
-               EXISTS "${_vbam_roms_dir}/mgba-suite/suite.gba")
-                set(_vbam_suite_gba "${_vbam_roms_dir}/mgba-suite/suite.gba")
-            endif()
-        endif()
-    endif()
-
-    # Fall back to the official Docker build (mgba-emu/suite ships a
-    # `docker-build.sh` that runs `devkitpro/devkitarm make` in a
-    # container). This is what the upstream maintainer uses to publish
-    # suite.gba and what GitHub-Actions runners have available out of
-    # the box, so it's the right CI path.
-    if(NOT _vbam_suite_gba)
-        find_program(_vbam_docker NAMES docker)
-        if(_vbam_docker)
-            message(STATUS
-                "vbam-core test: building mGBA suite.gba via Docker (devkitpro/devkitarm)…")
-            execute_process(
-                COMMAND ${_vbam_docker} run --rm
-                        -v "${_vbam_roms_dir}/mgba-suite:/root/suite"
-                        -w /root/suite devkitpro/devkitarm make
-                WORKING_DIRECTORY "${_vbam_roms_dir}/mgba-suite"
-                RESULT_VARIABLE _vbam_suite_dock_rc
-                OUTPUT_QUIET ERROR_QUIET)
-            if(_vbam_suite_dock_rc EQUAL 0 AND
-               EXISTS "${_vbam_roms_dir}/mgba-suite/suite.gba")
-                set(_vbam_suite_gba "${_vbam_roms_dir}/mgba-suite/suite.gba")
-            endif()
-        endif()
-    endif()
-
-    if(_vbam_suite_gba AND NOT DEFINED VBAM_TEST_GBA_ROM)
-        set(VBAM_TEST_GBA_ROM "${_vbam_suite_gba}" CACHE FILEPATH
-            "Auto-fetched mGBA suite.gba")
-
-        # Extract the per-suite TestSuite struct addresses from the
-        # accompanying suite.elf via arm-none-eabi-objdump so the
-        # runner doesn't depend on a specific upstream commit /
-        # toolchain version. We emit a header that suite_runner.cpp
-        # picks up via __has_include — falling back to its hardcoded
-        # table if the header is absent.
-        get_filename_component(_vbam_suite_dir "${_vbam_suite_gba}" DIRECTORY)
-        set(_vbam_suite_elf "${_vbam_suite_dir}/suite.elf")
-        if(EXISTS "${_vbam_suite_elf}")
-            find_program(_vbam_arm_objdump
-                NAMES arm-none-eabi-objdump
-                HINTS "${_vbam_dkp}/devkitARM/bin")
-            if(_vbam_arm_objdump)
-                execute_process(
-                    COMMAND ${_vbam_arm_objdump} -t "${_vbam_suite_elf}"
-                    OUTPUT_VARIABLE _vbam_objdump_out
-                    ERROR_QUIET)
-                # objdump rows look like:
-                #   0802cc84 g     O .rodata  0000001c biosMathTestSuite
-                # Build a list of (name, addr) pairs for the 14 suites.
-                set(_vbam_suite_pairs "")
-                # Order MUST match the suites[] declaration in
-                # mgba-suite's main.c (the runner navigates the menu by
-                # pressing DOWN, so a mismatched order means the runner
-                # picks the wrong suite at each row).
-                set(_vbam_known_syms
-                    memory   memory
-                    ioRead   io-read
-                    timing   timing
-                    timers   timers
-                    timerIRQ timer-irq
-                    shifter  shifter
-                    carry    carry
-                    multiplyLong multiply-long
-                    biosMath bios-math
-                    dma      dma
-                    sioRead  sio-read
-                    sioTiming sio-timing
-                    miscEdge misc-edge
-                    video    video)
-                # Escape ';' so CMake's list-vs-string conversion
-                # doesn't eat them when we join the header pieces.
-                set(_vbam_HEADER_PRELUDE
-                    "// Generated by src/core/test/CMakeLists.txt — do not edit.\n// Maps suite name → TestSuite struct address in suite.elf,\n// extracted via arm-none-eabi-objdump for the freshly-built\n// suite.gba so suite_runner doesn't drift against upstream.\n#pragma once\n#define VBAM_SUITE_ADDRESSES_AUTO 1\nstatic const struct { const char* name@@@ uint32_t addr@@@ } kSuitesAuto[] = {\n")
-                set(_vbam_header "${_vbam_HEADER_PRELUDE}")
-                # Split objdump's output into individual lines so the
-                # CMake regex engine — which treats `.` as
-                # newline-matching by default — has a clean per-line
-                # scope to anchor on.
-                string(REPLACE ";" "\\;" _vbam_objdump_lines "${_vbam_objdump_out}")
-                string(REPLACE "\n" ";" _vbam_objdump_lines "${_vbam_objdump_lines}")
-                set(_vbam_count 0)
-                while(_vbam_known_syms)
-                    list(POP_FRONT _vbam_known_syms _vbam_sym _vbam_lbl)
-                    set(_vbam_addr "")
-                    foreach(_vbam_line IN LISTS _vbam_objdump_lines)
-                        if(_vbam_line MATCHES
-                            "^([0-9a-fA-F]+)[ \t].*[ \t]${_vbam_sym}TestSuite$")
-                            set(_vbam_addr "0x${CMAKE_MATCH_1}")
-                            break()
-                        endif()
-                    endforeach()
-                    if(_vbam_addr)
-                        list(APPEND _vbam_header
-                            "    { \"${_vbam_lbl}\", ${_vbam_addr} },\n")
-                        math(EXPR _vbam_count "${_vbam_count} + 1")
-                    endif()
-                endwhile()
-                list(APPEND _vbam_header "}@@@\n")
-                if(_vbam_count GREATER_EQUAL 10)
-                    string(JOIN "" _vbam_header_str ${_vbam_header})
-                    # Restore the @@@ placeholders we used to smuggle
-                    # ';' through CMake's list semantics back to real
-                    # semicolons in the emitted C source.
-                    string(REPLACE "@@@" ";" _vbam_header_str
-                        "${_vbam_header_str}")
-                    set(_vbam_addr_h "${_vbam_roms_dir}/suite_addresses.h")
-                    file(WRITE "${_vbam_addr_h}" "${_vbam_header_str}")
-                    target_include_directories(suite_runner PRIVATE
-                        "${_vbam_roms_dir}")
-                    target_compile_definitions(suite_runner PRIVATE
-                        VBAM_HAS_SUITE_ADDRESSES=1)
-                    message(STATUS
-                        "vbam-core test: extracted ${_vbam_count} TestSuite \
-addresses from suite.elf — runner will use the matched build")
-                else()
-                    message(STATUS
-                        "vbam-core test: could only extract ${_vbam_count}/14 \
-suite addresses; runner will fall back to its hardcoded table")
-                endif()
-            endif()
-        endif()
-    elseif(NOT _vbam_suite_gba)
-        message(STATUS
-            "vbam-core test: cloned mgba-emu/suite but could not locate \
-or build suite.gba — install devkitPro + libgba (sets \$DEVKITARM) \
-and reconfigure, or pass -DVBAM_TEST_GBA_ROM=<path> to use a prebuilt \
-copy. gba.suite will be skipped this run.")
     endif()
 endif()
 
@@ -589,7 +397,9 @@ if(CMAKE_CROSSCOMPILING)
     return()
 endif()
 
-# GBA accuracy suite (mGBA suite.gba)
+# GBA accuracy suite (mGBA suite.gba). The vendored pair is copied into the
+# build tree at configure time, so this exists by default; a user-supplied
+# VBAM_TEST_GBA_ROM overrides it.
 if(VBAM_TEST_GBA_ROM AND EXISTS "${VBAM_TEST_GBA_ROM}")
     set(_gba_args "--min-pass" "${VBAM_TEST_GBA_MIN_PASS}")
     if(VBAM_TEST_GBA_BIOS AND EXISTS "${VBAM_TEST_GBA_BIOS}")

@@ -63,40 +63,11 @@ jobs:
       - name: Install dependencies
         run: ./installdeps
 
-      # Best-effort attempt to make Docker available — CMake's
-      # auto-fetch path uses the official `devkitpro/devkitarm` image
-      # to build mGBA's suite.gba from source for the gba.suite CTest
-      # entry. macOS GHA runners do NOT ship Docker; we try Colima
-      # (Docker-compatible VM runtime, no Docker Desktop license
-      # needed), but it requires nested-VZ support which is flaky on
-      # the GHA macOS hosts. If Docker can't come up the gba.suite
-      # test gracefully skips at configure time — gb.blargg still
-      # runs since gb-test-roms ships prebuilt .gb files.
-      - if: matrix.build_options == 'default'
-        name: Ensure Docker is installed (best-effort)
-        continue-on-error: true
-        run: |
-          set +e
-          if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
-            echo "docker already installed: $(docker --version)"
-          else
-            brew install docker docker-compose colima || exit 0
-            colima start --vm-type=qemu || colima start || {
-                echo "::warning::colima could not start a VM on this runner — gba.suite will be skipped"
-                exit 0
-            }
-            echo "DOCKER_HOST=unix://$HOME/.colima/default/docker.sock" >> "$GITHUB_ENV"
-          fi
-          docker pull devkitpro/devkitarm || \
-              echo "::warning::devkitpro/devkitarm pull failed — gba.suite will be skipped"
-
       # Cmake build. The default-options matrix turns on
-      # VBAM_FETCH_TEST_ROMS — CMake clones Blargg gb-test-roms and
-      # mGBA's suite source from upstream, then builds suite.gba via
-      # the official `devkitpro/devkitarm` Docker image (same path
-      # mGBA's own docker-build.sh uses). If Docker isn't available
-      # on this runner the gba.suite test gracefully skips; gb.blargg
-      # always works since gb-test-roms ships prebuilt .gb files.
+      # VBAM_FETCH_TEST_ROMS — CMake clones Blargg gb-test-roms from
+      # upstream for gb.blargg (its ROMs ship prebuilt). gba.suite needs
+      # no fetching: mGBA's suite.gba/suite.sav pair is vendored in
+      # src/core/test and copied into the build tree at configure time.
       - name: Configure CMake
         run: >-
           cmake -B build -G Ninja
