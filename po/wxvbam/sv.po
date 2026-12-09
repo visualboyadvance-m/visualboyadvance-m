@@ -37,12 +37,12 @@ msgstr "Standardenhet"
 
 #: audio/internal/coreaudio.cpp:381
 msgid "Could not get CoreAudio device"
-msgstr "Kunde inte få CoreAudio-enhet"
+msgstr "Kunde inte hitta CoreAudio-enheten"
 
 #: audio/internal/coreaudio.cpp:449
 #, c-format
 msgid "Failed to allocate CoreAudio buffer %d: error %d"
-msgstr "Det gick inte att allokera CoreAudio-buffert %d: fel %d"
+msgstr "Det gick inte att reservera CoreAudio-buffert %d: fel %d"
 
 #: audio/internal/coreaudio.cpp:467
 #, c-format
@@ -73,7 +73,7 @@ msgstr "Game Boy-filer (*.dmg;*.gb;*.gbc;*.cgb;*.sgb;*.zip;*.7z;*.rar)|*.dmg;*.g
 
 #: cmdevents.cpp:286
 msgid "Open GB ROM file"
-msgstr "Öppna GB ROM-fil"
+msgstr "Öppna GB-ROM-fil"
 
 #: cmdevents.cpp:322
 msgid ""
@@ -91,7 +91,7 @@ msgstr "Välj Dot Code-fil"
 
 #: cmdevents.cpp:502 cmdevents.cpp:527
 msgid "E-Reader Dot Code (*.bin;*.raw)|*.bin;*.raw"
-msgstr "E-Reader-punktkod (*.bin;*.raw)|*.bin;*.raw"
+msgstr "E-Reader Dot Code (*.bin;*.raw)|*.bin;*.raw"
 
 #: cmdevents.cpp:549 cmdevents.cpp:755
 msgid "Select battery file"
@@ -99,7 +99,7 @@ msgstr "Välj batterifil"
 
 #: cmdevents.cpp:550 cmdevents.cpp:756
 msgid "Battery file (*.sav)|*.sav|Flash save (*.dat)|*.dat"
-msgstr "Batterifil (*.sav)|*.sav|Flash save (*.dat)|*.dat"
+msgstr "Batterifil (*.sav)|*.sav|Flash-sparfil (*.dat)|*.dat"
 
 #: cmdevents.cpp:561
 msgid ""
@@ -114,12 +114,12 @@ msgstr "Bekräfta import"
 #: cmdevents.cpp:569 panel.cpp:1194
 #, c-format
 msgid "Loaded battery %s"
-msgstr "Läste in batteri %s"
+msgstr "Batterifilen %s lästes in"
 
 #: cmdevents.cpp:571
 #, c-format
 msgid "Error loading battery %s"
-msgstr "Fel vid inläsning av batteri %s"
+msgstr "Fel vid inläsning av batterifilen %s"
 
 #: cmdevents.cpp:581
 msgid "Select code file"
@@ -147,7 +147,7 @@ msgstr "Kan inte öppna filen %s"
 #: cmdevents.cpp:621
 #, c-format
 msgid "Unsupported code file %s"
-msgstr "Kodfilen stöds inte %s"
+msgstr "Kodfilen %s stöds inte"
 
 #: cmdevents.cpp:691
 #, c-format
@@ -177,31 +177,31 @@ msgstr "Game Boy-ögonblicksbild (*.gbs)|*.gbs"
 msgid ""
 "Importing a snapshot file will erase any saved games (permanently after the "
 "next write). Do you want to continue?"
-msgstr "Om du importerar en snapshot-fil raderas alla sparade spel (permanent efter nästa skrivning). Vill du fortsätta?"
+msgstr "Import av en ögonblicksbildfil raderar alla sparade spel (permanent vid nästa skrivning). Vill du fortsätta?"
 
 #: cmdevents.cpp:742
 #, c-format
 msgid "Loaded snapshot file %s"
-msgstr "Läste in ögonblicksfilen %s"
+msgstr "Ögonblicksbildsfilen %s lästes in"
 
 #: cmdevents.cpp:744
 #, c-format
 msgid "Error loading snapshot file %s"
-msgstr "Fel vid inläsning av ögonblicksfilen %s"
+msgstr "Fel vid inläsning av ögonblicksbildsfilen %s"
 
 #: cmdevents.cpp:770
 #, c-format
 msgid "Wrote battery %s"
-msgstr "Skrev batteri %s"
+msgstr "Batterifilen %s skrevs"
 
 #: cmdevents.cpp:772 panel.cpp:1573
 #, c-format
 msgid "Error writing battery %s"
-msgstr "Fel vid skrivning av batteri %s"
+msgstr "Fel vid skrivning av batterifilen %s"
 
 #: cmdevents.cpp:780
 msgid "EEPROM saves cannot be exported"
-msgstr "EEPROM sparfiler kan inte exporteras"
+msgstr "EEPROM-sparfiler kan inte exporteras"
 
 #: cmdevents.cpp:787
 msgid "Game Shark Snapshot (*.sps)|*.sps"
@@ -214,12 +214,12 @@ msgstr "Exporterad från Visual Boy Advance-M"
 #: cmdevents.cpp:816
 #, c-format
 msgid "Saved snapshot file %s"
-msgstr "Sparade ögonblicksfilen %s"
+msgstr "Ögonblicksbildsfilen %s sparades"
 
 #: cmdevents.cpp:818 cmdevents.cpp:878
 #, c-format
 msgid "Error saving snapshot file %s"
-msgstr "Fel vid sparandet av ögonblicksfilen %s"
+msgstr "Fel vid sparande av ögonblicksbildsfilen %s"
 
 #: cmdevents.cpp:834 cmdevents.cpp:932 cmdevents.cpp:1005 cmdevents.cpp:1077
 #: gfxviewers.cpp:1699 gfxviewers.cpp:1866 viewers.cpp:612 viewers.cpp:837
@@ -229,12 +229,12 @@ msgstr "Välj utdatafil"
 
 #: cmdevents.cpp:835 gfxviewers.cpp:1700 gfxviewers.cpp:1867 viewsupt.cpp:1322
 msgid "PNG images|*.png|BMP images|*.bmp"
-msgstr "PNG bilder|*.png|BMP-bilder|*.bmp"
+msgstr "PNG-bilder|*.png|BMP-bilder|*.bmp"
 
 #: cmdevents.cpp:876 sys.cpp:724
 #, c-format
 msgid "Wrote snapshot %s"
-msgstr "Skrev ögonblicksfilen %s"
+msgstr "Ögonblicksbilden %s skrevs"
 
 #: cmdevents.cpp:900 cmdevents.cpp:973 cmdevents.cpp:1045 cmdevents.cpp:1114
 msgid " files ("
@@ -250,17 +250,17 @@ msgstr "Välj tillståndsfil"
 
 #: cmdevents.cpp:1455 cmdevents.cpp:1554
 msgid "Visual Boy Advance saved game files|*.sgm"
-msgstr "Visual Boy Advance sparade spelfiler|*.sgm"
+msgstr "Sparfiler för Visual Boy Advance|*.sgm"
 
 #: cmdevents.cpp:1579 panel.cpp:1545
 #, c-format
 msgid "Error saving state %s"
-msgstr "Fel vid sparande av tillstånd %s"
+msgstr "Fel vid sparande av tillståndet %s"
 
 #: cmdevents.cpp:1604 cmdevents.cpp:1614 cmdevents.cpp:1625
 #, c-format
 msgid "Current state slot #%d"
-msgstr "Aktuell tillståndsplats #%d"
+msgstr "Aktuell sparplats #%d"
 
 #: cmdevents.cpp:1688
 msgid "Cannot use Colorizer Hack when Game Boy BIOS File is enabled."
@@ -288,11 +288,11 @@ msgstr "Det gick inte att läsa in Lua-skriptet — se konsolen"
 
 #: cmdevents.cpp:2019
 msgid "Set to 0 for pseudo tty"
-msgstr "Sätt till 0 för pseudo tty"
+msgstr "Ange 0 för pseudoterminal"
 
 #: cmdevents.cpp:2021
 msgid "Port to wait for connection:"
-msgstr "Port att vänta på anslutning vid:"
+msgstr "Port att lyssna på:"
 
 #: cmdevents.cpp:2022
 msgid "GDB Connection"
@@ -306,11 +306,11 @@ msgstr "Väntar på anslutning vid %s"
 #: cmdevents.cpp:2081
 #, c-format
 msgid "Waiting for connection on port %d"
-msgstr "Väntar på anslutning vid port %d"
+msgstr "Väntar på anslutning på port %d"
 
 #: cmdevents.cpp:2085
 msgid "Waiting for GDB..."
-msgstr "Väntar på GDB..."
+msgstr "Väntar på GDB…"
 
 #: cmdevents.cpp:2452 cmdevents.cpp:2465 cmdevents.cpp:2490 cmdevents.cpp:2495
 #, c-format
@@ -347,7 +347,7 @@ msgid ""
 "Copyright (C) 1999-2003 Forgotten\n"
 "Copyright (C) 2004-2006 VBA development team\n"
 "Copyright (C) 2007-2020 VBA-M development team"
-msgstr "Copyright (C) 1999-2003 Forgotten\nCopyright (C) 2004-2006 VBA:s utvecklingsgrupp\nCopyright (C) 2007-2020 VBA-M:s utvecklingsgrupp"
+msgstr "Copyright (C) 1999–2003 Forgotten\nCopyright (C) 2004–2006 VBA:s utvecklingsgrupp\nCopyright (C) 2007–2020 VBA-M:s utvecklingsgrupp"
 
 #: cmdevents.cpp:2618
 msgid ""
@@ -363,7 +363,7 @@ msgid ""
 "\n"
 "You should have received a copy of the GNU General Public License\n"
 "along with this program. If not, see http://www.gnu.org/licenses ."
-msgstr "Detta program är fri programvara: du kan vidaredistribuera det och / eller ändra det enligt villkoren i GNU General Public License som publiceras av Free Software Foundation, antingen version 2 av licensen eller (efter eget val) någon senare version.\n\nDetta program distribueras i hopp om att det kommer att vara användbart, men UTAN NÅGON GARANTI; utan ens den underförstådda garantin om SÄLJBARHET eller LÄMPLIGHET FÖR ETT BESTÄMT SYFTE. Se GNU General Public License för mer information.\n\nDu bör ha fått en kopia av GNU General Public License tillsammans med detta program. Om inte, se http://www.gnu.org/licenses ."
+msgstr "Detta program är fri programvara: du får distribuera det vidare och/eller ändra det\ni enlighet med villkoren i GNU General Public License, som publiceras av\nFree Software Foundation, antingen version 2 av licensen eller\n(om du vill) en senare version.\n\nProgrammet distribueras i hopp om att det ska vara användbart,\nmen UTAN NÅGON GARANTI, inte ens underförstådda garantier om\nSÄLJBARHET eller LÄMPLIGHET FÖR ETT VISST ÄNDAMÅL. Se\nGNU General Public License för mer information.\n\nDu bör ha fått en kopia av GNU General Public License\ntillsammans med programmet. Om inte, se http://www.gnu.org/licenses."
 
 #: cmdevents.cpp:2676 extra-translations.cpp:16
 msgid "Close"
@@ -379,7 +379,7 @@ msgstr "Stoppa &länk"
 
 #: cmdevents.cpp:2926 xrc/MainMenu.xrc:272
 msgid "Start &Link..."
-msgstr "Starta &länk ..."
+msgstr "Starta &länk…"
 
 #: cmdevents.cpp:2962
 #, c-format
@@ -409,12 +409,12 @@ msgstr "Bekräfta"
 #: dialogs/accel-config.cpp:304
 #, c-format
 msgid "This will unassign \"%s\" from \"%s\". Are you sure?"
-msgstr "Detta kommer att avmarkera ”%s” från ”%s”. Är du säker?"
+msgstr "Det här tar bort tilldelningen av ”%s” från ”%s”. Är du säker?"
 
 #: dialogs/base-dialog.cpp:183
 #, c-format
 msgid "Failed to load lazy tab '%s'"
-msgstr "Det gick inte att läsa in den lata fliken ”%s”"
+msgstr "Det gick inte att läsa in den senarelagda fliken ”%s”"
 
 #: dialogs/directories-config.cpp:52
 msgid "Browse"
@@ -434,7 +434,7 @@ msgstr "Det gick inte att läsa in fliken DisplayConfig ”%s”"
 msgid ""
 "Neither HDR nor 10-bit SDR is available: no native Wayland (Vulkan) renderer"
 " was found, so the display fell back to XWayland (8-bit SDR only)."
-msgstr "Varken HDR eller 10-bitars SDR är tillgängligt: ingen inbyggd Wayland-renderare (Vulkan) hittades, så skärmen återgick till XWayland (endast 8-bitars SDR)."
+msgstr "Varken HDR eller 10-bitars SDR är tillgängligt: ingen inbyggd Wayland-renderare (Vulkan) hittades, så XWayland används i stället (endast 8-bitars SDR)."
 
 #: dialogs/display-config.cpp:1003
 msgid "Invalid color correction profile"
@@ -450,12 +450,12 @@ msgstr "HDR"
 #: xrc/GameBoyAdvanceConfigSaveType.xrc:25 xrc/SoundConfigGameBoy.xrc:21
 #: xrc/SoundConfigGameBoyAdvance.xrc:19
 msgid "None"
-msgstr "Inga"
+msgstr "Ingen"
 
 #: dialogs/display-config.cpp:1324
 #, c-format
 msgid "No usable rpi plugins found in %s"
-msgstr "Inga användbara rpi plugins funna i %s"
+msgstr "Inga användbara RPi-insticksmoduler hittades i %s"
 
 #: dialogs/display-config.cpp:1377
 msgid "DLSS-NR (Experimental)"
@@ -469,7 +469,7 @@ msgstr "Aktivera &DLSS-NR"
 msgid ""
 "Runs every frame through the DLSS-NR neural rendering model. Very slow and "
 "experimental."
-msgstr "Kör varje bildruta genom DLSS-NR:s neurala renderingsmodell. Mycket långsam och experimentell."
+msgstr "Låter DLSS-NR:s neurala renderingsmodell behandla varje bildruta. Funktionen är mycket långsam och experimentell."
 
 #: dialogs/display-config.cpp:1399
 msgid "Use Frame &History"
@@ -495,7 +495,7 @@ msgstr "Kör modellen mer sällan när spelet inte når sin fulla bildfrekvens v
 
 #: dialogs/display-config.cpp:1407
 msgid "Compose at S&caled Height"
-msgstr "Beräkna vid skale&rad höjd"
+msgstr "Beräkna vid ska&lad höjd"
 
 #: dialogs/display-config.cpp:1408
 msgid ""
@@ -504,7 +504,7 @@ msgid ""
 " and it leaves the display filter's own detail on screen -- composed at full"
 " size the correction replaces it with the model's scaled-up output. The "
 "picture is sharper, and no longer the model's exactly."
-msgstr "Beräknar korrigeringen vid den skalade höjden och sprider ut den över bildrutan i stället för vid bildrutans egen storlek. Det går mycket snabbare vid stora skalningsfaktorer och bevarar skärmfiltrets egna detaljer. Om korrigeringen komponerades i full storlek skulle de ersättas av modellens uppskalade utdata. Bilden blir skarpare, men inte längre exakt modellens."
+msgstr "Beräknar korrigeringen vid den skalade höjden och sprider ut den över bildrutan i stället för att arbeta i bildrutans ursprungliga storlek. Det går mycket snabbare vid stora skalningsfaktorer och bevarar visningsfiltrets detaljer. Om korrigeringen gjordes i full storlek skulle den ersätta detaljerna med modellens uppskalade utdata. Bilden blir skarpare, men motsvarar inte längre modellens utdata exakt."
 
 #: dialogs/display-config.cpp:1422
 msgid "&Pre-filter"
@@ -514,7 +514,7 @@ msgstr "&Förfilter"
 msgid ""
 "Run DLSS-NR on the emulated image, then let the display filter scale the "
 "result. The cheapest: the model sees the unscaled frame."
-msgstr "Kör DLSS-NR på den emulerade bilden och låter sedan skärmfiltret skala resultatet. Billigast: modellen ser den oskalade bildrutan."
+msgstr "Kör DLSS-NR på den emulerade bilden och låt sedan visningsfiltret skala resultatet. Det här alternativet kräver minst resurser: modellen bearbetar den oskalade bildrutan."
 
 #: dialogs/display-config.cpp:1427
 msgid "P&ost-filter"
@@ -522,7 +522,7 @@ msgstr "Efter&filter"
 
 #: dialogs/display-config.cpp:1428
 msgid "Run DLSS-NR over the display filter's output, at the filtered size."
-msgstr "Kör DLSS-NR på skärmfiltrets utdata i den filtrerade storleken."
+msgstr "Kör DLSS-NR på visningsfiltrets utdata i den upplösning som filtret ger."
 
 #: dialogs/display-config.cpp:1431
 msgid "At display si&ze"
@@ -533,7 +533,7 @@ msgid ""
 "Scale the display filter's output up to the size it is shown at and run "
 "DLSS-NR over that, as over a screenshot of the game. Scaled Height bounds "
 "the cost."
-msgstr "Skalar upp skärmfiltrets utdata till den visade storleken och kör DLSS-NR på den, som på en skärmbild av spelet. Skalad höjd begränsar kostnaden."
+msgstr "Skalar upp visningsfiltrets utdata till den visade storleken och kör DLSS-NR på bilden, som om den vore en skärmbild av spelet. Skalad höjd begränsar beräkningskostnaden."
 
 #: dialogs/display-config.cpp:1435
 msgid "Apply:"
@@ -564,7 +564,7 @@ msgstr "Leverantör"
 msgid ""
 "The style, local tone and local structure the model is conditioned on. "
 "Neutral turns local tone and structure off, Vendor raises structure."
-msgstr "Den stil, lokala ton och lokala struktur som modellen utgår från. Neutral stänger av lokal ton och struktur, medan Leverantör förstärker strukturen."
+msgstr "Stilen, den lokala tonen och den lokala strukturen som modellen utgår från. Läget Neutral stänger av lokal ton och struktur, medan Leverantör förstärker strukturen."
 
 #: dialogs/display-config.cpp:1462 xrc/DisplayConfigColorCorrection.xrc:11
 msgid "Profile:"
@@ -577,7 +577,7 @@ msgstr "Intensitet:"
 #: dialogs/display-config.cpp:1466
 msgid ""
 "Blend of the model's picture against the game's. Above 100% extrapolates."
-msgstr "Blandning mellan modellens bild och spelets. Över 100 % extrapoleras."
+msgstr "Blandning av modellens bild och spelets bild. Värden över 100 % innebär extrapolering."
 
 #: dialogs/display-config.cpp:1468
 msgid "Scaled Height:"
@@ -591,7 +591,7 @@ msgstr "px"
 msgid ""
 "Frames taller than this are scaled down before the model runs, and back up "
 "after. Lower is faster."
-msgstr "Bildrutor högre än detta skalas ned innan modellen körs och upp igen efteråt. Lägre värde är snabbare."
+msgstr "Bildrutor som är högre än det här värdet skalas ned innan modellen körs och upp igen efteråt. Lägre värden ger snabbare körning."
 
 #: dialogs/display-config.cpp:1475
 msgid "Profile"
@@ -639,7 +639,7 @@ msgstr "Hudstruktur:"
 msgid ""
 "Structure on skin, through the automatic mask (nr_frame --skin-structure). "
 "Setting this or Automatic Mask turns the automatic mask on."
-msgstr "Struktur på hud via den automatiska masken (nr_frame --skin-structure). Om du ställer in detta eller Automatisk mask aktiveras den automatiska masken."
+msgstr "Struktur för huden via den automatiska masken (nr_frame --skin-structure). Om du ställer in detta eller Automatisk mask aktiveras den automatiska masken."
 
 #: dialogs/display-config.cpp:1496
 msgid "Automatic Mask:"
@@ -648,7 +648,7 @@ msgstr "Automatisk mask:"
 #: dialogs/display-config.cpp:1498
 msgid ""
 "Structure through the automatic mask outside skin (nr_frame --auto-mask)."
-msgstr "Struktur via den automatiska masken utanför hud (nr_frame --auto-mask)."
+msgstr "Struktur via den automatiska masken för områden utanför huden (nr_frame --auto-mask)."
 
 #: dialogs/display-config.cpp:1499
 msgid "Frame Index:"
@@ -656,7 +656,7 @@ msgstr "Bildruteindex:"
 
 #: dialogs/display-config.cpp:1501
 msgid "Seeds the model's noise channels (nr_frame --frame-index)."
-msgstr "Initierar modellens bruskanaler (nr_frame --frame-index)."
+msgstr "Anger startvärden för modellens bruskanaler (nr_frame --frame-index)."
 
 #: dialogs/display-config.cpp:1502
 msgid "Detail Strength:"
@@ -665,7 +665,7 @@ msgstr "Detaljstyrka:"
 #: dialogs/display-config.cpp:1504
 msgid ""
 "High-frequency weight of the model's change (nr_frame --detail-strength)."
-msgstr "Högfrekvensvikt för modellens ändring (nr_frame --detail-strength)."
+msgstr "Vikt för högfrekventa detaljer i modellens ändring (nr_frame --detail-strength)."
 
 #: dialogs/display-config.cpp:1505
 msgid "Colour Strength:"
@@ -674,7 +674,7 @@ msgstr "Färgstyrka:"
 #: dialogs/display-config.cpp:1507
 msgid ""
 "Low-frequency weight of the model's change (nr_frame --colour-strength)."
-msgstr "Lågfrekvensvikt för modellens ändring (nr_frame --colour-strength)."
+msgstr "Vikt för lågfrekventa färger i modellens ändring (nr_frame --colour-strength)."
 
 #: dialogs/display-config.cpp:1508
 msgid "Detail Radius:"
@@ -689,11 +689,11 @@ msgstr "Radien för gränsen mellan detalj och färg (nr_frame --detail-radius).
 msgid ""
 "A PNG control mask (nr_frame --control-mask): red scales the blend, green "
 "the tone and blue the structure. It is resized to the filtered frame."
-msgstr "En PNG-styrmask (nr_frame --control-mask): rött skalar blandningen, grönt tonen och blått strukturen. Den ändrar storlek till den filtrerade bildrutan."
+msgstr "En PNG-styrmask (nr_frame --control-mask): den röda kanalen styr blandningen, den gröna tonen och den blå strukturen. Masken skalas till den filtrerade bildrutans storlek."
 
 #: dialogs/display-config.cpp:1518
 msgid "Browse..."
-msgstr "Bläddra..."
+msgstr "Bläddra…"
 
 #: dialogs/display-config.cpp:1519
 msgid "Clear"
@@ -718,17 +718,17 @@ msgstr "Inte tillgängligt när DLSS-NR är aktiverat."
 #: dialogs/display-config.cpp:1657 dialogs/display-config.cpp:2048
 #: xrc/DisplayConfigBasic.xrc:192
 msgid "Plugin"
-msgstr "Plugin"
+msgstr "Insticksmodul"
 
 #: dialogs/display-config.cpp:1666
 #, c-format
 msgid "Using pixel filter: %s"
-msgstr "Använder bildpunktsfilter: %s"
+msgstr "Använder pixelfilter: %s"
 
 #: dialogs/display-config.cpp:1676
 #, c-format
 msgid "interframe blend: %s"
-msgstr "bildruteutjämning: %s"
+msgstr "bildruteblandning: %s"
 
 #: dialogs/game-boy-config.cpp:146 xrc/GameBoyAdvanceConfigBootRom.xrc:45
 #: xrc/GameBoyConfigBootRom.xrc:66 xrc/GameBoyConfigBootRom.xrc:87
@@ -797,11 +797,11 @@ msgstr " + Batteri"
 
 #: dialogs/gb-rom-info.cpp:71
 msgid " + Rumble"
-msgstr " + Rumble"
+msgstr " + Vibration"
 
 #: dialogs/gb-rom-info.cpp:72
 msgid " + Motion Sensor"
-msgstr " + Motion Sensor"
+msgstr " + Rörelsesensor"
 
 #: dialogs/gb-rom-info.cpp:74
 #, c-format
@@ -907,12 +907,12 @@ msgstr "%02X (Världen)"
 #: dialogs/gb-rom-info.cpp:198
 #, c-format
 msgid "%02X (Actual: %02X)"
-msgstr "%02X (Faktisk: %02X)"
+msgstr "%02X (Verkligt värde: %02X)"
 
 #: dialogs/gb-rom-info.cpp:201
 #, c-format
 msgid "%04X (Actual: %04X)"
-msgstr "%04X (Faktisk: %04X)"
+msgstr "%04X (Verkligt värde: %04X)"
 
 #: dialogs/joypad-config.cpp:155
 msgid "Failed to load JoyPanel"
@@ -930,12 +930,12 @@ msgstr "Special"
 #: dialogs/joypad-config.cpp:200
 #, c-format
 msgid "Failed to load joypad sub-tab '%s'"
-msgstr "Det gick inte att läsa in handkontrollsunderfliken ”%s”"
+msgstr "Det gick inte att läsa in underfliken ”%s” för handkontroller"
 
 #: dialogs/sound-config.cpp:198
 #, c-format
 msgid "Failed to load SoundConfig tab '%s'"
-msgstr "Det gick inte att läsa in fliken SoundConfig ”%s”"
+msgstr "Det gick inte att läsa in fliken ”%s” i SoundConfig"
 
 #: dialogs/sound-config.cpp:387
 #, c-format
@@ -964,7 +964,7 @@ msgstr "Licens"
 
 #: extra-translations.cpp:19
 msgid "OK"
-msgstr "Ok"
+msgstr "Okej"
 
 #: gfxviewers.cpp:1232
 msgid "Select output file and type"
@@ -974,7 +974,7 @@ msgstr "Välj utdatafil och typ"
 msgid ""
 "Windows Palette (*.pal)|*.pal|PaintShop Palette (*.pal)|*.pal|Adobe Color "
 "Table (*.act)|*.act"
-msgstr "Windows Palette (*.pal)|*.pal|PaintShop Palette (*.pal)|*.pal|Adobe Color Table (*.act)|*.act"
+msgstr "Windows-palett (*.pal)|*.pal|PaintShop-palett (*.pal)|*.pal|Adobe-färgtabell (*.act)|*.act"
 
 #: guiinit.cpp:104
 msgid "Start!"
@@ -986,15 +986,15 @@ msgstr "Anslut"
 
 #: guiinit.cpp:155 guiinit.cpp:182
 msgid "You must enter a valid host name"
-msgstr "Du måste slå in ett giltigt värdnamn"
+msgstr "Du måste ange ett giltigt värdnamn"
 
 #: guiinit.cpp:156 guiinit.cpp:183
 msgid "Host name invalid"
-msgstr "Värdnamn ej giltigt"
+msgstr "Värdnamnet är ogiltigt"
 
 #: guiinit.cpp:185
 msgid "Waiting for clients..."
-msgstr "Väntar på klienter..."
+msgstr "Väntar på klienter…"
 
 #: guiinit.cpp:186
 #, c-format
@@ -1003,7 +1003,7 @@ msgstr "Serverns IP-adress är: %s\n"
 
 #: guiinit.cpp:188
 msgid "Waiting for connection..."
-msgstr "Väntar på anslutning..."
+msgstr "Väntar på anslutning…"
 
 #: guiinit.cpp:189
 #, c-format
@@ -1021,19 +1021,19 @@ msgstr "Välj fuskfil"
 
 #: guiinit.cpp:294
 msgid "VBA cheat lists (*.clt)|*.clt|CHT cheat lists (*.cht)|*.cht"
-msgstr "VBA fusklistor (*.clt)|*.clt|CHT fusklistor (*.cht)|*.cht"
+msgstr "VBA-fusklistor (*.clt)|*.clt|CHT-fusklistor (*.cht)|*.cht"
 
 #: guiinit.cpp:316 panel.cpp:1252
 msgid "Loaded cheats"
-msgstr "Laddade fusk"
+msgstr "Fusk har lästs in"
 
 #: guiinit.cpp:350
 msgid "VBA cheat lists (*.clt)|*.clt"
-msgstr "VBA fusklistor (*.clt)|*.clt"
+msgstr "VBA-fusklistor (*.clt)|*.clt"
 
 #: guiinit.cpp:371
 msgid "Saved cheats"
-msgstr "Sparade fusk"
+msgstr "Fusk har sparats"
 
 #: guiinit.cpp:399 guiinit.cpp:418
 msgid "Restore old values?"
@@ -1049,11 +1049,11 @@ msgstr "Generisk kod"
 
 #: guiinit.cpp:898 guiinit.cpp:1150
 msgid "Number cannot be empty"
-msgstr "Nummer kan inte vara tomt"
+msgstr "Numret får inte vara tomt"
 
 #: guiinit.cpp:948
 msgid "Search produced no results"
-msgstr "Sökning producerade inga resultat"
+msgstr "Sökningen gav inga resultat"
 
 #: guiinit.cpp:1111
 msgid "8-bit "
@@ -1069,32 +1069,32 @@ msgstr "32-bit "
 
 #: guiinit.cpp:1125
 msgid "Signed decimal"
-msgstr "Signerad decimal"
+msgstr "Decimal med tecken"
 
 #: guiinit.cpp:1129
 msgid "Unsigned decimal"
-msgstr "Osignerad decimal"
+msgstr "Decimal utan tecken"
 
 #: guiinit.cpp:1133
 msgid "Unsigned hexadecimal"
-msgstr "Osignerad hexadecimal"
+msgstr "Hexadecimal utan tecken"
 
 #: guiinit.cpp:1721
 msgid "Main icon not found"
-msgstr "Huvudikon ej funnen"
+msgstr "Huvudikonen hittades inte"
 
 #: guiinit.cpp:1759
 msgid "Main display panel not found"
-msgstr "Huvudvisningspanel ej funnen"
+msgstr "Huvudpanelen hittades inte"
 
 #: guiinit.cpp:2042
 #, c-format
 msgid "Invalid menu item %s; removing"
-msgstr "Ogiltigt menyföremål %s; tar bort"
+msgstr "Ogiltigt menyalternativ %s; tar bort det"
 
 #: guiinit.cpp:2089
 msgid "JoyBus host invalid; disabling"
-msgstr "JoyBus värd ogiltig; inaktiverar"
+msgstr "Ogiltig JoyBus-värd; inaktiverar"
 
 #: guiinit.cpp:2353
 msgid "Code"
@@ -1128,7 +1128,7 @@ msgstr "Åsidosättningar för spel"
 msgid ""
 "The INI file was written for a more recent version of VBA-M. Some INI option"
 " values may have been reset."
-msgstr "INI-filen skrevs för en nyare version av VBA-M. Vissa INI-alternativvärden kan ha återställts."
+msgstr "INI-filen skapades med en senare version av VBA-M. Värden för vissa INI-alternativ kan ha återställts."
 
 #: opts.cpp:353 opts.cpp:369 opts.cpp:599
 #, c-format
@@ -1152,7 +1152,7 @@ msgstr "Okänt alternativ %s med värdet %s"
 msgid ""
 "VisualBoyAdvance-M needs your permission to open \"%s\". Allow this folder "
 "to open it and any other ROM in it from now on, or choose the file alone."
-msgstr "VisualBoyAdvance-M behöver ditt tillstånd för att öppna \"%s\". Tillåt att den här mappen öppnas och att alla andra ROM-filer i den öppnas framöver, eller välj endast filen."
+msgstr "VisualBoyAdvance-M behöver ditt tillstånd för att öppna ”%s”. Tillåt åtkomst till mappen för att öppna den och andra ROM-filer där framöver, eller välj bara filen."
 
 #: panel.cpp:782
 msgid "Allow"
@@ -1161,38 +1161,38 @@ msgstr "Tillåt"
 #: panel.cpp:823
 #, c-format
 msgid "%s is not a valid ROM file"
-msgstr "%s är inte en giltig ROM fil"
+msgstr "%s är inte en giltig ROM-fil"
 
 #: panel.cpp:824 panel.cpp:890 panel.cpp:984
 msgid "Problem loading file"
-msgstr "Problem vid laddning av fil"
+msgstr "Problem med att läsa in filen"
 
 #: panel.cpp:889
 #, c-format
 msgid "Unable to load Game Boy ROM %s"
-msgstr "Oförmögen att ladda Game Boy ROM %s"
+msgstr "Det går inte att läsa in Game Boy-ROM-filen %s"
 
 #: panel.cpp:930
 msgid ""
 "Cannot use Game Boy BIOS file when Colorizer Hack is enabled, disabling Game"
 " Boy BIOS file."
-msgstr "Det går inte att använda Game Boy BIOS-filen när Colorizer Hack är aktiverat, vilket inaktiverar Game Boy BIOS-filen."
+msgstr "Det går inte att använda Game Boy BIOS-filen när Colorizer Hack är aktiverat. Game Boy BIOS-filen inaktiveras."
 
 #: panel.cpp:960 panel.cpp:1088
 #, c-format
 msgid "Could not load BIOS %s"
-msgstr "Kunde inte ladda BIOS %s"
+msgstr "Det gick inte att läsa in BIOS %s"
 
 #: panel.cpp:983
 #, c-format
 msgid "Unable to load Game Boy Advance ROM %s"
-msgstr "Oförmögen att ladda Game Boy Advance ROM %s"
+msgstr "Det går inte att läsa in Game Boy Advance-ROM-filen %s"
 
 #: panel.cpp:1149
 msgid ""
 "Active link mode does not match this ROM; use Options > Link > Start Link to"
 " reconnect."
-msgstr "Aktivt länkläge matchar inte denna ROM; använd Alternativ > Länk > Starta länk för att ansluta igen."
+msgstr "Det aktiva länkläget är inte kompatibelt med den här ROM-filen. Använd Alternativ > Länk > Starta länk för att ansluta igen."
 
 #: panel.cpp:1295
 msgid " player "
@@ -1355,7 +1355,7 @@ msgstr "Det gick inte att skapa Android-videoyta"
 
 #: panel.cpp:5145
 msgid "Failed to initialize SDL video subsystem"
-msgstr "Det gick inte att initialisera SDL-videosubsystemet."
+msgstr "Det gick inte att initiera SDL-videosystemet"
 
 #: panel.cpp:5157
 msgid "Failed to initialize SDL video"
@@ -1421,15 +1421,15 @@ msgstr "Inaktiverar GLX VSync."
 
 #: panel.cpp:7300
 msgid "Failed to set glXSwapIntervalEXT"
-msgstr "Misslyckades sätta glXSwapIntervalEXT"
+msgstr "Det gick inte att ställa in glXSwapIntervalEXT"
 
 #: panel.cpp:7309
 msgid "Failed to set glXSwapIntervalSGI"
-msgstr "Misslyckades sätta glXSwapIntervalSGI"
+msgstr "Det gick inte att ställa in glXSwapIntervalSGI"
 
 #: panel.cpp:7318
 msgid "Failed to set glXSwapIntervalMESA"
-msgstr "Misslyckades sätta glXSwapIntervalMESA"
+msgstr "Det gick inte att ställa in glXSwapIntervalMESA"
 
 #: panel.cpp:7327
 msgid "No support for wglGetExtensionsStringEXT"
@@ -1441,7 +1441,7 @@ msgstr "Inget stöd för WGL_EXT_swap_control"
 
 #: panel.cpp:7339
 msgid "Failed to set wglSwapIntervalEXT"
-msgstr "Misslyckades sätta wglSwapIntervalEXT"
+msgstr "Det gick inte att ställa in wglSwapIntervalEXT"
 
 #: panel.cpp:7345
 msgid "No VSYNC available on this platform"
@@ -1481,7 +1481,7 @@ msgstr "D3D12-enhet skapad (%s)"
 #: panel.cpp:7850
 #, c-format
 msgid "Failed to create command queue: 0x%08X"
-msgstr "Det gick inte att skapa kommando-kö: 0x%08X"
+msgstr "Det gick inte att skapa kommandokö: 0x%08X"
 
 #: panel.cpp:7876
 #, c-format
@@ -1496,7 +1496,7 @@ msgstr "Det gick inte att hämta IDXGISwapChain3: 0x%08X"
 #: panel.cpp:7913
 msgid ""
 "HDR: display/swapchain does not support BT.2020 PQ; output will be SDR."
-msgstr "HDR: skärm/växlingskedja stöder inte BT.2020 PQ; utdata blir SDR."
+msgstr "HDR: skärmen eller växlingskedjan stöder inte BT.2020 PQ; utdata blir SDR."
 
 #: panel.cpp:7923
 #, c-format
@@ -1556,11 +1556,11 @@ msgstr "Det gick inte att skapa vertexbuffert: 0x%08X"
 #: panel.cpp:8157
 #, c-format
 msgid "Failed to create fence: 0x%08X"
-msgstr "Det gick inte att skapa staket: 0x%08X"
+msgstr "Det gick inte att skapa fence-objekt: 0x%08X"
 
 #: panel.cpp:8160
 msgid "Failed to create fence event"
-msgstr "Det gick inte att skapa stakethändelse"
+msgstr "Det gick inte att skapa fence-händelse"
 
 #: panel.cpp:8162
 msgid "D3D12 pipeline fully initialized"
@@ -1589,7 +1589,7 @@ msgstr "Det gick inte att ladda upp textur"
 msgid ""
 "D3D11: failed to create device; Simple renderer will use the software (wx) "
 "path."
-msgstr "D3D11: det gick inte att skapa enhet; enkel renderare använder programvägen (wx)."
+msgstr "D3D11: det gick inte att skapa enheten; enkelrenderaren använder programvaruvägen (wx)."
 
 #: panel.cpp:8903
 #, c-format
@@ -1600,13 +1600,13 @@ msgstr "D3D11: det gick inte att skapa växlingskedja: 0x%08X"
 msgid ""
 "D3D11: d3dcompiler_47.dll not found; Simple renderer will use the software "
 "(wx) path."
-msgstr "D3D11: d3dcompiler_47.dll hittades inte; enkel renderare använder programvägen (wx)."
+msgstr "D3D11: d3dcompiler_47.dll hittades inte; enkelrenderaren använder programvaruvägen (wx)."
 
 #: panel.cpp:9021
 msgid ""
 "D3D11: blit shader setup failed; Simple renderer will use the software (wx) "
 "path."
-msgstr "D3D11: inställning av blit-skuggning misslyckades; enkel renderare använder programvägen (wx)."
+msgstr "D3D11: det gick inte att konfigurera blit-shadern; enkelrenderaren använder programvaruvägen (wx)."
 
 #: panel.cpp:9347
 msgid "Using Direct3D 9Ex (dynamically loaded)"
@@ -1618,7 +1618,7 @@ msgstr "Det gick inte att läsa in d3d9.dll"
 
 #: panel.cpp:9360
 msgid "Failed to create Direct3D 9 interface"
-msgstr "Det gick inte att skapa Direct3D 9-gränssnitt"
+msgstr "Det gick inte att skapa Direct3D 9-gränssnittet"
 
 #: panel.cpp:9363
 msgid "Using Direct3D 9"
@@ -1640,7 +1640,7 @@ msgstr "Maskinvarubaserad vertexbearbetning saknas, återgår till programvara"
 #: panel.cpp:9434
 #, c-format
 msgid "Failed to create Direct3D device: 0x%08X"
-msgstr "Det gick inte att skapa Direct3D-enhet: 0x%08X"
+msgstr "Det gick inte att skapa Direct3D-enheten: 0x%08X"
 
 #: panel.cpp:9439
 #, c-format
@@ -1660,7 +1660,7 @@ msgstr "Det gick inte att hämta adapterns visningsläge för återställning: 0
 #: panel.cpp:9529
 #, c-format
 msgid "Attempting Direct3D device reset (SwapEffect: %s)"
-msgstr "Försöker återställa Direct3D-enhet (SwapEffect: %s)"
+msgstr "Försöker återställa Direct3D-enheten (SwapEffect: %s)"
 
 #: panel.cpp:9536
 msgid "Reset with FlipEx failed, retrying with Discard swap effect"
@@ -1669,26 +1669,26 @@ msgstr "Återställning med FlipEx misslyckades, försöker igen med växlingsef
 #: panel.cpp:9548
 #, c-format
 msgid "Failed to reset Direct3D device: 0x%08X"
-msgstr "Det gick inte att återställa Direct3D-enhet: 0x%08X"
+msgstr "Det gick inte att återställa Direct3D-enheten: 0x%08X"
 
 #: panel.cpp:9553
 #, c-format
 msgid "Direct3D device reset successfully (Final SwapEffect: %s)"
-msgstr "Direct3D-enhet återställdes (slutlig SwapEffect: %s)"
+msgstr "Direct3D-enheten återställdes (slutlig SwapEffect: %s)"
 
 #: panel.cpp:9621
 #, c-format
 msgid "Failed to create texture: 0x%08X"
-msgstr "Det gick inte att skapa textur: 0x%08X"
+msgstr "Det gick inte att skapa texturen: 0x%08X"
 
 #: panel.cpp:9633
 #, c-format
 msgid "Failed to lock texture: 0x%08X"
-msgstr "Det gick inte att låsa textur: 0x%08X"
+msgstr "Det gick inte att låsa texturen: 0x%08X"
 
 #: panel.cpp:9825
 msgid "Memory allocation error"
-msgstr "Fel vid minnesallokering"
+msgstr "Minnesallokeringsfel"
 
 #: panel.cpp:9828
 msgid "Error initializing codec"
@@ -1696,7 +1696,7 @@ msgstr "Fel vid initiering av kodek"
 
 #: panel.cpp:9831 panel.cpp:9896 panel.cpp:9944
 msgid "Error writing to output file"
-msgstr "Fel vid skrivning till utdatafil"
+msgstr "Fel vid skrivning till utdatafilen"
 
 #: panel.cpp:9834
 msgid "Can't guess output format from file name"
@@ -1709,7 +1709,7 @@ msgstr "Programmeringsfel; avbryter!"
 #: panel.cpp:9857 panel.cpp:9908
 #, c-format
 msgid "Unable to begin recording to %s (%s)"
-msgstr "Oförmögen att börja inspelning till %s (%s)"
+msgstr "Det går inte att börja spela in till %s (%s)"
 
 #: panel.cpp:9952
 #, c-format
@@ -1728,7 +1728,7 @@ msgstr "Fel i videoinspelning (%s); avbryter"
 
 #: panel.cpp:10330
 msgid "Renderer failed to initialize; trying the next available renderer."
-msgstr "Renderaren kunde inte initieras; provar nästa tillgängliga renderare."
+msgstr "Det gick inte att initiera renderaren; försöker med nästa tillgängliga renderare."
 
 #: panel.cpp:10338
 msgid "No renderer could be initialized."
@@ -1737,7 +1737,7 @@ msgstr "Ingen renderare kunde initieras."
 #: panel.cpp:10432
 msgid ""
 "No renderer could present 10-bit deep color; using 8-bit for this session."
-msgstr "Ingen renderare kunde visa 10-bitars djupa färger; använder 8 bitar för denna session."
+msgstr "Ingen renderare kunde visa 10-bitars färgdjup; använder 8 bitar under den här sessionen."
 
 #: panel.cpp:10533
 msgid "Metal is unavailable, defaulting to OpenGL"
@@ -1758,13 +1758,13 @@ msgstr "Volym: %d %%"
 
 #: panel.cpp:12226
 msgid "Vulkan device created successfully"
-msgstr "Vulkan-enhet skapades"
+msgstr "Vulkan-enheten skapades"
 
 #: panel.cpp:12397
 msgid ""
 "Neither VK_KHR_wayland_surface nor VK_KHR_xlib_surface is available — cannot"
 " create Vulkan surface on this system"
-msgstr "Varken VK_KHR_wayland_surface eller VK_KHR_xlib_surface är tillgängliga — kan inte skapa Vulkan-yta på detta system"
+msgstr "Varken VK_KHR_wayland_surface eller VK_KHR_xlib_surface är tillgängligt – det går inte att skapa någon Vulkan-yta på det här systemet"
 
 #: panel.cpp:12442
 #, c-format
@@ -1778,20 +1778,20 @@ msgstr "Vulkan-instans skapades"
 #: panel.cpp:12464
 #, c-format
 msgid "Failed to create Vulkan Win32 surface: %d"
-msgstr "Det gick inte att skapa Vulkan Win32-yta: %d"
+msgstr "Det gick inte att skapa en Vulkan-yta för Win32: %d"
 
 #: panel.cpp:12487
 msgid "Failed to obtain NSView handle for Vulkan surface"
-msgstr "Det gick inte att hämta NSView-handtag för Vulkan-yta"
+msgstr "Det gick inte att hämta handtaget till NSView för Vulkan-ytan"
 
 #: panel.cpp:12498
 #, c-format
 msgid "Failed to create Vulkan Metal surface: %d"
-msgstr "Det gick inte att skapa Vulkan Metal-yta: %d"
+msgstr "Det gick inte att skapa en Vulkan-yta för Metal: %d"
 
 #: panel.cpp:12523
 msgid "Failed to obtain QWidget handle for Vulkan surface"
-msgstr "Det gick inte att hämta QWidget-handtag för Vulkan-yta"
+msgstr "Det gick inte att hämta handtaget till QWidget för Vulkan-ytan"
 
 #: panel.cpp:12533
 msgid "Failed to obtain ANativeWindow for the panel"
@@ -1800,18 +1800,18 @@ msgstr "Det gick inte att hämta ANativeWindow för panelen"
 #: panel.cpp:12543
 #, c-format
 msgid "Failed to create Vulkan Android surface: %d"
-msgstr "Det gick inte att skapa Vulkan Android-yta: %d"
+msgstr "Det gick inte att skapa en Vulkan-yta för Android: %d"
 
 #: panel.cpp:12560
 #, c-format
 msgid "Failed to create Vulkan Xlib surface: %d"
-msgstr "Det gick inte att skapa Vulkan Xlib-yta: %d"
+msgstr "Det gick inte att skapa en Vulkan-yta för Xlib: %d"
 
 #: panel.cpp:12616
 msgid ""
 "Wayland: wl_compositor/wl_subcompositor unavailable; cannot create Vulkan "
 "subsurface"
-msgstr "Wayland: wl_compositor/wl_subcompositor är inte tillgänglig; kan inte skapa Vulkan-underyta"
+msgstr "Wayland: wl_compositor/wl_subcompositor är inte tillgängliga; det går inte att skapa någon Vulkan-underyta"
 
 #: panel.cpp:12625
 msgid "Wayland: failed to create Vulkan subsurface"
@@ -1824,11 +1824,11 @@ msgstr "Det gick inte att skapa Vulkan Wayland-yta: %d"
 
 #: panel.cpp:12710
 msgid "Failed to obtain Wayland display/surface handles"
-msgstr "Det gick inte att hämta Wayland-visnings-/ythandtag"
+msgstr "Det gick inte att hämta handtagen till Wayland-visningen/ytan"
 
 #: panel.cpp:12728
 msgid "No supported Vulkan surface extension available"
-msgstr "Ingen Vulkan-ytutökning som stöds är tillgänglig"
+msgstr "Ingen tillgänglig tilläggsfunktion för Vulkan-ytor stöds"
 
 #: panel.cpp:12739
 msgid "No Vulkan physical devices found"
@@ -1846,22 +1846,22 @@ msgstr "Ingen lämplig fysisk Vulkan-enhet hittades"
 #: panel.cpp:13010
 #, c-format
 msgid "Failed to create Vulkan logical device: %d"
-msgstr "Det gick inte att skapa logisk Vulkan-enhet: %d"
+msgstr "Det gick inte att skapa den logiska Vulkan-enheten: %d"
 
 #: panel.cpp:13265
 #, c-format
 msgid "Failed to create Vulkan swapchain: %d"
-msgstr "Det gick inte att skapa Vulkan-växlingskedja: %d"
+msgstr "Det gick inte att skapa Vulkan-växlingskedjan: %d"
 
 #: panel.cpp:13312
 #, c-format
 msgid "Swapchain created: %ux%u, %u images, vsync=%s, pre-transform=0x%x"
-msgstr "Växlingskedja skapad: %ux%u, %u bilder, vsync=%s, förtransformering=0x%x"
+msgstr "Vulkan-växlingskedja skapad: %ux%u, %u bilder, VSync=%s, förtransformering=0x%x"
 
 #: panel.cpp:13417
 #, c-format
 msgid "Failed to create swapchain image view %zu: %d"
-msgstr "Det gick inte att skapa växlingskedjebildvy %zu: %d"
+msgstr "Det gick inte att skapa bildvy %zu för Vulkan-växlingskedjan: %d"
 
 #: panel.cpp:13463
 #, c-format
@@ -1871,7 +1871,7 @@ msgstr "Det gick inte att skapa renderingspass: %d"
 #: panel.cpp:13485
 #, c-format
 msgid "Failed to create framebuffer %zu: %d"
-msgstr "Det gick inte att skapa bildbuffert %zu: %d"
+msgstr "Det gick inte att skapa framebuffer %zu: %d"
 
 #: panel.cpp:13508
 #, c-format
@@ -1880,7 +1880,7 @@ msgstr "Det gick inte att skapa layout för deskriptoruppsättning: %d"
 
 #: panel.cpp:13531
 msgid "Failed to create shader modules"
-msgstr "Det gick inte att skapa shader-moduler"
+msgstr "Det gick inte att skapa shader-modulerna"
 
 #: panel.cpp:13608
 #, c-format
@@ -2020,16 +2020,16 @@ msgstr "Fel vid läsning av spelinspelning"
 
 #: sys.cpp:560 sys.cpp:579
 msgid "Playback ended"
-msgstr "Uppspelning slutade"
+msgstr "Uppspelningen avslutades"
 
 #: sys.cpp:603
 #, c-format
 msgid "%d %% (%d, %d fps)"
-msgstr "%d %% (%d, %d bilder/s)"
+msgstr "%d %% (%d, %d bildrutor/s)"
 
 #: sys.cpp:1084 xrc/GBPrinter.xrc:65
 msgid "&Discard"
-msgstr "&Discard"
+msgstr "&Förkasta"
 
 #: sys.cpp:1118
 msgid "Image files (*.bmp;*.jpg;*.png)|*.bmp;*.jpg;*.png|"
@@ -2037,12 +2037,12 @@ msgstr "Bildfiler (*.bmp;*.jpg;*.png)|*.bmp;*.jpg;*.png|"
 
 #: sys.cpp:1127
 msgid "Save printer image to"
-msgstr "Spara skrivarbild till"
+msgstr "Spara skrivarbild som"
 
 #: sys.cpp:1144 sys.cpp:1330
 #, c-format
 msgid "Wrote printer output to %s"
-msgstr "Skrev skrivarutdata till %s"
+msgstr "Skrivarutdata skrevs till %s"
 
 #: sys.cpp:1149 sys.cpp:1221
 msgid "&Close"
@@ -2050,12 +2050,12 @@ msgstr "&Stäng"
 
 #: sys.cpp:1216
 msgid "Printed"
-msgstr "Tryckt"
+msgstr "Utskrivet"
 
 #: sys.cpp:1515
 #, c-format
 msgid "Error opening pseudo tty: %s"
-msgstr "Fel vid öppnande av pseudo tty: %s"
+msgstr "Fel vid öppning av pseudo-terminal: %s"
 
 #: sys.cpp:1610
 #, c-format
@@ -2065,7 +2065,7 @@ msgstr "Ogiltig GDB-serverport %d"
 #: sys.cpp:1623
 #, c-format
 msgid "Error setting up GDB server socket on port %d"
-msgstr "Fel när GDB-serveruttag konfigurerades på port %d"
+msgstr "Fel vid konfigurering av GDB-serverns nätverksuttag på port %d"
 
 #: viewers.cpp:610
 msgid "Text files (*.txt;*.log)|*.txt;*.log|"
@@ -2150,7 +2150,7 @@ msgstr "Konfigurations-/byggfel: kan inte hitta inbyggd xrc"
 msgid ""
 "Wrote built-in configuration to %s.\n"
 "To override, remove all but changed root node(s). First found root node of correct name in any .xrc or .xrs files in following search path overrides built-in:"
-msgstr "Skrev inbyggd konfiguration till %s.\nFör att åsidosätta, ta bort alla utom ändrade rotnod(er). Den första rotnoden med rätt namn som hittas i någon .xrc- eller .xrs-fil i följande sökväg åsidosätter den inbyggda:"
+msgstr "Konfigurationen skrevs till den inbyggda filen %s.\nFör att åsidosätta den tar du bort alla noder utom de ändrade rotnoderna. Den första rotnoden med rätt namn i en .xrc- eller .xrs-fil i följande sökväg åsidosätter den inbyggda konfigurationen:"
 
 #: wxvbam.cpp:1694
 msgid "Configuration is read from, in order:"
@@ -2167,7 +2167,7 @@ msgstr "Skrev inbyggd åsidosättningsfil till %s\nFör att åsidosätta, ta bor
 msgid ""
 "\n"
 "\tbuilt-in"
-msgstr "\n⇥inbyggd"
+msgstr "\n\tinbyggt"
 
 #: wxvbam.cpp:1738
 msgid ""
@@ -2175,21 +2175,21 @@ msgid ""
 "\n"
 "For flag options, true and false are specified as 1 and 0, respectively.\n"
 "\n"
-msgstr "Alternativen från kommandoraden sparas om några konfigurationsändringar görs i användargränssnittet.\n\nFör flaggalternativ, sant och falskt anges som 1 och 0, respektive.\n\n"
+msgstr "Alternativ som anges på kommandoraden sparas om konfigurationen ändras i användargränssnittet.\n\nFör flaggalternativ anges sant respektive falskt med 1 och 0.\n\n"
 
 #: wxvbam.cpp:1754
 msgid ""
 "The commands available for the Keyboard/* option are:\n"
 "\n"
-msgstr "De tillgängliga kommandona för Tangentbord/* alternativ är:\n\n"
+msgstr "Tillgängliga kommandon för alternativet Tangentbord/* är:\n\n"
 
 #: wxvbam.cpp:1772
 msgid "Configuration file not found."
-msgstr "Hittade inte konfigurationsfil"
+msgstr "Hittade inte konfigurationsfilen."
 
 #: wxvbam.cpp:1807
 msgid "Bad configuration option or multiple ROM files given:\n"
-msgstr "Dåligt konfigurationsalternativ eller flera ROM-filer angivna:\n"
+msgstr "Ogiltigt konfigurationsalternativ eller flera ROM-filer har angetts:\n"
 
 #: wxvbam.cpp:2208
 #, c-format
@@ -2198,7 +2198,7 @@ msgid ""
 "%s\n"
 "\n"
 "Please check your configured path in Options > Directories."
-msgstr "Kunde inte skapa katalog:\n%s\n\nKontrollera den inställda sökvägen i Alternativ > Kataloger."
+msgstr "Det gick inte att skapa katalogen:\n%s\n\nKontrollera den inställda sökvägen i Alternativ > Kataloger."
 
 #: wxvbam.cpp:2527
 msgid "Failed to load dialog"
@@ -2294,7 +2294,7 @@ msgstr "Hastighet"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/command.cpp:32
 msgid "Capture"
-msgstr "Fånga"
+msgstr "Ta skärmbild"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/command.cpp:33
 msgid "GameShark"
@@ -2307,11 +2307,11 @@ msgstr "Joypad %zu %s"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:568
 msgid "Use bilinear filter with 3d renderer"
-msgstr "Använd bilinjärt filter med 3d-renderare"
+msgstr "Använd bilinjärt filter med 3D-renderare"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:569
 msgid "Use the SDL pixel art filter with an SDL renderer"
-msgstr "Använd SDL pixel art-filtret med en SDL-renderare"
+msgstr "Använd SDL-filtret för pixelgrafik med en SDL-renderare"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:570
 msgid "Full-screen filter to apply"
@@ -2319,22 +2319,22 @@ msgstr "Helskärmsfilter att tillämpa"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:571
 msgid "Filter plugin library"
-msgstr "Bibliotek för filtertillägg"
+msgstr "Bibliotek för filterinsticksmodul"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:573
 msgid "Run the DLSS NR neural filter alongside the display filter"
-msgstr "Kör det neurala DLSS NR-filtret tillsammans med skärmfiltret"
+msgstr "Kör det neurala DLSS NR-filtret tillsammans med visningsfiltret"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:575
 msgid ""
 "Whether DLSS NR runs before or after the display filter, or at display size"
-msgstr "Om DLSS NR körs före eller efter skärmfiltret, eller i skärmstorlek"
+msgstr "Om DLSS NR körs före eller efter visningsfiltret, eller vid visningsstorlek"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:577
 msgid ""
 "Blend of the DLSS NR picture against the source, in percent; above 100 "
 "extrapolates"
-msgstr "Blandning av DLSS NR-bilden och källan, i procent; över 100 extrapoleras"
+msgstr "Blandning av DLSS NR-bilden och källbilden i procent; värden över 100 innebär extrapolering"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:579
 msgid ""
@@ -2345,11 +2345,11 @@ msgstr "DLSS NR-profil: 0 standard, 1 naturlig, 2 filmisk, 3 neutral, 4 leverant
 msgid ""
 "Frames taller than this are scaled down before DLSS NR runs, and back up "
 "after"
-msgstr "Bildrutor högre än detta skalas ned innan DLSS NR körs och upp igen efteråt"
+msgstr "Bildrutor som är högre än det här värdet skalas ned innan DLSS NR körs och upp igen efteråt"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:583
 msgid "Feed the previous DLSS NR output back into the model"
-msgstr "Mata in föregående DLSS NR-utdata i modellen igen"
+msgstr "Mata tillbaka föregående DLSS NR-utdata till modellen"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:585
 msgid ""
@@ -2367,20 +2367,20 @@ msgstr "DLSS NR-stilindex; -1 behåller profilens värde"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:591
 msgid "DLSS NR local tone; negative keeps the profile's"
-msgstr "DLSS NR lokal ton; negativt värde behåller profilens"
+msgstr "DLSS NR-ton; ett negativt värde behåller profilens ton"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:593
 msgid "DLSS NR local structure; negative keeps the profile's"
-msgstr "DLSS NR lokal struktur; negativt värde behåller profilens"
+msgstr "DLSS NR-struktur; ett negativt värde behåller profilens struktur"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:595
 msgid "DLSS NR structure on skin through the automatic mask; negative is off"
-msgstr "DLSS NR-struktur på hud via den automatiska masken; negativt värde stänger av"
+msgstr "DLSS NR-struktur på hud med den automatiska masken; ett negativt värde stänger av funktionen"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:597
 msgid ""
 "DLSS NR structure through the automatic mask outside skin; negative is off"
-msgstr "DLSS NR-struktur via den automatiska masken utanför hud; negativt värde stänger av"
+msgstr "DLSS NR-struktur utanför huden med den automatiska masken; ett negativt värde stänger av funktionen"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:599
 msgid "High-frequency weight of the DLSS NR change"
@@ -2392,11 +2392,11 @@ msgstr "Lågfrekvensvikt för DLSS NR-ändringen"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:603
 msgid "Radius of the DLSS NR split between detail and colour, in pixels"
-msgstr "Radie för DLSS NR-gränsen mellan detalj och färg, i pixlar"
+msgstr "Radie för gränsen mellan DLSS NR-detalj och färg, i pixlar"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:605
 msgid "Seeds the DLSS NR model's noise channels"
-msgstr "Initierar DLSS NR-modellens bruskanaler"
+msgstr "Initierar modellens bruskanaler i DLSS NR"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:607
 msgid ""
@@ -2410,7 +2410,7 @@ msgstr "Katalog som innehåller RPI-filterinsticksmoduler"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:609
 msgid "Interframe blending function"
-msgstr "Interframe blandningsfunktion"
+msgstr "Mellanbildsblandningsfunktion"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:610
 msgid "Bit depth"
@@ -2426,7 +2426,7 @@ msgstr "Maximalt antal trådar för att köra filter i"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:615
 msgid "Render method; if unsupported, simple method will be used"
-msgstr "Renderingsmetod; om den inte stöds används en enkel metod."
+msgstr "Renderingsmetod; om den inte stöds används en enkel metod"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:616
 msgid "Default scale factor"
@@ -2446,7 +2446,7 @@ msgstr "Färgkorrigeringsprofil"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:621
 msgid "Auto-select color correction profile (sRGB for SDR, Rec2020 for HDR)"
-msgstr "Välj färgkorrigeringsprofil automatiskt (sRGB för SDR, Rec2020 för HDR)"
+msgstr "Välj färgkorrigeringsprofil automatiskt (sRGB för SDR, Rec. 2020 för HDR)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:622
 msgid "Output HDR on supported displays and renderers"
@@ -2462,21 +2462,21 @@ msgstr "HDR-luminans för högdagrar, i nit"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:628
 msgid "Input level percentage above which HDR highlights ramp to peak"
-msgstr "Inmatningsnivå i procent över vilken HDR-högdagrar ökar mot toppvärdet"
+msgstr "Ingångsnivå i procent över vilken HDR-högdagrar gradvis når toppvärdet"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:630
 msgid ""
 "HDR shadow contrast as a percentage gamma (100 = neutral; higher deepens "
 "blacks)"
-msgstr "HDR-skuggkontrast som procentuell gamma (100 = neutral; högre fördjupar svärta)"
+msgstr "HDR-skuggkontrast som gammavärde i procent (100 = neutralt; högre värden ger djupare svärta)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:633
 msgid "Use a 10-bit deep color SDR visual for OpenGL (X11; reduces banding)"
-msgstr "Använd 10-bitars djupfärgs-SDR för OpenGL (X11; minskar bandning)"
+msgstr "Använd 10-bitars SDR-färgdjup i OpenGL (X11; minskar färgbandning)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:636
 msgid "BIOS file to use for Game Boy, if enabled"
-msgstr "BIOS-fil att använda för Game Boy, om aktiverad"
+msgstr "BIOS-fil som används för Game Boy när funktionen är aktiverad"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:637
 msgid "Enable DX Colorization Hacks"
@@ -2516,7 +2516,7 @@ msgstr "Samla automatiskt en hel sida innan utskrift"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:655
 msgid "Automatically save printouts as screen captures with -print suffix"
-msgstr "Spara automatiskt utskrifter som skärmfångster med suffixet -print"
+msgstr "Spara automatiskt utskrifter som skärmbilder med suffixet -print"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:657
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:689
@@ -2529,7 +2529,7 @@ msgstr "Katalog att leta i efter Game Boy Color ROM-filer"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:659
 msgid "Color lightness factor"
-msgstr "Faktor för färgljushet"
+msgstr "Faktor för färgljusstyrka"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:662
 msgid "BIOS file to use, if enabled"
@@ -2539,7 +2539,7 @@ msgstr "BIOS-fil att använda, om aktiverad"
 msgid ""
 "LCD panel the GBA color correction emulates (0 = GBA, 1 = GBASP Backlit, 2 ="
 " Micro, 3 = DS, 4 = DS-Lite, 5 = NSO)"
-msgstr "LCD-panel som GBA-färgkorrigeringen efterliknar (0 = GBA, 1 = GBASP Backlit, 2 = Micro, 3 = DS, 4 = DS-Lite, 5 = NSO)"
+msgstr "LCD-panel som GBA-färgkorrigeringen efterliknar (0 = GBA, 1 = GBASP bakgrundsbelyst, 2 = Micro, 3 = DS, 4 = DS Lite, 5 = NSO)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:675
 msgid "Enable link at boot"
@@ -2551,11 +2551,11 @@ msgstr "Aktivera snabbare nätverksprotokoll som standard"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:682
 msgid "Default network link client host"
-msgstr "Klientvärd för nätverkslänk som standard"
+msgstr "Standardvärd för nätverkslänkens klient"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:683
 msgid "Default network link server IP to bind"
-msgstr "Standard-IP för nätverkslänkserver att binda"
+msgstr "Standard-IP-adress att binda nätverkslänkservern till"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:684
 msgid "Default network link port (server and client)"
@@ -2585,33 +2585,33 @@ msgstr "Läs automatiskt in senaste sparade tillstånd"
 msgid ""
 "Directory to store game save files (relative paths are relative to the "
 "executable; blank is ROM dir)"
-msgstr "Katalog för spelens sparfiler (relativa sökvägar är relativa till den körbara filen; tomt betyder ROM-katalogen)"
+msgstr "Katalog för spelens sparfiler (relativa sökvägar utgår från programfilens katalog; tomt fält innebär ROM-katalogen)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:697
 msgid "Freeze recent load list"
-msgstr "Frys senaste inläsningslista"
+msgstr "Lås listan över de senast inlästa filerna"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:699
 msgid ""
 "Directory to store A / V and game recordings (relative paths paths are "
 "relative to the executable; blank is ROM dir)"
-msgstr "Katalog för A/V- och spelinspelningar (relativa sökvägar är relativa till den körbara filen; tomt betyder ROM-katalogen)"
+msgstr "Katalog för ljud-, video- och spelinspelningar (relativa sökvägar utgår från programfilens katalog; tomt fält innebär ROM-katalogen)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:702
 msgid "Number of seconds between rewind snapshots (0 to disable)"
-msgstr "Antal sekunder mellan ögonblicksbilder för tillbakaspolning (0 för att inaktivera)"
+msgstr "Antal sekunder mellan ögonblicksbilder för återspolning (0 inaktiverar funktionen)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:704
 msgid ""
 "Directory to store screenshots (relative paths are relative to the "
 "executable; blank is ROM dir)"
-msgstr "Katalog för skärmbilder (relativa sökvägar är relativa till den körbara filen; tomt betyder ROM-katalogen)"
+msgstr "Katalog för skärmbilder (relativa sökvägar utgår från programfilens katalog; tomt fält innebär ROM-katalogen)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:707
 msgid ""
 "Directory to store saved state files (relative paths are relative to the "
 "executable; blank is ROM dir)"
-msgstr "Katalog för sparade lägesfiler (relativa sökvägar är relativa till den körbara filen; tomt betyder ROM-katalogen)"
+msgstr "Katalog för sparade tillståndsfiler (relativa sökvägar utgår från programfilens katalog; tomt fält innebär ROM-katalogen)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:709
 msgid "Enable status bar"
@@ -2627,7 +2627,7 @@ msgid ""
 "names which map to joypad #<n> button <button>. Button is one of Up, Down, "
 "Left, Right, A, B, L, R, Select, Start, MotionUp, MotionDown, MotionLeft, "
 "MotionRight, AutoA, AutoB, Speed, Capture, GS"
-msgstr "Parametern Joypad/<n>/<button> innehåller en kommaseparerad lista med tangentnamn som mappar till joypad #<n> knapp <button>. Knappen är en av Upp, Ned, Vänster, Höger, A, B, L, R, Select, Start, MotionUp, MotionDown, MotionLeft, MotionRight, AutoA, AutoB, Speed, Capture, GS"
+msgstr "Parametern Joypad/<n>/<button> innehåller en kommaseparerad lista med tangentnamn som kopplas till knapp <button> på handkontroll nr <n>. Knappen kan vara Upp, Ned, Vänster, Höger, A, B, L, R, Select, Start, MotionUp, MotionDown, MotionLeft, MotionRight, AutoA, AutoB, Speed, Capture eller GS"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:719
 msgid "The autofire toggle period, in frames (1/60 s)"
@@ -2658,23 +2658,23 @@ msgstr "Hoppa automatiskt över bildrutor"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:734
 msgid "Apply IPS / UPS / IPF patches if found"
-msgstr "Tillämpa IPS / UPS / IPF-patchar om de hittas"
+msgstr "Tillämpa IPS-, UPS- eller IPF-patchar om sådana hittas"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:736
 msgid "Automatically save and load cheat list"
-msgstr "Spara och läs automatiskt in fusklista"
+msgstr "Spara och läsa in fusklistan automatiskt"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:740
 msgid "Automatically enable border for Super Game Boy games"
-msgstr "Aktivera automatiskt kant för Super Game Boy-spel"
+msgstr "Aktivera ram automatiskt för Super Game Boy-spel"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:742
 msgid "Always enable border"
-msgstr "Aktivera alltid ram"
+msgstr "Aktivera alltid ramen"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:743
 msgid "Screen capture file format"
-msgstr "Filformat för skärmdump"
+msgstr "Filformat för skärmbilder"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:744
 msgid "Enable cheats"
@@ -2706,7 +2706,7 @@ msgstr "Aktivera skrivaremulering"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:754
 msgid "Break into GDB after loading the game."
-msgstr "Bryt in i GDB efter inläsning av spelet."
+msgstr "Gå in i GDB efter att spelet har lästs in."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:755
 msgid "Port to connect GDB to"
@@ -2714,7 +2714,7 @@ msgstr "Port att ansluta GDB till"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:757
 msgid "Number of players in network"
-msgstr "Antal spelare i nätverk"
+msgstr "Antal spelare i nätverksspel"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:759
 msgid "Maximum scale factor (0 = no limit)"
@@ -2730,7 +2730,7 @@ msgstr "Aktivera RTC (åsidosättning av vba-over.ini är rtcEnabled"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:764
 msgid "Native save (\"battery\") hardware type"
-msgstr "Inbyggd hårdvarutyp för sparning (\"batteri\")"
+msgstr "Inbyggd sparfil (maskinvarutypen ”batteri”)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:765
 msgid "Show speed indicator"
@@ -2750,23 +2750,23 @@ msgstr "Skriv inte över inbyggd sparning (batteri) vid inläsning av tillstånd
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:772
 msgid "Throttle game speed, even when accelerated (0-450 %, 0 = no throttle)"
-msgstr "Begränsa spelhastigheten, även vid acceleration (0-450 %, 0 = ingen begränsning)"
+msgstr "Begränsa spelhastigheten även vid acceleration (0–450 %, 0 = ingen begränsning)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:775
 msgid "Set throttle for speedup key (0-3000 %, 0 = no throttle)"
-msgstr "Ställ in strypning för uppsnabbningstangent (0-3000 %, 0 = ingen strypning)"
+msgstr "Ställ in hastighetsbegränsningen för snabbspolningsknappen (0–3000 %, 0 = ingen begränsning)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:777
 msgid "Number of frames to skip with speedup (instead of speedup throttle)"
-msgstr "Antal bildrutor att hoppa över vid uppsnabbning (istället för att strypa uppsnabbning)"
+msgstr "Antal bildrutor att hoppa över vid snabbspolning i stället för att använda hastighetsbegränsning"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:780
 msgid "Use frame skip for speedup throttle"
-msgstr "Använd överhoppning av bildrutor för att snabba upp"
+msgstr "Använd bildruteöverhoppning för att begränsa hastigheten vid snabbspolning"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:782
 msgid "Mute sound during speedup"
-msgstr "Inget ljud under uppsnabbning"
+msgstr "Stäng av ljudet vid snabbspolning"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:783
 msgid "Use the specified BIOS file for Game Boy"
@@ -2782,7 +2782,7 @@ msgstr "Använd angiven BIOS-fil för Game Boy Color"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:787
 msgid "Wait for vertical sync"
-msgstr "Vänta på vertikal synk"
+msgstr "Vänta på vertikal synkronisering"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:790
 msgid "Enter fullscreen mode at startup"
@@ -2802,19 +2802,19 @@ msgstr "Fönsterbredd vid uppstart"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:794
 msgid "Window axis X position at startup"
-msgstr "Fönstrets X-axelposition vid uppstart"
+msgstr "Fönstrets X-position vid uppstart"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:795
 msgid "Window axis Y position at startup"
-msgstr "Fönstrets Y-axelposition vid uppstart"
+msgstr "Fönstrets Y-position vid uppstart"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:799
 msgid "Capture key events while on background"
-msgstr "Fånga tangenthändelser när i bakgrunden"
+msgstr "Fånga tangenttryckningar när fönstret ligger i bakgrunden"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:801
 msgid "Capture joy events while on background"
-msgstr "Fånga spakhändelser när i bakgrunden"
+msgstr "Fånga styrspakshändelser när fönstret ligger i bakgrunden"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:802
 msgid "Hide menu bar when mouse is inactive"
@@ -2822,19 +2822,19 @@ msgstr "Dölj menyraden när musen är inaktiv"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:804
 msgid "Show the on-screen touch controller"
-msgstr "Visa pekstyrningen på skärmen"
+msgstr "Visa pekskärmskontrollen på skärmen"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:806
 msgid "Suspend screensaver when game is running"
-msgstr "Förhindra skärmsläckaren när spelet är igång"
+msgstr "Pausa skärmsläckaren medan spelet körs"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:809
 msgid "Sound API; if unsupported, default API will be used"
-msgstr "Ljud-API; om detta inte stöds används standard-API."
+msgstr "Ljud-API; om det inte stöds används standard-API"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:810
 msgid "Device ID of chosen audio device for chosen driver"
-msgstr "Enhets-ID för vald ljudenhet för vald drivrutin"
+msgstr "Enhets-ID för ljudenheten som valts för drivrutinen"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:811
 msgid "Number of sound buffers"
@@ -2842,7 +2842,7 @@ msgstr "Antal ljudbuffertar"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:812
 msgid "Bit mask of sound channels to enable"
-msgstr "Bitmask av ljudkanaler att aktivera"
+msgstr "Bitmask över ljudkanaler som ska aktiveras"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:813
 msgid "Game Boy Advance sound filtering (%)"
@@ -2854,7 +2854,7 @@ msgstr "Ljudinterpolering för Game Boy Advance"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:816
 msgid "Game Boy sound declicking"
-msgstr "Avklickning av Game Boy-ljud"
+msgstr "Klickreducering för Game Boy-ljud"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:817
 msgid "Game Boy echo effect (%)"
@@ -2878,11 +2878,11 @@ msgstr "Samplingsfrekvens för ljud (kHz)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:822
 msgid "Use DirectSound hardware acceleration"
-msgstr "Använd DirectSound hårdvaruacceleration"
+msgstr "Använd DirectSound-maskinvaruacceleration"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:823
 msgid "Upmix stereo to surround"
-msgstr "Mixa upp stereo till surround"
+msgstr "Uppmixa stereo till surroundljud"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:824
 msgid "Sound volume (%)"
@@ -2909,13 +2909,13 @@ msgstr "Ogiltigt värde %s för alternativet %s; giltiga värden är %s"
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/option.cpp:344
 #, c-format
 msgid "Invalid value %f for option %s; valid values are %f - %f"
-msgstr "Ogiltigt värde %f för alternativ %s; giltiga värden är %f - %f"
+msgstr "Ogiltigt värde %f för alternativet %s; giltiga värden är %f–%f"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/option.cpp:359
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/option.cpp:374
 #, c-format
 msgid "Invalid value %d for option %s; valid values are %d - %d"
-msgstr "Ogiltigt värde %d för alternativet %s; giltiga värden är %d - %d"
+msgstr "Ogiltigt värde %d för alternativet %s; giltiga värden är %d–%d"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/user-input.cpp:22
 msgid "Backspace"
@@ -3027,7 +3027,7 @@ msgstr "Num /"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/user-input.cpp:54
 msgid "Volume Mute"
-msgstr "Volym tyst"
+msgstr "Ljud av"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/user-input.cpp:55
 msgid "Volume Down"
@@ -3047,11 +3047,11 @@ msgstr "Föregående spår"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/user-input.cpp:59
 msgid "Stop"
-msgstr "Stoppa"
+msgstr "Stopp"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/user-input.cpp:60
 msgid "Play/Pause"
-msgstr "Spela upp/Paus"
+msgstr "Spela upp/Pausa"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/user-input.cpp:114
 msgid "LAlt+"
@@ -3132,22 +3132,22 @@ msgstr "%s: Knapp %d"
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/user-input.cpp:427
 #, c-format
 msgid "%s: Hat %d North"
-msgstr "%s: Hat %d Norr"
+msgstr "%s: Styrkors %d upp"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/user-input.cpp:429
 #, c-format
 msgid "%s: Hat %d South"
-msgstr "%s: Hat %d Söder"
+msgstr "%s: Styrkors %d ned"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/user-input.cpp:431
 #, c-format
 msgid "%s: Hat %d West"
-msgstr "%s: Hat %d Väst"
+msgstr "%s: Styrkors %d vänster"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/user-input.cpp:433
 #, c-format
 msgid "%s: Hat %d East"
-msgstr "%s: Hat %d Öst"
+msgstr "%s: Styrkors %d höger"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/user-input.cpp:505
 msgid "Shift"
@@ -3173,42 +3173,42 @@ msgstr "Tangent"
 #: audio/internal/dsound.cpp:107 audio/internal/dsound.cpp:122
 #, c-format
 msgid "Cannot create Direct Sound %08x"
-msgstr "Kan inte skapa Direct Sound %08x"
+msgstr "Det gick inte att skapa Direct Sound %08x"
 
 #: audio/internal/dsound.cpp:128
 #, c-format
 msgid "Cannot SetCooperativeLevel %08x"
-msgstr "Kan inte SetCooperativeLevel %08x"
+msgstr "SetCooperativeLevel misslyckades: %08x"
 
 #: audio/internal/dsound.cpp:143
 #, c-format
 msgid "Cannot CreateSoundBuffer %08x"
-msgstr "Kan inte CreateSoundBuffer %08x"
+msgstr "CreateSoundBuffer misslyckades: %08x"
 
 #: audio/internal/dsound.cpp:162
 #, c-format
 msgid "CreateSoundBuffer(primary) failed %08x"
-msgstr "CreateSoundBuffer(primary) misslyckades %08x"
+msgstr "CreateSoundBuffer (primary) misslyckades: %08x"
 
 #: audio/internal/dsound.cpp:180
 #, c-format
 msgid "CreateSoundBuffer(secondary) failed %08x"
-msgstr "CreateSoundBuffer(secondary) misslyckades %08x"
+msgstr "CreateSoundBuffer (secondary) misslyckades: %08x"
 
 #: audio/internal/dsound.cpp:185
 #, c-format
 msgid "dsbSecondary->SetCurrentPosition failed %08x"
-msgstr "dsbSecondary->SetCurrentPosition misslyckades %08x"
+msgstr "dsbSecondary->SetCurrentPosition misslyckades: %08x"
 
 #: audio/internal/dsound.cpp:209
 #, c-format
 msgid "Cannot Play primary %08x"
-msgstr "Kan inte spela primary %08x"
+msgstr "Det går inte att spela upp primary %08x"
 
 #: audio/internal/dsound.cpp:220
 #, c-format
 msgid "Cannot Play secondary %08x"
-msgstr "Kan inte spela sekundär %08x"
+msgstr "Det går inte att spela upp sekundärbufferten %08x"
 
 #: audio/internal/dsound.cpp:362
 #, c-format
@@ -3217,19 +3217,19 @@ msgstr "dsbSecondary->Lock() misslyckades: %08x"
 
 #: audio/internal/faudio.cpp:54 audio/internal/faudio.cpp:497
 msgid "FAudio: Enumerating devices failed!"
-msgstr "FAudio: Uppräkning av enheter misslyckades"
+msgstr "FAudio: Det gick inte att räkna upp enheterna!"
 
 #: audio/internal/faudio.cpp:231 audio/internal/faudio.cpp:490
 msgid "The FAudio interface failed to initialize!"
-msgstr "FAudio-gränssnittet kunde inte initeras!"
+msgstr "Det gick inte att initiera FAudio-gränssnittet!"
 
 #: audio/internal/faudio.cpp:262
 msgid "FAudio: Creating mastering voice failed!"
-msgstr "FAudio: skapande av huvudröst misslyckades!"
+msgstr "FAudio: Det gick inte att skapa mastering voice!"
 
 #: audio/internal/faudio.cpp:271
 msgid "FAudio: Creating source voice failed!"
-msgstr "FAudio: Skapande av källröst misslyckades!"
+msgstr "FAudio: Det gick inte att skapa source voice!"
 
 #: audio/internal/xaudio2.cpp:170
 #, c-format
@@ -3252,32 +3252,32 @@ msgstr "XAudio2: kunde inte läsa in XAudio2_9.dll, XAudio2_8.dll eller XAudio2_
 
 #: audio/internal/xaudio2.cpp:324
 msgid "XAudio2: Failed to enumerate devices for XAudio2 2.7"
-msgstr "XAudio2: det gick inte att räkna upp enheter för XAudio2 2.7"
+msgstr "XAudio2: Det gick inte att räkna upp enheterna för XAudio2 2.7"
 
 #: audio/internal/xaudio2_7.cpp:117 audio/internal/xaudio2_7.cpp:551
 msgid "XAudio2: Enumerating devices failed!"
-msgstr "XAudio2: Uppräkning av enheter misslyckades!"
+msgstr "XAudio2: Det gick inte att räkna upp enheterna!"
 
 #: audio/internal/xaudio2_7.cpp:133
 msgid "XAudio2: Device not found, using default"
-msgstr "XAudio2: enheten hittades inte, använder standard"
+msgstr "XAudio2: Enheten hittades inte; använder standardenheten"
 
 #: audio/internal/xaudio2_7.cpp:146
 msgid "XAudio2: Could not get device details for upmix"
-msgstr "XAudio2: kunde inte hämta enhetsinformation för uppmixning"
+msgstr "XAudio2: Det gick inte att hämta enhetsinformation för uppmixning"
 
 #: audio/internal/xaudio2_7.cpp:160 audio/internal/xaudio2_9.cpp:136
 msgid "XAudio2: Failed to allocate upmix matrix"
-msgstr "XAudio2: det gick inte att allokera uppmixningsmatris"
+msgstr "XAudio2: Det gick inte att allokera uppmixningsmatrisen"
 
 #: audio/internal/xaudio2_7.cpp:221 audio/internal/xaudio2_9.cpp:197
 #, c-format
 msgid "XAudio2: Unsupported channel count for upmix: %d"
-msgstr "XAudio2: kanalantalet stöds inte för uppmixning: %d"
+msgstr "XAudio2: Kanalantalet stöds inte för uppmixning: %d"
 
 #: audio/internal/xaudio2_7.cpp:228 audio/internal/xaudio2_9.cpp:204
 msgid "XAudio2: Failed to set output matrix for upmix"
-msgstr "XAudio2: det gick inte att ställa in utdatamatris för uppmixning"
+msgstr "XAudio2: Det gick inte att ställa in utdatamatrisen för uppmixning"
 
 #: audio/internal/xaudio2_7.cpp:241
 msgid "XAudio2: Null XAudio2 instance passed to driver!"
@@ -3298,12 +3298,12 @@ msgstr "XAudio2: det gick inte att allokera ljudbuffertar!"
 #: audio/internal/xaudio2_7.cpp:351 audio/internal/xaudio2_9.cpp:306
 #, c-format
 msgid "XAudio2: Creating mastering voice failed! HRESULT: 0x%08X"
-msgstr "XAudio2: det gick inte att skapa mastering-röst! HRESULT: 0x%08X"
+msgstr "XAudio2: Det gick inte att skapa mastering voice. HRESULT: 0x%08X"
 
 #: audio/internal/xaudio2_7.cpp:360 audio/internal/xaudio2_9.cpp:315
 #, c-format
 msgid "XAudio2: Creating source voice failed! HRESULT: 0x%08X"
-msgstr "XAudio2: det gick inte att skapa källröst! HRESULT: 0x%08X"
+msgstr "XAudio2: Det gick inte att skapa source voice. HRESULT: 0x%08X"
 
 #: audio/internal/xaudio2_7.cpp:374 audio/internal/xaudio2_9.cpp:329
 #, c-format
@@ -3312,16 +3312,16 @@ msgstr "XAudio2: det gick inte att starta källröst! HRESULT: 0x%08X"
 
 #: audio/internal/xaudio2_7.cpp:402 audio/internal/xaudio2_9.cpp:355
 msgid "XAudio2: Failed to reinitialize audio after device change"
-msgstr "XAudio2: det gick inte att initiera om ljudet efter enhetsändring"
+msgstr "XAudio2: Det gick inte att initiera om ljudet efter enhetsbytet"
 
 #: audio/internal/xaudio2_7.cpp:416 audio/internal/xaudio2_9.cpp:369
 msgid "XAudio2: Too many buffers queued, resetting"
-msgstr "XAudio2: för många buffertar i kö, återställer"
+msgstr "XAudio2: För många buffertar i kön; återställer"
 
 #: audio/internal/xaudio2_7.cpp:474 audio/internal/xaudio2_9.cpp:426
 #, c-format
 msgid "XAudio2: SubmitSourceBuffer failed! HRESULT: 0x%08X"
-msgstr "XAudio2: SubmitSourceBuffer misslyckades! HRESULT: 0x%08X"
+msgstr "XAudio2: SubmitSourceBuffer misslyckades. HRESULT: 0x%08X"
 
 #: audio/internal/xaudio2_7.cpp:497 audio/internal/xaudio2_9.cpp:449
 msgid "XAudio2: Failed to resume playback!"
@@ -3329,7 +3329,7 @@ msgstr "XAudio2: det gick inte att återuppta uppspelningen!"
 
 #: audio/internal/xaudio2_7.cpp:525
 msgid "XAudio2: Cannot create driver with null XAudio2 instance"
-msgstr "XAudio2: kan inte skapa drivrutin med null-XAudio2-instans"
+msgstr "XAudio2: Det går inte att skapa drivrutinen utan en XAudio2-instans"
 
 #: audio/internal/xaudio2_7.cpp:533
 msgid "XAudio2: XAudio2 instance appears to be invalid"
@@ -3337,19 +3337,19 @@ msgstr "XAudio2: XAudio2-instansen verkar vara ogiltig"
 
 #: audio/internal/xaudio2_7.cpp:566
 msgid "XAudio2: Exception during device enumeration"
-msgstr "XAudio2: undantag under enhetsuppräkning"
+msgstr "XAudio2: Undantag vid uppräkning av enheter"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:1975
 msgid "Error, link already connected"
-msgstr "Fel, länk redan ansluten"
+msgstr "Fel: Länken är redan ansluten"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:1989
 msgid "Unable to find link driver"
-msgstr "Kunde inte hitta länkdrivrutin"
+msgstr "Det gick inte att hitta någon länkdrivrutin"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2044
 msgid "Link connection does not need updates."
-msgstr "Länkanslutning behöver inte uppdateras."
+msgstr "Länkanslutningen behöver inte uppdateras."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2408
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3071
@@ -3357,7 +3357,7 @@ msgstr "Länkanslutning behöver inte uppdateras."
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5540
 #, c-format
 msgid "Player %d disconnected."
-msgstr "Spelare %d kopplade från."
+msgstr "Spelare %d kopplades från."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2470
 msgid "Player 2 disconnected."
@@ -3369,53 +3369,53 @@ msgstr "Spelare 2 kopplades från."
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3068
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3758
 msgid "Server disconnected."
-msgstr "Servern kopplade från."
+msgstr "Servern kopplades från."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2782
 #, c-format
 msgid ""
 "Could not resolve link server bind address \"%s\".\n"
 "Use \"*\" to listen on all interfaces."
-msgstr "Kunde inte slå upp bindningsadressen \"%s\" för länkservern.\nAnvänd \"*\" för att lyssna på alla gränssnitt."
+msgstr "Det gick inte att slå upp länkserverns bindningsadress ”%s”.\nAnvänd ”*” för att lyssna på alla nätverksgränssnitt."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2795
 #, c-format
 msgid ""
 "Bind address \"%s\" is not a local address; listening on all interfaces "
 "instead."
-msgstr "Bindningsadressen \"%s\" är inte lokal; lyssnar i stället på alla gränssnitt."
+msgstr "Bindningsadressen ”%s” är inte lokal. Lyssnar i stället på alla nätverksgränssnitt."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2807
 #, c-format
 msgid ""
 "Port %d is already in use by another program (or another emulator instance acting as server).\n"
 "Close it or change the link port."
-msgstr "Port %d används redan av ett annat program (eller en annan emulatorinstans som fungerar som server).\nStäng det eller ändra länkporten."
+msgstr "Port %d används redan av ett annat program (eller en annan emulatorinstans som fungerar som server).\nAvsluta programmet eller ändra länkporten."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2810
 #, c-format
 msgid "Failed to start link server on port %d: %s"
-msgstr "Det gick inte att starta länkserver på port %d: %s"
+msgstr "Det gick inte att starta länkservern på port %d: %s"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2836
 #, c-format
 msgid "Could not initiate connection to %s port %d: %s"
-msgstr "Kunde inte initiera anslutning till %s port %d: %s"
+msgstr "Det gick inte att upprätta en anslutning till %s på port %d: %s"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2868
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3791
 #, c-format
 msgid "Player %d connected"
-msgstr "Spelare %d ansluten"
+msgstr "Spelare %d anslöt"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2884
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3808
 msgid "All players connected"
-msgstr "Alla spelare anslutna"
+msgstr "Alla spelare är anslutna"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2919
 msgid "Connecting to server..."
-msgstr "Ansluter till server ..."
+msgstr "Ansluter till server…"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2928
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3818
@@ -3425,13 +3425,13 @@ msgstr "Nätverksfel."
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2937
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3831
 msgid "Invalid link server response."
-msgstr "Ogiltigt svar från länkningsservern."
+msgstr "Ogiltigt svar från länkservern."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2945
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3839
 #, c-format
 msgid "Connected as #%d, Waiting for %d players to join"
-msgstr "Ansluten som #%d, Väntar på att %d spelare ska gå med"
+msgstr "Ansluten som #%d. Väntar på att %d spelare ska ansluta"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2958
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3847
@@ -3452,7 +3452,7 @@ msgstr "Länken mellan processer på samma dator (IPC) är inte tillgänglig på
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4901
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4951
 msgid "Error creating file mapping"
-msgstr "Fel vid skapande av filmappning"
+msgstr "Fel vid skapande av filavbildning"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4896
 msgid "Error mapping file"
@@ -3460,7 +3460,7 @@ msgstr "Fel vid mappning av fil"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5015
 msgid "5 or more GBAs not supported."
-msgstr "5 eller fler GBA stöds inte."
+msgstr "Fem eller fler GBA-enheter stöds inte."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5045
 msgid "The GB link supports only 2 players."
@@ -3473,15 +3473,15 @@ msgstr "Fel vid öppning av händelsen"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5265
 msgid "Lost link; reinitialize to reconnect"
-msgstr "Förlorade länk; återinitiera för att återansluta"
+msgstr "Länkförbindelsen bröts. Initiera om den för att ansluta igen"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5279
 msgid "Lost link; reconnected"
-msgstr "Förlorade länk; återansluten"
+msgstr "Länkförbindelsen bröts och återupprättades"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5605
 msgid "Unknown slave timed out; resetting comm"
-msgstr "Okänd slav översteg tidsgränsen; återställer komm"
+msgstr "Tidsgränsen löpte ut för en okänd underordnad enhet; återställer kommunikationen"
 
 #: xrc/AccelConfig.xrc:4
 msgid "Key Shortcuts"
@@ -3537,11 +3537,11 @@ msgstr "Fusksökning"
 
 #: xrc/CheatCreate.xrc:23
 msgid "E&qual"
-msgstr "&Lika med"
+msgstr "Är &lika med"
 
 #: xrc/CheatCreate.xrc:31
 msgid "&Not equal"
-msgstr "&Icke lika med"
+msgstr "&Inte lika med"
 
 #: xrc/CheatCreate.xrc:38
 msgid "&Less than"
@@ -3549,7 +3549,7 @@ msgstr "&Mindre än"
 
 #: xrc/CheatCreate.xrc:45
 msgid "L&ess or equal"
-msgstr "M&indre eller lika med"
+msgstr "Mindre än &eller lika med"
 
 #: xrc/CheatCreate.xrc:52
 msgid "&Greater than"
@@ -3557,7 +3557,7 @@ msgstr "&Större än"
 
 #: xrc/CheatCreate.xrc:59
 msgid "G&reater or equal"
-msgstr "S&törre eller lika med"
+msgstr "&Större än eller lika med"
 
 #: xrc/CheatCreate.xrc:64
 msgid "Compare type"
@@ -3569,15 +3569,15 @@ msgstr "&Med tecken"
 
 #: xrc/CheatCreate.xrc:85
 msgid "&Unsigned"
-msgstr "&Teckenlöst"
+msgstr "&Utan tecken"
 
 #: xrc/CheatCreate.xrc:92
 msgid "&Hexadecimal"
-msgstr "&Hexadecimal"
+msgstr "&Hexadecimalt"
 
 #: xrc/CheatCreate.xrc:97
 msgid "Signed / Unsigned"
-msgstr "Signerad / Osignerad"
+msgstr "Med tecken/utan tecken"
 
 #: xrc/CheatCreate.xrc:107
 msgid "&8 bits"
@@ -3597,7 +3597,7 @@ msgstr "Datastorlek"
 
 #: xrc/CheatCreate.xrc:144
 msgid "Ol&d value"
-msgstr "Gamma&lt värde"
+msgstr "&Gammalt värde"
 
 #: xrc/CheatCreate.xrc:152
 msgid "Specific &value"
@@ -3605,7 +3605,7 @@ msgstr "Specifikt &värde"
 
 #: xrc/CheatCreate.xrc:163
 msgid "Search value"
-msgstr "Sök värde"
+msgstr "Sökvärde"
 
 #: xrc/CheatCreate.xrc:181
 msgid "&Search"
@@ -3613,7 +3613,7 @@ msgstr "&Sök"
 
 #: xrc/CheatCreate.xrc:188
 msgid "U&pdate Old"
-msgstr "U&ppdatera gammalt"
+msgstr "&Uppdatera gammalt värde"
 
 #: xrc/CheatCreate.xrc:195 xrc/JoyPanelSpecial.xrc:21
 #: xrc/JoyPanelSpecial.xrc:43 xrc/JoyPanelSpecial.xrc:65
@@ -3656,7 +3656,7 @@ msgstr "Öppna fusklista"
 
 #: xrc/CheatList.xrc:15
 msgid "Save cheat list"
-msgstr "Spara fusklista"
+msgstr "Spara fusklistan"
 
 #: xrc/CheatList.xrc:20
 msgid "Add new cheat"
@@ -3672,7 +3672,7 @@ msgstr "Ta bort alla fusk"
 
 #: xrc/CheatList.xrc:35
 msgid "Toggle all Cheats"
-msgstr "Växla alla fusk"
+msgstr "Växla aktivering av alla fusk"
 
 #: xrc/DirectoriesConfig.xrc:4
 msgid "Directories"
@@ -3680,23 +3680,23 @@ msgstr "Kataloger"
 
 #: xrc/DirectoriesConfig.xrc:11 xrc/DirectoriesConfig.xrc:18
 msgid "Game Boy Advance ROMs"
-msgstr "Game Boy Advance ROM:ar"
+msgstr "Game Boy Advance-ROM-filer"
 
 #: xrc/DirectoriesConfig.xrc:27 xrc/DirectoriesConfig.xrc:34
 msgid "Game Boy ROMs"
-msgstr "Game Boy ROM:ar"
+msgstr "Game Boy-ROM-filer"
 
 #: xrc/DirectoriesConfig.xrc:42 xrc/DirectoriesConfig.xrc:49
 msgid "Game Boy Color ROMs"
-msgstr "Game Boy Color ROM:ar"
+msgstr "Game Boy Color-ROM-filer"
 
 #: xrc/DirectoriesConfig.xrc:57 xrc/DirectoriesConfig.xrc:64
 msgid "Native Saves"
-msgstr "Inbyggda sparningar"
+msgstr "Inbyggda sparfiler"
 
 #: xrc/DirectoriesConfig.xrc:72 xrc/DirectoriesConfig.xrc:79
 msgid "Emulator Saves"
-msgstr "Emulator sparningar"
+msgstr "Emulatorns sparfiler"
 
 #: xrc/DirectoriesConfig.xrc:87 xrc/DirectoriesConfig.xrc:94
 msgid "Screenshots"
@@ -3715,7 +3715,7 @@ msgstr "Använd %s i sökvägar för systemnamnet (GameBoy Advance, GameBoy Colo
 
 #: xrc/Disassemble.xrc:4
 msgid "Disassemble"
-msgstr "Avassembler"
+msgstr "Disassemblering"
 
 #: xrc/Disassemble.xrc:15
 msgid "&Automatic"
@@ -3734,7 +3734,7 @@ msgstr "Läge:"
 #: xrc/MemViewer.xrc:72 xrc/OAMViewer.xrc:109 xrc/PaletteViewer.xrc:81
 #: xrc/TileViewer.xrc:91
 msgid "Automatic &update"
-msgstr "Automatisk &uppdatering"
+msgstr "&Uppdatera automatiskt"
 
 #: xrc/Disassemble.xrc:453 xrc/GBDisassemble.xrc:222
 msgid "G&oto PC"
@@ -3766,11 +3766,11 @@ msgstr "SDL-renderare:"
 
 #: xrc/DisplayConfigBasic.xrc:88
 msgid "SDL Pixel Art Filter"
-msgstr "Filter för SDL Pixel Art"
+msgstr "SDL-filter för pixelgrafik"
 
 #: xrc/DisplayConfigBasic.xrc:104
 msgid "Output HDR (Wayland, Vulkan, D3D12, macOS)"
-msgstr "Utdata-HDR (Wayland, Vulkan, D3D12, macOS)"
+msgstr "HDR-utdata (Wayland, Vulkan, D3D12, macOS)"
 
 #: xrc/DisplayConfigBasic.xrc:111
 msgid "HDR is not available: this display or renderer is not HDR capable."
@@ -3778,11 +3778,11 @@ msgstr "HDR är inte tillgängligt: den här skärmen eller renderaren har inte 
 
 #: xrc/DisplayConfigBasic.xrc:120
 msgid "10-bit deep color (reduces banding)"
-msgstr "10-bitars djup färg (minskar bandning)"
+msgstr "10-bitars färgdjup (minskar färgbandning)"
 
 #: xrc/DisplayConfigBasic.xrc:127
 msgid "10-bit deep color is not available: no 10-bit visual on this display."
-msgstr "10-bitars djup färg är inte tillgängligt: ingen 10-bitars visning på den här skärmen."
+msgstr "10-bitars färgdjup är inte tillgängligt: skärmen saknar 10-bitars färgläge."
 
 #: xrc/DisplayConfigBasic.xrc:141
 msgid "Filters"
@@ -3822,7 +3822,7 @@ msgstr "Bilinjärt Plus"
 
 #: xrc/DisplayConfigBasic.xrc:182
 msgid "Scanlines"
-msgstr "Avsökningsrader"
+msgstr "Skanningslinjer"
 
 #: xrc/DisplayConfigBasic.xrc:183
 msgid "TV Mode"
@@ -3838,7 +3838,7 @@ msgstr "Filterinsticksmodul:"
 
 #: xrc/DisplayConfigBasic.xrc:209
 msgid "Interframe blending:"
-msgstr "Interframe-blandning:"
+msgstr "Mellanbildsblandning:"
 
 #: xrc/DisplayConfigBasic.xrc:217
 msgid "Smart"
@@ -3874,7 +3874,7 @@ msgstr "LCD-korrigering för GBA:"
 
 #: xrc/DisplayConfigColorCorrection.xrc:66
 msgid "GBA Darken:"
-msgstr "GBA mörkare:"
+msgstr "GBA-mörkning:"
 
 #: xrc/DisplayConfigColorCorrection.xrc:85
 msgid "Lighter"
@@ -3890,7 +3890,7 @@ msgstr "LCD-korrigering för GBC:"
 
 #: xrc/DisplayConfigColorCorrection.xrc:124
 msgid "GBC Lighten:"
-msgstr "GBC ljusare:"
+msgstr "GBC-ljusning:"
 
 #: xrc/DisplayConfigColorCorrection.xrc:143
 msgid "Darker"
@@ -3902,11 +3902,11 @@ msgstr "Mycket ljust"
 
 #: xrc/DisplayConfigHdr.xrc:11
 msgid "White (nits):"
-msgstr "Vit (nit):"
+msgstr "Vitnivå (nit):"
 
 #: xrc/DisplayConfigHdr.xrc:27
 msgid "Peak (nits):"
-msgstr "Toppljusstyrka (nit):"
+msgstr "Toppluminans (nit):"
 
 #: xrc/DisplayConfigHdr.xrc:43
 msgid "Highlight Knee:"
@@ -3930,7 +3930,7 @@ msgstr "Detaljerad"
 
 #: xrc/DisplayConfigSpeed.xrc:8
 msgid "Frame Skip"
-msgstr "Hoppa över bildruta"
+msgstr "Bildruteöverhoppning"
 
 #: xrc/DisplayConfigSpeed.xrc:26
 msgid "&Number of frames to skip:"
@@ -3946,7 +3946,7 @@ msgstr "Maximal förstoringsfaktor:"
 
 #: xrc/DisplayConfigZoom.xrc:31
 msgid "0 = no maximum"
-msgstr "0 = inget max"
+msgstr "0 = ingen maxgräns"
 
 #: xrc/DisplayConfigZoom.xrc:38
 msgid "0 = no limit"
@@ -3966,7 +3966,7 @@ msgstr "Anteckningar:"
 
 #: xrc/GBAROMInfo.xrc:4 xrc/GBROMInfo.xrc:4
 msgid "Rom Information"
-msgstr "Rom-information"
+msgstr "ROM-information"
 
 #: xrc/GBAROMInfo.xrc:11 xrc/GBROMInfo.xrc:12
 msgid "Game title:"
@@ -3978,11 +3978,11 @@ msgstr "Interntitel:"
 
 #: xrc/GBAROMInfo.xrc:35
 msgid "Scene Release:"
-msgstr "Scensläpp:"
+msgstr "Scene-utgåva:"
 
 #: xrc/GBAROMInfo.xrc:47
 msgid "Release Number:"
-msgstr "Publikationsnummer:"
+msgstr "Utgåvenummer:"
 
 #: xrc/GBAROMInfo.xrc:71
 msgid "Game code:"
@@ -4046,7 +4046,7 @@ msgstr "Verkliga Game Boy-färger"
 
 #: xrc/GBColorPrefPanel.xrc:18
 msgid "Real 'Game Boy on Game Boy Advance Special' Colors"
-msgstr "Verkliga 'Game Boy på Game Boy Advance Special'-färger"
+msgstr "Verkliga färger för ”Game Boy på Game Boy Advance Special”"
 
 #: xrc/GBColorPrefPanel.xrc:46 xrc/GBPaletteViewer.xrc:17 xrc/MapViewer.xrc:54
 #: xrc/PaletteViewer.xrc:19
@@ -4055,7 +4055,7 @@ msgstr "Bakgrund"
 
 #: xrc/GBColorPrefPanel.xrc:74
 msgid "Sprites"
-msgstr "Spritar"
+msgstr "Sprites"
 
 #: xrc/GBColorPrefPanel.xrc:84
 msgid "Use this palette"
@@ -4076,11 +4076,11 @@ msgstr "Map-bas"
 #: xrc/GBMapViewer.xrc:54 xrc/GBOAMViewer.xrc:88 xrc/GBTileViewer.xrc:68
 #: xrc/MapViewer.xrc:62 xrc/OAMViewer.xrc:104 xrc/TileViewer.xrc:84
 msgid "Stretch to &fit"
-msgstr "Sträck ut för att &passa"
+msgstr "Skala så att det &passar"
 
 #: xrc/GBMapViewer.xrc:59 xrc/MapViewer.xrc:67
 msgid "Auto &update"
-msgstr "Automat&uppdatera"
+msgstr "&Uppdatera automatiskt"
 
 #: xrc/GBMapViewer.xrc:74 xrc/GBTileViewer.xrc:99 xrc/MapViewer.xrc:144
 #: xrc/MemSelRegion.xrc:10 xrc/PaletteViewer.xrc:50 xrc/TileViewer.xrc:115
@@ -4195,7 +4195,7 @@ msgstr "F&ortsätt"
 
 #: xrc/GBROMInfo.xrc:48
 msgid "Cartridge type:"
-msgstr "Kassett-typ:"
+msgstr "Kassettyp:"
 
 #: xrc/GBROMInfo.xrc:60
 msgid "SGB code:"
@@ -4215,7 +4215,7 @@ msgstr "RAM-storlek:"
 
 #: xrc/GBROMInfo.xrc:108
 msgid "Dest. code:"
-msgstr "Dest.-kod:"
+msgstr "Regionskod:"
 
 #: xrc/GBROMInfo.xrc:120
 msgid "License code:"
@@ -4223,11 +4223,11 @@ msgstr "Licenskod:"
 
 #: xrc/GBROMInfo.xrc:144
 msgid "Header checksum:"
-msgstr "Kontrollsumma för header:"
+msgstr "Kontrollsumma för ROM-huvudet:"
 
 #: xrc/GBROMInfo.xrc:156
 msgid "Cartridge checksum:"
-msgstr "Kontrollsumma för kassett:"
+msgstr "Kontrollsumma för kassetten:"
 
 #: xrc/GBTileViewer.xrc:23
 msgid "VRAM Bank"
@@ -4324,11 +4324,11 @@ msgstr "Flash-storlek:"
 
 #: xrc/GameBoyAdvanceConfigSaveType.xrc:57
 msgid "Detect Now"
-msgstr "Detektera nu"
+msgstr "Identifiera nu"
 
 #: xrc/GameBoyAdvanceConfigSaveType.xrc:62
 msgid "Cartridge"
-msgstr "Kasett"
+msgstr "Kassett"
 
 #: xrc/GameBoyConfig.xrc:4
 msgid "Game Boy settings"
@@ -4336,7 +4336,7 @@ msgstr "Game Boy-inställningar"
 
 #: xrc/GameBoyConfigBootRom.xrc:12
 msgid "Game Boy Boot &ROM file:"
-msgstr "Boot &ROM-fil för Game Boy:"
+msgstr "Start-ROM-&fil för Game Boy:"
 
 #: xrc/GameBoyConfigBootRom.xrc:19 xrc/GameBoyConfigBootRom.xrc:41
 msgid "Select a File"
@@ -4344,7 +4344,7 @@ msgstr "Välj en fil"
 
 #: xrc/GameBoyConfigBootRom.xrc:34
 msgid "Game Boy Color Boot ROM &file:"
-msgstr "Boot ROM-fil för Game Boy Color:"
+msgstr "Start-ROM-&fil för Game Boy Color:"
 
 #: xrc/GameBoyConfigBootRom.xrc:59
 msgid "Current Game Boy BIOS file:"
@@ -4388,23 +4388,23 @@ msgstr "&Tillbakaspolningsintervall:"
 
 #: xrc/GeneralConfig.xrc:58
 msgid "If not empty or 0, enable rewind (seconds)"
-msgstr "Om inte tomt eller 0, aktivera återspolning (sekunder)"
+msgstr "Aktivera återspolning (sekunder) om värdet inte är tomt eller 0"
 
 #: xrc/GeneralConfig.xrc:67
 msgid "Seconds (0-600); 0 = disable"
-msgstr "Sekunder (0-600); 0 = inaktivera"
+msgstr "Sekunder (0–600); 0 = inaktivera"
 
 #: xrc/GeneralConfig.xrc:78
 msgid "&Throttle"
-msgstr "&Strypning"
+msgstr "&Hastighetsbegränsning"
 
 #: xrc/GeneralConfig.xrc:96 xrc/SpeedupConfig.xrc:27
 msgid "Percent of normal:"
-msgstr "Procentdel av normal:"
+msgstr "Procent av normal hastighet:"
 
 #: xrc/GeneralConfig.xrc:106
 msgid "0 = no throttle"
-msgstr "0 = ingen strypning"
+msgstr "0 = ingen hastighetsbegränsning"
 
 #: xrc/GeneralConfig.xrc:114
 msgid "Unlimited"
@@ -4419,7 +4419,7 @@ msgid ""
 "Click a field and press a key or move joystick to add. Press backspace to "
 "delete last added key. Resize window or click inside and move pointer to see"
 " entire contents if too small."
-msgstr "Klicka på ett fält och tryck på en tangent eller flytta styrenheten för att lägga till. Tryck på backsteg för att radera den senast tillagda tangenten. Ändra storlek på fönstret eller klicka inuti och flytta pekaren för att se hela innehållet om det är för litet."
+msgstr "Klicka på ett fält och tryck på en tangent eller flytta styrspaken för att lägga till en knapp. Tryck på backsteg för att ta bort den senast tillagda tangenten. Ändra storlek på fönstret eller klicka inuti och flytta pekaren för att se hela innehållet om det är för litet."
 
 #: xrc/JoyPanel.xrc:15
 msgid "Use as default"
@@ -4435,11 +4435,11 @@ msgstr "Rensa alla"
 
 #: xrc/JoyPanelSpecial.xrc:29
 msgid "Autofire A"
-msgstr "Autoavfyrning A"
+msgstr "Automatisk avfyrning A"
 
 #: xrc/JoyPanelSpecial.xrc:73
 msgid "Autofire B"
-msgstr "Autoavfyrning B"
+msgstr "Automatisk avfyrning B"
 
 #: xrc/JoyPanelSpecial.xrc:95
 msgid "Motion Left / Dark"
@@ -4451,15 +4451,15 @@ msgstr "Rörelse höger / ljust"
 
 #: xrc/JoyPanelSpecial.xrc:161
 msgid "Speed Up"
-msgstr "Öka hastighet"
+msgstr "Öka hastigheten"
 
 #: xrc/JoyPanelSpecial.xrc:183
 msgid "Spin Left"
-msgstr "Spinn åt vänster"
+msgstr "Rotera åt vänster"
 
 #: xrc/JoyPanelSpecial.xrc:214
 msgid "Spin Right"
-msgstr "Spinn åt höger"
+msgstr "Rotera åt höger"
 
 #: xrc/JoyPanelSpecial.xrc:236
 msgid "Screenshot"
@@ -4467,7 +4467,7 @@ msgstr "Ta skärmbild"
 
 #: xrc/JoypadConfig.xrc:4
 msgid "Joypad Configuration"
-msgstr "Joypad-konfiguration"
+msgstr "Handkontrollskonfiguration"
 
 #: xrc/JoypadConfig.xrc:10
 msgid "SDL GameController Mode"
@@ -4475,7 +4475,7 @@ msgstr "SDL GameController-läge"
 
 #: xrc/JoypadConfig.xrc:21
 msgid "Autofire Throttle (frames):"
-msgstr "Autofire-hastighet (bildrutor):"
+msgstr "Hastighetsbegränsning för automatisk avfyrning (bildrutor):"
 
 #: xrc/LinkConfig.xrc:4
 msgid "Link configuration"
@@ -4483,7 +4483,7 @@ msgstr "Länkkonfiguration"
 
 #: xrc/LinkConfig.xrc:11
 msgid "Link timeout (in milliseconds)"
-msgstr "Tidsgräns för länk (i millisekunder)"
+msgstr "Tidsgräns för länken (millisekunder)"
 
 #: xrc/Logging.xrc:4
 msgid "Logging"
@@ -4495,11 +4495,11 @@ msgstr "Ojusterat &minne"
 
 #: xrc/Logging.xrc:27
 msgid "Illegal &write"
-msgstr "Olaglig &skrivning"
+msgstr "Ogiltig &skrivning"
 
 #: xrc/Logging.xrc:34
 msgid "Illegal &read"
-msgstr "Olaglig &läsning"
+msgstr "Ogiltig &läsning"
 
 #: xrc/Logging.xrc:69
 msgid "&Undefined instruction"
@@ -4523,11 +4523,11 @@ msgstr "Öppna…"
 
 #: xrc/MainMenu.xrc:10
 msgid "Open &Game Boy..."
-msgstr "Öppna &Game Boy..."
+msgstr "Öppna &Game Boy…"
 
 #: xrc/MainMenu.xrc:13
 msgid "Open Game Boy &Color..."
-msgstr "Öppna Game Boy &Color..."
+msgstr "Öppna Game Boy &Color…"
 
 #: xrc/MainMenu.xrc:16
 msgid "Open rece&nt"
@@ -4535,7 +4535,7 @@ msgstr "Öppna se&naste"
 
 #: xrc/MainMenu.xrc:18
 msgid "&Reset recent list"
-msgstr "&Återställ senastelista"
+msgstr "Rensa listan med &senaste"
 
 #: xrc/MainMenu.xrc:21
 msgid "&Freeze recent list"
@@ -4551,7 +4551,7 @@ msgstr "&e-Reader"
 
 #: xrc/MainMenu.xrc:32
 msgid "&Reset Loading Dot Code"
-msgstr "&Återställ inläsning av Dot Code"
+msgstr "&Nollställ inläsning av Dot Code"
 
 #: xrc/MainMenu.xrc:35
 msgid "&Load Dot Code..."
@@ -4559,7 +4559,7 @@ msgstr "&Läs in Dot Code…"
 
 #: xrc/MainMenu.xrc:38
 msgid "&Reset Saving Dot Code"
-msgstr "&Återställ sparande av Dot Code"
+msgstr "Nollställ sparande av Dot &Code"
 
 #: xrc/MainMenu.xrc:41
 msgid "&Save Dot Code..."
@@ -4571,39 +4571,39 @@ msgstr "&Senaste"
 
 #: xrc/MainMenu.xrc:50
 msgid "Load current state slot"
-msgstr "Läs in aktuell tillståndsplats"
+msgstr "Läs in tillståndet på den aktuella sparplatsen"
 
 #: xrc/MainMenu.xrc:53
 msgid "&Auto load most recent"
-msgstr "&Läs automatiskt in senaste"
+msgstr "&Läs automatiskt in det senast sparade tillståndet"
 
 #: xrc/MainMenu.xrc:89
 msgid "From &File..."
-msgstr "Från &fil..."
+msgstr "Från &fil…"
 
 #: xrc/MainMenu.xrc:93
 msgid "Do not change &battery save"
-msgstr "Ändra inte &batterisparning"
+msgstr "Ändra inte &batterisparfilen"
 
 #: xrc/MainMenu.xrc:97
 msgid "Do not change &cheat list"
-msgstr "Ändra inte &fusklista"
+msgstr "Ändra inte &fusklistan"
 
 #: xrc/MainMenu.xrc:100
 msgid "&Load state"
-msgstr "&Läs in tillstånd"
+msgstr "&Läs in sparat tillstånd"
 
 #: xrc/MainMenu.xrc:104
 msgid "&Oldest slot"
-msgstr "&Äldsta platsen"
+msgstr "Äldsta &sparplatsen"
 
 #: xrc/MainMenu.xrc:107
 msgid "Save current state slot"
-msgstr "Spara aktuell tillståndsplats"
+msgstr "Spara till den aktuella sparplatsen"
 
 #: xrc/MainMenu.xrc:110
 msgid "Increase state slot number and save"
-msgstr "Öka på tillståndsplatsnummer och spara"
+msgstr "Öka numret på sparplatsen och spara"
 
 #: xrc/MainMenu.xrc:117
 msgid "&2"
@@ -4643,7 +4643,7 @@ msgstr "1&0"
 
 #: xrc/MainMenu.xrc:145
 msgid "To &File..."
-msgstr "Till &fil..."
+msgstr "Till &fil…"
 
 #: xrc/MainMenu.xrc:147
 msgid "&Save state"
@@ -4651,11 +4651,11 @@ msgstr "&Spara tillstånd"
 
 #: xrc/MainMenu.xrc:150
 msgid "Increase state slot number"
-msgstr "Öka på tillståndsplatsnummer"
+msgstr "Öka numret på sparplatsen"
 
 #: xrc/MainMenu.xrc:153
 msgid "Decrease state slot number"
-msgstr "Minska tillståndsplatsnummer"
+msgstr "Minska numret på sparplatsen"
 
 #: xrc/MainMenu.xrc:158 xrc/MainMenu.xrc:170
 msgid "&Battery file..."
@@ -4663,11 +4663,11 @@ msgstr "&Batterifil…"
 
 #: xrc/MainMenu.xrc:161
 msgid "Game Shark &code file..."
-msgstr "Game Shark-&kodfil..."
+msgstr "GameShark-&kodfil…"
 
 #: xrc/MainMenu.xrc:164 xrc/MainMenu.xrc:173
 msgid "&Game Shark snapshot..."
-msgstr "&Game Shark-ögonblicksbild..."
+msgstr "&GameShark-ögonblicksbild…"
 
 #: xrc/MainMenu.xrc:166
 msgid "&Import"
@@ -4679,7 +4679,7 @@ msgstr "&Exportera"
 
 #: xrc/MainMenu.xrc:179
 msgid "Screen capt&ure..."
-msgstr "Fånga &skärmbild…"
+msgstr "Ta &skärmbild…"
 
 #: xrc/MainMenu.xrc:183
 msgid "Start &sound recording..."
@@ -4699,7 +4699,7 @@ msgstr "Avs&luta videoinspelning"
 
 #: xrc/MainMenu.xrc:195
 msgid "Start &game recording..."
-msgstr "Påbörja s&pelinspelning..."
+msgstr "Starta &spelinspelning…"
 
 #: xrc/MainMenu.xrc:198
 msgid "Stop g&ame recording"
@@ -4711,11 +4711,11 @@ msgstr "&Spela in"
 
 #: xrc/MainMenu.xrc:204
 msgid "Start playing &movie..."
-msgstr "Påbörja f&ilminspelning..."
+msgstr "Starta uppspelning av s&pelinspelning…"
 
 #: xrc/MainMenu.xrc:207
 msgid "Stop playing m&ovie"
-msgstr "Avsluta fil&minspelning"
+msgstr "&Stoppa spelinspelning"
 
 #: xrc/MainMenu.xrc:209
 msgid "&Play"
@@ -4727,11 +4727,11 @@ msgstr "&Avsluta"
 
 #: xrc/MainMenu.xrc:218
 msgid "&Emulation"
-msgstr "Emulering"
+msgstr "&Emulering"
 
 #: xrc/MainMenu.xrc:220
 msgid "&Pause"
-msgstr "Pausa"
+msgstr "&Pausa"
 
 #: xrc/MainMenu.xrc:224
 msgid "&Next frame"
@@ -4743,7 +4743,7 @@ msgstr "S&pola tillbaka"
 
 #: xrc/MainMenu.xrc:231
 msgid "Toggle &full screen"
-msgstr "Växla &helskärm"
+msgstr "Växla &helskärmsläge"
 
 #: xrc/MainMenu.xrc:238
 msgid "&Turbo mode"
@@ -4751,11 +4751,11 @@ msgstr "&Turboläge"
 
 #: xrc/MainMenu.xrc:242
 msgid "&VSync"
-msgstr "&V-synk"
+msgstr "&V-synkronisering"
 
 #: xrc/MainMenu.xrc:246
 msgid "&Auto skip frames"
-msgstr "&Hoppa automatisk över bildrutor"
+msgstr "&Hoppa automatiskt över bildrutor"
 
 #: xrc/MainMenu.xrc:251
 msgid "&Skip BIOS"
@@ -4763,7 +4763,7 @@ msgstr "Hoppa över &BIOS"
 
 #: xrc/MainMenu.xrc:255
 msgid "&Auto IPS / UPS / IPF patch"
-msgstr "&Automatisk IPS / UPS / IPF-patch"
+msgstr "&Tillämpa IPS-, UPS- och IPF-patchar automatiskt"
 
 #: xrc/MainMenu.xrc:259
 msgid "&Pause when inactive"
@@ -4771,7 +4771,7 @@ msgstr "&Pausa vid inaktivitet"
 
 #: xrc/MainMenu.xrc:264
 msgid "&Reset"
-msgstr "&Återstäl"
+msgstr "Åter&ställ"
 
 #: xrc/MainMenu.xrc:268
 msgid "&Options"
@@ -4791,7 +4791,7 @@ msgstr "&Kabel"
 
 #: xrc/MainMenu.xrc:285
 msgid "&Wireless"
-msgstr "&Trådlös"
+msgstr "&Trådlöst läge"
 
 #: xrc/MainMenu.xrc:298
 msgid "&Local mode"
@@ -4803,7 +4803,7 @@ msgstr "&Länk vid uppstart"
 
 #: xrc/MainMenu.xrc:306
 msgid "&Speed hack"
-msgstr "&Hastighetshack"
+msgstr "&Hastighetsoptimering"
 
 #: xrc/MainMenu.xrc:310 xrc/MainMenu.xrc:316 xrc/MainMenu.xrc:379
 #: xrc/MainMenu.xrc:413
@@ -4820,7 +4820,7 @@ msgstr "&Starta i helskärm"
 
 #: xrc/MainMenu.xrc:324
 msgid "&Scaled resize"
-msgstr "&Skalad omskalning"
+msgstr "&Skala vid storleksändring"
 
 #: xrc/MainMenu.xrc:326
 msgid "&1x"
@@ -4852,7 +4852,7 @@ msgstr "Ändra pixelfilter"
 
 #: xrc/MainMenu.xrc:348
 msgid "Change interframe blending"
-msgstr "Ändra mellanbildstoning"
+msgstr "Ändra mellanbildsblandning"
 
 #: xrc/MainMenu.xrc:351
 msgid "&Retain aspect ratio"
@@ -4864,11 +4864,11 @@ msgstr "&Bilinjärt filter"
 
 #: xrc/MainMenu.xrc:367
 msgid "&Keep window on top"
-msgstr "&Behåll fönster på toppen"
+msgstr "&Behåll fönstret överst"
 
 #: xrc/MainMenu.xrc:372
 msgid "&Disable on-screen display"
-msgstr "&Inaktivera visning på skärm"
+msgstr "&Inaktivera skärminformation"
 
 #: xrc/MainMenu.xrc:377
 msgid "&Audio"
@@ -4876,7 +4876,7 @@ msgstr "&Ljud"
 
 #: xrc/MainMenu.xrc:382
 msgid "&Increase volume"
-msgstr "&Öva volym"
+msgstr "Ö&ka volym"
 
 #: xrc/MainMenu.xrc:385
 msgid "&Decrease volume"
@@ -4912,11 +4912,11 @@ msgstr "Tillåt inmatning från &tangentbord i bakgrunden"
 
 #: xrc/MainMenu.xrc:420
 msgid "Allow &joystick background input"
-msgstr "Tillåt inmatning från &joystick i bakgrunden"
+msgstr "Tillåt inmatning från &styrspak i bakgrunden"
 
 #: xrc/MainMenu.xrc:425
 msgid "&Autofire"
-msgstr "&Autoavfyrning"
+msgstr "&Automatisk avfyrning"
 
 #: xrc/MainMenu.xrc:444
 msgid "&Autohold"
@@ -4952,7 +4952,7 @@ msgstr "&Använd BIOS-fil"
 
 #: xrc/MainMenu.xrc:502
 msgid "&Debug print"
-msgstr "&Debugutskrifter"
+msgstr "&Felsökningsutskrift"
 
 #: xrc/MainMenu.xrc:506 xrc/MainMenu.xrc:517
 msgid "&LCD Filter"
@@ -4968,7 +4968,7 @@ msgstr "&Game Boy-skrivare"
 
 #: xrc/MainMenu.xrc:529
 msgid "&Gather a full page before printing"
-msgstr "&Samlaihop en full sida innan utskrift"
+msgstr "&Samla ihop en hel sida före utskrift"
 
 #: xrc/MainMenu.xrc:533
 msgid "&Save printouts as screen captures"
@@ -4980,23 +4980,23 @@ msgstr "&Använd Game Boy BIOS-fil [kräver omstart]"
 
 #: xrc/MainMenu.xrc:542
 msgid "&Use Game Boy Color BIOS file"
-msgstr "A&nvänd Game Boy Color BIOS-fil"
+msgstr "&Använd Game Boy Color BIOS-fil"
 
 #: xrc/MainMenu.xrc:547
 msgid "&General..."
-msgstr "A&llmänt..."
+msgstr "&Allmänt…"
 
 #: xrc/MainMenu.xrc:550
 msgid "&Speedup / Turbo..."
-msgstr "Upp&snabbning / Turbo..."
+msgstr "&Snabbspolning/turbo…"
 
 #: xrc/MainMenu.xrc:553
 msgid "D&irectories..."
-msgstr "Ka&taloger..."
+msgstr "&Kataloger…"
 
 #: xrc/MainMenu.xrc:556
 msgid "&Key Shortcuts..."
-msgstr "S&nabbtangenter..."
+msgstr "&Kortkommandon…"
 
 #: xrc/MainMenu.xrc:559
 msgid "UI Settings"
@@ -5016,7 +5016,7 @@ msgstr "Visa hand&kontroll på skärmen"
 
 #: xrc/MainMenu.xrc:573
 msgid "Suspend &Screen Saver"
-msgstr "Förhindra &skärmsläckare"
+msgstr "Pausa &skärmsläckaren"
 
 #: xrc/MainMenu.xrc:579
 msgid "&Tools"
@@ -5028,15 +5028,15 @@ msgstr "&Fusk"
 
 #: xrc/MainMenu.xrc:583
 msgid "List &cheats..."
-msgstr "Lista fu&sk..."
+msgstr "&Fusklistan…"
 
 #: xrc/MainMenu.xrc:586
 msgid "Find c&heat..."
-msgstr "Hitta f&usk..."
+msgstr "&Fusk…"
 
 #: xrc/MainMenu.xrc:590
 msgid "A&utomatically save / load cheats"
-msgstr "Läs in / s&para fusk automatiskt"
+msgstr "Spara/läs in fusk &automatiskt"
 
 #: xrc/MainMenu.xrc:594
 msgid "&Enable cheats"
@@ -5044,7 +5044,7 @@ msgstr "&Aktivera fusk"
 
 #: xrc/MainMenu.xrc:601
 msgid "&Break into GDB"
-msgstr "&Bryt in i GDB"
+msgstr "&Gå in i GDB"
 
 #: xrc/MainMenu.xrc:605
 msgid "&Configure port..."
@@ -5060,11 +5060,11 @@ msgstr "&Koppla från"
 
 #: xrc/MainMenu.xrc:618
 msgid "&Disassemble..."
-msgstr "&Avassemblera…"
+msgstr "&Disassemblera…"
 
 #: xrc/MainMenu.xrc:621
 msgid "&Logging..."
-msgstr "&Logga…"
+msgstr "&Loggning…"
 
 #: xrc/MainMenu.xrc:624
 msgid "&IO Viewer..."
@@ -5072,7 +5072,7 @@ msgstr "&IO-visare…"
 
 #: xrc/MainMenu.xrc:627
 msgid "&Map Viewer..."
-msgstr "&Map-visare…"
+msgstr "&Kartvisare…"
 
 #: xrc/MainMenu.xrc:630
 msgid "M&emory Viewer..."
@@ -5080,11 +5080,11 @@ msgstr "Minn&evisare…"
 
 #: xrc/MainMenu.xrc:634
 msgid "L&ua scripting"
-msgstr "L&ua-skriptning"
+msgstr "&Lua-skript"
 
 #: xrc/MainMenu.xrc:636
 msgid "&Run script..."
-msgstr "&Kör skript ..."
+msgstr "&Kör skript…"
 
 #: xrc/MainMenu.xrc:639
 msgid "&Stop script"
@@ -5108,7 +5108,7 @@ msgstr "&Palettvisare…"
 
 #: xrc/MainMenu.xrc:656
 msgid "&Tile Viewer..."
-msgstr "Pla&ttvisare…"
+msgstr "&Plattvisare…"
 
 #: xrc/MainMenu.xrc:661
 msgid "Show all video layers"
@@ -5168,7 +5168,7 @@ msgstr "Leta efter uppdateringar"
 
 #: xrc/MainMenu.xrc:760
 msgid "&Factory Reset..."
-msgstr "&Fabriksåterställning"
+msgstr "&Fabriksåterställning…"
 
 #: xrc/MainMenu.xrc:764
 msgid "&About..."
@@ -5244,7 +5244,7 @@ msgstr "&Använd externa översättningar"
 
 #: xrc/MapViewer.xrc:4
 msgid "Map Viewer"
-msgstr "Map-visare"
+msgstr "Kartvisare"
 
 #: xrc/MapViewer.xrc:16
 msgid "Frame 0"
@@ -5260,11 +5260,11 @@ msgstr "Bildruta"
 
 #: xrc/MapViewer.xrc:84
 msgid "Map Base:"
-msgstr "Map-bas:"
+msgstr "Kartbas:"
 
 #: xrc/MapViewer.xrc:92
 msgid "Char Base:"
-msgstr "Char-bas:"
+msgstr "Teckenbas:"
 
 #: xrc/MapViewer.xrc:100 xrc/MemSelRegion.xrc:22 xrc/OAMViewer.xrc:77
 msgid "Size:"
@@ -5280,7 +5280,7 @@ msgstr "Mosaik:"
 
 #: xrc/MapViewer.xrc:132
 msgid "Overflow:"
-msgstr "Överspill:"
+msgstr "Överskjutning:"
 
 #: xrc/MemViewer.xrc:4
 msgid "Memory Viewer"
@@ -5312,7 +5312,7 @@ msgstr "Starta nätverkslänk"
 
 #: xrc/NetLink.xrc:13
 msgid "WARNING: Link will likely not work over the internet or LAN."
-msgstr "VARNING: Länken kommer antagligen inte att fungera över internet eller LAN."
+msgstr "VARNING: Länken fungerar förmodligen inte via internet eller ett lokalt nätverk."
 
 #: xrc/NetLink.xrc:38
 msgid "Server"
@@ -5388,7 +5388,7 @@ msgstr "Volym:"
 
 #: xrc/SoundConfigBasic.xrc:27
 msgid "Mute"
-msgstr "Tyst"
+msgstr "Ljud av"
 
 #: xrc/SoundConfigBasic.xrc:38 xrc/SoundConfigGameBoyAdvance.xrc:30
 msgid "Maximum"
@@ -5400,23 +5400,23 @@ msgstr "Samplingsfrekvens:"
 
 #: xrc/SoundConfigBasic.xrc:61
 msgid "48 KHz"
-msgstr "48 KHz"
+msgstr "48 kHz"
 
 #: xrc/SoundConfigBasic.xrc:62
 msgid "44.1 KHz"
-msgstr "44.1 KHz"
+msgstr "44,1 kHz"
 
 #: xrc/SoundConfigBasic.xrc:63
 msgid "22 KHz"
-msgstr "22 KHz"
+msgstr "22 kHz"
 
 #: xrc/SoundConfigBasic.xrc:64
 msgid "11 KHz"
-msgstr "11 KHz"
+msgstr "11 kHz"
 
 #: xrc/SoundConfigGameBoy.xrc:32
 msgid "Lots"
-msgstr "Massor"
+msgstr "Mycket"
 
 #: xrc/SoundConfigGameBoy.xrc:41
 msgid "Echo"
@@ -5428,11 +5428,11 @@ msgstr "Stereo"
 
 #: xrc/SoundConfigGameBoy.xrc:60
 msgid "Center"
-msgstr "Center"
+msgstr "Mitten"
 
 #: xrc/SoundConfigGameBoy.xrc:71
 msgid "Left / Right"
-msgstr "Vänster / Höger"
+msgstr "Vänster/höger"
 
 #: xrc/SoundConfigGameBoyAdvance.xrc:8
 msgid "Sound filtering"
@@ -5448,16 +5448,16 @@ msgstr "Färger"
 
 #: xrc/SpeedupConfig.xrc:4
 msgid "SpeedUp / Turbo Settings"
-msgstr "Turboinställningar"
+msgstr "Inställningar för snabbspolning/turbo"
 
 #: xrc/SpeedupConfig.xrc:9
 msgid "Speedup Throttle"
-msgstr "Uppsnabbningsbegränsning"
+msgstr "Hastighetsbegränsning vid snabbspolning"
 
 #: xrc/SpeedupConfig.xrc:55
 msgid "Frame skip"
-msgstr "Bildöverhoppning"
+msgstr "Bildruteöverhoppning"
 
 #: xrc/SpeedupConfig.xrc:62
 msgid "Mute Sound"
-msgstr "Inget ljud"
+msgstr "Stäng av ljudet"
