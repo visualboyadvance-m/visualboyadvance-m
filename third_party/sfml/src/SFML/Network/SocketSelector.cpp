@@ -178,9 +178,20 @@ bool SocketSelector::wait(Time timeout)
     // Initialize the set that will contain the sockets that are ready
     m_impl->socketsReady = m_impl->allSockets;
 
+    // add() only tracks maxSocket on POSIX (where it doubles as the nfds
+    // count); on Windows nfds is ignored, so passing the max handle from
+    // there would bound the scan at the wrong handle -- select() never sees
+    // the socket and wait() always reports the timeout. Count the set
+    // instead: on Windows that value is ignored, and it is exactly the
+    // nfds POSIX wants.
+    int maxSocket = 0;
+#if !defined(SFML_SYSTEM_WINDOWS)
+    maxSocket = m_impl->maxSocket;
+#endif
+
     // Wait until one of the sockets is ready for reading, or timeout is reached
     // The first parameter is ignored on Windows
-    const int count = select(m_impl->maxSocket + 1, &m_impl->socketsReady, nullptr, nullptr, timeout != Time::Zero ? &time : nullptr);
+    const int count = select(maxSocket + 1, &m_impl->socketsReady, nullptr, nullptr, timeout != Time::Zero ? &time : nullptr);
 
     return count > 0;
 }

@@ -5,8 +5,13 @@
 //
 // The second process comes from fork() on POSIX. Windows has no fork(), so
 // there StartChild() runs this executable again, which main() hands to
-// RunChildIfAsked(). link_ipc_test is built this way on both; the other
-// runners still fork() directly and are POSIX-only.
+// RunChildIfAsked(). link_ipc_test and link_socket_runner are built this
+// way on both; emerald_link_runner still forks() directly and is
+// POSIX-only.
+//
+// A child re-run on Windows starts from main() with none of the parent's
+// state, so anything both sides must agree on (the socket runner's test
+// port) travels through the environment, which CreateProcess inherits.
 //
 // Each test binary is a single translation unit, so defining the stubs in
 // this header is safe.

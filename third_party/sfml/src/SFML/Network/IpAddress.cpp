@@ -62,20 +62,19 @@ static int inet_pton(int af, const char *src, void *dst)
     int size = sizeof(ss);
     char src_copy[INET6_ADDRSTRLEN+1] = { 0 };
     wchar_t src_copy_w[INET6_ADDRSTRLEN+1] = { 0 };
-#if __STDC_WANT_SECURE_LIB__
-    size_t src_copy_w_size = 0;
-#endif
 
     ZeroMemory(&ss, sizeof(ss));
     /* stupid non-const API */
     strncpy (src_copy, src, INET6_ADDRSTRLEN);
     src_copy[INET6_ADDRSTRLEN] = 0;
 
-#if __STDC_WANT_SECURE_LIB__
-    mbstowcs_s(&src_copy_w_size, src_copy_w, INET6_ADDRSTRLEN * sizeof(wchar_t), src_copy, INET6_ADDRSTRLEN);
-#else
+    // mbstowcs(), not mbstowcs_s(): the secure functions' _SizeInWords is
+    // the destination's *element* count, and the original code passed the
+    // byte size (INET6_ADDRSTRLEN * sizeof(wchar_t)), which let the
+    // converter write past the end of src_copy_w. The plain function's
+    // count means the same thing everywhere -- MSVC and MinGW agree on it,
+    // and XP's own CRT has no secure overload to fall back on.
     mbstowcs(src_copy_w, src_copy, INET6_ADDRSTRLEN);
-#endif
 
     if (WSAStringToAddressW(src_copy_w, af, NULL, (struct sockaddr *)&ss, &size) == 0) {
         switch(af) {
@@ -95,9 +94,6 @@ static const char *inet_ntop(int af, const void *src, char *dst, socklen_t size)
     struct sockaddr_storage ss;
     unsigned long s = size;
     wchar_t dst_w[INET6_ADDRSTRLEN+1] = { 0 };
-#if __STDC_WANT_SECURE_LIB__
-    size_t src_copy_size = 0;
-#endif
 
     ZeroMemory(&ss, sizeof(ss));
     ss.ss_family = (ADDRESS_FAMILY)af;
@@ -117,11 +113,8 @@ static const char *inet_ntop(int af, const void *src, char *dst, socklen_t size)
     if (WSAAddressToStringW((struct sockaddr *)&ss, sizeof(ss), NULL, dst_w, &s) != 0)
         return NULL;
 
-#if __STDC_WANT_SECURE_LIB__
-    wcstombs_s(&src_copy_size, dst, INET6_ADDRSTRLEN, dst_w, INET6_ADDRSTRLEN);
-#else
+    // Plain wcstombs() for the same reason as above.
     wcstombs(dst, dst_w, INET6_ADDRSTRLEN);
-#endif
 
     return dst;
 }

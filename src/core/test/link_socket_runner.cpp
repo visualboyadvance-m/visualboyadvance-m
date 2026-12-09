@@ -22,12 +22,82 @@
 //                        edge raises the slave's serial IRQ.
 //
 // The port is derived from the parent pid so parallel runs don't collide.
+// The second process must use the same port: on Windows it is this
+// executable run again (a new pid), so the port travels through
+// VBAM_LINK_TEST_PORT, which the parent sets before StartChild() and the
+// child reads back in main(); on POSIX the fork inherits it in memory
+// either way.
+//
+// Each test's other instance is a child function started with StartChild()
+// (link_test_support.h): forked on POSIX, this executable run again on
+// Windows.
+
+#if defined(_WIN32)
+// Before link_test_support.h, whose windows.h would otherwise pull in the
+// conflicting winsock 1.x headers.
+#include <winsock2.h>
+#endif
 
 #include "link_test_support.h"
 
+#if !defined(_WIN32)
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
+#endif
+
+// ---- Raw-listener helpers (bind_conflict) -----------------------------------
+//
+// The core's own sockets go through SFML; the busy-port test opens a plain
+// listener of its own, which needs the platform's socket API directly.
+
+#if defined(_WIN32)
+typedef SOCKET sock_t;
+#else
+typedef int sock_t;
+#endif
+
+static int sock_last_error()
+{
+#if defined(_WIN32)
+    return WSAGetLastError();
+#else
+    return errno;
+#endif
+}
+
+// err must be the value sock_last_error() captured right after the failed
+// call: by the time a CHECK prints, its own first fprintf may have clobbered
+// errno (Windows' last-error is likewise per-thread state, captured the same
+// way).
+static const char* sock_error_text(int err)
+{
+#if defined(_WIN32)
+    static char buf[24];
+    snprintf(buf, sizeof(buf), "winsock error %d", err);
+    return buf;
+#else
+    return strerror(err);
+#endif
+}
+
+static bool sock_ok(sock_t s)
+{
+#if defined(_WIN32)
+    return s != INVALID_SOCKET;
+#else
+    return s >= 0;
+#endif
+}
+
+static void sock_close(sock_t s)
+{
+#if defined(_WIN32)
+    closesocket(s);
+#else
+    close(s);
+#endif
+}
 
 static void pump_connect(const char* what, double deadline_s) {
     char msg[256] = { 0 };
@@ -41,7 +111,7 @@ static void pump_connect(const char* what, double deadline_s) {
             msg);
         // The wx dialog polls every 50 ms; the client's pre-established
         // path returns immediately, so pace it the same way here.
-        usleep(20 * 1000);
+        sleep_us(20 * 1000);
     }
 }
 
@@ -53,7 +123,7 @@ static void establish(Barrier& b, bool child, LinkMode mode,
     SetLinkTimeout(500);
     if (!child) {
         if (server_delay_ms > 0)
-            usleep(server_delay_ms * 1000);
+            sleep_us((unsigned)server_delay_ms * 1000);
         EnableLinkServer(true, 1);
         ConnectionState st = InitLink(mode);
         CHECK(st == LINK_NEEDS_UPDATE, "server InitLink returned %d", (int)st);
@@ -63,6 +133,10 @@ static void establish(Barrier& b, bool child, LinkMode mode,
         CHECK(SetLinkServerHost("127.0.0.1"), "SetLinkServerHost failed");
         ConnectionState st = InitLink(mode);
         CHECK(st == LINK_NEEDS_UPDATE, "client InitLink returned %d", (int)st);
+        // The client-first case (server_delay_ms > 0 on the server side):
+        // the connect fails or stays in flight and retries on the core's
+        // own clock until the server comes up; the pump just has to survive
+        // that without a LINK_ERROR the core never reports.
         pump_connect("client", now_seconds() + 20.0);
         CHECK(GetLinkPlayerId() == 1, "client is player %d, want 1",
             GetLinkPlayerId());
@@ -73,74 +147,68 @@ static void establish(Barrier& b, bool child, LinkMode mode,
 
 // ---- handshake --------------------------------------------------------------
 
-static int run_handshake(int server_delay_ms) {
-    Barrier b;
-    pid_t pid = fork();
-    CHECK(pid >= 0, "fork failed");
-    bool child = (pid == 0);
-    b.set_child(child);
-    if (child)
-        g_role = "client";
-
-    establish(b, child, LINK_CABLE_SOCKET, server_delay_ms);
-
+static void handshake_client(Barrier& b) {
+    establish(b, true, LINK_CABLE_SOCKET, 0);
     b.sync();
     CloseLink();
-    if (child)
-        _exit(0);
-    expect_child_success(pid);
+}
+
+static int run_handshake(int server_delay_ms) {
+    Barrier b;
+    Child child = StartChild(b, "handshake_client", handshake_client);
+    establish(b, false, LINK_CABLE_SOCKET, server_delay_ms);
+    b.sync();
+    CloseLink();
+    expect_child_success(child);
     return 0;
 }
 
 // ---- cable ------------------------------------------------------------------
 
-static int run_cable() {
-    Barrier b;
-    pid_t pid = fork();
-    CHECK(pid >= 0, "fork failed");
-    bool child = (pid == 0);
-    b.set_child(child);
-    if (child)
-        g_role = "client";
+static void cable_slave(Barrier& b) {
+    establish(b, true, LINK_CABLE_SOCKET, 0);
 
-    setup_fake_io();
-    establish(b, child, LINK_CABLE_SOCKET, 0);
-
+    io_write16(COMM_SIODATA8, 0xBEEF);
+    StartLink(0x2000); // MULTIPLAYER mode, slave
+    // The master's word lands in SIOMULTI0 when the slave answers the
+    // incoming frame (CheckConn -> Send).
     double deadline = now_seconds() + 15.0;
-    if (!child) {
-        io_write16(COMM_SIODATA8, 0xCAFE);
-        // Keep starting transfers until the slave's word lands in
-        // SIOMULTI1; each missed frame costs one bounded 50 ms retry.
-        while (io_read16(COMM_SIOMULTI1) != 0xBEEF) {
-            CHECK(GetLinkMode() == LINK_CABLE_SOCKET,
-                "master: link dropped during exchange");
-            CHECK(now_seconds() < deadline,
-                "master timed out: SIOMULTI1=0x%04x",
-                io_read16(COMM_SIOMULTI1));
-            StartLink(0x2080); // MULTIPLAYER, start bit (no-op mid-transfer)
-            LinkUpdate(80000); // crosses the trtimeend pacing threshold
-        }
-    } else {
-        io_write16(COMM_SIODATA8, 0xBEEF);
-        StartLink(0x2000); // MULTIPLAYER mode, slave
-        // The master's word lands in SIOMULTI0 when the slave answers the
-        // incoming frame (CheckConn -> Send).
-        while (io_read16(COMM_SIOMULTI0) != 0xCAFE) {
-            CHECK(GetLinkMode() == LINK_CABLE_SOCKET,
-                "slave: link dropped during exchange");
-            CHECK(now_seconds() < deadline,
-                "slave timed out: SIOMULTI0=0x%04x",
-                io_read16(COMM_SIOMULTI0));
-            CheckLinkConnection();
-            LinkUpdate(80000);
-        }
+    while (io_read16(COMM_SIOMULTI0) != 0xCAFE) {
+        CHECK(GetLinkMode() == LINK_CABLE_SOCKET,
+            "slave: link dropped during exchange");
+        CHECK(now_seconds() < deadline,
+            "slave timed out: SIOMULTI0=0x%04x",
+            io_read16(COMM_SIOMULTI0));
+        CheckLinkConnection();
+        LinkUpdate(80000);
     }
 
     b.sync(); // both sides verified before teardown
     CloseLink();
-    if (child)
-        _exit(0);
-    expect_child_success(pid);
+}
+
+static int run_cable() {
+    Barrier b;
+    Child child = StartChild(b, "cable_slave", cable_slave);
+    establish(b, false, LINK_CABLE_SOCKET, 0);
+
+    io_write16(COMM_SIODATA8, 0xCAFE);
+    // Keep starting transfers until the slave's word lands in
+    // SIOMULTI1; each missed frame costs one bounded 50 ms retry.
+    double deadline = now_seconds() + 15.0;
+    while (io_read16(COMM_SIOMULTI1) != 0xBEEF) {
+        CHECK(GetLinkMode() == LINK_CABLE_SOCKET,
+            "master: link dropped during exchange");
+        CHECK(now_seconds() < deadline,
+            "master timed out: SIOMULTI1=0x%04x",
+            io_read16(COMM_SIOMULTI1));
+        StartLink(0x2080); // MULTIPLAYER, start bit (no-op mid-transfer)
+        LinkUpdate(80000); // crosses the trtimeend pacing threshold
+    }
+
+    b.sync(); // both sides verified before teardown
+    CloseLink();
+    expect_child_success(child);
     return 0;
 }
 
@@ -153,43 +221,15 @@ static int run_cable() {
 // before any pause in the master's stream hung uncommitted and every
 // master-side lull became 50 ms emulation stalls accumulating toward a
 // bogus "Link timeout." (Pokémon's burst-per-frame protocol trips both.)
-static int run_slave_commit() {
-    Barrier b;
-    pid_t pid = fork();
-    CHECK(pid >= 0, "fork failed");
-    bool child = (pid == 0);
-    b.set_child(child);
-    if (child)
-        g_role = "client";
-
-    setup_fake_io();
-    establish(b, child, LINK_CABLE_SOCKET, 0);
-
-    double deadline = now_seconds() + 15.0;
-    if (!child) {
-        io_write16(COMM_SIODATA8, 0xCAFE);
-        b.sync(); // slave is in multi mode and pumping
-        StartLink(0x2080); // exactly ONE transfer
-        while (io_read16(COMM_SIOMULTI1) != 0xBEEF) {
-            CHECK(GetLinkMode() == LINK_CABLE_SOCKET,
-                "master: link dropped during exchange");
-            CHECK(now_seconds() < deadline,
-                "master timed out: SIOMULTI1=0x%04x",
-                io_read16(COMM_SIOMULTI1));
-            LinkUpdate(80000);
-        }
-        // No further StartLink: the slave must commit on its own clock.
-        b.sync(); // slave verified its commit
-        CloseLink();
-        expect_child_success(pid);
-        return 0;
-    }
+static void slave_commit_slave(Barrier& b) {
+    establish(b, true, LINK_CABLE_SOCKET, 0);
 
     io_write16(COMM_SIODATA8, 0xBEEF);
     StartLink(0x6000); // MULTIPLAYER mode + IRQ enable, slave
     b.sync();
     // The commit writes SIOMULTI1 and clears the busy bit; both must land
     // without a second master frame.
+    double deadline = now_seconds() + 15.0;
     while (io_read16(COMM_SIOMULTI1) != 0xBEEF
         || (io_read16(COMM_SIOCNT) & 0x80) != 0) {
         CHECK(GetLinkMode() == LINK_CABLE_SOCKET,
@@ -214,7 +254,30 @@ static int run_slave_commit() {
         io_read16(COMM_SIOMULTI2), io_read16(COMM_SIOMULTI3));
     b.sync();
     CloseLink();
-    _exit(0);
+}
+
+static int run_slave_commit() {
+    Barrier b;
+    Child child = StartChild(b, "slave_commit_slave", slave_commit_slave);
+    establish(b, false, LINK_CABLE_SOCKET, 0);
+
+    io_write16(COMM_SIODATA8, 0xCAFE);
+    b.sync(); // slave is in multi mode and pumping
+    StartLink(0x2080); // exactly ONE transfer
+    double deadline = now_seconds() + 15.0;
+    while (io_read16(COMM_SIOMULTI1) != 0xBEEF) {
+        CHECK(GetLinkMode() == LINK_CABLE_SOCKET,
+            "master: link dropped during exchange");
+        CHECK(now_seconds() < deadline,
+            "master timed out: SIOMULTI1=0x%04x",
+            io_read16(COMM_SIOMULTI1));
+        LinkUpdate(80000);
+    }
+    // No further StartLink: the slave must commit on its own clock.
+    b.sync(); // slave verified its commit
+    CloseLink();
+    expect_child_success(child);
+    return 0;
 }
 
 // ---- idle_overflow ----------------------------------------------------------
@@ -223,91 +286,70 @@ static int run_slave_commit() {
 // gate (linktime >= transfer_start_time_from_master) was then unsatisfiable
 // and the master starved into "Link timeout." Regression: idle both sides
 // past the wrap, then assert an exchange still completes.
-static int run_idle_overflow() {
-    Barrier b;
-    pid_t pid = fork();
-    CHECK(pid >= 0, "fork failed");
-    bool child = (pid == 0);
-    b.set_child(child);
-    if (child)
-        g_role = "client";
+static void idle_overflow_slave(Barrier& b) {
+    establish(b, true, LINK_CABLE_SOCKET, 0);
 
-    setup_fake_io();
-    establish(b, child, LINK_CABLE_SOCKET, 0);
-
-    if (child)
-        StartLink(0x2000); // multi mode before idling
+    StartLink(0x2000); // multi mode before idling
     // 3 * 2^30 ticks of idle: linktime wraps negative after the second.
     for (int i = 0; i < 3; i++)
         LinkUpdate(0x40000000);
     b.sync(); // both sides idled past the overflow
 
+    io_write16(COMM_SIODATA8, 0xBEEF);
     double deadline = now_seconds() + 15.0;
-    if (!child) {
-        io_write16(COMM_SIODATA8, 0xCAFE);
-        while (io_read16(COMM_SIOMULTI1) != 0xBEEF) {
-            CHECK(GetLinkMode() == LINK_CABLE_SOCKET,
-                "master: link dropped after idle overflow");
-            CHECK(now_seconds() < deadline,
-                "master timed out after idle overflow: SIOMULTI1=0x%04x",
-                io_read16(COMM_SIOMULTI1));
-            StartLink(0x2080);
-            LinkUpdate(80000);
-        }
-    } else {
-        io_write16(COMM_SIODATA8, 0xBEEF);
-        while (io_read16(COMM_SIOMULTI0) != 0xCAFE) {
-            CHECK(GetLinkMode() == LINK_CABLE_SOCKET,
-                "slave: link dropped after idle overflow");
-            CHECK(now_seconds() < deadline,
-                "slave timed out after idle overflow: SIOMULTI0=0x%04x",
-                io_read16(COMM_SIOMULTI0));
-            CheckLinkConnection();
-            LinkUpdate(80000);
-            // Pace to roughly real time: an unpaced loop advances emulated
-            // ticks ~100x faster than a real emulator and would climb out
-            // of the negative-linktime window before the master's
-            // wall-clock timeout, hiding the very bug this test guards
-            // against.
-            usleep(4000);
-        }
+    while (io_read16(COMM_SIOMULTI0) != 0xCAFE) {
+        CHECK(GetLinkMode() == LINK_CABLE_SOCKET,
+            "slave: link dropped after idle overflow");
+        CHECK(now_seconds() < deadline,
+            "slave timed out after idle overflow: SIOMULTI0=0x%04x",
+            io_read16(COMM_SIOMULTI0));
+        CheckLinkConnection();
+        LinkUpdate(80000);
+        // Pace to roughly real time: an unpaced loop advances emulated
+        // ticks ~100x faster than a real emulator and would climb out
+        // of the negative-linktime window before the master's
+        // wall-clock timeout, hiding the very bug this test guards
+        // against.
+        sleep_us(4000);
     }
 
     b.sync();
     CloseLink();
-    if (child)
-        _exit(0);
-    expect_child_success(pid);
+}
+
+static int run_idle_overflow() {
+    Barrier b;
+    Child child = StartChild(b, "idle_overflow_slave", idle_overflow_slave);
+    establish(b, false, LINK_CABLE_SOCKET, 0);
+
+    // 3 * 2^30 ticks of idle: linktime wraps negative after the second.
+    for (int i = 0; i < 3; i++)
+        LinkUpdate(0x40000000);
+    b.sync(); // both sides idled past the overflow
+
+    io_write16(COMM_SIODATA8, 0xCAFE);
+    double deadline = now_seconds() + 15.0;
+    while (io_read16(COMM_SIOMULTI1) != 0xBEEF) {
+        CHECK(GetLinkMode() == LINK_CABLE_SOCKET,
+            "master: link dropped after idle overflow");
+        CHECK(now_seconds() < deadline,
+            "master timed out after idle overflow: SIOMULTI1=0x%04x",
+            io_read16(COMM_SIOMULTI1));
+        StartLink(0x2080);
+        LinkUpdate(80000);
+    }
+
+    b.sync();
+    CloseLink();
+    expect_child_success(child);
     return 0;
 }
 
 // ---- gb ---------------------------------------------------------------------
 
-static int run_gb() {
-    Barrier b;
-    pid_t pid = fork();
-    CHECK(pid >= 0, "fork failed");
-    bool child = (pid == 0);
-    b.set_child(child);
-    if (child)
-        g_role = "client";
-
-    establish(b, child, LINK_GAMEBOY_SOCKET, 0);
+static void gb_slave(Barrier& b) {
+    establish(b, true, LINK_GAMEBOY_SOCKET, 0);
     SetLinkTimeout(2000);
-
-    if (!child) {
-        for (int i = 0; i < 8; i++) {
-            // No retry: a re-send would desync the slave's pre-loaded
-            // reply. The 2 s exchange timeout is the whole budget.
-            uint8_t dat = gbStartLink((uint8_t)(0x40 + i));
-            CHECK(dat == (uint8_t)(0x90 + i),
-                "byte %d: master got 0x%02x, want 0x%02x", i, dat, 0x90 + i);
-        }
-        b.sync();
-        CloseLink();
-        expect_child_success(pid);
-        return 0;
-    }
 
     int received = 0;
     double deadline = now_seconds() + 20.0;
@@ -320,34 +362,56 @@ static int run_gb() {
             if (dat == (uint8_t)(0x40 + received))
                 received++;
         }
-        usleep(1000);
+        sleep_us(1000);
     }
     b.sync();
     CloseLink();
-    _exit(0);
+}
+
+static int run_gb() {
+    Barrier b;
+    Child child = StartChild(b, "gb_slave", gb_slave);
+    establish(b, false, LINK_GAMEBOY_SOCKET, 0);
+    SetLinkTimeout(2000);
+
+    for (int i = 0; i < 8; i++) {
+        // No retry: a re-send would desync the slave's pre-loaded
+        // reply. The 2 s exchange timeout is the whole budget.
+        uint8_t dat = gbStartLink((uint8_t)(0x40 + i));
+        CHECK(dat == (uint8_t)(0x90 + i),
+            "byte %d: master got 0x%02x, want 0x%02x", i, dat, 0x90 + i);
+    }
+    b.sync();
+    CloseLink();
+    expect_child_success(child);
+    return 0;
 }
 
 // ---- disconnect -------------------------------------------------------------
 
+// The child's two exits: the clean variant sends the framed goodbye before
+// returning; the hard variant just returns, and the process dying with the
+// session open is the drop under test (no goodbye, no FIN handshake help).
+static void disconnect_child(Barrier& b) {
+    establish(b, true, LINK_CABLE_SOCKET, 0);
+}
+
+static void disconnect_goodbye_child(Barrier& b) {
+    establish(b, true, LINK_CABLE_SOCKET, 0);
+    CloseLink(); // sends the framed goodbye
+}
+
 static int run_disconnect(bool clean_goodbye) {
     Barrier b;
-    pid_t pid = fork();
-    CHECK(pid >= 0, "fork failed");
-    bool child = (pid == 0);
-    b.set_child(child);
-    if (child)
-        g_role = "client";
+    Child child = StartChild(b,
+        clean_goodbye ? "disconnect_goodbye_child" : "disconnect_child",
+        clean_goodbye ? disconnect_goodbye_child : disconnect_child);
 
-    setup_fake_io();
-    establish(b, child, LINK_CABLE_SOCKET, 0);
+    // The server side of the session the child drops: establish() here so
+    // the child's connect has something to reach, then wait for the drop.
+    establish(b, false, LINK_CABLE_SOCKET, 0);
 
-    if (child) {
-        if (clean_goodbye)
-            CloseLink(); // sends the framed goodbye
-        _exit(0); // hard drop otherwise: no goodbye, no FIN handshake help
-    }
-
-    expect_child_success(pid);
+    expect_child_success(child);
 
     // Drive the master's transfer loop; the drop must surface as a deferred
     // close and end in LINK_DISCONNECTED well within the retry budget.
@@ -385,46 +449,8 @@ static void gp_wait_nibble(const char* who, uint16_t want) {
     }
 }
 
-static int run_gp() {
-    Barrier b;
-    pid_t pid = fork();
-    CHECK(pid >= 0, "fork failed");
-    bool child = (pid == 0);
-    b.set_child(child);
-    if (child)
-        g_role = "client";
-
-    setup_fake_io();
-    establish(b, child, LINK_CABLE_SOCKET, 0);
-
-    if (!child) {
-        // (a) Drive SO low; our own inputs read pull-up 1s (the all-input
-        // client drives nothing) and our SO output reads back its latch.
-        StartGPLink(0x8080); // GP, SO output, SO = 0
-        gp_wait_nibble("server", 0x7);
-        b.sync(); // client saw SI = 0 (nibble 0xB)
-
-        // (b) Raise SO; the client's SI must follow.
-        StartGPLink(0x8088);
-        b.sync(); // client saw nibble 0xF
-
-        // (c) Swap directions: the client drives, we read SI = 0.
-        StartGPLink(0x8000); // all inputs
-        b.sync(); // client now drives SO low
-        gp_wait_nibble("server", 0xB);
-        b.sync(); // direction swap verified
-
-        // (d) SI falling-edge IRQ on the client: it re-armed as all-input
-        // with the SI IRQ enabled (SI reads pull-up 1); driving our SO low
-        // is the falling edge that must raise its serial IRQ.
-        b.sync(); // client latched SI = 1 with the IRQ enabled
-        StartGPLink(0x8080);
-        b.sync(); // client observed IF bit 7
-
-        CloseLink();
-        expect_child_success(pid);
-        return 0;
-    }
+static void gp_client(Barrier& b) {
+    establish(b, true, LINK_CABLE_SOCKET, 0);
 
     // (a) All inputs: SI must follow the server's driven SO (low), the
     // other three lines read pull-up 1s.
@@ -461,23 +487,59 @@ static int run_gp() {
     b.sync();
 
     CloseLink();
-    _exit(0);
+}
+
+static int run_gp() {
+    Barrier b;
+    Child child = StartChild(b, "gp_client", gp_client);
+    establish(b, false, LINK_CABLE_SOCKET, 0);
+
+    // (a) Drive SO low; our own inputs read pull-up 1s (the all-input
+    // client drives nothing) and our SO output reads back its latch.
+    StartGPLink(0x8080); // GP, SO output, SO = 0
+    gp_wait_nibble("server", 0x7);
+    b.sync(); // client saw SI = 0 (nibble 0xB)
+
+    // (b) Raise SO; the client's SI must follow.
+    StartGPLink(0x8088);
+    b.sync(); // client saw nibble 0xF
+
+    // (c) Swap directions: the client drives, we read SI = 0.
+    StartGPLink(0x8000); // all inputs
+    b.sync(); // client now drives SO low
+    gp_wait_nibble("server", 0xB);
+    b.sync(); // direction swap verified
+
+    // (d) SI falling-edge IRQ on the client: it re-armed as all-input
+    // with the SI IRQ enabled (SI reads pull-up 1); driving our SO low
+    // is the falling edge that must raise its serial IRQ.
+    b.sync(); // client latched SI = 1 with the IRQ enabled
+    StartGPLink(0x8080);
+    b.sync(); // client observed IF bit 7
+
+    CloseLink();
+    expect_child_success(child);
+    return 0;
 }
 
 // ---- bind_conflict ----------------------------------------------------------
 
 static int run_bind_conflict() {
     // Occupy the link port with a plain listener.
-    int fd = socket(AF_INET, SOCK_STREAM, 0);
-    CHECK(fd >= 0, "socket failed: %s", strerror(errno));
+    sock_t fd = socket(AF_INET, SOCK_STREAM, 0);
+    int err = sock_last_error();
+    CHECK(sock_ok(fd), "socket failed: %s", sock_error_text(err));
     struct sockaddr_in sa;
     memset(&sa, 0, sizeof(sa));
     sa.sin_family = AF_INET;
     sa.sin_port = htons(IP_LINK_PORT);
     sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    CHECK(bind(fd, (struct sockaddr*)&sa, sizeof(sa)) == 0, "bind failed: %s",
-        strerror(errno));
-    CHECK(listen(fd, 1) == 0, "listen failed: %s", strerror(errno));
+    int rc = bind(fd, (struct sockaddr*)&sa, sizeof(sa));
+    err = sock_last_error();
+    CHECK(rc == 0, "bind failed: %s", sock_error_text(err));
+    rc = listen(fd, 1);
+    err = sock_last_error();
+    CHECK(rc == 0, "listen failed: %s", sock_error_text(err));
 
     g_last_system_message[0] = 0;
     EnableLinkServer(true, 1);
@@ -485,7 +547,7 @@ static int run_bind_conflict() {
     CHECK(st == LINK_ERROR, "InitLink on a busy port returned %d", (int)st);
     CHECK(strstr(g_last_system_message, "already in use") != nullptr,
         "unexpected message: \"%s\"", g_last_system_message);
-    close(fd);
+    sock_close(fd);
 
     // A non-local bind address must warn and fall back to all interfaces.
     IP_LINK_PORT++;
@@ -502,12 +564,76 @@ static int run_bind_conflict() {
 
 // ---- main -------------------------------------------------------------------
 
+// Every child a test starts, by the name StartChild() gives it.
+static const ChildEntry kChildren[] = {
+    { "handshake_client", handshake_client },
+    { "cable_slave", cable_slave },
+    { "slave_commit_slave", slave_commit_slave },
+    { "idle_overflow_slave", idle_overflow_slave },
+    { "gb_slave", gb_slave },
+    { "disconnect_child", disconnect_child },
+    { "disconnect_goodbye_child", disconnect_goodbye_child },
+    { "gp_client", gp_client },
+};
+
 int main(int argc, char** argv) {
+#if defined(_WIN32)
+    // bind_conflict opens a plain listener of its own before the core's
+    // SFML layer starts winsock; startup is reference-counted, so the
+    // core's own WSAStartup is unaffected. 0x0202 is Winsock 2.2 without
+    // needing MAKEWORD(), which not every winsock2.h defines.
+    WSADATA wsa_data;
+    CHECK(WSAStartup(0x0202, &wsa_data) == 0,
+        "WSAStartup failed: %d", (int)WSAGetLastError());
+#endif
+
+    // The IO register block every test's io_read16/io_write16 needs; the
+    // Windows child is a fresh process, so it sets its own up from main()
+    // (as link_ipc_test does) rather than inheriting the parent's.
+    setup_fake_io();
+
     const char* test = nullptr;
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--test") == 0 && i + 1 < argc)
             test = argv[++i];
     }
+
+    // A pid-derived port keeps parallel ctest jobs and real emulator
+    // sessions (default port 5738) out of each other's way. The child
+    // reads it back from the environment: CreateProcess and fork both
+    // inherit it, and on Windows the child is a fresh process that would
+    // otherwise derive a different port from its own pid.
+    //
+    // The range stays below every platform's ephemeral-port floor
+    // (Windows and macOS hand out 49152 and up, Linux 32768 and up):
+    // a port in the dynamic range can be taken by any process's
+    // outgoing connection at any moment, and a listener bind on top of
+    // it fails, which made these tests flaky. 20000-29999 is below all
+    // three floors and clear of the well-known services.
+    const char* port_env = getenv("VBAM_LINK_TEST_PORT");
+    if (port_env && *port_env)
+        IP_LINK_PORT = (uint16_t)atoi(port_env);
+    else {
+        IP_LINK_PORT = (uint16_t)(20000 + (test_pid() % 10000));
+        char buf[8];
+        snprintf(buf, sizeof(buf), "%u", (unsigned)IP_LINK_PORT);
+        set_env("VBAM_LINK_TEST_PORT", buf);
+    }
+    IP_LINK_BIND_ADDRESS = "127.0.0.1";
+
+#ifndef _WIN32
+    // A peer that dies mid-send must surface as a socket error, not kill
+    // the process.
+    signal(SIGPIPE, SIG_IGN);
+#endif
+
+    arm_watchdog(90);
+
+    // A child started by StartChild() on Windows runs here and exits; it
+    // takes its parent's port and namespace rather than deriving its own.
+    RunChildIfAsked(argc, argv, kChildren,
+        sizeof(kChildren) / sizeof(kChildren[0]));
+
     if (!test) {
         fprintf(stderr,
             "usage: %s --test <handshake|handshake_retry|cable|gb|disconnect|"
@@ -515,18 +641,6 @@ int main(int argc, char** argv) {
             argv[0]);
         return 2;
     }
-
-    // A pid-derived port keeps parallel ctest jobs and real emulator
-    // sessions (default port 5738) out of each other's way. Set before
-    // fork() so both processes agree on it.
-    IP_LINK_PORT = (uint16_t)(40000 + (getpid() % 20000));
-    IP_LINK_BIND_ADDRESS = "127.0.0.1";
-
-    // A peer that dies mid-send must surface as a socket error, not kill
-    // the process.
-    signal(SIGPIPE, SIG_IGN);
-
-    arm_watchdog(90);
 
     if (strcmp(test, "handshake") == 0)
         return run_handshake(0);
