@@ -1,0 +1,71 @@
+# Emerald link session, player 0. Both players run their own copy of the
+# same scenario; the link is established at boot, before any script line
+# runs, so the session below only has to stay alive.
+#
+# The button injection drives menus but not the overworld player controller
+# (it never has -- the harness's input has never walked the player, at any
+# commit), so the scenario does not navigate: it boots into the save, keeps
+# both cores emulating across simulated one-sided stalls (the pause command;
+# see the transient-peer-stall work in gbaLink), and exits cleanly. The
+# waitpeer command is deliberately absent: it blocks this process while the
+# peer keeps emulating, which an active link session's lead cap can deadlock
+# against; the end-of-script rendezvous (sync_running) is the safe one.
+#
+# Boot: skip the intro, open the save menu, CONTINUE. The intro length and
+# the title fade vary run to run, so the input windows repeat instead of
+# relying on one timed press.
+run 100
+press A 10
+run 40
+press A 10
+run 40
+press A 10
+run 40
+# The intro length and the title fade vary run to run -- and the link
+# bring-up shifts wall time relative to them -- so instead of one timed
+# press, interleave START and A across a long window: STARTs open the save
+# menu whenever the title becomes responsive (extra STARTs inside the menu
+# are no-ops), and the A that lands after the menu opened selects CONTINUE.
+# Whatever the extra presses land in afterwards (pause menu, a dialog) does
+# not matter: this scenario only needs both cores alive and linked.
+press START 5
+run 30
+press A 15
+run 30
+press START 5
+run 30
+press A 15
+run 30
+press START 5
+run 30
+press A 15
+run 30
+press START 5
+run 30
+press A 15
+run 30
+press START 5
+run 30
+press A 15
+run 30
+press START 5
+run 30
+press A 15
+run 30
+press START 5
+run 30
+press A 15
+run 30
+press B 10
+run 60
+dump e0_in
+msg session: in game
+# Keep the session alive across simulated stalls.
+run 600
+pause 1500
+run 600
+pause 1500
+run 600
+pause 1500
+run 600
+msg session: done

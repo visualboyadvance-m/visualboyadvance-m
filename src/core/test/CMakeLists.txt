@@ -134,20 +134,18 @@ endif()
 # link_ipc_test / link_socket_runner: two-process harnesses for the local
 # IPC link (shared memory + named semaphores + flock liveness) and the LAN
 # TCP link. They drive both endpoints at the gbaLink API level, so no ROMs
-# are needed; each scenario is its own ctest entry. Both run on Windows
-# too, where the second process is the test run again rather than a fork()
-# (link_test_support.h); emerald_link_runner still forks() and is
-# UNIX-only.
+# are needed; each scenario is its own ctest entry. All three run on
+# Windows too, where the second process is the test run again rather than
+# a fork() (link_test_support.h; emerald_link_runner carries its own
+# Windows spawn since it defines its own system-callback stubs).
 if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
     # emerald_link_runner is a two-process debugging harness that drives a
     # real commercial ROM (Pokémon Emerald) through a link session with
     # scripted input and PNG frame dumps. The target always builds here;
     # ctest registration is gated on the VBAM_TEST_EMERALD_* cache vars
-    # further down since the ROM cannot be bundled.
-    set(_link_runners link_ipc_test link_socket_runner)
-    if(UNIX)
-        list(APPEND _link_runners emerald_link_runner)
-    endif()
+    # further down since the ROM cannot be bundled. The battery save and
+    # the input scripts are vendored (emerald-fixtures.md).
+    set(_link_runners link_ipc_test link_socket_runner emerald_link_runner)
     foreach(_link_runner ${_link_runners})
         add_executable(${_link_runner} ${_link_runner}.cpp)
         target_link_libraries(${_link_runner} PRIVATE vbam-core)
@@ -476,29 +474,44 @@ else()
         "vbam-core test: gb.mooneye SKIPPED — set VBAM_TEST_GB_MTS_ROMS to enable")
 endif()
 
-# Pokémon Emerald two-process link session (IPC + socket). Needs a
-# commercial ROM, two battery saves positioned at the Cable Club counter,
-# and input scripts — none of which can be bundled, so registration is
-# fully cache-var-gated:
+# Pokémon Emerald two-process link session (IPC + socket). Needs the
+# commercial ROM, which cannot be bundled: registration is gated on
+# VBAM_TEST_EMERALD_ROM. The battery save and the input scripts are
+# vendored next to this file (see emerald-fixtures.md); both players boot
+# from the same save, which the runner loads read-only. The cache vars
+# override the vendored defaults:
 #
-#   VBAM_TEST_EMERALD_ROM      — path to the Emerald ROM
+#   VBAM_TEST_EMERALD_ROM      — path to the Emerald ROM (required)
 #   VBAM_TEST_EMERALD_SAV0/1   — per-player battery saves
+#                                (default: emerald.sav)
 #   VBAM_TEST_EMERALD_SCRIPTS  — directory containing emerald_p0.script /
 #                                emerald_p1.script
-if(ENABLE_LINK AND UNIX AND NOT ANDROID
+#                                (default: this directory)
+set(_emerald_sav0 "${VBAM_TEST_EMERALD_SAV0}")
+if(NOT _emerald_sav0)
+    set(_emerald_sav0 "${CMAKE_CURRENT_SOURCE_DIR}/emerald.sav")
+endif()
+set(_emerald_sav1 "${VBAM_TEST_EMERALD_SAV1}")
+if(NOT _emerald_sav1)
+    set(_emerald_sav1 "${CMAKE_CURRENT_SOURCE_DIR}/emerald.sav")
+endif()
+set(_emerald_scripts "${VBAM_TEST_EMERALD_SCRIPTS}")
+if(NOT _emerald_scripts)
+    set(_emerald_scripts "${CMAKE_CURRENT_SOURCE_DIR}")
+endif()
+if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID
+        AND NOT CMAKE_CROSSCOMPILING
         AND VBAM_TEST_EMERALD_ROM AND EXISTS "${VBAM_TEST_EMERALD_ROM}"
-        AND VBAM_TEST_EMERALD_SAV0 AND EXISTS "${VBAM_TEST_EMERALD_SAV0}"
-        AND VBAM_TEST_EMERALD_SAV1 AND EXISTS "${VBAM_TEST_EMERALD_SAV1}"
-        AND VBAM_TEST_EMERALD_SCRIPTS
-        AND EXISTS "${VBAM_TEST_EMERALD_SCRIPTS}/emerald_p0.script")
+        AND EXISTS "${_emerald_sav0}" AND EXISTS "${_emerald_sav1}"
+        AND EXISTS "${_emerald_scripts}/emerald_p0.script")
     foreach(_mode ipc socket)
         add_test(NAME link.emerald.${_mode}
                  COMMAND emerald_link_runner --mode ${_mode}
                      --rom "${VBAM_TEST_EMERALD_ROM}"
-                     --sav0 "${VBAM_TEST_EMERALD_SAV0}"
-                     --sav1 "${VBAM_TEST_EMERALD_SAV1}"
-                     --script0 "${VBAM_TEST_EMERALD_SCRIPTS}/emerald_p0.script"
-                     --script1 "${VBAM_TEST_EMERALD_SCRIPTS}/emerald_p1.script"
+                     --sav0 "${_emerald_sav0}"
+                     --sav1 "${_emerald_sav1}"
+                     --script0 "${_emerald_scripts}/emerald_p0.script"
+                     --script1 "${_emerald_scripts}/emerald_p1.script"
                      --dump "${CMAKE_CURRENT_BINARY_DIR}"
                      --speed 0 --timeout 2000)
         set_tests_properties(link.emerald.${_mode} PROPERTIES
@@ -507,5 +520,5 @@ if(ENABLE_LINK AND UNIX AND NOT ANDROID
     message(STATUS "vbam-core test: link.emerald.* enabled")
 else()
     message(VERBOSE "vbam-core test: link.emerald.* SKIPPED — set "
-        "VBAM_TEST_EMERALD_ROM/SAV0/SAV1/SCRIPTS to enable")
+        "VBAM_TEST_EMERALD_ROM to enable")
 endif()

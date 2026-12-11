@@ -50,6 +50,7 @@
 // frame they change; addresses are GBA bus addresses (0x02...../0x03.....).
 
 #include <cstdarg>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -58,12 +59,56 @@
 #include <string>
 #include <vector>
 
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <process.h>
+#else
 #include <fcntl.h>
 #include <signal.h>
 #include <sys/time.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#endif
 #include <zlib.h>
+
+// ---- Platform shims ----------------------------------------------------------
+
+#if defined(_WIN32)
+#define strcasecmp _stricmp
+
+static void set_env(const char* name, const char* value) {
+    // _putenv() rather than _putenv_s(), which Windows XP's msvcrt lacks.
+    _putenv((std::string(name) + "=" + value).c_str());
+}
+
+static int proc_pid() { return _getpid(); }
+
+static void sleep_us(unsigned us) {
+    if (us >= 1000) {
+        Sleep(us / 1000);
+        return;
+    }
+    // Shorter than Sleep() goes: spin.
+    const auto end =
+        std::chrono::steady_clock::now() + std::chrono::microseconds(us);
+    while (std::chrono::steady_clock::now() < end) {
+    }
+}
+#else
+static void set_env(const char* name, const char* value) {
+    setenv(name, value, 1);
+}
+
+static int proc_pid() { return (int)getpid(); }
+
+static void sleep_us(unsigned us) { usleep(us); }
+#endif
 
 #include "core/base/sound_driver.h"
 #include "core/base/system.h"
@@ -160,8 +205,9 @@ int emulating = 0;
 // Real GBA frame: 228 scanlines x 1232 ticks (same value suite_runner uses).
 static constexpr int TICKS_PER_FRAME = 280896;
 
-// Both processes run this binary; after fork() a failure must not unwind
-// into the other role's cleanup, so every post-fork error path uses this.
+// Both processes run this binary (fork() on POSIX, a re-run on Windows);
+// once the second exists a failure must not unwind into the other role's
+// cleanup, so every post-start error path uses this.
 static void die(const char* fmt, ...) {
     va_list args;
     va_start(args, fmt);
@@ -318,11 +364,11 @@ static void check_watches() {
 
 // ---- Watchdog ----------------------------------------------------------------
 
-// A wedged run (deadlocked barrier, hung semaphore wait) is killed by
-// SIGALRM; dump the screen first so the post-mortem has evidence. The
-// handler is not async-signal-safe (fopen/zlib) but the process is about
-// to die anyway and the evidence is the whole point of this tool.
-static void watchdog_fire(int) {
+// A wedged run (deadlocked barrier, hung semaphore wait) is killed by the
+// watchdog; dump the screen first so the post-mortem has evidence. It is
+// not async-signal-safe (fopen/zlib), but the process is about to die
+// anyway and the evidence is the whole point of this tool.
+static void watchdog_body() {
     char out[512];
     snprintf(out, sizeof(out), "%s/p%d_%06ld_watchdog.png", g_dump_dir,
         g_player, g_frame);
@@ -337,14 +383,38 @@ static void watchdog_fire(int) {
     _exit(2);
 }
 
+#if defined(_WIN32)
+static DWORD WINAPI watchdog_thread(LPVOID arg) {
+    Sleep((DWORD)(uintptr_t)arg * 1000);
+    watchdog_body();
+    return 0;
+}
+
+static void arm_watchdog(unsigned seconds) {
+    HANDLE t = CreateThread(NULL, 0, watchdog_thread,
+        (LPVOID)(uintptr_t)seconds, 0, NULL);
+    if (t != NULL)
+        CloseHandle(t);
+}
+#else
+static void watchdog_fire(int) { watchdog_body(); }
+
+static void arm_watchdog(unsigned seconds) {
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = watchdog_fire;
+    sigaction(SIGALRM, &sa, nullptr);
+    alarm(seconds);
+}
+#endif
+
 // ---- Frame pacing / running --------------------------------------------------
 
 static double g_speed = 3.0; // x realtime; 0 = unthrottled
 
 static double now_seconds() {
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
+    return std::chrono::duration<double>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
 static double g_next_frame_at = 0;
@@ -356,7 +426,7 @@ static void run_frames(long n) {
             if (g_next_frame_at <= 0)
                 g_next_frame_at = now;
             if (now < g_next_frame_at)
-                usleep((useconds_t)((g_next_frame_at - now) * 1e6));
+                sleep_us((unsigned)((g_next_frame_at - now) * 1e6));
             g_next_frame_at += 1.0 / (60.0 * g_speed);
             // Never build up a backlog after a blocking link wait.
             if (g_next_frame_at < now_seconds() - 0.25)
@@ -372,6 +442,91 @@ static void run_frames(long n) {
 
 // ---- Barrier (pipe pair) ------------------------------------------------------
 
+#if defined(_WIN32)
+// Bidirectional one-byte pipe barrier between the two processes, on
+// anonymous pipes. The parent constructs it before starting the child and
+// hands the child its two ends as handle values on the command line
+// (CreateProcess inherits them); the child's constructor rebuilds its
+// side from them. Only the child's ends are inheritable.
+class Barrier {
+  public:
+    Barrier() {
+        SECURITY_ATTRIBUTES sa = { sizeof(sa), NULL, TRUE };
+        if (!CreatePipe(&p2c_[0], &p2c_[1], &sa, 0)
+            || !CreatePipe(&c2p_[0], &c2p_[1], &sa, 0))
+            die("CreatePipe: %lu", GetLastError());
+        // Only the child's ends go to the child.
+        SetHandleInformation(p2c_[1], HANDLE_FLAG_INHERIT, 0);
+        SetHandleInformation(c2p_[0], HANDLE_FLAG_INHERIT, 0);
+    }
+
+    // The child's side, from the handles the parent passed it.
+    Barrier(HANDLE read_end, HANDLE write_end) : child_(true) {
+        p2c_[0] = read_end;
+        c2p_[1] = write_end;
+    }
+
+    // The child's ends, as the parent's command line carries them.
+    std::string child_ends() const {
+        char buf[64];
+        snprintf(buf, sizeof(buf), "%llu %llu",
+            (unsigned long long)(uintptr_t)p2c_[0],
+            (unsigned long long)(uintptr_t)c2p_[1]);
+        return buf;
+    }
+
+    // Once the child has its own copies: drop the parent's copies of the
+    // child's ends, so the child sees a broken pipe if this process dies.
+    void child_started() {
+        CloseHandle(p2c_[0]);
+        CloseHandle(c2p_[1]);
+        p2c_[0] = c2p_[1] = NULL;
+    }
+
+    void sync() {
+        HANDLE wr = child_ ? c2p_[1] : p2c_[1];
+        HANDLE rd = child_ ? p2c_[0] : c2p_[0];
+        uint8_t byte = 0;
+        DWORD n = 0;
+        if (!WriteFile(wr, &byte, 1, &n, NULL) || n != 1)
+            die("barrier peer vanished");
+        if (!ReadFile(rd, &byte, 1, &n, NULL) || n != 1)
+            die("barrier peer vanished");
+    }
+
+    // End-of-script rendezvous that KEEPS EMULATING while waiting: a plain
+    // sync() would park this process while its game is still linked, and
+    // whichever side finished first in wall time would then CloseLink and
+    // rip the session out from under the peer's still-running game (the
+    // in-game "Communication error..." artifact at every run's tail).
+    // run_frame is called until the peer's byte arrives.
+    void sync_running(void (*run_frame)()) {
+        HANDLE wr = child_ ? c2p_[1] : p2c_[1];
+        HANDLE rd = child_ ? p2c_[0] : c2p_[0];
+        uint8_t byte = 0;
+        DWORD n = 0;
+        if (!WriteFile(wr, &byte, 1, &n, NULL) || n != 1)
+            die("barrier peer vanished");
+        for (;;) {
+            DWORD avail = 0;
+            if (!PeekNamedPipe(rd, NULL, 0, NULL, &avail, NULL))
+                die("barrier peer vanished");
+            if (avail > 0) {
+                if (!ReadFile(rd, &byte, 1, &n, NULL) || n != 1)
+                    die("barrier peer vanished");
+                break;
+            }
+            run_frame();
+            Sleep(1);
+        }
+    }
+
+  private:
+    HANDLE p2c_[2] = { NULL, NULL };
+    HANDLE c2p_[2] = { NULL, NULL };
+    bool child_ = false;
+};
+#else
 class Barrier {
   public:
     Barrier() {
@@ -426,6 +581,7 @@ class Barrier {
     int c2p_[2];
     bool child_ = false;
 };
+#endif
 
 // ---- Main --------------------------------------------------------------------
 
@@ -453,7 +609,7 @@ static void pump_connect(const char* what) {
             die("%s connect failed: %d (%s)", what, (int)st, msg);
         if (now_seconds() > deadline)
             die("%s connect timed out (%s)", what, msg);
-        usleep(20 * 1000);
+        sleep_us(20 * 1000);
     }
 }
 
@@ -519,7 +675,7 @@ static void run_script(const Args& a, Barrier& b) {
             if (sscanf(p, "%*s %ld", &n) == 1) {
                 fprintf(stderr, "[P%d f%06ld] pausing %ld ms\n", g_player,
                     g_frame, n);
-                usleep((useconds_t)(n * 1000));
+                sleep_us((unsigned)(n * 1000));
                 g_next_frame_at = 0;
             }
         } else if (!strcmp(cmd, "pc")) {
@@ -572,66 +728,10 @@ static void parse_watch(const char* spec) {
     g_watches.push_back(std::move(w));
 }
 
-int main(int argc, char** argv) {
-    Args a;
-    for (int i = 1; i < argc; ++i) {
-        auto next = [&]() -> const char* {
-            if (i + 1 >= argc) {
-                fprintf(stderr, "missing value for %s\n", argv[i]);
-                exit(1);
-            }
-            return argv[++i];
-        };
-        if (!strcmp(argv[i], "--mode")) a.mode = next();
-        else if (!strcmp(argv[i], "--link")) a.link = next();
-        else if (!strcmp(argv[i], "--savetype")) a.savetype = atoi(next());
-        else if (!strcmp(argv[i], "--rom")) a.rom = next();
-        else if (!strcmp(argv[i], "--sav0")) a.sav[0] = next();
-        else if (!strcmp(argv[i], "--sav1")) a.sav[1] = next();
-        else if (!strcmp(argv[i], "--script0")) a.script[0] = next();
-        else if (!strcmp(argv[i], "--script1")) a.script[1] = next();
-        else if (!strcmp(argv[i], "--dump")) a.dump = next();
-        else if (!strcmp(argv[i], "--bios")) a.bios = next();
-        else if (!strcmp(argv[i], "--speed")) g_speed = atof(next());
-        else if (!strcmp(argv[i], "--timeout")) a.timeout_ms = atoi(next());
-        else if (!strcmp(argv[i], "--watchdog")) a.watchdog_s = (unsigned)atoi(next());
-        else if (!strcmp(argv[i], "--trace")) g_trace = true;
-        else if (!strcmp(argv[i], "--verbose")) systemVerbose = atoi(next());
-        else if (!strcmp(argv[i], "--watch")) parse_watch(next());
-        else {
-            fprintf(stderr, "unknown arg %s\n", argv[i]);
-            return 1;
-        }
-    }
-    if (!a.rom || !a.sav[0] || !a.sav[1] || !a.script[0] || !a.script[1]) {
-        fprintf(stderr,
-            "required: --rom --sav0 --sav1 --script0 --script1\n");
-        return 1;
-    }
-    g_dump_dir = a.dump;
-    bool socket_mode = !strcmp(a.mode, "socket");
-
-    // Isolate the IPC namespace from any real emulator instances.
-    char ns[16];
-    snprintf(ns, sizeof(ns), "eld%d", (int)(getpid() % 100000));
-    setenv("VBAM_LINK_NAMESPACE", ns, 1);
-
-    Barrier b;
-    pid_t pid = fork();
-    if (pid < 0) {
-        perror("fork");
-        return 1;
-    }
-    bool child = (pid == 0);
-    b.set_child(child);
-    g_player = child ? 1 : 0;
-
-    struct sigaction sa;
-    memset(&sa, 0, sizeof(sa));
-    sa.sa_handler = watchdog_fire;
-    sigaction(SIGALRM, &sa, nullptr);
-    alarm(a.watchdog_s);
-
+// Core bring-up, link bring-up, the script, and the session teardown --
+// everything after the second process exists, identical for both roles
+// (the role is g_player).
+static void run_session(const Args& a, Barrier& b) {
     // ---- Core bring-up ----
     FILE* rf = fopen(a.rom, "rb");
     if (!rf)
@@ -680,18 +780,19 @@ int main(int argc, char** argv) {
     for (int i = 0; i < 0x10000; ++i) {
         const uint32_t r5 = (uint32_t)(i & 0x1F);
         const uint32_t g5 = (uint32_t)((i >> 5) & 0x1F);
-        const uint32_t b5 = (uint32_t)((i >> 10) & 0x1F);
+        const uint32_t b5 = (uint32_t)((i >> 11) & 0x1F);
         systemColorMap32[i] = (r5 << systemRedShift) |
             (g5 << systemGreenShift) | (b5 << systemBlueShift) | 0xFF000000u;
     }
 
     // ---- Link bring-up ----
     const bool rfu = !strcmp(a.link, "rfu");
+    const bool socket_mode = !strcmp(a.mode, "socket");
     SetLinkTimeout(a.timeout_ms);
     if (!strcmp(a.link, "none")) {
         // No link driver at all — for isolating link-vs-core behavior.
     } else if (socket_mode) {
-        if (!child) {
+        if (g_player == 0) {
             EnableLinkServer(true, 1);
             ConnectionState st = InitLink(rfu ? LINK_RFU_SOCKET : LINK_CABLE_SOCKET);
             if (st != LINK_NEEDS_UPDATE)
@@ -709,7 +810,7 @@ int main(int argc, char** argv) {
         }
     } else {
         // Deterministic role assignment: parent inits first.
-        if (!child) {
+        if (g_player == 0) {
             ConnectionState st = InitLink(rfu ? LINK_RFU_IPC : LINK_CABLE_IPC);
             if (st != LINK_OK)
                 die("InitLink returned %d", (int)st);
@@ -737,6 +838,153 @@ int main(int argc, char** argv) {
     b.sync_running([] { run_frames(1); });
 
     CloseLink();
+}
+
+#if defined(_WIN32)
+// Start the second process: this executable again, with every original
+// argument plus --child and the barrier's two ends as handle values
+// (CreateProcess inherits them). The child re-parses the arguments in
+// main(); the link namespace it picks up from the inherited environment.
+static HANDLE spawn_child(int argc, char** argv, Barrier& b) {
+    char exe[MAX_PATH];
+    const DWORD len = GetModuleFileNameA(NULL, exe, sizeof(exe));
+    if (len == 0 || len >= sizeof(exe))
+        die("GetModuleFileName failed");
+    std::string cmd = std::string("\"") + exe + "\"";
+    for (int i = 1; i < argc; i++) {
+        cmd += " \"";
+        cmd += argv[i];
+        cmd += "\"";
+    }
+    cmd += " --child --pipes " + b.child_ends();
+    STARTUPINFOA si;
+    memset(&si, 0, sizeof(si));
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi;
+    if (!CreateProcessA(NULL, &cmd[0], NULL, NULL, TRUE, 0, NULL, NULL,
+            &si, &pi))
+        die("CreateProcess failed: %lu", GetLastError());
+    CloseHandle(pi.hThread);
+    return pi.hProcess;
+}
+#endif
+
+int main(int argc, char** argv) {
+    // Loopback-only listener: the socket runner does the same, and it is
+    // what keeps this harness off the real interfaces. A wildcard bind
+    // makes the process look like a network server (Windows Firewall asks
+    // about it, and the port is reachable from the LAN); the test only
+    // ever talks to its own child over 127.0.0.1.
+    IP_LINK_BIND_ADDRESS = "127.0.0.1";
+
+    Args a;
+    bool child_mode = false;
+    unsigned long long pipe_rd = 0, pipe_wr = 0;
+    for (int i = 1; i < argc; ++i) {
+        auto next = [&]() -> const char* {
+            if (i + 1 >= argc) {
+                fprintf(stderr, "missing value for %s\n", argv[i]);
+                exit(1);
+            }
+            return argv[++i];
+        };
+        if (!strcmp(argv[i], "--mode")) a.mode = next();
+        else if (!strcmp(argv[i], "--link")) a.link = next();
+        else if (!strcmp(argv[i], "--savetype")) a.savetype = atoi(next());
+        else if (!strcmp(argv[i], "--rom")) a.rom = next();
+        else if (!strcmp(argv[i], "--sav0")) a.sav[0] = next();
+        else if (!strcmp(argv[i], "--sav1")) a.sav[1] = next();
+        else if (!strcmp(argv[i], "--script0")) a.script[0] = next();
+        else if (!strcmp(argv[i], "--script1")) a.script[1] = next();
+        else if (!strcmp(argv[i], "--dump")) a.dump = next();
+        else if (!strcmp(argv[i], "--bios")) a.bios = next();
+        else if (!strcmp(argv[i], "--speed")) g_speed = atof(next());
+        else if (!strcmp(argv[i], "--timeout")) a.timeout_ms = atoi(next());
+        else if (!strcmp(argv[i], "--watchdog")) a.watchdog_s = (unsigned)atoi(next());
+        else if (!strcmp(argv[i], "--trace")) g_trace = true;
+        else if (!strcmp(argv[i], "--verbose")) systemVerbose = atoi(next());
+        else if (!strcmp(argv[i], "--watch")) parse_watch(next());
+        else if (!strcmp(argv[i], "--child"))
+            child_mode = true;
+        else if (!strcmp(argv[i], "--pipes") && i + 2 < argc) {
+            pipe_rd = strtoull(argv[++i], nullptr, 10);
+            pipe_wr = strtoull(argv[++i], nullptr, 10);
+        }
+        else {
+            fprintf(stderr, "unknown arg %s\n", argv[i]);
+            return 1;
+        }
+    }
+    if (!a.rom || !a.sav[0] || !a.sav[1] || !a.script[0] || !a.script[1]) {
+        fprintf(stderr,
+            "required: --rom --sav0 --sav1 --script0 --script1\n");
+        return 1;
+    }
+    g_dump_dir = a.dump;
+
+#if defined(_WIN32)
+    if (child_mode) {
+        // A fresh process the parent started: none of its state is here,
+        // so the link namespace came through the inherited environment
+        // and the barrier's ends through the command line.
+        Barrier b((HANDLE)(uintptr_t)pipe_rd, (HANDLE)(uintptr_t)pipe_wr);
+        g_player = 1;
+        arm_watchdog(a.watchdog_s);
+        run_session(a, b);
+        _exit(0);
+    }
+
+    // Isolate the IPC namespace from any real emulator instances.
+    char ns[16];
+    snprintf(ns, sizeof(ns), "eld%d", (int)(proc_pid() % 100000));
+    set_env("VBAM_LINK_NAMESPACE", ns);
+
+    Barrier b;
+    HANDLE child = spawn_child(argc, argv, b);
+    b.child_started();
+    g_player = 0;
+    arm_watchdog(a.watchdog_s);
+
+    run_session(a, b);
+
+    if (WaitForSingleObject(child, INFINITE) != WAIT_OBJECT_0) {
+        fprintf(stderr, "[P0] waiting for the child failed: %lu\n",
+            GetLastError());
+        return 1;
+    }
+    DWORD code = 1;
+    if (!GetExitCodeProcess(child, &code)) {
+        fprintf(stderr, "[P0] GetExitCodeProcess failed: %lu\n",
+            GetLastError());
+        return 1;
+    }
+    CloseHandle(child);
+    if (code != 0) {
+        fprintf(stderr, "[P0] child exited with status 0x%lx\n",
+            (unsigned long)code);
+        return 1;
+    }
+    fprintf(stderr, "[P0] both players completed their scripts\n");
+    return 0;
+#else
+    // Isolate the IPC namespace from any real emulator instances.
+    char ns[16];
+    snprintf(ns, sizeof(ns), "eld%d", (int)(proc_pid() % 100000));
+    set_env("VBAM_LINK_NAMESPACE", ns);
+
+    Barrier b;
+    pid_t pid = fork();
+    if (pid < 0) {
+        perror("fork");
+        return 1;
+    }
+    bool child = (pid == 0);
+    b.set_child(child);
+    g_player = child ? 1 : 0;
+    arm_watchdog(a.watchdog_s);
+
+    run_session(a, b);
+
     if (child)
         _exit(0);
     int status = 0;
@@ -747,4 +995,5 @@ int main(int argc, char** argv) {
     }
     fprintf(stderr, "[P0] both players completed their scripts\n");
     return 0;
+#endif
 }
