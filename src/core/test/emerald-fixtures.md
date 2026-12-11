@@ -24,3 +24,21 @@ the dump directory instead.
 If upstream ever replaces the fixture, re-copy both files and re-run the
 `link.emerald.*` tests: the scripts navigate from this exact game state,
 so a different save needs a new script pair.
+## Known limitation: the fixture's overworld is frozen
+
+The fixture's overworld player controller does not respond to injected
+input: direction holds and taps move nothing (menu cursors on the same
+save do), while a fresh new game -- a state the game generated itself --
+walks fine with the same input. The freeze is in the save's own state
+(this fixture was edited by an external transfer tool, and saves of the
+same era from flashcarts freeze the same way), not in the input path or
+the core.
+
+Navigation-based scenarios therefore cannot run on this fixture. A
+walkable fixture has to be a battery the game wrote itself at one of its
+own save points: grind a new game (scripted, text speed FAST) to a
+Pokémon Center, save in-game there, and use that battery. Note that
+`savewrite` alone cannot mint one: it dumps flash memory, and the game
+only writes flash at its save points -- a battery written from an
+un-saved state comes back byte-identical to an empty save, with no
+CONTINUE slot.

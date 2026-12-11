@@ -41,7 +41,8 @@
 //                    running) — simulates a GUI window losing focus with
 //                    pause-when-inactive, a drag, or any one-sided stall
 //   msg TEXT         log TEXT to stderr with the current frame number
-//   waitpeer         pipe barrier with the peer (pre-link phases only!)
+//   waitpeer         pipe barrier with the peer; pumps the IPC link while
+//                    waiting, so safe mid-session (see Barrier::sync)
 // After EOF the process dumps a final frame and exits.
 //
 // KEYS: comma-separated from A,B,SELECT,START,RIGHT,LEFT,UP,DOWN,R,L
@@ -70,6 +71,7 @@
 #include <process.h>
 #else
 #include <fcntl.h>
+#include <poll.h>
 #include <signal.h>
 #include <sys/time.h>
 #include <sys/wait.h>
@@ -483,6 +485,13 @@ class Barrier {
         p2c_[0] = c2p_[1] = NULL;
     }
 
+    // Rendezvous that does not freeze the peer: poll the read end in short
+    // slices and pump the IPC link while waiting. A blocking read would
+    // park this process while its peer keeps emulating; on the IPC link the
+    // peer's clock/semaphore only advance when this process pumps, so the
+    // peer blocks against the shared clock and never reaches its own barrier
+    // write -- the stall that made waitpeer "pre-link phases only". The
+    // socket link paces each process's own core, so it needs no pumping.
     void sync() {
         HANDLE wr = child_ ? c2p_[1] : p2c_[1];
         HANDLE rd = child_ ? p2c_[0] : c2p_[0];
@@ -490,8 +499,19 @@ class Barrier {
         DWORD n = 0;
         if (!WriteFile(wr, &byte, 1, &n, NULL) || n != 1)
             die("barrier peer vanished");
-        if (!ReadFile(rd, &byte, 1, &n, NULL) || n != 1)
-            die("barrier peer vanished");
+        for (;;) {
+            DWORD avail = 0;
+            if (!PeekNamedPipe(rd, NULL, 0, NULL, &avail, NULL))
+                die("barrier peer vanished");
+            if (avail > 0) {
+                if (!ReadFile(rd, &byte, 1, &n, NULL) || n != 1)
+                    die("barrier peer vanished");
+                return;
+            }
+            if (GetLinkMode() == LINK_CABLE_IPC)
+                LinkUpdate(4096);
+            Sleep(1);
+        }
     }
 
     // End-of-script rendezvous that KEEPS EMULATING while waiting: a plain
@@ -543,12 +563,33 @@ class Barrier {
         close(child_ ? p2c_[1] : p2c_[0]);
         close(child_ ? c2p_[0] : c2p_[1]);
     }
+    // Rendezvous that does not freeze the peer: poll the read end in short
+    // slices and pump the IPC link while waiting, for the same reason as
+    // the Windows side above (a parked process stops advancing the shared
+    // IPC clock, and the peer then blocks against it). The socket link
+    // paces each process's own core, so it needs no pumping.
     void sync() {
         int wfd = child_ ? c2p_[1] : p2c_[1];
         int rfd = child_ ? p2c_[0] : c2p_[0];
         uint8_t byte = 0;
-        if (write(wfd, &byte, 1) != 1 || read(rfd, &byte, 1) != 1)
+        if (write(wfd, &byte, 1) != 1)
             die("barrier peer vanished");
+        for (;;) {
+            struct pollfd pf;
+            pf.fd = rfd;
+            pf.events = POLLIN;
+            pf.revents = 0;
+            int r = poll(&pf, 1, 1);
+            if (r > 0) {
+                if (read(rfd, &byte, 1) != 1)
+                    die("barrier peer vanished");
+                return;
+            }
+            if (r < 0 && errno != EINTR)
+                die("barrier poll error");
+            if (GetLinkMode() == LINK_CABLE_IPC)
+                LinkUpdate(4096);
+        }
     }
 
     // End-of-script rendezvous that KEEPS EMULATING while waiting: a plain

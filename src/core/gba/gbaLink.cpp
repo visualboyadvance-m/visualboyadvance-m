@@ -750,7 +750,15 @@ public:
     void SendGB(void);
     bool RecvGB(int timeout_ms);
     bool ExchangeGB(uint8_t b, int timeout_ms);
-    void CheckConn(void);
+    // budget_ms bounds the frame receive once the selector says something
+    // is pending. The per-frame idle probe in CheckLinkConnection passes a
+    // small budget: Windows' select() can report an idle connected socket
+    // ready with nothing pending, and a full 50 ms budget there burned ~50
+    // ms per emulated frame (the client crawled at ~17 fps in socket mode
+    // while the server ran free). Frame completion itself is not the
+    // probe's job -- the tick-throttled poll and the transfer paths use
+    // the full budget.
+    void CheckConn(int budget_ms = 50);
     // Wait up to timeout_ms for data from the master -- the socket-mode
     // doorbell (see the ahead-throttle hold in UpdateCableSocket).
     bool WaitData(int timeout_ms) { return fdset.wait(sf::milliseconds(timeout_ms)); }
@@ -2189,7 +2197,17 @@ void CheckLinkConnection()
 
     if (GetLinkMode() == LINK_CABLE_SOCKET) {
         if (linkid && !lc.transferring) {
-            lc.CheckConn();
+            // Idle probe, throttled: what it watches for -- a dead
+            // connection or the master's first start frame -- needs no
+            // frame-accurate latency, and on Windows its selector wait
+            // costs about a millisecond a call (1 ms timer granularity),
+            // which adds up across frames. Four frames of latency is
+            // still immediate by eye. The millisecond budget keeps a
+            // selector that reports an idle socket ready (Windows does)
+            // from costing the full frame receive.
+            static int idle_probe_div = 0;
+            if ((idle_probe_div++ & 3) == 0)
+                lc.CheckConn(2);
         }
     }
 
@@ -2522,19 +2540,22 @@ CableClient::CableClient(void)
 // Idle-time poll for the master starting a transfer (or leaving). The
 // socket is blocking, so probe with a short selector wait first; an idle
 // frame costs ~1 ms rather than parking the emulator thread in recv().
-void CableClient::CheckConn(void)
+void CableClient::CheckConn(int budget_ms)
 {
     fdset.clear();
     fdset.add(lanlink.tcpsocket);
     // Minimal-timeout probe (sf::Time::Zero would wait forever). This runs
     // both from the frontend's per-frame CheckLinkConnection and from the
     // tick-throttled idle poll in UpdateCableSocket, so it must cost
-    // microseconds, not milliseconds, when nothing is pending.
+    // microseconds, not milliseconds, when nothing is pending. Windows'
+    // select() can still report an idle socket ready, so the frame receive
+    // below takes its budget from the caller: the per-frame probe asks for
+    // milliseconds, the transfer paths for the full amount.
     if (fdset.wait(sf::microseconds(1)) == 0)
         return;
 
     sf::Clock budget;
-    RecvResult r = ReceiveExact(lanlink.tcpsocket, fdset, inbuffer, 1, budget, 50);
+    RecvResult r = ReceiveExact(lanlink.tcpsocket, fdset, inbuffer, 1, budget, budget_ms);
     if (r == RecvResult::Timeout)
         return;
     bool dropped = (r == RecvResult::Dropped);
@@ -2542,7 +2563,7 @@ void CableClient::CheckConn(void)
         // Master frames are 8/10/12 bytes for 1/2/3 slaves; goodbye is 4.
         uint8_t len = (uint8_t)inbuffer[0];
         dropped = (len != 4 && len != 8 && len != 10 && len != 12)
-            || ReceiveExact(lanlink.tcpsocket, fdset, inbuffer + 1, len - 1, budget, 50) != RecvResult::Ok;
+            || ReceiveExact(lanlink.tcpsocket, fdset, inbuffer + 1, len - 1, budget, budget_ms) != RecvResult::Ok;
     }
     if (dropped || (uint8_t)inbuffer[1] == kLinkGoodbyeByte) {
         systemScreenMessage(_("Server disconnected."));
@@ -3217,7 +3238,17 @@ static void UpdateCableSocket(int ticks)
         // block back-to-back) outruns a 60 Hz poll unrecoverably.
         if (!lc.transferring) {
             cable_poll_ticks += ticks;
-            if (cable_poll_ticks >= (int)(TICKS_PER_FRAME / 64)) {
+            // Only poll for the master's next start frame while a session
+            // is actually live (sock_session_live is set once a transfer
+            // has completed). An idle client -- a game that never opens
+            // the link -- would otherwise pay 64 selector waits a frame
+            // forever, and Windows' select() costs about a millisecond
+            // per call: the client crawled at ~15 fps against an idle
+            // server while the same game ran free on the server side.
+            // The per-frame CheckLinkConnection probe still notices the
+            // master's first start frame within a frame.
+            if (cable_poll_ticks >= (int)(TICKS_PER_FRAME / 64)
+                && sock_session_live) {
                 cable_poll_ticks = 0;
                 lc.CheckConn();
             }
