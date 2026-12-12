@@ -542,21 +542,32 @@ int main(int argc, char** argv) {
     snprintf(g_namespace, sizeof(g_namespace), "t%x", (unsigned)test_pid());
     set_env("VBAM_LINK_NAMESPACE", g_namespace);
 
+    int rc = 2;
     if (strcmp(test, "role_assignment") == 0)
-        return run_role_assignment();
-    if (strcmp(test, "stale_recovery") == 0)
-        return run_stale_recovery();
-    if (strcmp(test, "gb_exchange") == 0)
-        return run_gb_exchange();
-    if (strcmp(test, "gb_third_instance") == 0)
-        return run_gb_third_instance();
-    if (strcmp(test, "gba_cable_2p") == 0)
-        return run_gba_cable_2p();
-    if (strcmp(test, "idle_overflow") == 0)
-        return run_idle_overflow();
-    if (strcmp(test, "gp_exchange") == 0)
-        return run_gp_exchange();
+        rc = run_role_assignment();
+    else if (strcmp(test, "stale_recovery") == 0)
+        rc = run_stale_recovery();
+    else if (strcmp(test, "gb_exchange") == 0)
+        rc = run_gb_exchange();
+    else if (strcmp(test, "gb_third_instance") == 0)
+        rc = run_gb_third_instance();
+    else if (strcmp(test, "gba_cable_2p") == 0)
+        rc = run_gba_cable_2p();
+    else if (strcmp(test, "idle_overflow") == 0)
+        rc = run_idle_overflow();
+    else if (strcmp(test, "gp_exchange") == 0)
+        rc = run_gp_exchange();
+    else {
+        fprintf(stderr, "unknown test '%s'\n", test);
+        return 2;
+    }
 
-    fprintf(stderr, "unknown test '%s'\n", test);
-    return 2;
+#if !defined(_WIN32)
+    // Every instance has closed (each test reaps its children first), so
+    // the session must have left nothing behind -- not even after a crash
+    // (stale_recovery), once a later session has come and gone.
+    if (rc == 0)
+        expect_no_ipc_leftovers(g_namespace);
+#endif
+    return rc;
 }

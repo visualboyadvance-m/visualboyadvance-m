@@ -38,10 +38,14 @@
 #include <windows.h>
 #include <process.h>
 #else
+#include <dirent.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <semaphore.h>
 #include <signal.h>
+#include <sys/mman.h>
 #include <sys/wait.h>
 #include <unistd.h>
-#include <poll.h>
 #endif
 
 #include "core/base/sound_driver.h"
@@ -485,3 +489,43 @@ static double now_seconds() {
     return std::chrono::duration<double>(
         std::chrono::steady_clock::now().time_since_epoch()).count();
 }
+
+#if !defined(_WIN32)
+// Once the last instance of an IPC session in namespace `ns` has closed,
+// nothing of it may remain: no lock, liveness or backing files in the link
+// directory, and (Linux, the BSDs) no named shared memory or semaphores.
+// Windows needs no check: its named objects die with their last handle.
+[[maybe_unused]] static void expect_no_ipc_leftovers(const char* ns) {
+    const char* env_dir = getenv("VBAM_LINK_DIR");
+    const std::string dir = env_dir && *env_dir ? env_dir : "/tmp";
+    const std::string prefix = std::string("vbam-link") + ns + ".";
+    if (DIR* d = opendir(dir.c_str())) {
+        std::string left;
+        while (struct dirent* e = readdir(d))
+            if (strncmp(e->d_name, prefix.c_str(), prefix.size()) == 0)
+                left += std::string(" ") + e->d_name;
+        closedir(d);
+        CHECK(left.empty(), "session files left in %s:%s", dir.c_str(),
+            left.c_str());
+    }
+#if !defined(__APPLE__)
+    const std::string shm = std::string("/VBA link memory") + ns;
+    int fd = shm_open(shm.c_str(), O_RDONLY, 0);
+    if (fd >= 0)
+        close(fd);
+    CHECK(fd < 0, "shared memory %s left behind", shm.c_str());
+    std::string sems[9];
+    sems[8] = std::string("/VBA link lock") + ns;
+    for (int i = 0; i < 4; i++) {
+        sems[i] = std::string("/VBA link event ") + ns + (char)('1' + i);
+        sems[4 + i] = std::string("/VBA link doorbell ") + ns + (char)('1' + i);
+    }
+    for (const std::string& name : sems) {
+        sem_t* s = sem_open(name.c_str(), 0);
+        if (s != SEM_FAILED)
+            sem_close(s);
+        CHECK(s == SEM_FAILED, "semaphore %s left behind", name.c_str());
+    }
+#endif
+}
+#endif

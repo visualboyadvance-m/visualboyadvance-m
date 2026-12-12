@@ -1027,6 +1027,44 @@ static const std::string& LinkNamespaceSuffix()
     return suffix;
 }
 
+#if !(defined __WIN32__ || defined _WIN32) && !defined(VBAM_LINK_NO_IPC)
+// Open the lock file at path and take an exclusive flock(2) on it, blocking
+// until it is ours; returns the descriptor, or -1 if the file cannot be
+// opened or locked.
+//
+// The last instance out of a session deletes the lock files while it holds
+// this lock, so the session leaves nothing behind. A waiter blocked on the
+// same file then wakes holding a lock on a file that is no longer at that
+// path, while a newcomer may already have created and locked a fresh one
+// there. So once the lock is taken, check that the path still names the
+// locked file, and start over on the new one when it does not. Builds older
+// than this never deleted these files and do not check; only an old and a
+// new build starting in the same namespace, within the moment a session
+// ends, could both get the lock.
+static int LinkLockFileAcquire(const std::string& path, mode_t mode)
+{
+    for (;;) {
+        int fd = open(path.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, mode);
+        if (fd < 0)
+            return -1;
+        fchmod(fd, mode); // umask-proof; any user may take the lock
+        int r;
+        do {
+            r = flock(fd, LOCK_EX);
+        } while (r != 0 && errno == EINTR);
+        if (r != 0) {
+            close(fd);
+            return -1;
+        }
+        struct stat held, named;
+        if (fstat(fd, &held) == 0 && stat(path.c_str(), &named) == 0
+            && held.st_dev == named.st_dev && held.st_ino == named.st_ino)
+            return fd;
+        close(fd); // deleted by the last one out of a session; retry
+    }
+}
+#endif
+
 #if (defined __WIN32__ || defined _WIN32)
 #define LINK_NAME_PREFIX ""
 #else
@@ -1059,8 +1097,9 @@ static std::string LinkLockSemName()
 
 #if !(defined __WIN32__ || defined _WIN32) && !defined(VBAM_LINK_FILE_SHM) && !defined(VBAM_LINK_NO_IPC)
 // The POSIX backend pairs the named objects above with two flock(2)-based
-// lock files (never unlinked -- unlink+recreate would split the lock across
-// two inodes and let two probes both "succeed"):
+// lock files, which the last instance out deletes along with the per-slot
+// liveness files, under ".init" (see LinkLockFileAcquire for why that is
+// safe):
 //  - ".init" is held exclusively for the whole of InitIPC's role selection
 //    and CloseIPC's last-one-out probe, so a joiner can never observe a
 //    half-initialized segment or race the creator for slot 0.
@@ -1090,32 +1129,31 @@ static std::string LinkLockFilePath(const char* which)
 class LinkInitLock {
 public:
     explicit LinkInitLock(const std::string& path)
+        : path_(path)
     {
-        fd_ = open(path.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0666);
-        if (fd_ >= 0) {
-            fchmod(fd_, 0666); // umask-proof; any user may take the lock
-            int r;
-            do {
-                r = flock(fd_, LOCK_EX);
-            } while (r != 0 && errno == EINTR);
-            held_ = (r == 0);
-        }
+        fd_ = LinkLockFileAcquire(path_, 0666);
     }
     ~LinkInitLock()
     {
         if (fd_ >= 0) {
-            if (held_)
-                flock(fd_, LOCK_UN);
+            flock(fd_, LOCK_UN);
             close(fd_);
         }
     }
-    bool held() const { return held_; }
+    bool held() const { return fd_ >= 0; }
+    // Delete the lock file itself, keeping the lock until destruction: a
+    // waiter then finds the path gone or replaced and starts over.
+    void Unlink()
+    {
+        if (fd_ >= 0)
+            unlink(path_.c_str());
+    }
     LinkInitLock(const LinkInitLock&) = delete;
     LinkInitLock& operator=(const LinkInitLock&) = delete;
 
 private:
+    std::string path_;
     int fd_ = -1;
-    bool held_ = false;
 };
 #endif  // POSIX named-object backend
 
@@ -1316,10 +1354,9 @@ static void LinkFileShmUnlinkFiles()
     if (link_file_shm_path.empty())
         return;
     unlink(link_file_shm_path.c_str());
-    // The ".lock" init fence is deliberately left in place: unlinking and
-    // recreating it would split the lock across two inodes and let two
-    // instances both believe they hold the fence (same reasoning as the
-    // named-object backend's lock files).
+    // The ".lock" init fence is left to its holder (LinkFileShmClose),
+    // since only an instance holding it may delete it (see
+    // LinkLockFileAcquire).
     // The per-slot liveness files (see LinkAliveFilePath). Only ever
     // reached when nobody holds the session's shared lock, so no live
     // instance can still be flock-holding one of these.
@@ -1341,15 +1378,15 @@ static void LinkFileShmClose()
         // that has already opened the file but not yet probed it cannot
         // have the path unlinked from under it (it would otherwise become
         // the creator of an orphaned inode nobody else can find).
-        int init_fd = open((link_file_shm_path + ".lock").c_str(),
-            O_RDWR | O_CREAT | O_CLOEXEC, kLinkFileShmMode);
-        if (init_fd >= 0)
-            while (flock(init_fd, LOCK_EX) < 0 && errno == EINTR)
-                ;
+        const std::string lock_path = link_file_shm_path + ".lock";
+        int init_fd = LinkLockFileAcquire(lock_path, kLinkFileShmMode);
         // Taking the lock exclusively can only succeed if no other instance
         // still holds its shared lock, i.e. we really are the last one out.
-        if (flock(link_file_shm_fd, LOCK_EX | LOCK_NB) == 0)
+        if (flock(link_file_shm_fd, LOCK_EX | LOCK_NB) == 0) {
             LinkFileShmUnlinkFiles();
+            if (init_fd >= 0)
+                unlink(lock_path.c_str());
+        }
         close(link_file_shm_fd);  // also drops the flock
         link_file_shm_fd = -1;
         if (init_fd >= 0) {
@@ -1377,12 +1414,7 @@ static bool LinkFileShmOpen()
     // the lock file cannot be opened we still work, just with the same
     // startup race the named-IPC backends have.
     const std::string lock_path = path + ".lock";
-    int init_fd = open(lock_path.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, kLinkFileShmMode);
-    if (init_fd >= 0) {
-        fchmod(init_fd, kLinkFileShmMode); // umask-proof
-        while (flock(init_fd, LOCK_EX) < 0 && errno == EINTR)
-            ;
-    }
+    int init_fd = LinkLockFileAcquire(lock_path, kLinkFileShmMode);
 
     link_file_shm_fd = open(path.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, kLinkFileShmMode);
     if (link_file_shm_fd < 0) {
@@ -1458,8 +1490,11 @@ static bool LinkFileShmOpen()
     }
 
     if (map == MAP_FAILED) {
-        if (link_file_shm_created)
+        if (link_file_shm_created) {
             LinkFileShmUnlinkFiles();
+            if (init_fd >= 0)
+                unlink(lock_path.c_str());
+        }
         close(link_file_shm_fd);
         link_file_shm_fd = -1;
         link_file_shm_created = false;
@@ -3531,6 +3566,8 @@ void CleanLocalLink()
     // session's leftovers once nobody holds the liveness lock -- so this
     // manual escape hatch only sweeps when it can prove no instance is
     // attached; unguarded, it used to nuke a *live* session's IPC.
+    // Under ".init", like InitIPC and CloseIPC, so the lock files can go too.
+    LinkInitLock init_lock(LinkLockFilePath(".init"));
     int fd = open(LinkLockFilePath(".flock").c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0666);
     if (fd < 0)
         return;
@@ -3541,6 +3578,12 @@ void CleanLocalLink()
             sem_unlink(LinkDoorbellName(i).c_str());
         }
         sem_unlink(LinkLockSemName().c_str());
+        if (init_lock.held()) {
+            unlink(LinkLockFilePath(".flock").c_str());
+            for (int i = 0; i < 4; i++)
+                unlink(LinkAliveFilePath(i).c_str());
+            init_lock.Unlink();
+        }
     }
     close(fd);
 #endif
@@ -5085,8 +5128,10 @@ static ConnectionState InitIPC()
         posix_creator = (flock(link_liveness_fd, LOCK_EX | LOCK_NB) == 0);
         if (posix_creator) {
             shm_unlink(shm_name.c_str());
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 4; i++) {
                 sem_unlink(LinkSemName(i).c_str());
+                sem_unlink(LinkDoorbellName(i).c_str());
+            }
             sem_unlink(LinkLockSemName().c_str());
         }
         mmf = shm_open(shm_name.c_str(), posix_creator ? (O_RDWR | O_CREAT | O_EXCL) : O_RDWR, 0777);
@@ -7049,7 +7094,19 @@ static void CloseIPC()
 #endif
             linksync[i] = NULL;
         }
+        // The doorbells were never closed here, which kept their objects
+        // alive (Windows) and leaked a descriptor and, until the next
+        // session in the namespace, the name (POSIX) on every close.
+        if (link_doorbell[i] != NULL) {
+#if (defined __WIN32__ || defined _WIN32)
+            CloseHandle(link_doorbell[i]);
+#elif !defined(VBAM_LINK_FILE_SHM) && !defined(VBAM_LINK_NO_IPC)
+            sem_close(link_doorbell[i]);
+#endif
+            link_doorbell[i] = NULL;
+        }
     }
+    link_doorbell_self = -1;
 
     // Tear down the structural lock; name unlinking is the last-one-out
     // block's job below.
@@ -7112,9 +7169,19 @@ static void CloseIPC()
         }
         if (last_out) {
             shm_unlink(LinkShmName().c_str());
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 4; i++) {
                 sem_unlink(LinkSemName(i).c_str());
+                sem_unlink(LinkDoorbellName(i).c_str());
+            }
             sem_unlink(LinkLockSemName().c_str());
+            // And the lock files, which only the holder of ".init" may
+            // delete (see LinkLockFileAcquire); ".init" itself goes last.
+            if (init_lock.held()) {
+                unlink(LinkLockFilePath(".flock").c_str());
+                for (int i = 0; i < 4; i++)
+                    unlink(LinkAliveFilePath(i).c_str());
+                init_lock.Unlink();
+            }
         }
     }
 #endif
