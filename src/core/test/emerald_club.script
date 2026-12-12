@@ -1,0 +1,74 @@
+# Shared by the Emerald link scenarios (emerald_trade_p*.script,
+# emerald_battle_p*.script): boot both players into the fixture save and
+# walk to the Cable Club desk, leaving its menu open (TRADE CENTER /
+# COLOSSEUM / EXIT, cursor on TRADE CENTER). The link itself is
+# established at boot, before any script line runs.
+#
+# Boot: skip the intro, open the save menu, CONTINUE. The intro length and
+# the title fade vary run to run, so the STARTs repeat across a window
+# (extra STARTs inside the menu are no-ops) and the A selects CONTINUE.
+run 100
+press A 10
+run 40
+press A 10
+run 40
+press A 10
+run 40
+press START 5
+run 40
+press START 5
+run 40
+press START 5
+run 40
+press START 5
+run 40
+press START 5
+run 40
+press START 5
+run 40
+press START 5
+run 40
+press START 5
+run 40
+press A 15
+run 400
+# B, not A, clears whatever the load left up: an A that lands in the
+# overworld talks to the scenery and holds the player in a dialog.
+press B 8
+run 12
+press B 8
+run 12
+press B 8
+run 12
+press B 8
+run 12
+press B 8
+run 12
+press B 8
+run 12
+press B 8
+run 12
+press B 8
+run 12
+press B 8
+run 12
+press B 8
+run 12
+# The save is in the Petalburg Pokemon Center 2F, at (9,11). The right-
+# hand desk, (17,9), is the Cable Club; stand below it at (17,11).
+waitmap 8 5 60
+walk DOWN 1
+walk RIGHT 8
+walk UP 1
+press UP 3
+run 20
+# Meet here. Until the game opens the link the two processes run free,
+# and on a loaded machine one can get a thousand frames ahead -- past the
+# frame budgets below, which then expire while it waits in the Cable
+# Club for a partner that is still walking.
+waitpeer
+# Talk to the attendant; the second A opens the menu.
+press A 5
+run 120
+press A 5
+run 120

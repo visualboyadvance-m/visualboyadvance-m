@@ -10,9 +10,9 @@
 // gbaLink.cpp) — the per-frame trace here is far too coarse for a game
 // that clocks nine transfers per frame.
 //
-// This is a debugging tool, not a ctest: it needs a commercial ROM. It is
-// only registered as a test when the VBAM_TEST_EMERALD_* cache variables
-// point at real files (see CMakeLists.txt).
+// It needs a commercial ROM, so it is only registered as a test (the
+// link.emerald.* trade and battle scenarios) when VBAM_TEST_EMERALD_ROM
+// points at one (see CMakeLists.txt and emerald-fixtures.md).
 //
 // Usage:
 //   emerald_link_runner --mode ipc|socket --rom <path>
@@ -22,6 +22,13 @@
 //                       [--dump <dir>] [--speed <x>] [--bios <path>]
 //                       [--timeout <ms>] [--watchdog <s>] [--trace]
 //                       [--watch NAME=0xADDR[:n]]...
+//                       [--player-obj 0xADDR] [--player-avatar 0xADDR]
+//                       [--link-objs 0xADDR]
+//
+// The last three locate gObjectEvents, gPlayerAvatar and
+// gLinkPlayerObjectEvents for the overworld commands (defaults: Emerald
+// US rev 0). In a cable club room the local avatar is the link player
+// object whose link id is this GBA's multiplayer id (SIOCNT bits 4-5).
 //
 // --link rfu drives the wireless-adapter (RFU) transport instead of the
 // cable; combine with VBAM_TRACE_RFU=1 for per-transfer adapter traces.
@@ -43,6 +50,31 @@
 //   msg TEXT         log TEXT to stderr with the current frame number
 //   waitpeer         pipe barrier with the peer; pumps the IPC link while
 //                    waiting, so safe mid-session (see Barrier::sync)
+//   include FILE     run FILE's commands here (path relative to this
+//                    script's directory)
+//   expect NAME ADDR HH...
+//                    fail the run (and dump a PNG) unless the RAM bytes at
+//                    ADDR match; "??" matches any byte. ADDR and every
+//                    address below are GBA bus addresses in EWRAM/IWRAM
+//   waitmem MAXFRAMES ADDR HH...
+//                    run until the bytes match; fail after MAXFRAMES
+//   mashmem KEYS MAXFRAMES ADDR HH...
+//                    tap KEYS until the bytes match (menu input a game may
+//                    drop while the menu is opening)
+// Overworld commands; positions are the player's map and tile, read from
+// the game's object events (Emerald addresses by default, see
+// --player-obj / --player-avatar / --link-objs):
+//   walk DIR N       walk N tiles (UP/DOWN/LEFT/RIGHT), retrying around
+//                    NPCs in the way; fail if stuck
+//   enter DIR G N    hold DIR until on map (G,N): doors, stairs
+//   waitmap G N [MAXFRAMES]
+//                    run until on map (G,N) (default 600 frames)
+//   mashmap KEYS G N [MAXFRAMES]
+//                    tap KEYS until on map (G,N) (default 3600 frames):
+//                    dialogue of link-dependent length
+//   where            log the map and tile
+//   objs             list the active object events (authoring aid)
+//   memdump NAME     write EWRAM/IWRAM to <dump>/p<id>_NAME.{ewram,iwram}
 // After EOF the process dumps a final frame and exits.
 //
 // KEYS: comma-separated from A,B,SELECT,START,RIGHT,LEFT,UP,DOWN,R,L
@@ -348,6 +380,45 @@ static const uint8_t* gba_ram_ptr(uint32_t addr, int len) {
     return nullptr;
 }
 
+// "ADDR HH HH ..." from a script line: EWRAM/IWRAM bytes to compare, with
+// "??" matching any byte.
+struct MemPattern {
+    uint32_t addr = 0;
+    std::vector<int> want; // -1 = any
+
+    bool parse(const char* s) {
+        unsigned long a = 0;
+        int adv = 0;
+        if (sscanf(s, " %lx%n", &a, &adv) != 1)
+            return false;
+        addr = (uint32_t)a;
+        s += adv;
+        char tok[8];
+        while (want.size() < 64 && sscanf(s, " %7s%n", tok, &adv) == 1) {
+            want.push_back(!strcmp(tok, "??") ? -1 : (int)strtol(tok, nullptr, 16));
+            s += adv;
+        }
+        return !want.empty() && gba_ram_ptr(addr, (int)want.size());
+    }
+    bool matches() const {
+        const uint8_t* m = gba_ram_ptr(addr, (int)want.size());
+        for (size_t i = 0; m && i < want.size(); ++i)
+            if (want[i] >= 0 && m[i] != want[i])
+                return false;
+        return m != nullptr;
+    }
+    std::string got() const {
+        const uint8_t* m = gba_ram_ptr(addr, (int)want.size());
+        std::string s;
+        char b[4];
+        for (size_t i = 0; m && i < want.size(); ++i) {
+            snprintf(b, sizeof(b), i ? " %02x" : "%02x", m[i]);
+            s += b;
+        }
+        return s;
+    }
+};
+
 static void check_watches() {
     for (auto& w : g_watches) {
         const uint8_t* p = gba_ram_ptr(w.addr, w.len);
@@ -421,8 +492,20 @@ static double now_seconds() {
 
 static double g_next_frame_at = 0;
 
+#if !defined(_WIN32)
+// The forked child's parent: a parent that failed (any die()) must not
+// leave the child emulating until its watchdog -- under ctest that turns a
+// quick failure into a long hang. The child checks once a second of frames.
+// (Windows puts the child in a kill-on-close job instead; see spawn_child.)
+static int g_parent_pid = 0;
+#endif
+
 static void run_frames(long n) {
     for (long i = 0; i < n; ++i) {
+#if !defined(_WIN32)
+        if (g_parent_pid && (g_frame % 60) == 0 && getppid() != g_parent_pid)
+            die("parent process vanished");
+#endif
         if (g_speed > 0) {
             double now = now_seconds();
             if (g_next_frame_at <= 0)
@@ -440,6 +523,164 @@ static void run_frames(long n) {
             trace_sio();
         check_watches();
     }
+}
+
+// ---- Closed-loop navigation ---------------------------------------------------
+//
+// Frame-counted walking breaks as soon as a wandering NPC steps into the
+// path, or a core timing change shifts where the NPCs are. The navigation
+// commands instead read the player's own object from RAM and steer by it.
+// The addresses are pokeemerald's, for Pokémon Emerald US rev 0 (BPEE):
+// gObjectEvents (0x24-byte objects), gPlayerAvatar, whose objectEventId
+// (+5) is the player's object, and gLinkPlayerObjectEvents (4-byte entries:
+// active, linkPlayerId, objEventId, movementMode). In the cable club rooms
+// the player object stays put and each link player walks its own avatar,
+// listed in gLinkPlayerObjectEvents by link id -- the id the game itself
+// reads from SIOCNT. The map still comes from the player object (the link
+// avatars carry none). --player-obj, --player-avatar and --link-objs
+// override the bases for another revision. Object fields: mapNum at +9,
+// mapGroup at +0xA, currentCoords (two s16 tiles) at +0x10.
+static uint32_t g_player_obj = 0x02037350;
+static uint32_t g_player_avatar = 0x02037590;
+static uint32_t g_link_objs = 0x02032308;
+
+struct PlayerPos {
+    int group, num, x, y;
+};
+
+static const uint8_t* object_slot(int slot) {
+    if (slot < 0 || slot >= 16) // OBJECT_EVENTS_COUNT
+        return nullptr;
+    return gba_ram_ptr(g_player_obj + 0x24u * slot, 0x24);
+}
+
+static PlayerPos read_player() {
+    PlayerPos p = { -1, -1, -1, -1 };
+    const uint8_t* av = gba_ram_ptr(g_player_avatar, 8);
+    const uint8_t* o = object_slot(av ? av[5] : 0);
+    if (!o)
+        o = object_slot(0);
+    if (!o)
+        return p;
+    p.num = o[9];
+    p.group = o[0xA];
+    const uint8_t* link = gba_ram_ptr(g_link_objs, 16);
+    int mid = (io16(0x128) >> 4) & 3; // SIOCNT multiplayer id
+    if (link && link[mid * 4] && link[mid * 4 + 1] == mid) {
+        const uint8_t* lo = object_slot(link[mid * 4 + 2]);
+        if (lo && (lo[0] & 1))
+            o = lo;
+    }
+    p.x = (int16_t)(o[0x10] | (o[0x11] << 8));
+    p.y = (int16_t)(o[0x12] | (o[0x13] << 8));
+    return p;
+}
+
+// Walk n tiles in one direction. The key stays held until the coordinate
+// has advanced n tiles; the step to the last tile is already under way when
+// its coordinate updates, so releasing then stops exactly there. If nothing
+// moves for a while (an NPC in the way, or a dialog the walk ran into), the
+// key is released so the obstacle can move on, and the walk resumes. A walk
+// that still cannot finish fails the run: the script's map knowledge is wrong.
+static void walk(const char* dir, long n) {
+    uint32_t key = parse_keys(dir);
+    int dx = 0, dy = 0;
+    if (key == (1u << 4)) dx = 1;       // RIGHT
+    else if (key == (1u << 5)) dx = -1; // LEFT
+    else if (key == (1u << 6)) dy = -1; // UP
+    else if (key == (1u << 7)) dy = 1;  // DOWN
+    else
+        die("walk: direction must be one of UP, DOWN, LEFT, RIGHT");
+
+    PlayerPos start = read_player();
+    long done = 0, stalled = 0, retries = 0;
+    PlayerPos last = start;
+    g_joy_mask = key;
+    while (done < n) {
+        run_frames(1);
+        PlayerPos p = read_player();
+        if (p.group != start.group || p.num != start.num)
+            die("walk %s %ld: left map (%d,%d) at step %ld", dir, n,
+                start.group, start.num, done);
+        if (p.x != last.x || p.y != last.y) {
+            done = dx ? (p.x - start.x) * dx : (p.y - start.y) * dy;
+            last = p;
+            stalled = 0;
+            continue;
+        }
+        // A step takes 16 frames; 64 without one means something blocks.
+        if (++stalled >= 64) {
+            if (++retries > 20)
+                die("walk %s %ld: stuck at (%d,%d) after %ld of %ld steps",
+                    dir, n, p.x, p.y, done, n);
+            g_joy_mask = 0;
+            run_frames(40);
+            g_joy_mask = key;
+            stalled = 0;
+        }
+    }
+    g_joy_mask = 0;
+    // Let the last step finish so the next command starts on a whole tile.
+    run_frames(20);
+    PlayerPos end = read_player();
+    fprintf(stderr, "[P%d f%06ld] walk %s %ld: (%d,%d) -> (%d,%d)\n", g_player,
+        g_frame, dir, n, start.x, start.y, end.x, end.y);
+}
+
+// Run until the player is on map (group, num) -- after a door, stairs or a
+// cable club warp -- or fail after max_frames.
+static void waitmap(int group, int num, long max_frames) {
+    for (long i = 0; i < max_frames; ++i) {
+        PlayerPos p = read_player();
+        if (p.group == group && p.num == num) {
+            // Let the fade-in finish before the next command.
+            run_frames(30);
+            PlayerPos q = read_player();
+            fprintf(stderr, "[P%d f%06ld] on map (%d,%d) at (%d,%d)\n",
+                g_player, g_frame, group, num, q.x, q.y);
+            return;
+        }
+        run_frames(1);
+    }
+    PlayerPos p = read_player();
+    die("waitmap %d %d: still on map (%d,%d) at (%d,%d) after %ld frames",
+        group, num, p.group, p.num, p.x, p.y, max_frames);
+}
+
+// Tap a button (5 frames down, 115 up) until the player is on map (group,
+// num), for dialogue whose length depends on the link: the Cable Club
+// desk's "Please wait" lasts as long as the two games' handshake.
+static void mashmap(const char* button, int group, int num, long max_frames) {
+    const uint32_t key = parse_keys(button);
+    for (long i = 0; i < max_frames; ++i) {
+        PlayerPos p = read_player();
+        if (p.group == group && p.num == num) {
+            g_joy_mask = 0;
+            waitmap(group, num, 1);
+            return;
+        }
+        g_joy_mask = (i % 120) < 5 ? key : 0;
+        run_frames(1);
+    }
+    g_joy_mask = 0;
+    PlayerPos p = read_player();
+    die("mashmap %s %d %d: still on map (%d,%d) at (%d,%d) after %ld frames",
+        button, group, num, p.group, p.num, p.x, p.y, max_frames);
+}
+
+// Walk through a door or onto stairs: hold the direction until the warp
+// lands on map (group, num).
+static void enter(const char* dir, int group, int num) {
+    uint32_t key = parse_keys(dir);
+    for (long i = 0; i < 600; ++i) {
+        PlayerPos p = read_player();
+        if (p.group == group && p.num == num)
+            break;
+        g_joy_mask = key;
+        run_frames(1);
+    }
+    g_joy_mask = 0;
+    waitmap(group, num, 1);
 }
 
 // ---- Barrier (pipe pair) ------------------------------------------------------
@@ -555,6 +796,7 @@ class Barrier {
             _exit(1);
         }
     }
+
     // Call once right after fork(): fixes the role and closes the fd ends
     // this side doesn't use, so a dead peer turns "hang until watchdog"
     // into an immediate EOF/EPIPE.
@@ -654,11 +896,11 @@ static void pump_connect(const char* what) {
     }
 }
 
-static void run_script(const Args& a, Barrier& b) {
-    const char* path = a.script[g_player];
-    FILE* f = fopen(path, "r");
+static void run_script_file(const Args& a, Barrier& b, const std::string& path,
+    int depth) {
+    FILE* f = fopen(path.c_str(), "r");
     if (!f)
-        die("cannot open script %s", path);
+        die("cannot open script %s", path.c_str());
     char line[512];
     while (fgets(line, sizeof(line), f)) {
         char* p = line;
@@ -687,6 +929,114 @@ static void run_script(const Args& a, Barrier& b) {
                 g_joy_mask = parse_keys(arg1);
         } else if (!strcmp(cmd, "release")) {
             g_joy_mask = 0;
+        } else if (!strcmp(cmd, "objs")) {
+            // Authoring aid: every active object event (flags bit 0).
+            const uint8_t* av = gba_ram_ptr(g_player_avatar, 8);
+            fprintf(stderr, "[P%d f%06ld] objs (avatar slot %d):\n", g_player,
+                g_frame, av ? av[5] : -1);
+            for (int i = 0; i < 16; ++i) {
+                const uint8_t* o = gba_ram_ptr(g_player_obj + 0x24u * i, 0x24);
+                if (!o || !(o[0] & 1))
+                    continue;
+                fprintf(stderr,
+                    "  slot %2d: localId %3d gfx %3d map (%d,%d) at (%d,%d)\n",
+                    i, o[8], o[5], o[0xA], o[9],
+                    (int16_t)(o[0x10] | (o[0x11] << 8)),
+                    (int16_t)(o[0x12] | (o[0x13] << 8)));
+            }
+        } else if (!strcmp(cmd, "memdump")) {
+            // Authoring aid: raw EWRAM and IWRAM, for finding game state
+            // offline.
+            if (sscanf(p, "%*s %255s", arg1) == 1) {
+                const struct { const char* ext; const uint8_t* mem; size_t len; } r[] = {
+                    { "ewram", g_workRAM, 0x40000 }, { "iwram", g_internalRAM, 0x8000 },
+                };
+                for (const auto& m : r) {
+                    char out[512];
+                    snprintf(out, sizeof(out), "%s/p%d_%s.%s", a.dump, g_player,
+                        arg1, m.ext);
+                    FILE* out_f = m.mem ? fopen(out, "wb") : nullptr;
+                    if (out_f) {
+                        fwrite(m.mem, 1, m.len, out_f);
+                        fclose(out_f);
+                    }
+                }
+            }
+        } else if (!strcmp(cmd, "waitmem") || !strcmp(cmd, "mashmem")) {
+            // waitmem MAXFRAMES ADDR HH...: run until the bytes match.
+            // mashmem KEYS MAXFRAMES ADDR HH...: tap KEYS (5 frames down,
+            // 25 up) until they match -- menu input that a game may drop
+            // while the menu is still opening.
+            const bool mash = cmd[0] == 'm';
+            long maxf = 0;
+            int used = 0;
+            if (mash ? sscanf(p, "%*s %255s %ld%n", arg1, &maxf, &used) < 2
+                     : sscanf(p, "%*s %ld%n", &maxf, &used) < 1)
+                die("usage: %s", mash ? "mashmem KEYS MAXFRAMES ADDR HH [HH...]"
+                                      : "waitmem MAXFRAMES ADDR HH [HH...]");
+            MemPattern pat;
+            if (!pat.parse(p + used))
+                die("%s: bad address or byte list", cmd);
+            const uint32_t key = mash ? parse_keys(arg1) : 0;
+            long i = 0;
+            for (; i < maxf && !pat.matches(); ++i) {
+                if (mash)
+                    g_joy_mask = (i % 30) < 5 ? key : 0;
+                run_frames(1);
+            }
+            g_joy_mask = 0;
+            if (!pat.matches())
+                die("%s %08x: got %s after %ld frames", cmd, pat.addr,
+                    pat.got().c_str(), maxf);
+            fprintf(stderr, "[P%d f%06ld] %s %08x: %s after %ld frames\n",
+                g_player, g_frame, cmd, pat.addr, pat.got().c_str(), i);
+        } else if (!strcmp(cmd, "expect")) {
+            // expect NAME ADDR HH HH ... -- assert EWRAM/IWRAM bytes; "??"
+            // matches any byte. A mismatch fails the run with both values.
+            char name[64];
+            int used = 0;
+            if (sscanf(p, "%*s %63s%n", name, &used) < 1)
+                die("usage: expect NAME ADDR HH [HH...]");
+            MemPattern pat;
+            if (!pat.parse(p + used))
+                die("expect %s: bad address or byte list", name);
+            const bool ok = pat.matches();
+            const std::string got = pat.got();
+            const unsigned long addr = pat.addr;
+            if (!ok) {
+                char out[512];
+                snprintf(out, sizeof(out), "%s/p%d_%06ld_expect_%s.png", a.dump,
+                    g_player, g_frame, name);
+                dump_png(out);
+                die("expect %s failed at %08lx: got %s", name, addr, got.c_str());
+            }
+            fprintf(stderr, "[P%d f%06ld] expect %s ok: %s\n", g_player, g_frame,
+                name, got.c_str());
+        } else if (!strcmp(cmd, "where")) {
+            PlayerPos q = read_player();
+            fprintf(stderr, "[P%d f%06ld] where: map (%d,%d) at (%d,%d)\n",
+                g_player, g_frame, q.group, q.num, q.x, q.y);
+        } else if (!strcmp(cmd, "walk")) {
+            if (sscanf(p, "%*s %255s %ld", arg1, &n) != 2 || n < 1)
+                die("usage: walk UP|DOWN|LEFT|RIGHT N");
+            walk(arg1, n);
+        } else if (!strcmp(cmd, "enter")) {
+            int g = 0, m = 0;
+            if (sscanf(p, "%*s %255s %d %d", arg1, &g, &m) != 3)
+                die("usage: enter DIR GROUP NUM");
+            enter(arg1, g, m);
+        } else if (!strcmp(cmd, "waitmap")) {
+            int g = 0, m = 0;
+            long maxf = 600;
+            if (sscanf(p, "%*s %d %d %ld", &g, &m, &maxf) < 2)
+                die("usage: waitmap GROUP NUM [MAXFRAMES]");
+            waitmap(g, m, maxf);
+        } else if (!strcmp(cmd, "mashmap")) {
+            int g = 0, m = 0;
+            long maxf = 3600;
+            if (sscanf(p, "%*s %255s %d %d %ld", arg1, &g, &m, &maxf) < 3)
+                die("usage: mashmap BUTTON GROUP NUM [MAXFRAMES]");
+            mashmap(arg1, g, m, maxf);
         } else if (!strcmp(cmd, "dump")) {
             if (sscanf(p, "%*s %255s", arg1) == 1) {
                 char out[512];
@@ -736,11 +1086,27 @@ static void run_script(const Args& a, Barrier& b) {
                 text);
         } else if (!strcmp(cmd, "waitpeer")) {
             b.sync();
+        } else if (!strcmp(cmd, "include")) {
+            if (sscanf(p, "%*s %255s", arg1) != 1)
+                die("usage: include FILE");
+            if (depth >= 8)
+                die("include %s: nested too deeply", arg1);
+            // Relative to the including script's directory.
+            std::string inc = arg1;
+            const size_t slash = path.find_last_of("/\\");
+            if (slash != std::string::npos && inc[0] != '/' && inc[0] != '\\'
+                && !(inc.size() > 1 && inc[1] == ':'))
+                inc = path.substr(0, slash + 1) + inc;
+            run_script_file(a, b, inc, depth + 1);
         } else {
             die("unknown script command '%s'", cmd);
         }
     }
     fclose(f);
+}
+
+static void run_script(const Args& a, Barrier& b) {
+    run_script_file(a, b, a.script[g_player], 0);
     fprintf(stderr, "[P%d f%06ld] script finished\n", g_player, g_frame);
 }
 
@@ -902,9 +1268,23 @@ static HANDLE spawn_child(int argc, char** argv, Barrier& b) {
     memset(&si, 0, sizeof(si));
     si.cb = sizeof(si);
     PROCESS_INFORMATION pi;
-    if (!CreateProcessA(NULL, &cmd[0], NULL, NULL, TRUE, 0, NULL, NULL,
-            &si, &pi))
+    if (!CreateProcessA(NULL, &cmd[0], NULL, NULL, TRUE, CREATE_SUSPENDED,
+            NULL, NULL, &si, &pi))
         die("CreateProcess failed: %lu", GetLastError());
+    // Tie the child's life to ours: a parent that fails (any die()) must
+    // not leave the child emulating until its watchdog, which under ctest
+    // turns a quick failure into a long hang. The job's only handle is
+    // ours, so it closes -- and kills the child -- whenever we exit.
+    HANDLE job = CreateJobObjectA(NULL, NULL);
+    if (job) {
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION lim;
+        memset(&lim, 0, sizeof(lim));
+        lim.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        SetInformationJobObject(job, JobObjectExtendedLimitInformation, &lim,
+            sizeof(lim));
+        AssignProcessToJobObject(job, pi.hProcess);
+    }
+    ResumeThread(pi.hThread);
     CloseHandle(pi.hThread);
     return pi.hProcess;
 }
@@ -917,6 +1297,22 @@ int main(int argc, char** argv) {
     // about it, and the port is reachable from the LAN); the test only
     // ever talks to its own child over 127.0.0.1.
     IP_LINK_BIND_ADDRESS = "127.0.0.1";
+
+    // A port derived from the parent's pid keeps parallel ctest jobs, and a
+    // real emulator session on the default 5738, out of each other's way.
+    // The child takes it from the environment: fork() and CreateProcess
+    // both inherit it, and the Windows child is a fresh process that would
+    // otherwise derive another port from its own pid. 20000-29999 stays
+    // below every platform's ephemeral range (as in link_socket_runner).
+    const char* port_env = getenv("VBAM_LINK_TEST_PORT");
+    if (port_env && *port_env) {
+        IP_LINK_PORT = (uint16_t)atoi(port_env);
+    } else {
+        IP_LINK_PORT = (uint16_t)(20000 + proc_pid() % 10000);
+        char buf[8];
+        snprintf(buf, sizeof(buf), "%u", (unsigned)IP_LINK_PORT);
+        set_env("VBAM_LINK_TEST_PORT", buf);
+    }
 
     Args a;
     bool child_mode = false;
@@ -945,6 +1341,12 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--trace")) g_trace = true;
         else if (!strcmp(argv[i], "--verbose")) systemVerbose = atoi(next());
         else if (!strcmp(argv[i], "--watch")) parse_watch(next());
+        else if (!strcmp(argv[i], "--player-obj"))
+            g_player_obj = (uint32_t)strtoul(next(), nullptr, 0);
+        else if (!strcmp(argv[i], "--player-avatar"))
+            g_player_avatar = (uint32_t)strtoul(next(), nullptr, 0);
+        else if (!strcmp(argv[i], "--link-objs"))
+            g_link_objs = (uint32_t)strtoul(next(), nullptr, 0);
         else if (!strcmp(argv[i], "--child"))
             child_mode = true;
         else if (!strcmp(argv[i], "--pipes") && i + 2 < argc) {
@@ -1014,6 +1416,7 @@ int main(int argc, char** argv) {
     set_env("VBAM_LINK_NAMESPACE", ns);
 
     Barrier b;
+    const pid_t parent = getpid();
     pid_t pid = fork();
     if (pid < 0) {
         perror("fork");
@@ -1022,6 +1425,8 @@ int main(int argc, char** argv) {
     bool child = (pid == 0);
     b.set_child(child);
     g_player = child ? 1 : 0;
+    if (child)
+        g_parent_pid = (int)parent;
     arm_watchdog(a.watchdog_s);
 
     run_session(a, b);

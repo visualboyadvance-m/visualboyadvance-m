@@ -474,18 +474,21 @@ else()
         "vbam-core test: gb.mooneye SKIPPED — set VBAM_TEST_GB_MTS_ROMS to enable")
 endif()
 
-# Pokémon Emerald two-process link session (IPC + socket). Needs the
-# commercial ROM, which cannot be bundled: registration is gated on
-# VBAM_TEST_EMERALD_ROM. The battery save and the input scripts are
-# vendored next to this file (see emerald-fixtures.md); both players boot
-# from the same save, which the runner loads read-only. The cache vars
-# override the vendored defaults:
+# Pokémon Emerald two-process link sessions over IPC and sockets: a trade
+# in the Trade Center and a single battle in the Colosseum
+# (link.emerald.{trade,battle}.{ipc,socket}). Needs the commercial ROM,
+# which cannot be bundled: registration is gated on VBAM_TEST_EMERALD_ROM.
+# The battery save and the input scripts are vendored next to this file
+# (see emerald-fixtures.md); both players boot from the same save, which
+# the runner loads read-only. The cache vars override the vendored
+# defaults:
 #
 #   VBAM_TEST_EMERALD_ROM      — path to the Emerald ROM (required)
 #   VBAM_TEST_EMERALD_SAV0/1   — per-player battery saves
 #                                (default: emerald.sav)
-#   VBAM_TEST_EMERALD_SCRIPTS  — directory containing emerald_p0.script /
-#                                emerald_p1.script
+#   VBAM_TEST_EMERALD_SCRIPTS  — directory containing the
+#                                emerald_{trade,battle}_p{0,1}.script
+#                                scenarios and emerald_club.script
 #                                (default: this directory)
 set(_emerald_sav0 "${VBAM_TEST_EMERALD_SAV0}")
 if(NOT _emerald_sav0)
@@ -503,19 +506,25 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID
         AND NOT CMAKE_CROSSCOMPILING
         AND VBAM_TEST_EMERALD_ROM AND EXISTS "${VBAM_TEST_EMERALD_ROM}"
         AND EXISTS "${_emerald_sav0}" AND EXISTS "${_emerald_sav1}"
-        AND EXISTS "${_emerald_scripts}/emerald_p0.script")
-    foreach(_mode ipc socket)
-        add_test(NAME link.emerald.${_mode}
-                 COMMAND emerald_link_runner --mode ${_mode}
-                     --rom "${VBAM_TEST_EMERALD_ROM}"
-                     --sav0 "${_emerald_sav0}"
-                     --sav1 "${_emerald_sav1}"
-                     --script0 "${_emerald_scripts}/emerald_p0.script"
-                     --script1 "${_emerald_scripts}/emerald_p1.script"
-                     --dump "${CMAKE_CURRENT_BINARY_DIR}"
-                     --speed 0 --timeout 2000)
-        set_tests_properties(link.emerald.${_mode} PROPERTIES
-            LABELS "link;emerald" TIMEOUT 600)
+        AND EXISTS "${_emerald_scripts}/emerald_club.script")
+    foreach(_scenario trade battle)
+        foreach(_mode ipc socket)
+            # Per-test dump directory: the runner names its frames by
+            # player and frame number only.
+            set(_dump "${CMAKE_CURRENT_BINARY_DIR}/emerald-${_scenario}-${_mode}")
+            file(MAKE_DIRECTORY "${_dump}")
+            add_test(NAME link.emerald.${_scenario}.${_mode}
+                     COMMAND emerald_link_runner --mode ${_mode}
+                         --rom "${VBAM_TEST_EMERALD_ROM}"
+                         --sav0 "${_emerald_sav0}"
+                         --sav1 "${_emerald_sav1}"
+                         --script0 "${_emerald_scripts}/emerald_${_scenario}_p0.script"
+                         --script1 "${_emerald_scripts}/emerald_${_scenario}_p1.script"
+                         --dump "${_dump}"
+                         --speed 0 --timeout 2000)
+            set_tests_properties(link.emerald.${_scenario}.${_mode} PROPERTIES
+                LABELS "link;emerald" TIMEOUT 600)
+        endforeach()
     endforeach()
     message(STATUS "vbam-core test: link.emerald.* enabled")
 else()

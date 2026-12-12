@@ -1,0 +1,44 @@
+# Emerald link trade, player 0 (the link master). Player 0 gives its
+# Treecko (party slot 0) for player 1's Kirlia (player 1's slot 1); both
+# then leave the trade screen and are back in the Trade Center.
+#
+# Addresses are Emerald (US, rev 0) RAM, as in the pokeemerald
+# decompilation:
+#   0x020244F4  gPlayerParty[0] nickname
+#   0x030022C4  gMain.callback2: 0x0807825D trade menu, 0x08085E5D
+#               overworld
+#   0x02002E15  trade menu cursor (heap; 12 is CANCEL)
+include emerald_club.script
+# TRADE CENTER, then save and link: the desk's "Please wait" lasts as long
+# as the two games' handshake, so press A until the room has loaded.
+mashmap A 25 25 2400
+# The Trade Center is map (25,25); players arrive at (12,15) and (13,15).
+# Stepping onto the left chair, (11,12), opens the trade screen.
+walk UP 1
+walk LEFT 1
+walk UP 1
+walk UP 1
+waitmem 1200 0x030022C4 5d 82 07 08
+run 60
+# Own slot 0 (Treecko): its submenu is SUMMARY / TRADE.
+press A 5
+run 40
+press DOWN 5
+run 20
+press A 5
+# "Is this trade okay?" YES once the partner has chosen too; A until the
+# traded Kirlia is in slot 0.
+mashmem A 3000 0x020244F4 c5 c3 cc c6 c3 bb ff
+expect traded 0x020244F4 c5 c3 cc c6 c3 bb ff
+# The trade animation and the save that follows it, then the trade menu.
+waitmem 6000 0x030022C4 5d 82 07 08
+run 60
+mashmem DOWN 300 0x02002E15 0c
+# CANCEL, "Cancel trade?" YES.
+press A 5
+run 60
+press A 5
+waitmem 1800 0x030022C4 5d 5e 08 08
+run 120
+where
+msg trade: done

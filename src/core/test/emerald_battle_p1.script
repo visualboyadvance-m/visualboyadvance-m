@@ -1,0 +1,38 @@
+# Emerald link battle, player 1: attack on turn 1, forfeit on turn 2; see
+# emerald_battle_p0.script.
+#
+# Addresses are Emerald (US, rev 0) RAM, as in the pokeemerald
+# decompilation:
+#   0x0202433A  gBattleOutcome (1 won, 2 lost)
+#   0x020244AD  gActionSelectionCursor[1]: FIGHT 0, BAG 1, POKEMON 2,
+#               RUN 3 (player 1 is battler 1)
+#   0x030022C4  gMain.callback2: 0x08085E5D overworld
+#   0x03005D64  gBattlerControllerFuncs[1]: 0x08057589 action menu,
+#               0x08057BFD move menu, 0x08057505 move chosen
+include emerald_club.script
+press DOWN 5
+run 30
+press A 5
+run 120
+mashmap A 25 24 2400
+walk UP 1
+walk RIGHT 3
+walk UP 2
+# The action menu takes input once it has slid in: tap RIGHT until the
+# cursor moves, then back to FIGHT. FIGHT opens the move menu, and A
+# there picks the first move; both go by the battle controller's state,
+# as a press before a menu is ready is dropped.
+mashmem RIGHT 3600 0x020244AD 01
+mashmem LEFT 300 0x020244AD 00
+mashmem A 300 0x03005D64 fd 7b 05 08
+mashmem A 300 0x03005D64 05 75 05 08
+# Turn 2: RUN, which forfeits a link battle.
+mashmem RIGHT 3600 0x020244AD 01
+mashmem DOWN 300 0x020244AD 03
+press A 5
+waitmem 1800 0x0202433A 02
+expect battle 0x0202433A 02
+waitmem 1800 0x030022C4 5d 5e 08 08
+run 120
+where
+msg battle: done

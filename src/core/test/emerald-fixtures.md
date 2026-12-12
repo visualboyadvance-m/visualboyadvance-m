@@ -2,43 +2,52 @@
 
 `emerald.sav` is the battery save `emerald_link_runner` boots both players
 from in the `link.emerald.*` tests. The ROM itself is commercial and is
-never bundled: the tests take its path from the `VBAM_TEST_EMERALD_ROM`
-cache variable.
+never bundled: the tests take the path of a US Pokémon Emerald (BPEE,
+rev 0) from the `VBAM_TEST_EMERALD_ROM` cache variable.
 
 ## Provenance
 
-`emerald.sav` is the scrubbed fixture from the [rhome](https://github.com/rdennings/rhome)
-repository (`fixtures/emerald.sav`, `fixtures/emerald.json`), used under
-its **GPL-3.0** license. It is a real playthrough save whose personal
-data was removed by the upstream project before publishing: the trainer
-name is `TEST`, the TIDs/SIDs are randomized, and the backup slots are
-overwritten. `emerald.json` is the upstream manifest of its contents:
-a level-11 Treecko in the party and a level-20 Kirlia in box 1; story
-progress and Pokédex state are whatever the original player had.
+`emerald.sav` is derived from the scrubbed fixture of the
+[rhome](https://github.com/rdennings/rhome) repository
+(`fixtures/emerald.sav`), used under its **GPL-3.0** license. That save
+is a real playthrough whose personal data the upstream project removed
+before publishing: the trainer name is `TEST`, the TIDs/SIDs are
+randomized and the backup slots are overwritten. It had a level-11
+Treecko ("Tree CO.") in the party and a level-20 Kirlia in box 1.
+
+The upstream file does not walk: its overworld ignores injected input,
+apparently because an external transfer tool edited it. So it was
+played forward under the runner, the Kirlia was withdrawn into the
+party, and the game saved itself on the second floor of a Pokémon
+Center (map group 8, number 5; the player at (9,11)). That in-game save
+is the fixture. Battery dumps only make a usable fixture when they are
+taken after one of the game's own saves: the game writes flash only
+there.
 
 The file is exactly 131072 bytes (0x20000), the Emerald flash-save size
-VBA-M loads (`CPUReadBatteryFile` in `gba.cpp`); it is loaded read-only —
+VBA-M loads (`CPUReadBatteryFile` in `gba.cpp`). It is loaded read-only:
 the runner never writes it back, and `savewrite` sends battery dumps to
 the dump directory instead.
 
-If upstream ever replaces the fixture, re-copy both files and re-run the
-`link.emerald.*` tests: the scripts navigate from this exact game state,
-so a different save needs a new script pair.
-## Known limitation: the fixture's overworld is frozen
+## Scenarios
 
-The fixture's overworld player controller does not respond to injected
-input: direction holds and taps move nothing (menu cursors on the same
-save do), while a fresh new game -- a state the game generated itself --
-walks fine with the same input. The freeze is in the save's own state
-(this fixture was edited by an external transfer tool, and saves of the
-same era from flashcarts freeze the same way), not in the input path or
-the core.
+Both players boot the same save. `emerald_club.script` is the shared
+start: CONTINUE, walk to the Cable Club desk and open its menu.
 
-Navigation-based scenarios therefore cannot run on this fixture. A
-walkable fixture has to be a battery the game wrote itself at one of its
-own save points: grind a new game (scripted, text speed FAST) to a
-Pokémon Center, save in-game there, and use that battery. Note that
-`savewrite` alone cannot mint one: it dumps flash memory, and the game
-only writes flash at its save points -- a battery written from an
-un-saved state comes back byte-identical to an empty save, with no
-CONTINUE slot.
+- **trade** (`emerald_trade_p0/p1.script`): both enter the Trade Center
+  and take the seats; player 1 offers its Treecko, player 2 its Kirlia.
+  Each side checks the nickname that arrived in its party, then both
+  cancel out of the trade screen and return to the room.
+- **battle** (`emerald_battle_p0/p1.script`): both enter the Colosseum
+  for a single battle and stand on the markers. Player 2 fights one
+  turn, then picks RUN, which forfeits a link battle. Each side checks
+  `gBattleOutcome` (won / lost), and both return to the room.
+
+Each scenario runs over the IPC link and the socket link
+(`link.emerald.<scenario>.<ipc|socket>`). The scripts navigate by the
+game's own state (map, player position, menu cursors and callbacks in
+RAM; the addresses are in the scripts' comments and the runner's
+`--player-obj`, `--player-avatar` and `--link-objs` defaults), not by
+frame counts, so they tolerate timing differences between the links.
+They depend on this exact game state, though: a different save needs
+new scripts.
