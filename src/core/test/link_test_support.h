@@ -252,8 +252,14 @@ class Barrier {
         }
     }
 
-    // Call once in each process right after fork().
-    void set_child(bool is_child) { child_ = is_child; }
+    // Call once in each process right after fork(). It closes the ends this
+    // side does not use: with its own copy of the write end still open, a
+    // process waiting on a peer that died would never see the pipe close.
+    void set_child(bool is_child) {
+        child_ = is_child;
+        close(child_ ? p2c_[1] : p2c_[0]);
+        close(child_ ? c2p_[0] : c2p_[1]);
+    }
 
     // Exchange one byte; returns the peer's byte. Blocks until both sides
     // arrive, so it doubles as a rendezvous.
@@ -434,6 +440,9 @@ struct Child {
     pid_t pid;
 };
 
+// arm_watchdog()'s time, for the children (fork() does not pass on alarms).
+static unsigned g_watchdog_seconds = 0;
+
 // Runs `fn` in a forked child connected to this process by `b`. The child
 // starts with this process's state, as fork() leaves it.
 static inline Child StartChild(Barrier& b, const char* name, ChildMain fn) {
@@ -442,6 +451,10 @@ static inline Child StartChild(Barrier& b, const char* name, ChildMain fn) {
     b.set_child(pid == 0);
     if (pid == 0) {
         g_role = name;
+        // Children started later still hold the parent's ends of earlier
+        // children's barriers, so a dead parent does not always close the
+        // pipe a child waits on; the watchdog ends it then.
+        alarm(g_watchdog_seconds);
         fn(b);
         _exit(0);
     }
@@ -457,6 +470,7 @@ static inline void RunChildIfAsked(int, char**, const ChildEntry*, size_t) {}
 
 // Watchdog: any test that wedges is killed and reported by ctest.
 static void arm_watchdog(unsigned seconds) {
+    g_watchdog_seconds = seconds;
     alarm(seconds);
 }
 
