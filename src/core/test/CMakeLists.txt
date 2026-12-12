@@ -143,12 +143,14 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
     # real commercial ROM (Pokémon Emerald) through a link session with
     # scripted input and PNG frame dumps. The target always builds here;
     # ctest registration is gated on the VBAM_TEST_EMERALD_* cache vars
-    # further down since the ROM cannot be bundled. The battery save and
-    # the input scripts are vendored (emerald-fixtures.md).
+    # further down since the ROM cannot be bundled; without it the tests
+    # replay recordings of the sessions. The battery save, the input scripts
+    # and the recordings are vendored (emerald-fixtures.md).
+    find_package(Threads REQUIRED) # the latency proxy's thread
     set(_link_runners link_ipc_test link_socket_runner emerald_link_runner)
     foreach(_link_runner ${_link_runners})
         add_executable(${_link_runner} ${_link_runner}.cpp)
-        target_link_libraries(${_link_runner} PRIVATE vbam-core)
+        target_link_libraries(${_link_runner} PRIVATE vbam-core Threads::Threads)
         if(APPLE)
             if(NOT LIBICONV_LIB)
                 find_library(LIBICONV_LIB NAMES libiconv iconv)
@@ -201,6 +203,15 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
         add_test(NAME link.socket.${_t}
             COMMAND ${_link_socket_test} --test ${_t})
         set_tests_properties(link.socket.${_t} PROPERTIES
+            LABELS "link" TIMEOUT 120)
+    endforeach()
+    # The same over an Internet path: 100 ms each way (a 200 ms round trip,
+    # across an ocean), through link_latency_proxy.h's fixed-delay proxy.
+    foreach(_t handshake handshake_retry cable slave_commit pause
+            idle_overflow gb disconnect disconnect_goodbye gp)
+        add_test(NAME link.socket.latency.${_t}
+            COMMAND ${_link_socket_test} --test ${_t} --latency-ms 100)
+        set_tests_properties(link.socket.latency.${_t} PROPERTIES
             LABELS "link" TIMEOUT 120)
     endforeach()
     message(VERBOSE "vbam-core test: link.* two-process tests enabled")
@@ -476,8 +487,15 @@ endif()
 
 # Pokémon Emerald two-process link sessions over IPC and sockets: a trade
 # in the Trade Center and a single battle in the Colosseum
-# (link.emerald.{trade,battle}.{ipc,socket}). Needs the commercial ROM,
-# which cannot be bundled: registration is gated on VBAM_TEST_EMERALD_ROM.
+# (link.emerald.{trade,battle}.{ipc,socket}). Played for real they need the
+# commercial ROM, which cannot be bundled: set VBAM_TEST_EMERALD_ROM. Without
+# it the same tests replay recordings of those sessions
+# (emerald_{trade,battle}_p{0,1}.linktrace.gz): each side makes the game's
+# register writes at the recorded times, and every transfer must deliver
+# what it delivered in the game. link.emerald.{trade,battle}.socket.latency
+# replays them over a link 50 ms each way, keeping 20 transfers of each
+# session (a transfer costs a round trip; a whole trade would take half an
+# hour), with or without the ROM.
 # The battery save and the input scripts are vendored next to this file
 # (see emerald-fixtures.md); both players boot from the same save, which
 # the runner loads read-only. The cache vars override the vendored
@@ -527,7 +545,28 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID
         endforeach()
     endforeach()
     message(STATUS "vbam-core test: link.emerald.* enabled")
-else()
-    message(VERBOSE "vbam-core test: link.emerald.* SKIPPED — set "
-        "VBAM_TEST_EMERALD_ROM to enable")
+elseif(TARGET emerald_link_runner)
+    foreach(_scenario trade battle)
+        foreach(_mode ipc socket)
+            add_test(NAME link.emerald.${_scenario}.${_mode}
+                     COMMAND emerald_link_runner --mode ${_mode}
+                         --replay "${CMAKE_CURRENT_SOURCE_DIR}/emerald_${_scenario}"
+                         --speed 0 --timeout 2000)
+            set_tests_properties(link.emerald.${_scenario}.${_mode} PROPERTIES
+                LABELS "link;emerald" TIMEOUT 300)
+        endforeach()
+    endforeach()
+    message(VERBOSE "vbam-core test: link.emerald.* replay recordings; set "
+        "VBAM_TEST_EMERALD_ROM to play them")
+endif()
+if(TARGET emerald_link_runner)
+    foreach(_scenario trade battle)
+        add_test(NAME link.emerald.${_scenario}.socket.latency
+                 COMMAND emerald_link_runner --mode socket
+                     --replay "${CMAKE_CURRENT_SOURCE_DIR}/emerald_${_scenario}"
+                     --session-transfers 20 --latency-ms 50
+                     --speed 0 --timeout 2000)
+        set_tests_properties(link.emerald.${_scenario}.socket.latency
+            PROPERTIES LABELS "link;emerald" TIMEOUT 300)
+    endforeach()
 endif()

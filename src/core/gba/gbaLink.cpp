@@ -2080,8 +2080,51 @@ bool LinkOwnsNormalSio(uint16_t siocnt)
     return GetSIOMode(siocnt, READ16LE(&g_ioMem[COMM_RCNT])) == NORMAL32;
 }
 
+// The link observer (gbaLink.h) and its clock.
+static LinkObserver link_observer = nullptr;
+static uint64_t link_observer_clock = 0;
+
+void SetLinkObserver(LinkObserver observer)
+{
+    link_observer = observer;
+    link_observer_clock = 0;
+}
+
+uint64_t GetLinkObserverClock()
+{
+    return link_observer_clock;
+}
+
+void LinkObserveWrite(uint16_t addr, uint16_t value)
+{
+    if (link_observer == nullptr)
+        return;
+    LinkObservation e = {};
+    e.kind = LINK_OBSERVED_WRITE;
+    e.clock = link_observer_clock;
+    e.addr = addr;
+    e.value = value;
+    link_observer(e);
+}
+
+// A cable transfer has just been committed to SIOCNT and SIOMULTI0-3.
+static void LinkObserveCommit()
+{
+    if (link_observer == nullptr)
+        return;
+    LinkObservation e = {};
+    e.kind = LINK_OBSERVED_COMMIT;
+    e.clock = link_observer_clock;
+    e.value = READ16LE(&g_ioMem[COMM_SIOCNT]);
+    for (int i = 0; i < 4; i++)
+        e.multi[i] = READ16LE(&g_ioMem[COMM_SIOMULTI0 + 2 * i]);
+    link_observer(e);
+}
+
 void StartLink(uint16_t siocnt)
 {
+    LinkObserveWrite(COMM_SIOCNT, siocnt);
+
     // Only drive a real transfer once the connection is fully established.
     // The socket connect handshake runs inside a modal dialog that pumps
     // the wx event loop, so emuMain (hence StartLink) can fire while the
@@ -2117,6 +2160,8 @@ ConnectionState ConnectLinkUpdate(char* const message, size_t size)
 
 void StartGPLink(uint16_t value)
 {
+    LinkObserveWrite(COMM_RCNT, value);
+
     // The register-commit part (RCNT masking + the multiplayer-mode SIOCNT
     // status bits) is shared with the NO_LINK / libretro build — see
     // SioStandaloneRcntWrite in gba.cpp.
@@ -2239,6 +2284,7 @@ void LinkUpdate(int ticks)
     // path as short as possible
 
     linktime += ticks;
+    link_observer_clock += (uint64_t)ticks;
 
     linkDriver->update(ticks);
 
@@ -3481,6 +3527,7 @@ static void UpdateCableSocket(int ticks)
         CableTrace("sock[%d] commit M0=%04x M1=%04x M2=ffff M3=ffff irq=%d",
             linkid, READ16LE(&g_ioMem[COMM_SIOMULTI0]), cable_data[1],
             (READ16LE(&g_ioMem[COMM_SIOCNT]) & 0x4000) ? 1 : 0);
+        LinkObserveCommit();
         return;
     }
 
@@ -3529,6 +3576,7 @@ static void UpdateCableSocket(int ticks)
             linkid, READ16LE(&g_ioMem[COMM_SIOMULTI0]), cable_data[1],
             cable_data[2], cable_data[3],
             (READ16LE(&g_ioMem[COMM_SIOCNT]) & 0x4000) ? 1 : 0);
+        LinkObserveCommit();
     }
 }
 
@@ -5856,6 +5904,7 @@ static void UpdateCableIPC(int ticks)
             READ16LE(&g_ioMem[COMM_SIOMULTI1]),
             READ16LE(&g_ioMem[COMM_SIOMULTI2]),
             READ16LE(&g_ioMem[COMM_SIOMULTI3]), (value & 0x4000) ? 1 : 0);
+        LinkObserveCommit();
         if (value & 0x4000)
             CPURaiseSioIRQ();
     }

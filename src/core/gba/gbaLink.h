@@ -159,6 +159,34 @@ extern void LinkUpdate(int);
 extern void CleanLocalLink();
 
 /**
+ * What a link observer sees of one GBA's side of a cable session: the
+ * game's writes to the link registers, and each transfer the link
+ * completes. `clock` is the emulated time in cycles that LinkUpdate() has
+ * been given since the observer was set (the core reports time to the link
+ * only through LinkUpdate(), so a write lands at the clock of the last
+ * update before it). For the link tests' capture and replay
+ * (src/core/test/emerald_link_runner.cpp); no frontend sets one.
+ */
+enum LinkObservedKind {
+    LINK_OBSERVED_WRITE,  // addr: COMM_SIOCNT, COMM_SIODATA8 or COMM_RCNT
+    LINK_OBSERVED_COMMIT, // value: SIOCNT; multi: SIOMULTI0-3
+};
+struct LinkObservation {
+    LinkObservedKind kind;
+    uint64_t clock;
+    uint16_t addr;
+    uint16_t value;
+    uint16_t multi[4];
+};
+typedef void (*LinkObserver)(const LinkObservation& event);
+// nullptr stops observing; setting one also restarts the clock at 0.
+extern void SetLinkObserver(LinkObserver observer);
+extern uint64_t GetLinkObserverClock();
+// The core reports SIODATA8 writes here (StartLink and StartGPLink see the
+// other two registers themselves).
+extern void LinkObserveWrite(uint16_t addr, uint16_t value);
+
+/**
  * Append the current VBA ID to a filemane
  *
  * @param Input filename to complete

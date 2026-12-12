@@ -10,9 +10,10 @@
 // gbaLink.cpp) — the per-frame trace here is far too coarse for a game
 // that clocks nine transfers per frame.
 //
-// It needs a commercial ROM, so it is only registered as a test (the
+// It needs a commercial ROM, so the game itself is only run as a test (the
 // link.emerald.* trade and battle scenarios) when VBAM_TEST_EMERALD_ROM
-// points at one (see CMakeLists.txt and emerald-fixtures.md).
+// points at one (see CMakeLists.txt and emerald-fixtures.md); the
+// recordings of those sessions replay without it.
 //
 // Usage:
 //   emerald_link_runner --mode ipc|socket --rom <path>
@@ -23,12 +24,24 @@
 //                       [--timeout <ms>] [--watchdog <s>] [--trace]
 //                       [--watch NAME=0xADDR[:n]]...
 //                       [--player-obj 0xADDR] [--player-avatar 0xADDR]
-//                       [--link-objs 0xADDR]
+//                       [--link-objs 0xADDR] [--capture <prefix>]
+//                       [--latency-ms <ms>]
+//   emerald_link_runner --mode ipc|socket --replay <prefix>
+//                       [--session-transfers <n>] [--latency-ms <ms>]
+//                       [--speed <x>] [--timeout <ms>] [--trace]
 //
-// The last three locate gObjectEvents, gPlayerAvatar and
-// gLinkPlayerObjectEvents for the overworld commands (defaults: Emerald
-// US rev 0). In a cable club room the local avatar is the link player
-// object whose link id is this GBA's multiplayer id (SIOCNT bits 4-5).
+// --player-obj, --player-avatar and --link-objs locate gObjectEvents,
+// gPlayerAvatar and gLinkPlayerObjectEvents for the overworld commands
+// (defaults: Emerald US rev 0). In a cable club room the local avatar is
+// the link player object whose link id is this GBA's multiplayer id (SIOCNT
+// bits 4-5).
+//
+// --capture records both players' link sessions and --replay plays such a
+// recording back with no ROM (see "Link capture and replay" below); the
+// replay is what the link.emerald.*.replay tests run, from the recordings
+// vendored next to this file. --latency-ms puts that many milliseconds of
+// delay each way between the players of a socket session, through a
+// loopback proxy (link_latency_proxy.h): an Internet link, on one machine.
 //
 // --link rfu drives the wireless-adapter (RFU) transport instead of the
 // cable; combine with VBAM_TRACE_RFU=1 for per-transfer adapter traces.
@@ -82,12 +95,14 @@
 // --watch NAME=0xADDR[:n] prints n bytes (default 4) of EWRAM/IWRAM every
 // frame they change; addresses are GBA bus addresses (0x02...../0x03.....).
 
+#include <algorithm>
 #include <cstdarg>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <memory>
 #include <string>
 #include <vector>
@@ -110,6 +125,8 @@
 #include <unistd.h>
 #endif
 #include <zlib.h>
+
+#include "link_latency_proxy.h"
 
 // ---- Platform shims ----------------------------------------------------------
 
@@ -500,23 +517,29 @@ static double g_next_frame_at = 0;
 static int g_parent_pid = 0;
 #endif
 
+// Called before every emulated frame (and every frame of link time a replay
+// plays back): the parent check and the wall-clock pacing.
+static void pace_frame() {
+#if !defined(_WIN32)
+    if (g_parent_pid && (g_frame % 60) == 0 && getppid() != g_parent_pid)
+        die("parent process vanished");
+#endif
+    if (g_speed > 0) {
+        double now = now_seconds();
+        if (g_next_frame_at <= 0)
+            g_next_frame_at = now;
+        if (now < g_next_frame_at)
+            sleep_us((unsigned)((g_next_frame_at - now) * 1e6));
+        g_next_frame_at += 1.0 / (60.0 * g_speed);
+        // Never build up a backlog after a blocking link wait.
+        if (g_next_frame_at < now_seconds() - 0.25)
+            g_next_frame_at = now_seconds();
+    }
+}
+
 static void run_frames(long n) {
     for (long i = 0; i < n; ++i) {
-#if !defined(_WIN32)
-        if (g_parent_pid && (g_frame % 60) == 0 && getppid() != g_parent_pid)
-            die("parent process vanished");
-#endif
-        if (g_speed > 0) {
-            double now = now_seconds();
-            if (g_next_frame_at <= 0)
-                g_next_frame_at = now;
-            if (now < g_next_frame_at)
-                sleep_us((unsigned)((g_next_frame_at - now) * 1e6));
-            g_next_frame_at += 1.0 / (60.0 * g_speed);
-            // Never build up a backlog after a blocking link wait.
-            if (g_next_frame_at < now_seconds() - 0.25)
-                g_next_frame_at = now_seconds();
-        }
+        pace_frame();
         GBASystem.emuMain(TICKS_PER_FRAME);
         ++g_frame;
         if (g_trace)
@@ -684,21 +707,26 @@ static void enter(const char* dir, int group, int num) {
 }
 
 // ---- Barrier (pipe pair) ------------------------------------------------------
-
-#if defined(_WIN32)
-// Bidirectional one-byte pipe barrier between the two processes, on
-// anonymous pipes. The parent constructs it before starting the child and
-// hands the child its two ends as handle values on the command line
-// (CreateProcess inherits them); the child's constructor rebuilds its
-// side from them. Only the child's ends are inheritable.
+//
+// A pipe pair between the two processes, carrying 5-byte messages: 'S' for
+// a rendezvous, and 'P' with a 32-bit value for a replay's progress through
+// its recording (see "Link capture and replay"). Messages are taken in as
+// they come, without blocking, so a rendezvous never parks this process:
+// on the IPC link the peer's clock and semaphores only advance while this
+// process pumps the link, and a parked process would block the peer against
+// it -- the stall that once made waitpeer "pre-link phases only". The
+// socket link paces each process's own core, so it needs no pumping.
 class Barrier {
   public:
+#if defined(_WIN32)
+    // The parent's side, on anonymous pipes. The child gets its two ends as
+    // handle values on the command line (CreateProcess inherits them); only
+    // those are inheritable.
     Barrier() {
         SECURITY_ATTRIBUTES sa = { sizeof(sa), NULL, TRUE };
         if (!CreatePipe(&p2c_[0], &p2c_[1], &sa, 0)
             || !CreatePipe(&c2p_[0], &c2p_[1], &sa, 0))
             die("CreatePipe: %lu", GetLastError());
-        // Only the child's ends go to the child.
         SetHandleInformation(p2c_[1], HANDLE_FLAG_INHERIT, 0);
         SetHandleInformation(c2p_[0], HANDLE_FLAG_INHERIT, 0);
     }
@@ -725,71 +753,8 @@ class Barrier {
         CloseHandle(c2p_[1]);
         p2c_[0] = c2p_[1] = NULL;
     }
-
-    // Rendezvous that does not freeze the peer: poll the read end in short
-    // slices and pump the IPC link while waiting. A blocking read would
-    // park this process while its peer keeps emulating; on the IPC link the
-    // peer's clock/semaphore only advance when this process pumps, so the
-    // peer blocks against the shared clock and never reaches its own barrier
-    // write -- the stall that made waitpeer "pre-link phases only". The
-    // socket link paces each process's own core, so it needs no pumping.
-    void sync() {
-        HANDLE wr = child_ ? c2p_[1] : p2c_[1];
-        HANDLE rd = child_ ? p2c_[0] : c2p_[0];
-        uint8_t byte = 0;
-        DWORD n = 0;
-        if (!WriteFile(wr, &byte, 1, &n, NULL) || n != 1)
-            die("barrier peer vanished");
-        for (;;) {
-            DWORD avail = 0;
-            if (!PeekNamedPipe(rd, NULL, 0, NULL, &avail, NULL))
-                die("barrier peer vanished");
-            if (avail > 0) {
-                if (!ReadFile(rd, &byte, 1, &n, NULL) || n != 1)
-                    die("barrier peer vanished");
-                return;
-            }
-            if (GetLinkMode() == LINK_CABLE_IPC)
-                LinkUpdate(4096);
-            Sleep(1);
-        }
-    }
-
-    // End-of-script rendezvous that KEEPS EMULATING while waiting: a plain
-    // sync() would park this process while its game is still linked, and
-    // whichever side finished first in wall time would then CloseLink and
-    // rip the session out from under the peer's still-running game (the
-    // in-game "Communication error..." artifact at every run's tail).
-    // run_frame is called until the peer's byte arrives.
-    void sync_running(void (*run_frame)()) {
-        HANDLE wr = child_ ? c2p_[1] : p2c_[1];
-        HANDLE rd = child_ ? p2c_[0] : c2p_[0];
-        uint8_t byte = 0;
-        DWORD n = 0;
-        if (!WriteFile(wr, &byte, 1, &n, NULL) || n != 1)
-            die("barrier peer vanished");
-        for (;;) {
-            DWORD avail = 0;
-            if (!PeekNamedPipe(rd, NULL, 0, NULL, &avail, NULL))
-                die("barrier peer vanished");
-            if (avail > 0) {
-                if (!ReadFile(rd, &byte, 1, &n, NULL) || n != 1)
-                    die("barrier peer vanished");
-                break;
-            }
-            run_frame();
-            Sleep(1);
-        }
-    }
-
-  private:
-    HANDLE p2c_[2] = { NULL, NULL };
-    HANDLE c2p_[2] = { NULL, NULL };
-    bool child_ = false;
-};
 #else
-class Barrier {
-  public:
+    // Construct before fork().
     Barrier() {
         if (pipe(p2c_) != 0 || pipe(c2p_) != 0) {
             perror("pipe");
@@ -805,30 +770,50 @@ class Barrier {
         close(child_ ? p2c_[1] : p2c_[0]);
         close(child_ ? c2p_[0] : c2p_[1]);
     }
-    // Rendezvous that does not freeze the peer: poll the read end in short
-    // slices and pump the IPC link while waiting, for the same reason as
-    // the Windows side above (a parked process stops advancing the shared
-    // IPC clock, and the peer then blocks against it). The socket link
-    // paces each process's own core, so it needs no pumping.
-    void sync() {
-        int wfd = child_ ? c2p_[1] : p2c_[1];
-        int rfd = child_ ? p2c_[0] : c2p_[0];
-        uint8_t byte = 0;
-        if (write(wfd, &byte, 1) != 1)
+#endif
+
+    void send(char type, uint32_t value) {
+        const uint8_t m[5] = { (uint8_t)type, (uint8_t)value,
+            (uint8_t)(value >> 8), (uint8_t)(value >> 16),
+            (uint8_t)(value >> 24) };
+        if (!write_all(m, sizeof(m)))
             die("barrier peer vanished");
-        for (;;) {
-            struct pollfd pf;
-            pf.fd = rfd;
-            pf.events = POLLIN;
-            pf.revents = 0;
-            int r = poll(&pf, 1, 1);
-            if (r > 0) {
-                if (read(rfd, &byte, 1) != 1)
-                    die("barrier peer vanished");
-                return;
-            }
-            if (r < 0 && errno != EINTR)
-                die("barrier poll error");
+    }
+
+    // Take in every message that has arrived.
+    void poll() {
+        uint8_t buf[256];
+        int n;
+        while ((n = read_available(buf, sizeof(buf))) > 0)
+            in_.insert(in_.end(), buf, buf + n);
+        size_t i = 0;
+        for (; i + 5 <= in_.size(); i += 5) {
+            const uint32_t v = (uint32_t)in_[i + 1] | ((uint32_t)in_[i + 2] << 8)
+                | ((uint32_t)in_[i + 3] << 16) | ((uint32_t)in_[i + 4] << 24);
+            if (in_[i] == 'S')
+                ++syncs_;
+            else if (in_[i] == 'P')
+                peer_progress_ = v;
+            else
+                die("barrier: bad message 0x%02x", in_[i]);
+        }
+        in_.erase(in_.begin(), in_.begin() + i);
+    }
+
+    // The peer's last reported progress ('P'); dies if the peer is gone
+    // without having reached `at_least`.
+    uint32_t peer_progress(uint32_t at_least) {
+        poll();
+        if (peer_progress_ < at_least && closed_)
+            die("barrier peer vanished");
+        return peer_progress_;
+    }
+
+    // Rendezvous, pumping the IPC link while waiting (see above).
+    void sync() {
+        send('S', 0);
+        while (!take_sync()) {
+            wait_readable();
             if (GetLinkMode() == LINK_CABLE_IPC)
                 LinkUpdate(4096);
         }
@@ -839,32 +824,93 @@ class Barrier {
     // whichever side finished first in wall time would then CloseLink and
     // rip the session out from under the peer's still-running game (the
     // in-game "Communication error..." artifact at every run's tail).
-    // run_frame is called until the peer's byte arrives.
+    // run_frame is called until the peer's rendezvous arrives.
     void sync_running(void (*run_frame)()) {
-        int wfd = child_ ? c2p_[1] : p2c_[1];
-        int rfd = child_ ? p2c_[0] : c2p_[0];
-        uint8_t byte = 0;
-        if (write(wfd, &byte, 1) != 1)
-            die("barrier peer vanished");
-        int flags = fcntl(rfd, F_GETFL, 0);
-        fcntl(rfd, F_SETFL, flags | O_NONBLOCK);
-        for (;;) {
-            ssize_t n = read(rfd, &byte, 1);
-            if (n == 1)
-                break;
-            if (n == 0)
-                die("barrier peer vanished");
+        send('S', 0);
+        while (!take_sync()) {
             run_frame();
+#if defined(_WIN32)
+            Sleep(1);
+#endif
         }
-        fcntl(rfd, F_SETFL, flags);
     }
 
   private:
+    bool take_sync() {
+        poll();
+        if (syncs_ > 0) {
+            --syncs_;
+            return true;
+        }
+        if (closed_)
+            die("barrier peer vanished");
+        return false;
+    }
+
+#if defined(_WIN32)
+    bool write_all(const uint8_t* p, size_t n) {
+        DWORD done = 0;
+        return WriteFile(child_ ? c2p_[1] : p2c_[1], p, (DWORD)n, &done, NULL)
+            && done == n;
+    }
+
+    // Bytes read, or 0 when none are waiting (closed_ once the peer is gone).
+    int read_available(uint8_t* buf, size_t cap) {
+        HANDLE rd = child_ ? p2c_[0] : c2p_[0];
+        DWORD avail = 0;
+        if (closed_ || !PeekNamedPipe(rd, NULL, 0, NULL, &avail, NULL)) {
+            closed_ = true;
+            return 0;
+        }
+        if (avail == 0)
+            return 0;
+        DWORD n = 0;
+        if (!ReadFile(rd, buf, (DWORD)std::min<size_t>(avail, cap), &n, NULL)) {
+            closed_ = true;
+            return 0;
+        }
+        return (int)n;
+    }
+
+    void wait_readable() { Sleep(1); }
+
+    HANDLE p2c_[2] = { NULL, NULL };
+    HANDLE c2p_[2] = { NULL, NULL };
+#else
+    bool write_all(const uint8_t* p, size_t n) {
+        return write(child_ ? c2p_[1] : p2c_[1], p, n) == (ssize_t)n;
+    }
+
+    // Bytes read, or 0 when none are waiting (closed_ once the peer is gone).
+    int read_available(uint8_t* buf, size_t cap) {
+        if (closed_)
+            return 0;
+        struct pollfd pf = { child_ ? p2c_[0] : c2p_[0], POLLIN, 0 };
+        if (::poll(&pf, 1, 0) <= 0)
+            return 0;
+        const ssize_t n = read(pf.fd, buf, cap);
+        if (n <= 0) {
+            closed_ = true;
+            return 0;
+        }
+        return (int)n;
+    }
+
+    // Up to a millisecond for the peer's next message.
+    void wait_readable() {
+        struct pollfd pf = { child_ ? p2c_[0] : c2p_[0], POLLIN, 0 };
+        ::poll(&pf, 1, 1);
+    }
+
     int p2c_[2];
     int c2p_[2];
-    bool child_ = false;
-};
 #endif
+    bool child_ = false;
+    bool closed_ = false;
+    long syncs_ = 0;
+    uint32_t peer_progress_ = 0;
+    std::vector<uint8_t> in_;
+};
 
 // ---- Main --------------------------------------------------------------------
 
@@ -879,6 +925,10 @@ struct Args {
     int savetype = 3; // 1 = EEPROM, 2 = SRAM, 3 = flash
     int timeout_ms = 1000;
     unsigned watchdog_s = 900;
+    const char* capture = nullptr; // record the link session (see below)
+    const char* replay = nullptr;  // play a recorded one back, without a ROM
+    unsigned latency_ms = 0;       // socket mode: one-way delay (see below)
+    long session_transfers = 0;    // replay: transfers kept per session
 };
 
 static void pump_connect(const char* what) {
@@ -894,6 +944,397 @@ static void pump_connect(const char* what) {
             die("%s connect timed out (%s)", what, msg);
         sleep_us(20 * 1000);
     }
+}
+
+// ---- Link capture and replay ---------------------------------------------------
+//
+// --capture PREFIX records what each player's game does on the link to
+// PREFIX_p<id>.linktrace.gz: every write it makes to SIOCNT, SIODATA8
+// (SIOMLT_SEND) and RCNT, and every transfer the link completes with the
+// words it delivered, timed in emulated cycles (gbaLink.h's link observer),
+// plus the points where the two scripts meet (waitpeer, and the end).
+//
+// --replay PREFIX plays two such recordings back over the requested
+// transport with no ROM and no CPU: each process makes its game's register
+// writes itself and checks that the link delivers the recorded words. A
+// game drives its link from the serial interrupt, so a write is timed from
+// the event before it, and a completed transfer is waited for rather than
+// expected at a clock: the replay follows the transfers wherever the link
+// puts them, as the game would. What is checked is the link's own job:
+// every transfer the master starts completes on both sides, in order, with
+// each side's word as its game had written it when the transfer happened.
+//
+// Trace lines, one event each, <d> being cycles since the previous event
+// (or since the meeting point before it ended):
+//   W <d> c|d|r <value>          write to SIOCNT, SIODATA8 or RCNT
+//   C <d> <siocnt> <m0> <m1> <m2> <m3>
+//                                a transfer completed with SIOMULTI0-3
+//   B <d>                        waitpeer
+//   E <d>                        the end of the session
+// Values are hex; '#' lines are comments.
+
+static gzFile g_capture = nullptr;
+static uint64_t g_capture_anchor = 0;
+
+static char reg_letter(uint16_t addr) {
+    switch (addr) {
+    case COMM_SIOCNT:
+        return 'c';
+    case COMM_SIODATA8:
+        return 'd';
+    default:
+        return 'r';
+    }
+}
+
+static void capture_observe(const LinkObservation& e) {
+    const unsigned long long d = e.clock - g_capture_anchor;
+    g_capture_anchor = e.clock;
+    if (e.kind == LINK_OBSERVED_WRITE)
+        gzprintf(g_capture, "W %llu %c %x\n", d, reg_letter(e.addr), e.value);
+    else
+        gzprintf(g_capture, "C %llu %x %x %x %x %x\n", d, e.value, e.multi[0],
+            e.multi[1], e.multi[2], e.multi[3]);
+}
+
+static void capture_start(const char* prefix) {
+    char path[1024];
+    snprintf(path, sizeof(path), "%s_p%d.linktrace.gz", prefix, g_player);
+    g_capture = gzopen(path, "wb9");
+    if (!g_capture)
+        die("cannot write %s", path);
+    gzprintf(g_capture,
+        "# vbam link trace v1, player %d: W <d> c|d|r <v>, "
+        "C <d> <siocnt> <m0> <m1> <m2> <m3>, B <d>, E <d>\n", g_player);
+    g_capture_anchor = 0;
+    SetLinkObserver(capture_observe);
+    fprintf(stderr, "[P%d] capturing the link session to %s\n", g_player, path);
+}
+
+// A meeting point of the two scripts: `kind` is written when this side
+// reaches it, and the next event is timed from where it was left.
+static void capture_meet_enter(char kind) {
+    if (!g_capture)
+        return;
+    const uint64_t now = GetLinkObserverClock();
+    gzprintf(g_capture, "%c %llu\n", kind,
+        (unsigned long long)(now - g_capture_anchor));
+    g_capture_anchor = now;
+}
+
+static void capture_meet_leave() {
+    if (g_capture)
+        g_capture_anchor = GetLinkObserverClock();
+}
+
+static void capture_finish() {
+    if (!g_capture)
+        return;
+    SetLinkObserver(nullptr);
+    gzclose(g_capture);
+    g_capture = nullptr;
+}
+
+struct TraceEvent {
+    char kind = 0; // W, C, B, E
+    uint64_t d = 0;
+    char reg = 0;
+    uint16_t value = 0;
+    uint16_t multi[4] = { 0, 0, 0, 0 };
+    long line = 0;
+};
+
+static std::vector<TraceEvent> load_trace(const char* prefix, int player) {
+    char path[1024];
+    snprintf(path, sizeof(path), "%s_p%d.linktrace.gz", prefix, player);
+    gzFile f = gzopen(path, "rb");
+    if (!f)
+        die("cannot open trace %s", path);
+    std::vector<TraceEvent> events;
+    char line[256];
+    long n = 0;
+    while (gzgets(f, line, sizeof(line))) {
+        ++n;
+        if (line[0] == '#' || line[0] == '\n')
+            continue;
+        TraceEvent e;
+        e.line = n;
+        e.kind = line[0];
+        unsigned long long d = 0;
+        unsigned v[5] = { 0, 0, 0, 0, 0 };
+        bool ok = false;
+        switch (e.kind) {
+        case 'W':
+            ok = sscanf(line + 1, "%llu %c %x", &d, &e.reg, &v[0]) == 3
+                && (e.reg == 'c' || e.reg == 'd' || e.reg == 'r');
+            e.value = (uint16_t)v[0];
+            break;
+        case 'C':
+            ok = sscanf(line + 1, "%llu %x %x %x %x %x", &d, &v[0], &v[1],
+                     &v[2], &v[3], &v[4]) == 6;
+            e.value = (uint16_t)v[0];
+            for (int i = 0; i < 4; i++)
+                e.multi[i] = (uint16_t)v[i + 1];
+            break;
+        case 'B':
+        case 'E':
+            ok = sscanf(line + 1, "%llu", &d) == 1;
+            break;
+        }
+        if (!ok)
+            die("%s:%ld: bad trace line", path, n);
+        e.d = d;
+        events.push_back(e);
+    }
+    gzclose(f);
+    if (events.empty() || events.back().kind != 'E')
+        die("%s: no end of session (E) line", path);
+    return events;
+}
+
+// Where the master's replay must wait for the slave's.
+//
+// The recordings replay open-loop, and before a link session starts the two
+// sides run free: nothing ties one side's clock to the other's until
+// transfers flow. The games themselves do not depend on that: the master
+// opens a session with a handshake that waits for the slave's game to
+// answer. A replay has no handshake, so where a session starts the master's
+// replay waits instead: it makes the write that starts transfer k only once
+// the slave's replay has made every write it made before that transfer
+// arrived. Where the slave's game only loaded its next reply since the
+// transfer before (SIODATA8 writes from its serial interrupt, the steady
+// state of a session) there is no wait: keeping the two in step there is
+// the link's own job, and what the replay tests.
+//
+// Returns, for each of the master's events, the slave progress (1 + the
+// index of the slave's event for transfer k; see replay_events) it must
+// wait for, or 0.
+//
+// The slave's side of it: for each of its transfers, 1 + the index of its
+// event, where the master waits for that transfer, or 0.
+static std::vector<uint32_t> session_start_transfers(
+    const std::vector<TraceEvent>& slave) {
+    std::vector<uint32_t> slave_at;
+    bool setup = true; // everything before the first transfer
+    for (size_t i = 0; i < slave.size(); ++i) {
+        const TraceEvent& e = slave[i];
+        if (e.kind == 'C') {
+            slave_at.push_back(setup ? (uint32_t)i + 1 : 0);
+            setup = false;
+        } else if (!(e.kind == 'W' && e.reg == 'd')) {
+            setup = true;
+        }
+    }
+    return slave_at;
+}
+
+static std::vector<uint32_t> session_start_gates(
+    const std::vector<TraceEvent>& master, const std::vector<TraceEvent>& slave) {
+    const std::vector<uint32_t> slave_at = session_start_transfers(slave);
+    std::vector<uint32_t> gates(master.size(), 0);
+    size_t k = 0;
+    long start = -1; // the master's write that starts transfer k
+    for (size_t i = 0; i < master.size(); ++i) {
+        const TraceEvent& e = master[i];
+        if (e.kind == 'W' && e.reg == 'c' && (e.value & 0x80)
+            && ((e.value >> 12) & 3) == 2) // multiplayer, start
+            start = (long)i;
+        else if (e.kind == 'C') {
+            if (k < slave_at.size() && start >= 0)
+                gates[start] = slave_at[k];
+            ++k;
+            start = -1;
+        }
+    }
+    return gates;
+}
+
+// --session-transfers N: keep only the first N transfers of every session
+// (and every session's setup), so a replay over a slow link still covers
+// each session start and end in reasonable time. A transfer costs the link
+// a round trip, so over 50 ms each way a whole trade (36622 transfers)
+// would take half an hour. Both sides cut at the same transfers: sessions
+// start where the slave's recording shows setup (session_start_transfers).
+// A cut is invisible to the link: the master stops starting transfers and,
+// a while later, sets up the next session.
+static std::vector<TraceEvent> trim_sessions(const std::vector<TraceEvent>& ev,
+    const std::vector<uint32_t>& slave_at, long keep) {
+    std::vector<long> starts; // 1-based transfer numbers
+    for (size_t k = 0; k < slave_at.size(); ++k)
+        if (slave_at[k])
+            starts.push_back((long)k + 1);
+    auto kept = [&](long t) { // transfer t
+        long start = 1;
+        for (long s : starts)
+            if (s <= t)
+                start = s;
+        return t - start < keep;
+    };
+    std::vector<TraceEvent> out;
+    long c = 0; // transfers before this event
+    for (const TraceEvent& e : ev) {
+        if (e.kind == 'C') {
+            ++c;
+            if (kept(c))
+                out.push_back(e);
+        } else if (e.kind != 'W' || kept(c + 1)) {
+            // Writes belong with the transfer they lead up to; the
+            // meeting points stay.
+            out.push_back(e);
+        }
+    }
+    return out;
+}
+
+// The transfers the link completed during the replay, with the replay clock
+// at the time, waiting to be matched against the recording.
+struct ReplayCommit {
+    uint64_t clock;
+    LinkObservation e;
+};
+static std::deque<ReplayCommit> g_replay_commits;
+static uint64_t g_replay_clock = 0;
+
+static void replay_observe(const LinkObservation& e) {
+    if (e.kind == LINK_OBSERVED_COMMIT)
+        g_replay_commits.push_back({ g_replay_clock, e });
+}
+
+// Link time in slices no longer than the core's own between interrupts
+// (a scanline is 1232 cycles), each frame of it paced like a real one.
+static constexpr uint64_t kReplaySlice = 256;
+
+static void replay_step(uint64_t ticks) {
+    const uint64_t frame_before = g_replay_clock / TICKS_PER_FRAME;
+    LinkUpdate((int)ticks);
+    g_replay_clock += ticks;
+    if (g_replay_clock / TICKS_PER_FRAME != frame_before) {
+        // What the core does at the end of every frame (CPULoop).
+        CheckLinkConnection();
+        ++g_frame;
+        pace_frame();
+    }
+}
+
+static void replay_advance_to(uint64_t clock) {
+    while (g_replay_clock < clock)
+        replay_step(std::min<uint64_t>(kReplaySlice, clock - g_replay_clock));
+}
+
+static void replay_frame() {
+    replay_advance_to(g_replay_clock + TICKS_PER_FRAME);
+}
+
+// A game's write to a link register, as the CPU would make it (gba.cpp's
+// CPUUpdateRegister).
+static void replay_write(char which, uint16_t value) {
+    switch (which) {
+    case 'c':
+        StartLink(value);
+        break;
+    case 'd':
+        if (((io16(COMM_SIOCNT) >> 12) & 3) != 3) { // not UART
+            g_ioMem[COMM_SIODATA8] = (uint8_t)value;
+            g_ioMem[COMM_SIODATA8 + 1] = (uint8_t)(value >> 8);
+        }
+        break;
+    case 'r':
+        StartGPLink(value);
+        break;
+    }
+}
+
+// How long, in seconds of wall time, a replay waits for the next recorded
+// transfer (or the master for the slave) before calling it lost. Wall time,
+// not emulated: how fast each side's emulated time passes while it waits
+// depends on the link (an idle socket slave polls, a master on a slow link
+// waits a round trip per transfer).
+static constexpr double kReplayWaitSeconds = 120;
+
+// gates: session_start_gates() for the master; reports:
+// session_start_transfers() for the slave, which tells the master when it
+// gets to those transfers (and only those: the master reads the pipe only
+// where it waits, and a pipe holds a few kilobytes).
+static void replay_events(const std::vector<TraceEvent>& events,
+    const std::vector<uint32_t>& gates, const std::vector<uint32_t>& reports,
+    Barrier& b) {
+    uint64_t anchor = 0;
+    long commits = 0;
+    long waits = 0;
+    int64_t early = 0, late = 0; // commit clocks against the recording
+    for (size_t i = 0; i < events.size(); ++i) {
+        const TraceEvent& e = events[i];
+        switch (e.kind) {
+        case 'W':
+            replay_advance_to(anchor + e.d);
+            if (i < gates.size() && gates[i]) {
+                ++waits;
+                const double deadline = now_seconds() + kReplayWaitSeconds;
+                while (b.peer_progress(gates[i]) < gates[i]) {
+                    if (now_seconds() >= deadline)
+                        die("replay: the slave never got to transfer %ld",
+                            commits + 1);
+                    replay_step(kReplaySlice);
+                }
+            }
+            replay_write(e.reg, e.value);
+            if (g_trace)
+                fprintf(stderr, "[P%d f%06ld] replay: @%llu write %c %04x\n",
+                    g_player, g_frame, (unsigned long long)g_replay_clock,
+                    e.reg, e.value);
+            anchor = g_replay_clock;
+            break;
+        case 'C': {
+            if ((size_t)commits < reports.size() && reports[commits])
+                b.send('P', reports[commits]);
+            const double deadline = now_seconds() + kReplayWaitSeconds;
+            while (g_replay_commits.empty()) {
+                if (now_seconds() >= deadline)
+                    die("replay: transfer %ld (trace line %ld) never came; "
+                        "SIOCNT=%04x RCNT=%04x", commits + 1, e.line,
+                        io16(COMM_SIOCNT), io16(COMM_RCNT));
+                replay_step(kReplaySlice);
+            }
+            const ReplayCommit got = g_replay_commits.front();
+            g_replay_commits.pop_front();
+            ++commits;
+            if (g_trace)
+                fprintf(stderr,
+                    "[P%d f%06ld] replay: @%llu transfer %ld %04x %04x "
+                    "(recorded +%llu, came +%lld)\n",
+                    g_player, g_frame, (unsigned long long)got.clock, commits,
+                    got.e.multi[0], got.e.multi[1], (unsigned long long)e.d,
+                    (long long)got.clock - (long long)anchor);
+            if (memcmp(got.e.multi, e.multi, sizeof(e.multi)) != 0)
+                die("replay: transfer %ld (trace line %ld) delivered "
+                    "%04x %04x %04x %04x, the recording has %04x %04x %04x %04x",
+                    commits, e.line, got.e.multi[0], got.e.multi[1],
+                    got.e.multi[2], got.e.multi[3], e.multi[0], e.multi[1],
+                    e.multi[2], e.multi[3]);
+            const int64_t off = (int64_t)got.clock - (int64_t)(anchor + e.d);
+            early = std::min(early, off);
+            late = std::max(late, off);
+            anchor = got.clock;
+            break;
+        }
+        case 'B':
+            replay_advance_to(anchor + e.d);
+            fprintf(stderr, "[P%d f%06ld] replay: waitpeer\n", g_player, g_frame);
+            b.sync();
+            anchor = g_replay_clock;
+            break;
+        case 'E':
+            if (!g_replay_commits.empty())
+                die("replay: %zu transfer(s) past the recording's %ld",
+                    g_replay_commits.size(), commits);
+            break;
+        }
+    }
+    fprintf(stderr,
+        "[P%d f%06ld] replay: %ld transfers delivered as recorded "
+        "(completion clocks %+lld..%+lld cycles from the recording's; "
+        "%ld session starts waited for the slave)\n",
+        g_player, g_frame, commits, (long long)early, (long long)late, waits);
 }
 
 static void run_script_file(const Args& a, Barrier& b, const std::string& path,
@@ -1085,7 +1526,9 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             fprintf(stderr, "[P%d f%06ld] script: %s\n", g_player, g_frame,
                 text);
         } else if (!strcmp(cmd, "waitpeer")) {
+            capture_meet_enter('B');
             b.sync();
+            capture_meet_leave();
         } else if (!strcmp(cmd, "include")) {
             if (sscanf(p, "%*s %255s", arg1) != 1)
                 die("usage: include FILE");
@@ -1135,10 +1578,18 @@ static void parse_watch(const char* spec) {
     g_watches.push_back(std::move(w));
 }
 
+static void link_bringup(const Args& a, Barrier& b);
+static void replay_session(const Args& a, Barrier& b);
+
 // Core bring-up, link bring-up, the script, and the session teardown --
 // everything after the second process exists, identical for both roles
 // (the role is g_player).
 static void run_session(const Args& a, Barrier& b) {
+    if (a.replay) {
+        replay_session(a, b);
+        return;
+    }
+
     // ---- Core bring-up ----
     FILE* rf = fopen(a.rom, "rb");
     if (!rf)
@@ -1192,7 +1643,73 @@ static void run_session(const Args& a, Barrier& b) {
             (g5 << systemGreenShift) | (b5 << systemBlueShift) | 0xFF000000u;
     }
 
-    // ---- Link bring-up ----
+    link_bringup(a, b);
+
+    if (a.capture)
+        capture_start(a.capture);
+
+    run_script(a, b);
+
+    // Final screen state for post-mortem.
+    char out[512];
+    snprintf(out, sizeof(out), "%s/p%d_%06ld_final.png", a.dump, g_player,
+        g_frame);
+    dump_png(out);
+
+    // Keep the session alive until the peer's script is also done. The
+    // capture runs on to here: the peer may still be clocking transfers
+    // this side has to answer.
+    b.sync_running([] { run_frames(1); });
+    capture_meet_enter('E');
+    capture_finish();
+
+    CloseLink();
+}
+
+// The replay's session: the link as above, with the recorded register
+// writes in place of a game (see "Link capture and replay").
+static void replay_session(const Args& a, Barrier& b) {
+    // The link code needs only the I/O registers.
+    g_ioMem = (uint8_t*)calloc(0x400, 1);
+    if (!g_ioMem)
+        die("calloc failed");
+    std::vector<TraceEvent> events = load_trace(a.replay, g_player);
+    std::vector<TraceEvent> slave =
+        g_player == 0 ? load_trace(a.replay, 1) : events;
+    if (a.session_transfers > 0) {
+        const std::vector<uint32_t> sessions = session_start_transfers(slave);
+        events = trim_sessions(events, sessions, a.session_transfers);
+        slave = trim_sessions(slave, sessions, a.session_transfers);
+    }
+    std::vector<uint32_t> gates, reports;
+    if (g_player == 0)
+        gates = session_start_gates(events, slave);
+    else
+        reports = session_start_transfers(events);
+    fprintf(stderr, "[P%d] replaying %zu events from %s_p%d.linktrace.gz\n",
+        g_player, events.size(), a.replay, g_player);
+
+    link_bringup(a, b);
+
+    g_replay_clock = 0;
+    SetLinkObserver(replay_observe);
+    replay_events(events, gates, reports, b);
+    b.sync_running(replay_frame);
+    SetLinkObserver(nullptr);
+
+    CloseLink();
+}
+
+// One-way delay for --latency-ms, in the parent; the child connects to it.
+static LatencyProxy g_latency_proxy;
+
+// The proxy listens 10000 below the link's own port: 10000-19999 is below
+// every platform's ephemeral range too.
+static uint16_t latency_proxy_port() {
+    return (uint16_t)(IP_LINK_PORT - 10000);
+}
+
+static void link_bringup(const Args& a, Barrier& b) {
     const bool rfu = !strcmp(a.link, "rfu");
     const bool socket_mode = !strcmp(a.mode, "socket");
     SetLinkTimeout(a.timeout_ms);
@@ -1204,12 +1721,22 @@ static void run_session(const Args& a, Barrier& b) {
             ConnectionState st = InitLink(rfu ? LINK_RFU_SOCKET : LINK_CABLE_SOCKET);
             if (st != LINK_NEEDS_UPDATE)
                 die("server InitLink returned %d", (int)st);
+            if (a.latency_ms) {
+                if (!g_latency_proxy.Start(latency_proxy_port(), IP_LINK_PORT,
+                        a.latency_ms))
+                    die("cannot start the latency proxy on port %u",
+                        (unsigned)latency_proxy_port());
+                fprintf(stderr, "[P0] %u ms each way between the players\n",
+                    a.latency_ms);
+            }
             b.sync();
             pump_connect("server");
         } else {
             b.sync(); // wait for the server to be listening
             EnableLinkServer(false, 0);
             SetLinkServerHost("127.0.0.1");
+            if (a.latency_ms)
+                IP_LINK_PORT = latency_proxy_port();
             ConnectionState st = InitLink(rfu ? LINK_RFU_SOCKET : LINK_CABLE_SOCKET);
             if (st != LINK_NEEDS_UPDATE)
                 die("client InitLink returned %d", (int)st);
@@ -1232,19 +1759,6 @@ static void run_session(const Args& a, Barrier& b) {
     fprintf(stderr, "[P%d] link up (player id %d, mode %s, link %s)\n",
         g_player, GetLinkPlayerId(), a.mode, a.link);
     b.sync();
-
-    run_script(a, b);
-
-    // Final screen state for post-mortem.
-    char out[512];
-    snprintf(out, sizeof(out), "%s/p%d_%06ld_final.png", a.dump, g_player,
-        g_frame);
-    dump_png(out);
-
-    // Keep the session alive until the peer's script is also done.
-    b.sync_running([] { run_frames(1); });
-
-    CloseLink();
 }
 
 #if defined(_WIN32)
@@ -1347,6 +1861,12 @@ int main(int argc, char** argv) {
             g_player_avatar = (uint32_t)strtoul(next(), nullptr, 0);
         else if (!strcmp(argv[i], "--link-objs"))
             g_link_objs = (uint32_t)strtoul(next(), nullptr, 0);
+        else if (!strcmp(argv[i], "--capture")) a.capture = next();
+        else if (!strcmp(argv[i], "--replay")) a.replay = next();
+        else if (!strcmp(argv[i], "--session-transfers"))
+            a.session_transfers = atol(next());
+        else if (!strcmp(argv[i], "--latency-ms"))
+            a.latency_ms = (unsigned)atoi(next());
         else if (!strcmp(argv[i], "--child"))
             child_mode = true;
         else if (!strcmp(argv[i], "--pipes") && i + 2 < argc) {
@@ -1358,9 +1878,18 @@ int main(int argc, char** argv) {
             return 1;
         }
     }
-    if (!a.rom || !a.sav[0] || !a.sav[1] || !a.script[0] || !a.script[1]) {
+    if (!a.replay
+        && (!a.rom || !a.sav[0] || !a.sav[1] || !a.script[0] || !a.script[1])) {
         fprintf(stderr,
-            "required: --rom --sav0 --sav1 --script0 --script1\n");
+            "required: --rom --sav0 --sav1 --script0 --script1, or --replay\n");
+        return 1;
+    }
+    if (a.replay && a.capture) {
+        fprintf(stderr, "--replay and --capture do not go together\n");
+        return 1;
+    }
+    if (a.latency_ms && strcmp(a.mode, "socket") != 0) {
+        fprintf(stderr, "--latency-ms needs --mode socket\n");
         return 1;
     }
     g_dump_dir = a.dump;

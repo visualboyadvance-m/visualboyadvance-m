@@ -1,6 +1,6 @@
 // Two-process harness for the LAN / TCP socket link.
 //
-// Usage: link_socket_runner --test <name>
+// Usage: link_socket_runner --test <name> [--latency-ms <ms>]
 //   handshake            Server then client on 127.0.0.1; both must reach
 //                        LINK_OK and the client must be player 2.
 //   handshake_retry      Client starts ~400 ms BEFORE the server listens;
@@ -34,6 +34,13 @@
 // Each test's other instance is a child function started with StartChild()
 // (link_test_support.h): forked on POSIX, this executable run again on
 // Windows.
+//
+// --latency-ms puts an Internet link's latency between the two: the server
+// runs a LatencyProxy (link_latency_proxy.h) that holds every byte for that
+// many milliseconds each way, and the client connects to the proxy instead
+// of the server. The delay is fixed, so the runs are as repeatable as on a
+// bare loopback link. It travels to the Windows child like the port does,
+// in VBAM_LINK_TEST_LATENCY_MS.
 
 #if defined(_WIN32)
 // Before link_test_support.h, whose windows.h would otherwise pull in the
@@ -42,6 +49,7 @@
 #endif
 
 #include "link_test_support.h"
+#include "link_latency_proxy.h"
 
 #if !defined(_WIN32)
 #include <arpa/inet.h>
@@ -118,6 +126,16 @@ static void pump_connect(const char* what, double deadline_s) {
     }
 }
 
+// --latency-ms; 0 for a direct loopback link.
+static unsigned g_latency_ms = 0;
+static LatencyProxy g_latency_proxy;
+
+// Where the client connects with --latency-ms: below the test port range
+// (20000-29999), so still clear of every ephemeral range.
+static uint16_t latency_proxy_port() {
+    return (uint16_t)(IP_LINK_PORT - 10000);
+}
+
 // Bring up a 2-player session. Parent = server/master, child = client/slave.
 // server_delay_ms delays the server's listen to exercise the client's
 // connect-retry path.
@@ -130,10 +148,17 @@ static void establish(Barrier& b, bool child, LinkMode mode,
         EnableLinkServer(true, 1);
         ConnectionState st = InitLink(mode);
         CHECK(st == LINK_NEEDS_UPDATE, "server InitLink returned %d", (int)st);
+        if (g_latency_ms)
+            CHECK(g_latency_proxy.Start(latency_proxy_port(), IP_LINK_PORT,
+                      g_latency_ms),
+                "cannot start the latency proxy on port %u",
+                (unsigned)latency_proxy_port());
         pump_connect("server", now_seconds() + 20.0);
     } else {
         EnableLinkServer(false, 0);
         CHECK(SetLinkServerHost("127.0.0.1"), "SetLinkServerHost failed");
+        if (g_latency_ms)
+            IP_LINK_PORT = latency_proxy_port();
         ConnectionState st = InitLink(mode);
         CHECK(st == LINK_NEEDS_UPDATE, "client InitLink returned %d", (int)st);
         // The client-first case (server_delay_ms > 0 on the server side):
@@ -689,7 +714,12 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--test") == 0 && i + 1 < argc)
             test = argv[++i];
+        else if (strcmp(argv[i], "--latency-ms") == 0 && i + 1 < argc) {
+            set_env("VBAM_LINK_TEST_LATENCY_MS", argv[++i]);
+        }
     }
+    if (const char* l = getenv("VBAM_LINK_TEST_LATENCY_MS"))
+        g_latency_ms = (unsigned)atoi(l);
 
     // A pid-derived port keeps parallel ctest jobs and real emulator
     // sessions (default port 5738) out of each other's way. The child
@@ -729,8 +759,9 @@ int main(int argc, char** argv) {
 
     if (!test) {
         fprintf(stderr,
-            "usage: %s --test <handshake|handshake_retry|cable|gb|disconnect|"
-            "disconnect_goodbye|bind_conflict|gp>\n",
+            "usage: %s --test <handshake|handshake_retry|cable|slave_commit|"
+            "pause|idle_overflow|gb|disconnect|disconnect_goodbye|"
+            "bind_conflict|gp> [--latency-ms <ms>]\n",
             argv[0]);
         return 2;
     }

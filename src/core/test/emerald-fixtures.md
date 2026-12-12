@@ -51,3 +51,36 @@ RAM; the addresses are in the scripts' comments and the runner's
 frame counts, so they tolerate timing differences between the links.
 They depend on this exact game state, though: a different save needs
 new scripts.
+
+## Recordings
+
+Without the ROM the same tests replay recordings of the two sessions,
+`emerald_{trade,battle}_p{0,1}.linktrace.gz`, one per player. They
+were made with the runner's `--capture` over the IPC link, from the
+ROM, save and scripts above:
+
+    emerald_link_runner --mode ipc --rom <Emerald> \
+        --sav0 emerald.sav --sav1 emerald.sav \
+        --script0 emerald_trade_p0.script --script1 emerald_trade_p1.script \
+        --dump <dir> --speed 0 --timeout 2000 --capture emerald_trade
+
+They hold no ROM data: only the game's writes to the link registers
+(SIOCNT, SIODATA8, RCNT) and what every transfer delivered
+(SIOMULTI0-3), each timed in CPU cycles from the event before, and
+the two points where the players meet (the start of the session, the
+end of the script). The trade has 36622 transfers, the battle 26010.
+
+`--replay <prefix>` plays them back without a ROM: each side makes the
+recorded writes at the recorded times, counted from the previous one
+or from the transfer before, and every transfer has to deliver the
+recorded data. The master's open-loop timing only holds within a link
+session: before it starts one it waits until the slave has made its
+own setup writes for it (the slave reports its progress through the
+runners' pipe), as the game's handshake does when it is played.
+
+`--session-transfers <n>` keeps only the first n transfers of each
+session, for slow links: `link.emerald.<scenario>.socket.latency`
+replays over a link 50 ms each way with 20.
+
+A different save or new scripts need new recordings: capture both
+scenarios again and replace the four files.

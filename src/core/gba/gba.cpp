@@ -4980,6 +4980,9 @@ void CPUUpdateRegister(uint32_t address, uint16_t value)
         const uint32_t sio_mode = (siocnt >> 12) & 0x3u;
         if (sio_mode != 3) /* not UART */
             UPDATE_REG(COMM_SIODATA8, value);
+#ifndef NO_LINK
+        LinkObserveWrite(COMM_SIODATA8, value);
+#endif
         break;
     }
 
