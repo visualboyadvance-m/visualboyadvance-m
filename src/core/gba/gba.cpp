@@ -3929,6 +3929,19 @@ void doDMA(int ch, uint32_t& s, uint32_t& d, uint32_t si, uint32_t di, uint32_t 
         if (cpuDmaTicksToUpdate < 0)
             cpuDmaTicksToUpdate = 0;
     }
+    // Pay a register-armed transfer's deferred stall at the end of the
+    // instruction that armed it, not at whatever event boundary comes next.
+    // Until then the CPU keeps executing, so several DMAs armed a few
+    // instructions apart (Pokémon copies its BG tilemaps as back-to-back
+    // 4 KB DMA3 bursts, ~8k cycles each) used to merge into one long
+    // freeze. An IRQ raised in between was then dispatched to the vector
+    // and held there for the whole merged stall, where hardware services
+    // it between the transfers. On a cable link that is fatal: a slave's
+    // serial ISR, held for ~24k cycles, misses the window before the
+    // master's next transfer overwrites SIOMULTI, and the game reports a
+    // checksum error.
+    if (cpuDmaTicksToUpdate > 0 && cpuNextEvent > cpuTotalTicks)
+        cpuNextEvent = cpuTotalTicks;
     cpuDmaRunning = false;
 }
 
