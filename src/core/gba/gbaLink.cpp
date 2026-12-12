@@ -2359,6 +2359,24 @@ static RecvResult ReceiveExact(sf::TcpSocket& sock, sf::SocketSelector& sel,
     return RecvResult::Ok;
 }
 
+// How long the rest of a frame may take once its length byte is in.
+static const int kLinkFrameRestMs = 1000;
+
+// The rest of a frame whose length byte has arrived, on a budget of its own.
+// It used to share what was left of the budget the wait for the frame
+// started with, so a frame that arrived near the end of it -- common on a
+// link whose round trip is longer than that budget, where the replies land
+// at any point in it -- found its remaining bytes, already received, past
+// the budget whenever the process was descheduled between the two reads. A
+// timeout mid-frame leaves the stream misaligned, so that was a dropped
+// player ("Player 2 disconnected.").
+static RecvResult ReceiveFrameRest(sf::TcpSocket& sock,
+    sf::SocketSelector& sel, char* buf, size_t len)
+{
+    sf::Clock rest;
+    return ReceiveExact(sock, sel, buf, len, rest, kLinkFrameRestMs);
+}
+
 // A General-Purpose-mode state frame (see kLinkGpByte).
 static void SendGpFrame(sf::TcpSocket& sock, uint16_t rcnt)
 {
@@ -2475,7 +2493,7 @@ bool CableServer::Recv(void)
             // desync. A timeout mid-frame would leave the stream
             // misaligned, so it counts as a drop too.
             dropped = inbuffer[0] != 4
-                || ReceiveExact(tcpsocket[i + 1], fdset, inbuffer + 1, 3, budget, 50) != RecvResult::Ok;
+                || ReceiveFrameRest(tcpsocket[i + 1], fdset, inbuffer + 1, 3) != RecvResult::Ok;
         }
         if (dropped || (uint8_t)inbuffer[1] == kLinkGoodbyeByte) {
             char message[30];
@@ -2619,7 +2637,7 @@ void CableClient::CheckConn(int budget_ms)
         // Master frames are 8/10/12 bytes for 1/2/3 slaves; goodbye is 4.
         uint8_t len = (uint8_t)inbuffer[0];
         dropped = (len != 4 && len != 8 && len != 10 && len != 12)
-            || ReceiveExact(lanlink.tcpsocket, fdset, inbuffer + 1, len - 1, budget, budget_ms) != RecvResult::Ok;
+            || ReceiveFrameRest(lanlink.tcpsocket, fdset, inbuffer + 1, len - 1) != RecvResult::Ok;
     }
     if (dropped || (uint8_t)inbuffer[1] == kLinkGoodbyeByte) {
         systemScreenMessage(_("Server disconnected."));
@@ -2743,7 +2761,7 @@ bool CableClient::Recv(void)
         // counts as a drop too.
         uint8_t len = (uint8_t)inbuffer[0];
         dropped = (len != 4 && len != 8 && len != 10 && len != 12)
-            || ReceiveExact(lanlink.tcpsocket, fdset, inbuffer + 1, len - 1, budget, 50) != RecvResult::Ok;
+            || ReceiveFrameRest(lanlink.tcpsocket, fdset, inbuffer + 1, len - 1) != RecvResult::Ok;
     }
     if (dropped || (uint8_t)inbuffer[1] == kLinkGoodbyeByte) {
         systemScreenMessage(_("Server disconnected."));
@@ -3202,7 +3220,7 @@ static bool GpSocketDrainOne(sf::TcpSocket& sock, int peer_index)
         if (!dropped) {
             const uint8_t len = (uint8_t)buf[0];
             dropped = (len != 4 && len != 8 && len != 10 && len != 12)
-                || ReceiveExact(sock, sel, buf + 1, len - 1, budget, 50) != RecvResult::Ok;
+                || ReceiveFrameRest(sock, sel, buf + 1, len - 1) != RecvResult::Ok;
         }
         if (dropped || (uint8_t)buf[1] == kLinkGoodbyeByte) {
             if (linkid) {
