@@ -7,6 +7,9 @@
 //                        the connect-retry path must still converge.
 //   cable                One 16-bit multiplayer exchange: master data
 //                        0xCAFE and slave data 0xBEEF must cross.
+//   pause                A master that stops emulating must hold a slave
+//                        ahead of it frozen; one running without
+//                        transfers must let it run on (keepalive).
 //   gb                   8 GB serial byte swaps through gbStartLink (server
 //                        master) and gbLinkUpdate (client slave).
 //   disconnect           Client dies with no goodbye mid-session; server
@@ -275,6 +278,88 @@ static int run_slave_commit() {
     }
     // No further StartLink: the slave must commit on its own clock.
     b.sync(); // slave verified its commit
+    CloseLink();
+    expect_child_success(child);
+    return 0;
+}
+
+// ---- pause ------------------------------------------------------------------
+
+// The synched pause, and its way out. Once a session is live, a slave that
+// runs ahead of its master's transfer stream holds -- no emulation -- until
+// the master's next transfer. A master that stops emulating (a modal
+// dialog, a dragged or minimized window) sends nothing, and the slave must
+// stay frozen with it instead of running its game past the partner. A
+// master that is running but has nothing to transfer (Pokémon in the Cable
+// Club room) sends a keepalive, and the slave must then run on: holding it
+// deadlocked both sides.
+static const int kPauseFrameTicks = 280896;
+static const double kPauseStallSeconds = 2.5;
+
+static void pause_slave(Barrier& b) {
+    establish(b, true, LINK_CABLE_SOCKET, 0);
+
+    io_write16(COMM_SIODATA8, 0xBEEF);
+    StartLink(0x6000); // MULTIPLAYER mode + IRQ enable, slave
+    double deadline = now_seconds() + 15.0;
+    while (io_read16(COMM_SIOMULTI0) != 0xCAFE
+        || (io_read16(COMM_SIOCNT) & 0x80) != 0) {
+        CHECK(GetLinkMode() == LINK_CABLE_SOCKET,
+            "slave: link dropped during exchange");
+        CHECK(now_seconds() < deadline, "slave: first exchange timed out");
+        CheckLinkConnection();
+        LinkUpdate(80000);
+    }
+    b.sync(); // the session is live; the master stalls now
+
+    // Emulate in small steps. While the master is stalled the steps must
+    // stop at the clock-ahead cap (3 frames past the last transfer); past
+    // the stall the keepalive must let them run on.
+    const double t0 = now_seconds();
+    long long total = 0, during_stall = 0;
+    while (total < 40LL * kPauseFrameTicks) {
+        CHECK(GetLinkMode() == LINK_CABLE_SOCKET, "slave: link dropped");
+        CHECK(now_seconds() < t0 + 20.0,
+            "slave still held %.1f s after the master resumed (%lld ticks)",
+            now_seconds() - t0 - kPauseStallSeconds, total);
+        if (now_seconds() < t0 + kPauseStallSeconds - 0.5)
+            during_stall = total;
+        LinkUpdate(4096);
+        total += 4096;
+    }
+    CHECK(during_stall < 5LL * kPauseFrameTicks,
+        "slave ran %lld ticks (%.1f frames) while the master was stalled",
+        during_stall, (double)during_stall / kPauseFrameTicks);
+    b.sync();
+    CloseLink();
+}
+
+static int run_pause() {
+    Barrier b;
+    Child child = StartChild(b, "pause_slave", pause_slave);
+    establish(b, false, LINK_CABLE_SOCKET, 0);
+
+    io_write16(COMM_SIODATA8, 0xCAFE);
+    double deadline = now_seconds() + 15.0;
+    while (io_read16(COMM_SIOMULTI1) != 0xBEEF) {
+        CHECK(GetLinkMode() == LINK_CABLE_SOCKET,
+            "master: link dropped during exchange");
+        CHECK(now_seconds() < deadline,
+            "master timed out: SIOMULTI1=0x%04x", io_read16(COMM_SIOMULTI1));
+        StartLink(0x2080);
+        LinkUpdate(80000);
+    }
+    b.sync();
+
+    // Stalled: no emulation, so nothing goes out.
+    sleep_us((unsigned)(kPauseStallSeconds * 1e6));
+    // Running without transfers: ~57 frames, far past the keepalive's 4.
+    for (int i = 0; i < 200; i++) {
+        CHECK(GetLinkMode() == LINK_CABLE_SOCKET, "master: link dropped");
+        LinkUpdate(80000);
+        sleep_us(1000);
+    }
+    b.sync(); // the slave ran on
     CloseLink();
     expect_child_success(child);
     return 0;
@@ -576,6 +661,7 @@ static const ChildEntry kChildren[] = {
     { "handshake_client", handshake_client },
     { "cable_slave", cable_slave },
     { "slave_commit_slave", slave_commit_slave },
+    { "pause_slave", pause_slave },
     { "idle_overflow_slave", idle_overflow_slave },
     { "gb_slave", gb_slave },
     { "disconnect_child", disconnect_child },
@@ -657,6 +743,8 @@ int main(int argc, char** argv) {
         return run_cable();
     if (strcmp(test, "slave_commit") == 0)
         return run_slave_commit();
+    if (strcmp(test, "pause") == 0)
+        return run_pause();
     if (strcmp(test, "idle_overflow") == 0)
         return run_idle_overflow();
     if (strcmp(test, "gb") == 0)

@@ -196,8 +196,8 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
     if(MINGW AND MINGW_TEST_WRAPPER)
         set(_link_socket_test "${MINGW_TEST_WRAPPER}" $<TARGET_FILE:link_socket_runner>)
     endif()
-    foreach(_t handshake handshake_retry cable slave_commit idle_overflow
-            gb disconnect disconnect_goodbye bind_conflict gp)
+    foreach(_t handshake handshake_retry cable slave_commit pause
+            idle_overflow gb disconnect disconnect_goodbye bind_conflict gp)
         add_test(NAME link.socket.${_t}
             COMMAND ${_link_socket_test} --test ${_t})
         set_tests_properties(link.socket.${_t} PROPERTIES

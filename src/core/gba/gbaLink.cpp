@@ -1707,6 +1707,27 @@ static const int kGpPeerPin[4] = { 0, 1, 3, 2 };
 // and resynchronizes on the next RCNT write or peer update.
 // Set at the first completed lan-cable transfer; cleared on teardown.
 static bool sock_session_live = false;
+// Socket slave: the ahead hold let go because the master is running
+// without transfers; set until the master's next transfer start (see
+// UpdateCableSocket).
+static bool sock_hold_released = false;
+// Socket slave: GP state frames received from the master. Outside GP mode
+// they are the master's keepalive (below); any one at all means the master
+// sends them.
+static unsigned sock_master_gp_frames = 0;
+// Socket slave, against a master that never sent a keepalive (an older
+// build): wall time without a word before the hold lets go anyway.
+static const int kSockHoldDryMs = 1000;
+// Socket master: emulated ticks since its last transfer start. Past
+// kSockKeepaliveTicks it tells the slaves it is running but has nothing to
+// send, with a GP state frame of its current RCNT: every receiver since
+// GP mode was added caches it and goes on, and a slave holding for the
+// master's next transfer lets go. Silence then means the master is not
+// running (a modal dialog, a dragged or minimized window), and the slave
+// stays frozen with it -- the synched pause, as on the IPC link.
+static int sock_master_quiet_ticks = 0;
+static bool sock_master_streamed = false;
+static const int kSockKeepaliveTicks = 4 * (TICKS_PER_SECOND / 60);
 static bool gp_prev_si = false;
 static bool gp_prev_si_valid = false; // suppresses a phantom edge on entry
 static bool gp_mode_active = false;   // last committed RCNT was GP mode
@@ -2571,12 +2592,19 @@ void CableClient::CheckConn(int budget_ms)
         return;
     }
     if ((uint8_t)inbuffer[0] == 4 && (uint8_t)inbuffer[1] == kLinkGpByte) {
-        // A GP state frame, not a transfer start; just cache it.
+        // A GP state frame, not a transfer start; just cache it. Outside
+        // GP mode it is the master's keepalive (see kSockKeepaliveTicks).
         gp_peer_rcnt[0] = READ16LE(&uint16_tinbuffer[1]);
+        ++sock_master_gp_frames;
         return;
     }
     transferring = true;
-    transfer_start_time_from_master = 0;
+    sock_hold_released = false;
+    // The master's emulated time since its previous transfer completed
+    // (CableServer::Send). This used to be zeroed here, so a 2-player
+    // slave -- which only ever learns of a start through this poll -- had
+    // nothing to pace its reply or its lead against.
+    transfer_start_time_from_master = (int32_t)READ32LE(&intinbuffer[1]);
     cable_data[0] = READ16LE(&uint16_tinbuffer[1]);
     tspeed = inbuffer[1] & 3;
     CableTrace("sock[%d] CheckConn transfer detected data=%04x speed=%d",
@@ -2771,6 +2799,10 @@ static ConnectionState InitSocket()
     missed_recv_ms = 0;
     lc.transferring = false;
     sock_session_live = false;
+    sock_hold_released = false;
+    sock_master_gp_frames = 0;
+    sock_master_quiet_ticks = 0;
+    sock_master_streamed = false;
     rfu_client.transferring = false;
     GpResetState();
 
@@ -3061,6 +3093,14 @@ void StartCableSocket(uint16_t value)
             // normalize before publishing.
             if (linktime < 0)
                 linktime = 0;
+            // One keepalive ahead of the first transfer, so the slaves
+            // know from the start that this master sends them.
+            if (!sock_master_streamed) {
+                sock_master_streamed = true;
+                for (int i = 1; i <= lanlink.numslaves; i++)
+                    SendGpFrame(ls.tcpsocket[i], READ16LE(&g_ioMem[COMM_RCNT]));
+            }
+            sock_master_quiet_ticks = 0;
             cable_data[0] = READ16LE(&g_ioMem[COMM_SIODATA8]);
             transfer_start_time_from_master = linktime;
             tspeed = value & 3;
@@ -3220,6 +3260,16 @@ static void UpdateCableSocket(int ticks)
         return;
     }
 
+    // Master between transfers: the keepalive (see kSockKeepaliveTicks).
+    if (!linkid && sock_master_streamed && transfer_direction != RECEIVING) {
+        sock_master_quiet_ticks += ticks;
+        if (sock_master_quiet_ticks >= kSockKeepaliveTicks) {
+            sock_master_quiet_ticks = 0;
+            for (int i = 1; i <= lanlink.numslaves; i++)
+                SendGpFrame(ls.tcpsocket[i], READ16LE(&g_ioMem[COMM_RCNT]));
+        }
+    }
+
     if (linkid && transfer_direction == SENDING) {
         // linktime overflows negative after ~128 s of emulated time without
         // a transfer; a negative clock deadlocks the send gate below until
@@ -3256,9 +3306,8 @@ static void UpdateCableSocket(int ticks)
                 // Between transfers, hold a slave that ran several frames
                 // ahead of the master's transfer stream (see
                 // kMaxLinkClockAheadTicks). The hold naps on the socket so
-                // the master's next start wakes us instantly, and releases
-                // after a few dry quanta -- no data means no live stream to
-                // pace against (see LinkAheadThrottleStepSocket).
+                // the master's next start wakes us instantly (see
+                // LinkAheadThrottleStepSocket).
                 // Hard pacing, socket flavor: once a session is live, a
                 // client more than the clock-ahead cap past the master's
                 // stream BLOCKS on its socket -- zero emulation -- until the
@@ -3270,8 +3319,25 @@ static void UpdateCableSocket(int ticks)
                 // the master (the socket is the doorbell), link teardown or
                 // mode exit, or a dead connection noticed by the periodic
                 // CheckConn.
-                if (linktime > kMaxLinkClockAheadTicks && sock_session_live) {
+                // Only while this side's game is still servicing the link
+                // (serial IRQ enabled): a game that closed it -- Pokémon
+                // after a battle -- has nothing to keep in step with.
+                // And only while the master is streaming: a running game
+                // can go quiet with the link open (Pokémon back in the
+                // Cable Club room waits on its partner without transfers),
+                // and holding the slave then deadlocks both. The master's
+                // keepalive tells the two apart: it comes only from a
+                // master that is running without transfers, and the hold
+                // then lets go until the master's next transfer; a master
+                // that sends nothing at all is stalled, and the slave
+                // stays frozen with it. Against a master too old to send
+                // keepalives the hold lets go after kSockHoldDryMs of
+                // silence instead, as it cannot tell.
+                if (linktime > kMaxLinkClockAheadTicks
+                    && sock_session_live && !sock_hold_released
+                    && (READ16LE(&g_ioMem[COMM_SIOCNT]) & 0x4000)) {
                     int dry = 0;
+                    sf::Clock quiet;
                     while (!LinkIsClosing() && !lc.transferring
                            && GetLinkMode() == LINK_CABLE_SOCKET) {
                         bool woke_by_data = false;
@@ -3279,9 +3345,21 @@ static void UpdateCableSocket(int ticks)
                             break;
                         ahead_throttle_budget_us += 1000;
                         if (woke_by_data) {
+                            const unsigned gp_before = sock_master_gp_frames;
                             cable_poll_ticks = 0;
                             lc.CheckConn();
                             dry = 0;
+                            quiet.restart();
+                            if (!lc.transferring
+                                && sock_master_gp_frames != gp_before) {
+                                sock_hold_released = true; // keepalive
+                                break;
+                            }
+                        } else if (sock_master_gp_frames == 0
+                                   && quiet.getElapsedTime().asMilliseconds()
+                                       >= kSockHoldDryMs) {
+                            sock_hold_released = true;
+                            break;
                         } else if ((++dry & 511) == 0) {
                             lc.CheckConn();
                         }
@@ -3340,6 +3418,13 @@ static void UpdateCableSocket(int ticks)
         UPDATE_REG(COMM_SIOMULTI3, 0xffff);
         lc.transferring = false;
         missed_recv_ms = 0;
+        // The session is live from the first completed transfer on. This
+        // used to be set only where the idle poll above itself detected a
+        // start -- and that poll, like the ahead hold, runs only once the
+        // session is live, so a slave that learned of every transfer from
+        // the frontend's throttled per-frame probe never got either: one
+        // transfer per probe (four frames), and no pacing at all.
+        sock_session_live = true;
         CableTrace("sock[%d] commit M0=%04x M1=%04x M2=ffff M3=ffff irq=%d",
             linkid, READ16LE(&g_ioMem[COMM_SIOMULTI0]), cable_data[1],
             (READ16LE(&g_ioMem[COMM_SIOCNT]) & 0x4000) ? 1 : 0);
