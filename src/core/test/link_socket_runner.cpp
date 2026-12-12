@@ -549,6 +549,12 @@ static int run_bind_conflict() {
         "unexpected message: \"%s\"", g_last_system_message);
     sock_close(fd);
 
+#if defined(_WIN32)
+    // The fallback below really listens on every interface, and on Windows
+    // that makes Windows Firewall ask the user to allow the test binary
+    // (again after every rebuild). Only the portable part runs here.
+    return 0;
+#else
     // A non-local bind address must warn and fall back to all interfaces.
     IP_LINK_PORT++;
     IP_LINK_BIND_ADDRESS = "203.0.113.1"; // TEST-NET-3, never a local address
@@ -560,6 +566,7 @@ static int run_bind_conflict() {
         "unexpected message: \"%s\"", g_last_system_message);
     CloseLink();
     return 0;
+#endif
 }
 
 // ---- main -------------------------------------------------------------------
