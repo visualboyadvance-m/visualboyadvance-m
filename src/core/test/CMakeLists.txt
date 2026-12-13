@@ -147,7 +147,8 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
     # replay recordings of the sessions. The battery save, the input scripts
     # and the recordings are vendored (emerald-fixtures.md).
     find_package(Threads REQUIRED) # the latency proxy's thread
-    set(_link_runners link_ipc_test link_socket_runner emerald_link_runner)
+    set(_link_runners link_ipc_test link_socket_runner link_rfu_runner
+        emerald_link_runner)
     foreach(_link_runner ${_link_runners})
         add_executable(${_link_runner} ${_link_runner}.cpp)
         target_link_libraries(${_link_runner} PRIVATE vbam-core Threads::Threads)
@@ -214,6 +215,34 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
         set_tests_properties(link.socket.latency.${_t} PROPERTIES
             LABELS "link" TIMEOUT 120)
     endforeach()
+
+    # The Wireless Adapter without a ROM (link_rfu_runner): a parent and a
+    # child that speak the adapter's protocol as a game's RFU library does
+    # meet in a room and swap numbered packets every frame, and every
+    # packet must cross once and in order, over IPC and sockets, over an
+    # Internet's latency, and over one side stopping for 1.5 s.
+    set(_link_rfu_test link_rfu_runner)
+    if(MINGW AND MINGW_TEST_WRAPPER)
+        set(_link_rfu_test "${MINGW_TEST_WRAPPER}" $<TARGET_FILE:link_rfu_runner>)
+    endif()
+    if(WIN32 AND NOT MINGW)
+        target_link_libraries(link_rfu_runner PRIVATE ws2_32)
+    endif()
+    foreach(_m ipc socket)
+        add_test(NAME link.rfu.${_m}
+            COMMAND ${_link_rfu_test} --mode ${_m})
+        add_test(NAME link.rfu.${_m}.pause
+            COMMAND ${_link_rfu_test} --mode ${_m} --pause-ms 1500)
+        set_tests_properties(link.rfu.${_m} link.rfu.${_m}.pause PROPERTIES
+            LABELS "link" TIMEOUT 180)
+    endforeach()
+    add_test(NAME link.rfu.socket.latency
+        COMMAND ${_link_rfu_test} --mode socket --latency-ms 100)
+    add_test(NAME link.rfu.socket.latency.pause
+        COMMAND ${_link_rfu_test} --mode socket --latency-ms 100
+            --pause-ms 1500)
+    set_tests_properties(link.rfu.socket.latency link.rfu.socket.latency.pause
+        PROPERTIES LABELS "link" TIMEOUT 180)
     message(VERBOSE "vbam-core test: link.* two-process tests enabled")
 endif()
 

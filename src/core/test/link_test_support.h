@@ -146,6 +146,15 @@ static inline int test_pid() {
         }                                                                    \
     } while (0)
 
+// Whether a barrier keeps the link's emulated clock running while it waits:
+// the links that pace one instance to the other (the IPC cable, the
+// Wireless Adapter) would otherwise hold a partner at the barrier's far
+// side, which waits on us.
+static inline bool LinkClockRunsInBarrier() {
+    const LinkMode m = GetLinkMode();
+    return m == LINK_CABLE_IPC || m == LINK_RFU_IPC || m == LINK_RFU_SOCKET;
+}
+
 #if defined(_WIN32)
 // Bidirectional one-byte pipe barrier between a parent and one child, on
 // anonymous pipes. The parent constructs it before StartChild(), which
@@ -209,7 +218,7 @@ class Barrier {
                     break;
                 vanished();
             }
-            if (GetLinkMode() == LINK_CABLE_IPC)
+            if (LinkClockRunsInBarrier())
                 LinkUpdate(4096);
             Sleep(1);
         }
@@ -298,7 +307,7 @@ class Barrier {
                     g_role, (int)getpid());
                 _exit(1);
             }
-            if (GetLinkMode() == LINK_CABLE_IPC)
+            if (LinkClockRunsInBarrier())
                 LinkUpdate(4096);
         }
         return theirs;
