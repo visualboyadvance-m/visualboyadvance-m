@@ -259,7 +259,8 @@ endif()
 #
 # The runners need third-party ROM blobs. mGBA's suite.gba (with its
 # suite.sav SRAM baseline) is vendored in this directory and copied into
-# the build tree, so gba.suite runs everywhere by default. Blargg's
+# the build tree, so gba.suite runs everywhere by default, and so are the
+# mooneye-test-suite acceptance ROMs (mooneye/), for gb.mooneye. Blargg's
 # gb-test-roms are not bundled for licensing reasons; there are two
 # ways to enable gb.blargg:
 #
@@ -278,8 +279,9 @@ endif()
 #                               gb-test-roms). Run with gb_suite_runner.
 #
 #       VBAM_TEST_GB_MTS_ROMS — extracted mts-*/acceptance directory of
-#                               gekkio's mooneye-test-suite. Run with
-#                               gb_suite_runner.
+#                               gekkio's mooneye-test-suite, instead of
+#                               the vendored mooneye/acceptance. Run
+#                               with gb_suite_runner.
 #
 #       VBAM_TEST_GBA_ROM     — full path to a different mGBA suite.gba
 #                               than the vendored one. Run with
@@ -495,10 +497,16 @@ else()
         "vbam-core test: gb.blargg SKIPPED — set VBAM_TEST_GB_ROMS to enable")
 endif()
 
-# GB accuracy suite (gekkio's mooneye-test-suite acceptance ROMs).
-# Point VBAM_TEST_GB_MTS_ROMS at the extracted mts-*/acceptance
-# directory — the runner's mooneye detection keys off the "mts-"
-# path component and the Fibonacci serial-byte protocol.
+# GB accuracy suite (gekkio's mooneye-test-suite acceptance ROMs). The
+# acceptance set is vendored in mooneye/acceptance (MIT, see
+# mooneye/README.md), so this runs by default; VBAM_TEST_GB_MTS_ROMS
+# points it at another extracted mts-*/acceptance directory instead. The
+# runner's mooneye detection keys off the "mooneye" / "mts-" path
+# component and the Fibonacci serial-byte protocol.
+if(NOT VBAM_TEST_GB_MTS_ROMS
+        AND IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/mooneye/acceptance")
+    set(VBAM_TEST_GB_MTS_ROMS "${CMAKE_CURRENT_SOURCE_DIR}/mooneye/acceptance")
+endif()
 if(VBAM_TEST_GB_MTS_ROMS AND IS_DIRECTORY "${VBAM_TEST_GB_MTS_ROMS}")
     add_test(NAME gb.mooneye
              COMMAND gb_suite_runner
