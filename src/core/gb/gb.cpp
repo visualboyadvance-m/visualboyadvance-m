@@ -1808,9 +1808,10 @@ static GB_ALWAYS_INLINE int gbSoundAccessTime(void)
     return soundTicks + (in_instr << (gbSpeed ? 0 : 1));
 }
 
-// One serial-clock falling edge of an internally-clocked transfer with
-// no link partner: shift a bit into SB; the 8th edge completes the
-// transfer (SC bit 7 clears, serial IF raised).
+// One serial-clock falling edge of an internally-clocked transfer (with
+// or without a link partner; the printer still completes at once): shift
+// a bit into SB; the 8th edge completes the transfer (SC bit 7 clears,
+// serial IF raised).
 static void gbSerialMasterEdge(void)
 {
     if (--gbSerialEdgesLeft <= 0) {
@@ -1943,13 +1944,19 @@ void gbWriteMemory(uint16_t address, uint8_t value)
             //Do data exchange, master initiate the transfer
             //may cause visual artifact if not processed immediately, is it due to IRQ stuff or invalid data being exchanged?
             if ((value & 1)) { //internal clock
-                if (GetLinkMode() == LINK_DISCONNECTED && !coreOptions.gbPrinterEnabled) {
-                    // No partner: complete at the 8th 8192 Hz edge.
+                if (!coreOptions.gbPrinterEnabled) {
+                    // Complete at the 8th 8192 Hz edge, with or without a
+                    // link partner: this console drives the clock, so the
+                    // transfer takes as long whatever is on the cable.
                     // Edges land every 128 cycles where DIV increments
                     // to an even value. The data exchange itself (the
-                    // embedder's serial hook) happens now so rapid
-                    // back-to-back sends all get captured; only the
-                    // completion (SC bit 7 clear + IF) is timed.
+                    // embedder's serial hook, gbStartLink with a link up)
+                    // happens now so rapid back-to-back sends all get
+                    // captured and the partner gets the byte at once;
+                    // only the completion (SC bit 7 clear + IF) is timed.
+                    // Completing the linked transfer on the spot instead
+                    // made a link change single-console timing (mooneye
+                    // serial/boot_sclk_align with a GB link up).
                     // The exchanged byte is fetched up front (so the
                     // embedder's serial hook sees every send), but SB
                     // shifts it in bit by bit at each serial-clock
