@@ -4593,11 +4593,19 @@ static void StartRFUSocket(uint16_t value)
                                     if (qdata_len == 0 && ctr == 0)
                                         ok = true; //0-size data
 
-                                    //if (ok) //next data is not a duplicate of currently unprocessed data
-                                    if (rfu_qrecv_broadcast_data_len < 2 || qdata_len > 1) {
-                                        if (rfu_qrecv_broadcast_data_len > 1) { //stop here if next data is different than currently unprocessed non-ping data
-                                            //break;
-                                        }
+                                    // As the IPC path does: a packet that
+                                    // differs from the one in hand is left
+                                    // queued for the next receive. This
+                                    // took the newest of the peer's queued
+                                    // packets and dropped the rest, which
+                                    // the drain of every arrived frame
+                                    // (RFUClient::Recv) queues together
+                                    // whenever one side is a frame behind:
+                                    // the games lost blocks (a trade's
+                                    // party data) and gave the session up.
+                                    if (ok && (rfu_qrecv_broadcast_data_len < 2 || qdata_len > 1)) {
+                                        if (rfu_qrecv_broadcast_data_len > 1) //stop here if next data is different than currently unprocessed non-ping data
+                                            break;
 
                                         if (qdata_len >= rfu_qrecv_broadcast_data_len) {
                                             rfu_masterq = rfu_qrecv_broadcast_data_len = qdata_len;
