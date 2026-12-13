@@ -1,0 +1,7 @@
+# Emerald link trade over the cable, player 0 (the link master): the
+# Cable Club desk, then the trade (emerald_trade_room_p0.script).
+include emerald_club.script
+# TRADE CENTER, then save and link: the desk's "Please wait" lasts as long
+# as the two games' handshake, so press A until the room has loaded.
+mashmap A 25 25 2400
+include emerald_trade_room_p0.script

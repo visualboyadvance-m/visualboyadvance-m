@@ -1,0 +1,19 @@
+# Emerald link trade over the Wireless Adapter, player 0: it becomes the
+# group's LEADER and takes player 1 in, then the trade
+# (emerald_trade_room_p0.script). See emerald_rfu_club.script for the
+# menu addresses and the meeting points.
+include emerald_rfu_club.script
+# TRADE CENTER: "Would you like to trade?" YES, the save (YES, overwrite
+# YES), "Please decide which of you two will become the LEADER.", then
+# the leader menu.
+mashmem A 600 0x0203CD94 01
+mashmem A 2400 0x0203CD94 02
+waitpeer
+# BECOME LEADER.
+mashmem DOWN 300 0x0203CD92 01
+press A 5
+# "<partner> contacted you. Accept?" YES, "An OK was sent", and the
+# attendant shows the way to the room.
+mashmap A 25 25 4000
+waitpeer
+include emerald_trade_room_p0.script

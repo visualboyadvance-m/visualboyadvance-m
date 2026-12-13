@@ -34,17 +34,33 @@ the dump directory instead.
 Both players boot the same save. `emerald_club.script` is the shared
 start: CONTINUE, walk to the Cable Club desk and open its menu.
 
-- **trade** (`emerald_trade_p0/p1.script`): both enter the Trade Center
-  and take the seats; player 1 offers its Treecko, player 2 its Kirlia.
-  Each side checks the nickname that arrived in its party, then both
-  cancel out of the trade screen and return to the room.
-- **battle** (`emerald_battle_p0/p1.script`): both enter the Colosseum
-  for a single battle and stand on the markers. Player 2 fights one
-  turn, then picks RUN, which forfeits a link battle. Each side checks
-  `gBattleOutcome` (won / lost), and both return to the room.
+- **trade** (`emerald_trade_room_p0/p1.script`): both enter the Trade
+  Center and take the seats; player 1 offers its Treecko, player 2 its
+  Kirlia. Each side checks the nickname that arrived in its party, then
+  both cancel out of the trade screen and return to the room.
+- **battle** (`emerald_battle_room_p0/p1.script`): both enter the
+  Colosseum for a single battle and stand on the markers. Player 2
+  fights one turn, then picks RUN, which forfeits a link battle. Each
+  side checks `gBattleOutcome` (won / lost), and both return to the
+  room.
 
-Each scenario runs over the IPC link and the socket link
-(`link.emerald.<scenario>.<ipc|socket>`). The scripts navigate by the
+Each scenario runs over the cable and over the Wireless Adapter, on the
+IPC link and the socket link (`link.emerald.<scenario>.<ipc|socket>`,
+`link.emerald.<scenario>.rfu.<ipc|socket>`). The wireless ones over
+sockets are only registered with `-DVBAM_TEST_EMERALD_RFU_SOCKET=ON`:
+about one session in fifteen breaks down there where the games leave the
+lobby for the room. The way to the room is all that differs:
+
+- over the cable (`emerald_<scenario>_p0/p1.script`) the desk's menu
+  links the two games, and player 2 stalls for 1.5 s in the Trade
+  Center, as a window that loses focus with pause-when-inactive would;
+- with the adapter (`emerald_rfu_<scenario>_p0/p1.script`, from
+  `emerald_rfu_club.script`) the same desk runs the Direct Corner: after
+  the save, player 1 becomes the group's LEADER and player 2 joins it.
+  There is no stall: the adapter's link carries a session over a few
+  hundred milliseconds of one, not 1.5 s.
+
+The scripts navigate by the
 game's own state (map, player position, menu cursors and callbacks in
 RAM; the addresses are in the scripts' comments and the runner's
 `--player-obj`, `--player-avatar` and `--link-objs` defaults), not by
@@ -84,3 +100,11 @@ replays over a link 50 ms each way with 20.
 
 A different save or new scripts need new recordings: capture both
 scenarios again and replace the four files.
+
+The wireless scenarios have no recordings: the adapter's emulation
+answers by wall-clock time and by when the partner's data arrived, so
+the same session does not give the same answers twice, and a recording
+cannot be replayed word for word as the cable's is. Without the ROM they
+do not run. Nor do they run over a link with an Internet's latency: at
+20 ms each way the game gets as far as "Is this trade okay?" and then
+reports a communication error.

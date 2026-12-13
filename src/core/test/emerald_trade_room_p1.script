@@ -1,5 +1,6 @@
-# Emerald link trade, player 1. Player 1 gives its Kirlia (party slot 1)
-# for player 0's Treecko; see emerald_trade_p0.script.
+# Emerald link trade in the Trade Center, player 1. Player 1 gives its
+# Kirlia (party slot 1) for player 0's Treecko; see
+# emerald_trade_room_p0.script.
 #
 # Addresses are Emerald (US, rev 0) RAM, as in the pokeemerald
 # decompilation:
@@ -7,11 +8,7 @@
 #   0x030022C4  gMain.callback2: 0x0807825D trade menu, 0x08085E5D
 #               overworld
 #   0x02002E15  trade menu cursor (heap; 12 is CANCEL)
-include emerald_club.script
-mashmap A 25 25 2400
-# A one-sided stall with the room live (a GUI window losing focus with
-# pause-when-inactive, a drag): the link has to carry the session over it.
-pause 1500
+#
 # Stepping onto the right chair, (14,12), opens the trade screen.
 walk UP 1
 walk RIGHT 1

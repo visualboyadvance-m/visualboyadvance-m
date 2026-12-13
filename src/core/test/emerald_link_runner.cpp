@@ -44,7 +44,8 @@
 // loopback proxy (link_latency_proxy.h): an Internet link, on one machine.
 //
 // --link rfu drives the wireless-adapter (RFU) transport instead of the
-// cable; combine with VBAM_TRACE_RFU=1 for per-transfer adapter traces.
+// cable (the link.emerald.*.rfu.* tests); combine with VBAM_TRACE_RFU=1
+// for per-transfer adapter traces.
 // --savetype selects the battery type (default 3 = flash 128K, as used
 // by Emerald; Digimon Racing wants 1 = EEPROM).
 //
@@ -258,7 +259,10 @@ static constexpr int TICKS_PER_FRAME = 280896;
 
 // Both processes run this binary (fork() on POSIX, a re-run on Windows);
 // once the second exists a failure must not unwind into the other role's
-// cleanup, so every post-start error path uses this.
+// cleanup, so every post-start error path uses this. The screen at the time
+// goes to the dump directory, for the post-mortem.
+static void dump_png(const char* path);
+
 static void die(const char* fmt, ...) {
     va_list args;
     va_start(args, fmt);
@@ -266,6 +270,10 @@ static void die(const char* fmt, ...) {
     vfprintf(stderr, fmt, args);
     fprintf(stderr, "\n");
     va_end(args);
+    char out[512];
+    snprintf(out, sizeof(out), "%s/p%d_%06ld_fatal.png", g_dump_dir, g_player,
+        g_frame);
+    dump_png(out);
     _exit(1);
 }
 
@@ -588,7 +596,13 @@ static PlayerPos read_player() {
     p.num = o[9];
     p.group = o[0xA];
     const uint8_t* link = gba_ram_ptr(g_link_objs, 16);
-    int mid = (io16(0x128) >> 4) & 3; // SIOCNT multiplayer id
+    // The game's multiplayer id: SIOCNT's on the cable. The wireless adapter
+    // runs SIO in normal mode, and its id is the RFU library's: 0 for the
+    // group's leader, which is player 0 here, and 1 for the member.
+    const LinkMode lm = GetLinkMode();
+    const int mid = (lm == LINK_RFU_IPC || lm == LINK_RFU_SOCKET)
+        ? g_player
+        : (io16(0x128) >> 4) & 3;
     if (link && link[mid * 4] && link[mid * 4 + 1] == mid) {
         const uint8_t* lo = object_slot(link[mid * 4 + 2]);
         if (lo && (lo[0] & 1))
@@ -715,7 +729,8 @@ static void enter(const char* dir, int group, int num) {
 // on the IPC link the peer's clock and semaphores only advance while this
 // process pumps the link, and a parked process would block the peer against
 // it -- the stall that once made waitpeer "pre-link phases only". The
-// socket link paces each process's own core, so it needs no pumping.
+// socket link paces each process's own core, so it needs no pumping. (The
+// wireless adapter wants more than pumping: see waitpeer.)
 class Barrier {
   public:
 #if defined(_WIN32)
@@ -1527,7 +1542,17 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
                 text);
         } else if (!strcmp(cmd, "waitpeer")) {
             capture_meet_enter('B');
-            b.sync();
+            // The wireless adapter is up from boot, and its games run on
+            // while they wait, as a player's would: a parked game starves
+            // the peer. Over sockets the client waits for each frame of
+            // the server's, and a server pumped only between pipe polls
+            // (a scheduler tick apart on Windows) sent it a few dozen a
+            // second where the game wants thousands.
+            const LinkMode lm = GetLinkMode();
+            if (lm == LINK_RFU_IPC || lm == LINK_RFU_SOCKET)
+                b.sync_running([] { run_frames(1); });
+            else
+                b.sync();
             capture_meet_leave();
         } else if (!strcmp(cmd, "include")) {
             if (sscanf(p, "%*s %255s", arg1) != 1)

@@ -1,0 +1,11 @@
+# Emerald link trade over the Wireless Adapter, player 1: it joins player
+# 0's group, then the trade (emerald_trade_room_p1.script).
+include emerald_rfu_club.script
+mashmem A 600 0x0203CD94 01
+mashmem A 2400 0x0203CD94 02
+waitpeer
+# JOIN GROUP (the cursor is on it), then the leader from the list of
+# groups once it shows, and on to the room.
+mashmap A 25 25 4000
+waitpeer
+include emerald_trade_room_p1.script

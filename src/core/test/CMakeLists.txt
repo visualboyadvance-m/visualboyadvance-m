@@ -495,7 +495,10 @@ endif()
 # what it delivered in the game. link.emerald.{trade,battle}.socket.latency
 # replays them over a link 50 ms each way, keeping 20 transfers of each
 # session (a transfer costs a round trip; a whole trade would take half an
-# hour), with or without the ROM.
+# hour), with or without the ROM. With the ROM the scenarios also run over
+# the Wireless Adapter (link.emerald.{trade,battle}.rfu.ipc, and .rfu.socket
+# with VBAM_TEST_EMERALD_RFU_SOCKET); they have no recordings, as the
+# adapter's emulation is not deterministic.
 # The battery save and the input scripts are vendored next to this file
 # (see emerald-fixtures.md); both players boot from the same save, which
 # the runner loads read-only. The cache vars override the vendored
@@ -505,9 +508,12 @@ endif()
 #   VBAM_TEST_EMERALD_SAV0/1   — per-player battery saves
 #                                (default: emerald.sav)
 #   VBAM_TEST_EMERALD_SCRIPTS  — directory containing the
-#                                emerald_{trade,battle}_p{0,1}.script
-#                                scenarios and emerald_club.script
+#                                emerald_{trade,battle}_p{0,1}.script and
+#                                emerald_rfu_{trade,battle}_p{0,1}.script
+#                                scenarios and the scripts they include
 #                                (default: this directory)
+#   VBAM_TEST_EMERALD_RFU_SOCKET — also run the Wireless Adapter scenarios
+#                                over sockets (default: OFF; see below)
 set(_emerald_sav0 "${VBAM_TEST_EMERALD_SAV0}")
 if(NOT _emerald_sav0)
     set(_emerald_sav0 "${CMAKE_CURRENT_SOURCE_DIR}/emerald.sav")
@@ -542,6 +548,34 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID
                          --speed 0 --timeout 2000)
             set_tests_properties(link.emerald.${_scenario}.${_mode} PROPERTIES
                 LABELS "link;emerald" TIMEOUT 600)
+
+            # The same session over the Wireless Adapter: the desk runs
+            # the Direct Corner, player 0 leads the group and player 1
+            # joins it (emerald_rfu_*.script). Over sockets the adapter's
+            # emulation is sensitive to timing: about one session in
+            # fifteen broke down where the games leave the lobby for the
+            # room, more with the CPU shared among many tests, so those
+            # are only run on request, one at a time.
+            if(_mode STREQUAL "socket" AND NOT VBAM_TEST_EMERALD_RFU_SOCKET)
+                continue()
+            endif()
+            set(_dump "${CMAKE_CURRENT_BINARY_DIR}/emerald-${_scenario}-rfu-${_mode}")
+            file(MAKE_DIRECTORY "${_dump}")
+            add_test(NAME link.emerald.${_scenario}.rfu.${_mode}
+                     COMMAND emerald_link_runner --mode ${_mode} --link rfu
+                         --rom "${VBAM_TEST_EMERALD_ROM}"
+                         --sav0 "${_emerald_sav0}"
+                         --sav1 "${_emerald_sav1}"
+                         --script0 "${_emerald_scripts}/emerald_rfu_${_scenario}_p0.script"
+                         --script1 "${_emerald_scripts}/emerald_rfu_${_scenario}_p1.script"
+                         --dump "${_dump}"
+                         --speed 0 --timeout 2000)
+            set_tests_properties(link.emerald.${_scenario}.rfu.${_mode} PROPERTIES
+                LABELS "link;emerald" TIMEOUT 600)
+            if(_mode STREQUAL "socket")
+                set_tests_properties(link.emerald.${_scenario}.rfu.${_mode}
+                    PROPERTIES RUN_SERIAL TRUE)
+            endif()
         endforeach()
     endforeach()
     message(STATUS "vbam-core test: link.emerald.* enabled")

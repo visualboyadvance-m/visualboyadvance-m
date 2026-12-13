@@ -1,0 +1,11 @@
+# Emerald link battle over the cable, player 0 (the link master): the
+# Cable Club desk, then the battle (emerald_battle_room_p0.script).
+include emerald_club.script
+# COLOSSEUM, then SINGLE BATTLE, save and link: press A until the room
+# has loaded.
+press DOWN 5
+run 30
+press A 5
+run 120
+mashmap A 25 24 2400
+include emerald_battle_room_p0.script

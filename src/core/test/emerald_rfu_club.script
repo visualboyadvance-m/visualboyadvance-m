@@ -1,0 +1,24 @@
+# Shared by the Emerald wireless-adapter scenarios
+# (emerald_rfu_{trade,battle}_p*.script): the walk to the desk of
+# emerald_club.script, whose attendant runs the Direct Corner when a
+# Wireless Adapter answers, and its menu open (TRADE CENTER / COLOSSEUM /
+# EXIT, cursor on TRADE CENTER).
+#
+# Addresses are Emerald (US, rev 0) RAM, as in the pokeemerald
+# decompilation:
+#   0x0203CD90  sMenu (menu.c): cursorPos at +2, maxCursorPos at +4. It
+#               is zero until the first menu of the session opens, and
+#               maxCursorPos tells the menus of the desk apart: 2 for the
+#               room menu and the leader menu (JOIN GROUP / BECOME LEADER
+#               / EXIT), 1 for YES/NO, 4 for the battle modes. The
+#               scripts wait on it rather than on frame counts: the
+#               save before the link takes as long as the flash write.
+#
+# The wireless scenarios also meet (waitpeer) at the leader menu and in the
+# room. Nothing in the adapter's link holds one game back for the other,
+# as the cable's transfers do, and a test runs both unthrottled: a game
+# that got far enough ahead ran out the frame budgets of its waits for the
+# other's (the partner joining, sitting down).
+include emerald_club.script
+# "You may interact directly with your friends here.", then the menu.
+mashmem A 300 0x0203CD94 02

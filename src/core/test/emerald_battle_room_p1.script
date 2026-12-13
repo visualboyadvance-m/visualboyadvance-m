@@ -1,5 +1,5 @@
-# Emerald link battle, player 1: attack on turn 1, forfeit on turn 2; see
-# emerald_battle_p0.script.
+# Emerald link battle in the Colosseum, player 1: attack on turn 1,
+# forfeit on turn 2; see emerald_battle_room_p0.script.
 #
 # Addresses are Emerald (US, rev 0) RAM, as in the pokeemerald
 # decompilation:
@@ -9,12 +9,6 @@
 #   0x030022C4  gMain.callback2: 0x08085E5D overworld
 #   0x03005D64  gBattlerControllerFuncs[1]: 0x08057589 action menu,
 #               0x08057BFD move menu, 0x08057505 move chosen
-include emerald_club.script
-press DOWN 5
-run 30
-press A 5
-run 120
-mashmap A 25 24 2400
 walk UP 1
 walk RIGHT 3
 walk UP 2

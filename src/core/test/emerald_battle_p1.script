@@ -1,0 +1,9 @@
+# Emerald link battle over the cable, player 1: the Cable Club desk, then
+# the battle (emerald_battle_room_p1.script).
+include emerald_club.script
+press DOWN 5
+run 30
+press A 5
+run 120
+mashmap A 25 24 2400
+include emerald_battle_room_p1.script

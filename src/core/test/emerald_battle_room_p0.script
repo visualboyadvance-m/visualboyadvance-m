@@ -1,19 +1,14 @@
-# Emerald link battle, player 0 (the link master): a single battle in the
-# Colosseum. Player 0 attacks with its first move every turn; player 1
-# attacks on turn 1 and forfeits (RUN) on turn 2, so player 0 wins.
+# Emerald link battle in the Colosseum, player 0 (the link master, or the
+# wireless group's leader): a single battle. Player 0 attacks with its
+# first move every turn; player 1 attacks on turn 1 and forfeits (RUN) on
+# turn 2, so player 0 wins. Run from the room, as emerald_battle_p0.script
+# (cable) and emerald_rfu_battle_p0.script (wireless adapter) leave it.
 #
 # Addresses are Emerald (US, rev 0) RAM, as in the pokeemerald
 # decompilation:
 #   0x0202433A  gBattleOutcome (1 won, 2 lost)
 #   0x030022C4  gMain.callback2: 0x08085E5D overworld
-include emerald_club.script
-# COLOSSEUM, then SINGLE BATTLE, save and link: press A until the room
-# has loaded.
-press DOWN 5
-run 30
-press A 5
-run 120
-mashmap A 25 24 2400
+#
 # The Colosseum is map (25,24); players arrive at (13,15) and (14,15).
 # Standing on both markers, (10,12) and (17,12), starts the battle.
 walk UP 1
