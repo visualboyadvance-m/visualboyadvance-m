@@ -20,6 +20,7 @@
 
 #ifndef NO_LINK
 #include "core/gba/gbaLink.h"
+#include "core/gba/linkUpnp.h"
 #endif
 
 class QAction;
@@ -250,6 +251,7 @@ private:
     bool init_complete_ = false;
 #ifndef NO_LINK
     std::unique_ptr<config::OptionsObserver> gba_link_observer_;
+    std::unique_ptr<config::OptionsObserver> gba_link_upnp_observer_;
 #endif
     std::unique_ptr<config::OptionsObserver> keep_on_top_observer_;
     std::unique_ptr<config::OptionsObserver> status_bar_observer_;

@@ -119,6 +119,11 @@ MainWindow::MainWindow() : QMainWindow(nullptr) {
 #ifndef NO_LINK
     gba_link_observer_ = std::make_unique<config::OptionsObserver>(
         config::OptionID::kGBALinkHost, [this](config::Option*) { EnableNetworkMenu(); });
+    // The options are loaded by now; the observer follows later changes.
+    link_upnp::SetEnabled(OPTION(kGBALinkUPnP));
+    gba_link_upnp_observer_ = std::make_unique<config::OptionsObserver>(
+        config::OptionID::kGBALinkUPnP,
+        [](config::Option* option) { link_upnp::SetEnabled(option->GetBool()); });
 #endif
     keep_on_top_observer_ = std::make_unique<config::OptionsObserver>(
         config::OptionID::kDispKeepOnTop, [this](config::Option*) { OnKeepOnTopChanged(); });
@@ -129,6 +134,9 @@ MainWindow::MainWindow() : QMainWindow(nullptr) {
 MainWindow::~MainWindow() {
 #ifndef NO_LINK
     CloseLink();
+    // Remove the server's port mapping from the router, and stop the link
+    // dialog's address lookup from calling back into the closing GUI.
+    link_upnp::Shutdown();
 #endif
     vbam::SetLogUpdateCallback(nullptr);
     // sys.cpp guards its GUI access on the frame still existing.

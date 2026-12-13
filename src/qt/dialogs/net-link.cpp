@@ -2,7 +2,10 @@
 
 #ifndef NO_LINK
 
+#include <QCheckBox>
+#include <QClipboard>
 #include <QComboBox>
+#include <QGuiApplication>
 #include <QDialogButtonBox>
 #include <QElapsedTimer>
 #include <QFormLayout>
@@ -13,7 +16,11 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QNetworkAccessManager>
 #include <QNetworkInterface>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QPointer>
 #include <QProgressDialog>
 #include <QPushButton>
 #include <QRadioButton>
@@ -22,6 +29,7 @@
 
 #include "core/base/check.h"
 #include "core/gba/gbaLink.h"
+#include "core/gba/linkUpnp.h"
 #include "qt/app.h"
 #include "qt/config/option-proxy.h"
 #include "qt/game-area.h"
@@ -79,6 +87,28 @@ NetLink::NetLink(QWidget* parent) : BaseDialog(parent, "NetLink") {
 
     layout->addLayout(form);
 
+    upnp_ = new QCheckBox(tr("Forward the port on the router (UPnP)"), this);
+    upnp_->setVisible(link_upnp::Compiled());
+    layout->addWidget(upnp_);
+
+    auto* ip_row = new QHBoxLayout();
+    ip_row->addWidget(new QLabel(tr("Public IP:"), this));
+    public_ip_ = new QLineEdit(this);
+    public_ip_->setReadOnly(true);
+    ip_row->addWidget(public_ip_, 1);
+    copy_ip_ = new QPushButton(tr("Copy"), this);
+    connect(copy_ip_, &QPushButton::clicked, this,
+            [this] { QGuiApplication::clipboard()->setText(public_ip_->text()); });
+    ip_row->addWidget(copy_ip_);
+    layout->addLayout(ip_row);
+
+    public_ip_note_ = new QLabel(this);
+    public_ip_note_->setWordWrap(true);
+    public_ip_note_->hide();
+    layout->addWidget(public_ip_note_);
+
+    network_ = new QNetworkAccessManager(this);
+
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     ok_button_ = buttons->button(QDialogButtonBox::Ok);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
@@ -133,7 +163,99 @@ void NetLink::OnDialogShown() {
     players_rb_[idx]->setChecked(true);
 
     server_port_->setText(QString::number(gopts.link_port));
+    upnp_->setChecked(OPTION(kGBALinkUPnP));
     OnModeChanged();
+    StartPublicIpLookup();
+}
+
+void NetLink::StartPublicIpLookup() {
+    public_ip_->setText(tr("Looking up..."));
+    copy_ip_->setEnabled(false);
+    public_ip_note_->clear();
+    public_ip_note_->hide();
+    upnp_address_.clear();
+    const int lookup = ++ip_lookup_;
+
+    if (ip_reply_) {
+        ip_reply_->abort();
+        ip_reply_ = nullptr;
+    }
+
+    // Called on the worker thread, or right away when UPnP is off; after
+    // link_upnp::Shutdown() (in ~MainWindow) never. The QPointer drops the
+    // answer if the dialog is gone by the time it is delivered.
+    QPointer<NetLink> self(this);
+    link_upnp::QueryExternalAddressAsync([self, lookup](const std::string& address) {
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, lookup, address] {
+                if (self)
+                    self->OnUpnpAddress(lookup, address);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void NetLink::OnUpnpAddress(int lookup, const std::string& address) {
+    if (lookup != ip_lookup_)
+        return;
+
+    if (link_upnp::IsPublic(link_upnp::ClassifyIPv4(address))) {
+        ShowPublicIp(QString::fromStdString(address));
+        return;
+    }
+
+    upnp_address_ = address;
+
+    // A service that answers with the bare address; it is sent nothing but
+    // a generic User-Agent.
+    QNetworkRequest request(QUrl(QStringLiteral("https://api.ipify.org")));
+    request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("VisualBoyAdvance-M"));
+    request.setTransferTimeout(10 * 1000);
+    ip_reply_ = network_->get(request);
+    QNetworkReply* reply = ip_reply_;
+    connect(reply, &QNetworkReply::finished, this,
+            [this, reply, lookup] { OnIpReply(reply, lookup); });
+}
+
+void NetLink::OnIpReply(QNetworkReply* reply, int lookup) {
+    reply->deleteLater();
+    if (reply == ip_reply_)
+        ip_reply_ = nullptr;
+    if (lookup != ip_lookup_)
+        return;
+
+    QString address;
+    if (reply->error() == QNetworkReply::NoError) {
+        const QString body = QString::fromUtf8(reply->readAll()).trimmed();
+        if (link_upnp::ClassifyIPv4(body.toStdString()) != link_upnp::AddressKind::kInvalid)
+            address = body;
+    }
+    ShowPublicIp(address);
+}
+
+void NetLink::ShowPublicIp(const QString& address) {
+    const QString router = QString::fromStdString(upnp_address_);
+    QString shown = address;
+    if (shown.isEmpty())
+        shown = router.isEmpty() ? tr("Unavailable") : router;
+    public_ip_->setText(shown);
+    copy_ip_->setEnabled(!address.isEmpty() || !router.isEmpty());
+
+    QString note;
+    if (!router.isEmpty()) {
+        if (link_upnp::ClassifyIPv4(upnp_address_) == link_upnp::AddressKind::kSharedCgn)
+            note = tr("Your router's internet address, %1, is carrier-grade NAT: players on the "
+                      "internet cannot connect to this computer, even with the port forwarded.")
+                       .arg(router);
+        else
+            note = tr("Your router's internet address, %1, is private (it is behind another "
+                      "router): players on the internet cannot connect unless that router "
+                      "forwards the port too.")
+                       .arg(router);
+    }
+    public_ip_note_->setText(note);
+    public_ip_note_->setVisible(!note.isEmpty());
 }
 
 bool NetLink::OnAccept() {
@@ -151,6 +273,8 @@ bool NetLink::OnAccept() {
         return false;
     }
     gopts.link_port = port;
+    if (link_upnp::Compiled())
+        OPTION(kGBALinkUPnP) = upnp_->isChecked();
 
     if (server_)
         gopts.server_ip = server_ip_->currentText().trimmed();

@@ -228,6 +228,7 @@ std::array<Option, kNbOptions>& Option::All() {
         bool link_auto = false;
         bool link_hacks = true;
         bool link_proto = false;
+        bool link_upnp = true;
 #endif
         QString gba_rom_dir;
         uint32_t gba_darken = 37;
@@ -392,6 +393,7 @@ std::array<Option, kNbOptions>& Option::All() {
         Option(OptionID::kGBALinkProto, &g_owned_opts.link_proto),
         Option(OptionID::kGBALinkTimeout, &gopts.link_timeout, 0, 9999999),
         Option(OptionID::kGBALinkType, &gopts.gba_link_type, 0, 5),
+        Option(OptionID::kGBALinkUPnP, &g_owned_opts.link_upnp),
 #endif
         Option(OptionID::kGBAROMDir, &g_owned_opts.gba_rom_dir),
         Option(OptionID::kGBADarken, &g_owned_opts.gba_darken, 0, 100),
@@ -611,6 +613,7 @@ const std::array<OptionData, kNbOptions + 1> kAllOptionsData = {
     OptionData{"GBA/LinkProto", "LinkProto", H("Default network protocol")},
     OptionData{"GBA/LinkTimeout", "LinkTimeout", H("Link timeout (ms)")},
     OptionData{"GBA/LinkType", "LinkType", H("Link cable type")},
+    OptionData{"GBA/LinkUPnP", "", H("Forward the link server port on the router with UPnP")},
 #endif
     OptionData{"GBA/ROMDir", "", H("Directory to look for ROM files")},
     OptionData{"GBA/GBADarken", "", H("Color darkness factor")},
