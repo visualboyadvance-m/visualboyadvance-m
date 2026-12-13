@@ -1,5 +1,6 @@
 // Two-process harness for debugging GBA game link sessions (Pokémon
-// Emerald trade/battle) over the IPC and socket cable transports.
+// Emerald trade/battle, an Advance Wars link battle) over the IPC and
+// socket cable transports.
 //
 // Forks two full GBA cores, loads the same ROM with per-player battery
 // files, establishes the requested link transport, then drives each core
@@ -20,6 +21,7 @@
 //                       --sav0 <path> --sav1 <path>
 //                       --script0 <path> --script1 <path>
 //                       [--link cable|rfu] [--savetype 1|2|3]
+//                       [--flash-size 0x10000|0x20000] [--no-rtc]
 //                       [--dump <dir>] [--speed <x>] [--bios <path>]
 //                       [--timeout <ms>] [--watchdog <s>] [--trace]
 //                       [--watch NAME=0xADDR[:n]]...
@@ -47,7 +49,16 @@
 // cable (the link.emerald.*.rfu.* tests); combine with VBAM_TRACE_RFU=1
 // for per-transfer adapter traces.
 // --savetype selects the battery type (default 3 = flash 128K, as used
-// by Emerald; Digimon Racing wants 1 = EEPROM).
+// by Emerald; Digimon Racing wants 1 = EEPROM), --flash-size the flash
+// chip for a game started without a battery (a battery file's own size
+// picks it otherwise: 0x10000 for Advance Wars), --no-rtc leaves out the
+// cartridge clock Emerald has. "--sav0 none" (or --sav1) boots that
+// player with no battery file, from a new game: savewrite keeps what the
+// game saves, to make a fixture from.
+//
+// The overworld commands below know Emerald's RAM; scenarios for other
+// games navigate by the memory commands (waitmem, mashmem, tapmem, expect)
+// against addresses documented in their scripts.
 //
 // Script commands (one per line, '#' comments):
 //   run N            run N frames with the currently-held keys
@@ -68,13 +79,16 @@
 //                    script's directory)
 //   expect NAME ADDR HH...
 //                    fail the run (and dump a PNG) unless the RAM bytes at
-//                    ADDR match; "??" matches any byte. ADDR and every
+//                    ADDR match; "??" matches any byte, and "!ADDR" asks
+//                    for anything but those bytes. ADDR and every
 //                    address below are GBA bus addresses in EWRAM/IWRAM
 //   waitmem MAXFRAMES ADDR HH...
 //                    run until the bytes match; fail after MAXFRAMES
 //   mashmem KEYS MAXFRAMES ADDR HH...
 //                    tap KEYS until the bytes match (menu input a game may
 //                    drop while the menu is opening)
+//   tapmem KEYS PERIOD MAXFRAMES ADDR HH...
+//                    the same, one tap every PERIOD frames (mashmem's is 30)
 // Overworld commands; positions are the player's map and tile, read from
 // the game's object events (Emerald addresses by default, see
 // --player-obj / --player-avatar / --link-objs):
@@ -406,14 +420,22 @@ static const uint8_t* gba_ram_ptr(uint32_t addr, int len) {
 }
 
 // "ADDR HH HH ..." from a script line: EWRAM/IWRAM bytes to compare, with
-// "??" matching any byte.
+// "??" matching any byte; "!ADDR ..." matches while the bytes are anything
+// else (a screen that has to go away, a value that has to change).
 struct MemPattern {
     uint32_t addr = 0;
     std::vector<int> want; // -1 = any
+    bool negate = false;
 
     bool parse(const char* s) {
         unsigned long a = 0;
         int adv = 0;
+        while (*s == ' ' || *s == '\t')
+            s++;
+        if (*s == '!') {
+            negate = true;
+            s++;
+        }
         if (sscanf(s, " %lx%n", &a, &adv) != 1)
             return false;
         addr = (uint32_t)a;
@@ -427,10 +449,12 @@ struct MemPattern {
     }
     bool matches() const {
         const uint8_t* m = gba_ram_ptr(addr, (int)want.size());
-        for (size_t i = 0; m && i < want.size(); ++i)
+        if (!m)
+            return false;
+        for (size_t i = 0; i < want.size(); ++i)
             if (want[i] >= 0 && m[i] != want[i])
-                return false;
-        return m != nullptr;
+                return negate;
+        return !negate;
     }
     std::string got() const {
         const uint8_t* m = gba_ram_ptr(addr, (int)want.size());
@@ -938,6 +962,8 @@ struct Args {
     const char* dump = ".";
     const char* bios = nullptr;
     int savetype = 3; // 1 = EEPROM, 2 = SRAM, 3 = flash
+    int flash_size = 0x20000; // savetype 3: 0x10000 (512K) or 0x20000 (1M)
+    bool rtc = true;
     int timeout_ms = 1000;
     unsigned watchdog_s = 900;
     const char* capture = nullptr; // record the link session (see below)
@@ -1131,14 +1157,22 @@ static std::vector<uint32_t> session_start_transfers(
     const std::vector<TraceEvent>& slave) {
     std::vector<uint32_t> slave_at;
     bool setup = true; // everything before the first transfer
+    int last_siocnt = -1;
     for (size_t i = 0; i < slave.size(); ++i) {
         const TraceEvent& e = slave[i];
         if (e.kind == 'C') {
             slave_at.push_back(setup ? (uint32_t)i + 1 : 0);
             setup = false;
+        } else if (e.kind == 'W' && e.reg == 'c' && e.value == last_siocnt) {
+            // SIOCNT written again with the value it had: nothing about
+            // the link changed. Advance Wars' slave does this after every
+            // transfer, re-arming its serial interrupt; counting it as
+            // setup would make every transfer a session start.
         } else if (!(e.kind == 'W' && e.reg == 'd')) {
             setup = true;
         }
+        if (e.kind == 'W' && e.reg == 'c')
+            last_siocnt = e.value;
     }
     return slave_at;
 }
@@ -1418,18 +1452,28 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
                     }
                 }
             }
-        } else if (!strcmp(cmd, "waitmem") || !strcmp(cmd, "mashmem")) {
+        } else if (!strcmp(cmd, "waitmem") || !strcmp(cmd, "mashmem")
+            || !strcmp(cmd, "tapmem")) {
             // waitmem MAXFRAMES ADDR HH...: run until the bytes match.
             // mashmem KEYS MAXFRAMES ADDR HH...: tap KEYS (5 frames down,
             // 25 up) until they match -- menu input that a game may drop
             // while the menu is still opening.
-            const bool mash = cmd[0] == 'm';
-            long maxf = 0;
+            // tapmem KEYS PERIOD MAXFRAMES ADDR HH...: the same, a tap
+            // every PERIOD frames, for a cursor that takes longer than 30
+            // frames to show where a tap took it (one more tap would carry
+            // it past).
+            const bool mash = cmd[0] != 'w';
+            long maxf = 0, period = 30;
             int used = 0;
-            if (mash ? sscanf(p, "%*s %255s %ld%n", arg1, &maxf, &used) < 2
-                     : sscanf(p, "%*s %ld%n", &maxf, &used) < 1)
-                die("usage: %s", mash ? "mashmem KEYS MAXFRAMES ADDR HH [HH...]"
-                                      : "waitmem MAXFRAMES ADDR HH [HH...]");
+            if (cmd[0] == 't'
+                    ? sscanf(p, "%*s %255s %ld %ld%n", arg1, &period, &maxf, &used) < 3
+                        || period < 6
+                    : mash ? sscanf(p, "%*s %255s %ld%n", arg1, &maxf, &used) < 2
+                           : sscanf(p, "%*s %ld%n", &maxf, &used) < 1)
+                die("usage: %s", cmd[0] == 't'
+                        ? "tapmem KEYS PERIOD MAXFRAMES ADDR HH [HH...]"
+                        : mash ? "mashmem KEYS MAXFRAMES ADDR HH [HH...]"
+                               : "waitmem MAXFRAMES ADDR HH [HH...]");
             MemPattern pat;
             if (!pat.parse(p + used))
                 die("%s: bad address or byte list", cmd);
@@ -1437,7 +1481,7 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             long i = 0;
             for (; i < maxf && !pat.matches(); ++i) {
                 if (mash)
-                    g_joy_mask = (i % 30) < 5 ? key : 0;
+                    g_joy_mask = (i % period) < 5 ? key : 0;
                 run_frames(1);
             }
             g_joy_mask = 0;
@@ -1630,19 +1674,19 @@ static void run_session(const Args& a, Barrier& b) {
     coreOptions.saveType = a.savetype;
     coreOptions.useBios = a.bios ? 1 : 0;
     coreOptions.skipBios = true;
-    coreOptions.rtcEnabled = 1;
+    coreOptions.rtcEnabled = a.rtc ? 1 : 0;
 
     if (!CPULoadRomData(rom_buf.data(), (int)rom_bytes))
         die("CPULoadRomData failed");
     if (a.savetype == 3)
-        flashSetSize(0x20000);
+        flashSetSize(a.flash_size);
     // eepromMask starts 0 (= matches every ROM address in IsEEPROM) until
     // eepromSetSize runs; the GUI calls this from LoadGame (e285d2eb) and
     // every embedder must do the same or all ROM data reads return 0.
     // The size self-corrects to 8K on the first oversized EEPROM DMA.
     if (a.savetype == 1)
         eepromSetSize(SIZE_EEPROM_512);
-    rtcEnable(true);
+    rtcEnable(a.rtc);
     if (a.bios)
         CPUInit(a.bios, true);
     else
@@ -1650,7 +1694,11 @@ static void run_session(const Args& a, Barrier& b) {
     SetSaveType(a.savetype);
     soundInit();
     CPUReset();
-    if (!CPUReadBatteryFile(a.sav[g_player]))
+    // "none": no battery file, the game starts from erased memory (a new
+    // game; a script can play it to the game's own save point and keep
+    // the battery with savewrite).
+    if (strcmp(a.sav[g_player], "none") != 0
+        && !CPUReadBatteryFile(a.sav[g_player]))
         die("battery load failed: %s", a.sav[g_player]);
     fprintf(stderr, "[P%d] loaded ROM + battery %s\n", g_player,
         a.sav[g_player]);
@@ -1867,6 +1915,9 @@ int main(int argc, char** argv) {
         if (!strcmp(argv[i], "--mode")) a.mode = next();
         else if (!strcmp(argv[i], "--link")) a.link = next();
         else if (!strcmp(argv[i], "--savetype")) a.savetype = atoi(next());
+        else if (!strcmp(argv[i], "--flash-size"))
+            a.flash_size = (int)strtol(next(), nullptr, 0);
+        else if (!strcmp(argv[i], "--no-rtc")) a.rtc = false;
         else if (!strcmp(argv[i], "--rom")) a.rom = next();
         else if (!strcmp(argv[i], "--sav0")) a.sav[0] = next();
         else if (!strcmp(argv[i], "--sav1")) a.sav[1] = next();
