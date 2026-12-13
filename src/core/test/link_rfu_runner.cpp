@@ -137,12 +137,19 @@ static void end_frame(uint64_t from) {
 static void bring_up(Barrier& b, bool child) {
     SetLinkTimeout(500);
     if (strcmp(g_mode, "ipc") == 0) {
+        // The parent creates the session, so it is the first player; the
+        // child joins once it has. (The child is started first: a forked
+        // one must not inherit an open link.)
         if (child) {
+            b.sync();
             ConnectionState st = InitLink(LINK_RFU_IPC);
             CHECK(st == LINK_OK, "child InitLink returned %d", (int)st);
+        } else {
+            ConnectionState st = InitLink(LINK_RFU_IPC);
+            CHECK(st == LINK_OK, "parent InitLink returned %d", (int)st);
             b.sync();
-        } else
-            b.sync(); // parent created the session before starting us
+        }
+        b.sync();
         return;
     }
     char msg[256] = { 0 };
@@ -154,7 +161,9 @@ static void bring_up(Barrier& b, bool child) {
             CHECK(g_latency_proxy.Start((uint16_t)(IP_LINK_PORT - 10000),
                       IP_LINK_PORT, g_latency_ms),
                 "cannot start the latency proxy");
+        b.sync(); // listening: the client may connect
     } else {
+        b.sync(); // a forked child is up before the server listens
         EnableLinkServer(false, 0);
         CHECK(SetLinkServerHost("127.0.0.1"), "SetLinkServerHost failed");
         if (g_latency_ms)
@@ -355,12 +364,6 @@ int main(int argc, char** argv) {
     set_env("VBAM_LINK_NAMESPACE", g_namespace);
 
     Barrier b;
-    if (strcmp(g_mode, "ipc") == 0) {
-        // The parent creates the session, so it is the first player.
-        SetLinkTimeout(500);
-        ConnectionState st = InitLink(LINK_RFU_IPC);
-        CHECK(st == LINK_OK, "parent InitLink returned %d", (int)st);
-    }
     Child child = StartChild(b, "rfu_child", child_main);
     bring_up(b, false);
     parent_session(b);
