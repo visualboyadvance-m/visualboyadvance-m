@@ -11,7 +11,9 @@ the release, without the `.sym` debug symbols that come with them.
 - License: MIT, see `LICENSE` (copied from the archive)
 
 `gb.mooneye` runs `gb_suite_runner` over this directory by default
-(`VBAM_TEST_GB_MTS_ROMS` points it at another copy). The runner recognizes
+(`VBAM_TEST_GB_MTS_ROMS` points it at another copy), and
+`gb.mooneye.link.ipc` and `gb.mooneye.link.socket` run it again with a
+Game Boy link up to a second emulator process. The runner recognizes
 the ROMs as Mooneye tests by the `mooneye` in their path, so keep that in
 the directory name.
 

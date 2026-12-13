@@ -26,6 +26,9 @@
 //     and directory name (cgb_sound/, oam_bug/, etc.), falling back
 //     to the ROM-header autodetect for everything else.
 //   --mode dmg / cgb / sgb: force the hardware mode for every ROM.
+//   --link ipc / socket: run with a Game Boy link up to a second emulator
+//     process running an echo program, and check every byte's round trip
+//     (see "Game Boy link mode" below). Builds with ENABLE_LINK only.
 // Default ROM path: /Users/andyvand/Downloads/gb-test-roms-master
 //                   (recursive — every .gb / .gbc file is run).
 //
@@ -40,6 +43,27 @@
 #include <algorithm>
 #include <memory>
 #include <filesystem>
+
+#ifndef NO_LINK
+#include <cerrno>
+#include <chrono>
+#include <thread>
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <process.h>
+#else
+#include <csignal>
+#include <poll.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
+#endif
 
 // PNG decoding for screenshot-compare suites (mealybug, acid2, gambatte,
 // scribbltests, ...). vbam-core only compiles the stb_image_write
@@ -72,6 +96,9 @@
 #include "core/gb/gb.h"
 #include "core/gb/gbGlobals.h"
 #include "core/gba/gbaSound.h"  // for soundInit()
+#ifndef NO_LINK
+#include "core/gba/gbaLink.h"
+#endif
 
 // gbReadMemory is declared in gb.cpp (not in gb.h) — forward-declare.
 extern uint8_t gbReadMemory(uint16_t);
@@ -229,6 +256,414 @@ static uint8_t serial_capture(uint8_t b) {
     }
     return 0xFF;
 }
+
+// The serial hook run_case() installs: serial_capture, or with --link the
+// version that also exchanges the byte with the linked peer.
+static uint8_t (*g_serial_hook)(uint8_t) = serial_capture;
+
+#ifndef NO_LINK
+// ---- Game Boy link mode (--link ipc|socket) ---------------------------------
+//
+// Runs the same ROMs with the core's Game Boy link up and a second emulator
+// process on the other end of the cable, which must not change how a single
+// console behaves: the pass count has to match the unlinked run. The peer
+// (run_link_peer) runs a small external-clock echo program -- one of the
+// ROMs with its entry point patched, so the header stays valid -- that
+// arms a transfer, waits for it, and arms the next with SB unchanged, so
+// every reply is the byte it received the transfer before. Every byte the
+// tests send then makes a full round trip, and the master checks the
+// replies: the first is the peer's initial SB, each later one the byte it
+// sent the time before. A lost, repeated or reordered byte in either
+// direction breaks the chain.
+//
+// The peer is this executable again: fork()ed on POSIX, re-run with
+// --link-peer on Windows. Two pipes connect them: the master writes one
+// byte once its end of the link is up ("go") and closes its end when the
+// run is over, which tells the peer to quit; the peer writes one byte once
+// it is connected and its first transfer is armed ("ready").
+
+static const uint8_t kPeerInitialSb = 0x5A;
+static LinkMode g_link_mode = LINK_DISCONNECTED;
+static std::vector<uint8_t> g_link_sent;  // master's bytes, in order
+static std::vector<uint8_t> g_link_recv;  // the peer's replies to them
+// Passing ROMs whose SB did not end up holding the peer's last reply.
+static int g_link_sb_bad = 0;
+
+static uint8_t serial_link_capture(uint8_t b) {
+    serial_capture(b);
+    uint8_t r = gbStartLink(b);
+    g_link_sent.push_back(b);
+    g_link_recv.push_back(r);
+    if (g_verbose)
+        fprintf(stderr, "[link sent 0x%02x got 0x%02x]\n", b, r);
+    return r;
+}
+
+// Check the replies against the echo chain; returns the number of bad ones.
+static int check_link_echo() {
+    int bad = 0;
+    for (size_t i = 0; i < g_link_sent.size(); ++i) {
+        uint8_t want = i == 0 ? kPeerInitialSb : g_link_sent[i - 1];
+        if (g_link_recv[i] != want) {
+            if (bad < 10)
+                fprintf(stderr,
+                        "[link] transfer %zu: sent 0x%02x, got 0x%02x, "
+                        "want 0x%02x\n",
+                        i, g_link_sent[i], g_link_recv[i], want);
+            ++bad;
+        }
+    }
+    return bad;
+}
+
+static void putenv_str(const char* name, const char* value) {
+#if defined(_WIN32)
+    _putenv((std::string(name) + "=" + value).c_str());
+#else
+    setenv(name, value, 1);
+#endif
+}
+
+static int proc_id() {
+#if defined(_WIN32)
+    return _getpid();
+#else
+    return (int)getpid();
+#endif
+}
+
+static double now_seconds() {
+    return std::chrono::duration<double>(
+               std::chrono::steady_clock::now().time_since_epoch())
+        .count();
+}
+
+// Bring up this side of the link. The master is the IPC creator (slot 0)
+// or the socket server; the peer joins.
+static bool link_init(LinkMode mode, bool master) {
+    SetLinkTimeout(master ? 5000 : 1000);
+    IP_LINK_BIND_ADDRESS = "127.0.0.1";
+    if (mode == LINK_GAMEBOY_SOCKET) {
+        if (master) {
+            EnableLinkServer(true, 1);
+        } else {
+            EnableLinkServer(false, 0);
+            if (!SetLinkServerHost("127.0.0.1"))
+                return false;
+        }
+        ConnectionState st = InitLink(mode);
+        if (st != LINK_NEEDS_UPDATE && st != LINK_OK) {
+            fprintf(stderr, "[link] InitLink returned %d\n", (int)st);
+            return false;
+        }
+        return true;
+    }
+    ConnectionState st = InitLink(mode);
+    if (st != LINK_OK) {
+        fprintf(stderr, "[link] InitLink returned %d\n", (int)st);
+        return false;
+    }
+    return true;
+}
+
+static bool link_pump_connect(const char* who) {
+    char msg[256] = { 0 };
+    double deadline = now_seconds() + 30.0;
+    for (;;) {
+        ConnectionState st = ConnectLinkUpdate(msg, sizeof(msg));
+        if (st == LINK_OK)
+            return true;
+        if (st != LINK_NEEDS_UPDATE || now_seconds() > deadline) {
+            fprintf(stderr, "[link] %s: connect failed: %d (%s)\n", who,
+                    (int)st, msg);
+            return false;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+}
+
+// The two pipes between master and peer (see above).
+class PeerPipes {
+  public:
+#if defined(_WIN32)
+    bool create() {
+        SECURITY_ATTRIBUTES sa = { sizeof(sa), nullptr, TRUE };
+        if (!CreatePipe(&m2p_[0], &m2p_[1], &sa, 0) ||
+            !CreatePipe(&p2m_[0], &p2m_[1], &sa, 0))
+            return false;
+        // Only the peer's ends are inherited.
+        SetHandleInformation(m2p_[1], HANDLE_FLAG_INHERIT, 0);
+        SetHandleInformation(p2m_[0], HANDLE_FLAG_INHERIT, 0);
+        return true;
+    }
+    // The peer's side, from the handle values on its command line.
+    void adopt(unsigned long long rd, unsigned long long wr) {
+        m2p_[0] = (HANDLE)(uintptr_t)rd;
+        p2m_[1] = (HANDLE)(uintptr_t)wr;
+    }
+    std::string peer_ends() const {
+        char buf[64];
+        snprintf(buf, sizeof(buf), "%llu %llu",
+                 (unsigned long long)(uintptr_t)m2p_[0],
+                 (unsigned long long)(uintptr_t)p2m_[1]);
+        return buf;
+    }
+    // Master, once the peer process holds its own copies.
+    void close_peer_ends() {
+        CloseHandle(m2p_[0]);
+        CloseHandle(p2m_[1]);
+        m2p_[0] = p2m_[1] = nullptr;
+    }
+    bool master_send() { return put(m2p_[1]); }
+    bool master_recv() { return get(p2m_[0]); }
+    void master_close() {
+        if (m2p_[1]) {
+            CloseHandle(m2p_[1]);
+            m2p_[1] = nullptr;
+        }
+    }
+    bool peer_send() { return put(p2m_[1]); }
+    bool peer_recv() { return get(m2p_[0]); }
+    // True once the master has closed its end (or died).
+    bool peer_master_gone() {
+        DWORD avail = 0;
+        if (!PeekNamedPipe(m2p_[0], nullptr, 0, nullptr, &avail, nullptr))
+            return true;
+        return avail > 0;
+    }
+
+  private:
+    static bool put(HANDLE h) {
+        uint8_t b = 1;
+        DWORD n = 0;
+        return WriteFile(h, &b, 1, &n, nullptr) && n == 1;
+    }
+    static bool get(HANDLE h) {
+        uint8_t b = 0;
+        DWORD n = 0;
+        return ReadFile(h, &b, 1, &n, nullptr) && n == 1;
+    }
+    HANDLE m2p_[2] = { nullptr, nullptr };
+    HANDLE p2m_[2] = { nullptr, nullptr };
+#else
+    bool create() { return pipe(m2p_) == 0 && pipe(p2m_) == 0; }
+    // After fork(): keep only this side's ends.
+    void become_master() {
+        close(m2p_[0]);
+        close(p2m_[1]);
+    }
+    void become_peer() {
+        close(m2p_[1]);
+        close(p2m_[0]);
+    }
+    bool master_send() { return put(m2p_[1]); }
+    bool master_recv() { return get(p2m_[0]); }
+    void master_close() {
+        if (m2p_[1] >= 0) {
+            close(m2p_[1]);
+            m2p_[1] = -1;
+        }
+    }
+    bool peer_send() { return put(p2m_[1]); }
+    bool peer_recv() { return get(m2p_[0]); }
+    bool peer_master_gone() {
+        struct pollfd pf;
+        pf.fd = m2p_[0];
+        pf.events = POLLIN;
+        pf.revents = 0;
+        return poll(&pf, 1, 0) > 0;
+    }
+
+  private:
+    static bool put(int fd) {
+        uint8_t b = 1;
+        return write(fd, &b, 1) == 1;
+    }
+    static bool get(int fd) {
+        uint8_t b = 0;
+        for (;;) {
+            ssize_t n = read(fd, &b, 1);
+            if (n == 1)
+                return true;
+            if (n < 0 && errno == EINTR)
+                continue;
+            return false;
+        }
+    }
+    int m2p_[2] = { -1, -1 };
+    int p2m_[2] = { -1, -1 };
+#endif
+};
+
+static bool slurp_file(const char* path, std::vector<uint8_t>& out);
+
+// The peer: an echo program on external clock, linked to the master until
+// the master closes its pipe. `rom` donates a valid header.
+static int run_link_peer(LinkMode mode, const char* rom, PeerPipes& pipes) {
+    std::vector<uint8_t> data;
+    if (!slurp_file(rom, data) || data.size() < 0x8000) {
+        fprintf(stderr, "[peer] cannot read %s\n", rom);
+        return 1;
+    }
+    static const uint8_t kEntry[] = { 0x00, 0xC3, 0x50, 0x01 }; // nop; jp $0150
+    static const uint8_t kEcho[] = {
+        0xF3,             //       di
+        0x31, 0xFE, 0xFF, //       ld sp,$FFFE
+        0x3E, kPeerInitialSb, // ld a,initial reply
+        0xE0, 0x01,       //       ldh (SB),a
+        0x3E, 0x80,       // arm:  ld a,$80      ; start, external clock
+        0xE0, 0x02,       //       ldh (SC),a
+        0xF0, 0x02,       // wait: ldh a,(SC)
+        0xCB, 0x7F,       //       bit 7,a
+        0x20, 0xFA,       //       jr nz,wait
+        0x18, 0xF4,       //       jr arm        ; SB now holds the reply
+    };
+    memcpy(&data[0x100], kEntry, sizeof(kEntry));
+    memcpy(&data[0x150], kEcho, sizeof(kEcho));
+
+    if (!pipes.peer_recv()) {
+        fprintf(stderr, "[peer] master vanished before the link was up\n");
+        return 1;
+    }
+    if (!link_init(mode, false))
+        return 1;
+    if (mode == LINK_GAMEBOY_SOCKET && !link_pump_connect("peer"))
+        return 1;
+
+    gbEmulatorType = 3; // DMG
+    if (!gbLoadRomData((const char*)data.data(), data.size())) {
+        fprintf(stderr, "[peer] gbLoadRomData failed\n");
+        return 1;
+    }
+    // What the frontends install with a GB link up.
+    gbSerialFunction = gbStartLink;
+    soundInit();
+    gbReset();
+    emulating = 1;
+    for (int i = 0; i < 1000 && !(gbMemory[0xff02] & 0x80); ++i)
+        GBSystem.emuMain(256);
+    if (!(gbMemory[0xff02] & 0x80)) {
+        fprintf(stderr, "[peer] echo program never armed SC\n");
+        return 1;
+    }
+    if (!pipes.peer_send())
+        return 1;
+
+    // Small slices: with IPC, each idle poll of the link waits for the
+    // master up to the link timeout.
+    while (!pipes.peer_master_gone())
+        GBSystem.emuMain(1024);
+
+    CloseLink();
+    gbCleanUp();
+    return 0;
+}
+
+// Master: start the peer and bring the link up. Fills `peer` with what
+// finish_link() needs.
+struct PeerProcess {
+#if defined(_WIN32)
+    HANDLE process = nullptr;
+#else
+    pid_t pid = -1;
+#endif
+};
+
+static bool start_link(LinkMode mode, const char* peer_rom, PeerPipes& pipes,
+                       PeerProcess& peer) {
+    // Keep the IPC objects and the TCP port away from real emulator
+    // sessions and from parallel test runs. Both go to the peer through
+    // the environment, which fork() and CreateProcess() pass on.
+    char buf[32];
+    snprintf(buf, sizeof(buf), "gbm%d", proc_id() % 100000);
+    putenv_str("VBAM_LINK_NAMESPACE", buf);
+    // Below every platform's ephemeral-port floor (see link_socket_runner).
+    IP_LINK_PORT = (uint16_t)(20000 + (proc_id() % 10000));
+    snprintf(buf, sizeof(buf), "%u", (unsigned)IP_LINK_PORT);
+    putenv_str("VBAM_LINK_TEST_PORT", buf);
+
+    if (!pipes.create()) {
+        fprintf(stderr, "[link] cannot create pipes\n");
+        return false;
+    }
+#if defined(_WIN32)
+    char exe[MAX_PATH];
+    DWORD len = GetModuleFileNameA(nullptr, exe, sizeof(exe));
+    if (len == 0 || len >= sizeof(exe))
+        return false;
+    std::string cmd = std::string("\"") + exe + "\" --link-peer " +
+                      (mode == LINK_GAMEBOY_IPC ? "ipc" : "socket") +
+                      " --peer-rom \"" + peer_rom + "\" --pipes " +
+                      pipes.peer_ends();
+    STARTUPINFOA si;
+    memset(&si, 0, sizeof(si));
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi;
+    if (!CreateProcessA(nullptr, &cmd[0], nullptr, nullptr, TRUE, 0, nullptr,
+                        nullptr, &si, &pi)) {
+        fprintf(stderr, "[link] CreateProcess failed: %lu\n", GetLastError());
+        return false;
+    }
+    CloseHandle(pi.hThread);
+    pipes.close_peer_ends();
+    peer.process = pi.hProcess;
+#else
+    // A peer that dies mid-send must surface as a socket error.
+    signal(SIGPIPE, SIG_IGN);
+    fflush(nullptr);
+    pid_t pid = fork();
+    if (pid < 0) {
+        perror("fork");
+        return false;
+    }
+    if (pid == 0) {
+        pipes.become_peer();
+        _exit(run_link_peer(mode, peer_rom, pipes));
+    }
+    pipes.become_master();
+    peer.pid = pid;
+#endif
+
+    if (!link_init(mode, true) || !pipes.master_send())
+        return false;
+    if (mode == LINK_GAMEBOY_SOCKET && !link_pump_connect("master"))
+        return false;
+    if (!pipes.master_recv()) {
+        fprintf(stderr, "[link] peer exited before it was ready\n");
+        return false;
+    }
+    g_link_mode = mode;
+    g_serial_hook = serial_link_capture;
+    fprintf(stderr, "gb_suite_runner: GB link (%s) up, peer ready\n",
+            mode == LINK_GAMEBOY_IPC ? "ipc" : "socket");
+    return true;
+}
+
+// Master: stop the peer and take the link down. False if the peer failed.
+static bool finish_link(PeerPipes& pipes, PeerProcess& peer) {
+    pipes.master_close();
+    bool ok = false;
+#if defined(_WIN32)
+    if (peer.process) {
+        DWORD code = 1;
+        if (WaitForSingleObject(peer.process, INFINITE) == WAIT_OBJECT_0 &&
+            GetExitCodeProcess(peer.process, &code))
+            ok = code == 0;
+        CloseHandle(peer.process);
+    }
+#else
+    if (peer.pid > 0) {
+        int status = 0;
+        if (waitpid(peer.pid, &status, 0) == peer.pid)
+            ok = WIFEXITED(status) && WEXITSTATUS(status) == 0;
+    }
+#endif
+    CloseLink();
+    if (!ok)
+        fprintf(stderr, "[link] peer process failed\n");
+    return ok;
+}
+#endif // NO_LINK
 
 // ---- Result detection ------------------------------------------------------
 
@@ -1037,7 +1472,10 @@ static void run_case(const TestCase& tc, TestResult& out) {
     }
 
     g_serial_log.clear();
-    gbSerialFunction = serial_capture;
+    gbSerialFunction = g_serial_hook;
+#ifndef NO_LINK
+    const size_t link_transfers_before = g_link_sent.size();
+#endif
 
     if (!gbLoadRom(rom_path.c_str())) {
         out.verdict = Verdict::BadRom;
@@ -1622,6 +2060,21 @@ static void run_case(const TestCase& tc, TestResult& out) {
         }
     }
 
+#ifndef NO_LINK
+    // A passing Mooneye ROM waited for its last transfer to complete, so
+    // the byte the peer sent back for it must be in SB by now.
+    if (g_link_mode != LINK_DISCONNECTED && out.verdict == Verdict::Pass &&
+        g_link_sent.size() > link_transfers_before) {
+        uint8_t sb = gbReadMemory(0xFF01);
+        if (sb != g_link_recv.back()) {
+            fprintf(stderr, "[link] %s: SB=0x%02x after the last transfer, "
+                            "the peer sent 0x%02x\n",
+                    rom_path.c_str(), sb, g_link_recv.back());
+            ++g_link_sb_bad;
+        }
+    }
+#endif
+
     if (g_dump_screen) {
         std::string scr = read_screen_text();
         fprintf(stderr, "---- final screen text for %s ----\n",
@@ -1715,8 +2168,34 @@ int main(int argc, char** argv) {
     const char* roms_path = nullptr;
     const char* dmg_bios_path = nullptr;
     const char* cgb_bios_path = nullptr;
+#ifndef NO_LINK
+    const char* link_arg = nullptr;
+    const char* link_peer_arg = nullptr;
+    const char* peer_rom = nullptr;
+    unsigned long long pipe_rd = 0, pipe_wr = 0;
+#endif
     for (int i = 1; i < argc; ++i) {
         const char* a = argv[i];
+#ifndef NO_LINK
+        if (std::strcmp(a, "--link") == 0 && i + 1 < argc) {
+            link_arg = argv[++i];
+            continue;
+        }
+        // Internal: the peer process the Windows master starts.
+        if (std::strcmp(a, "--link-peer") == 0 && i + 1 < argc) {
+            link_peer_arg = argv[++i];
+            continue;
+        }
+        if (std::strcmp(a, "--peer-rom") == 0 && i + 1 < argc) {
+            peer_rom = argv[++i];
+            continue;
+        }
+        if (std::strcmp(a, "--pipes") == 0 && i + 2 < argc) {
+            pipe_rd = std::strtoull(argv[++i], nullptr, 10);
+            pipe_wr = std::strtoull(argv[++i], nullptr, 10);
+            continue;
+        }
+#endif
         if (std::strcmp(a, "--mode") == 0 && i + 1 < argc) {
             g_mode_force = argv[++i];
         } else if (std::strcmp(a, "--verbose") == 0) {
@@ -1751,6 +2230,36 @@ int main(int argc, char** argv) {
             roms_path = a;
         }
     }
+
+#ifndef NO_LINK
+    LinkMode link_mode = LINK_DISCONNECTED;
+    const char* mode_arg = link_peer_arg ? link_peer_arg : link_arg;
+    if (mode_arg) {
+        if (std::strcmp(mode_arg, "ipc") == 0)
+            link_mode = LINK_GAMEBOY_IPC;
+        else if (std::strcmp(mode_arg, "socket") == 0)
+            link_mode = LINK_GAMEBOY_SOCKET;
+        else {
+            fprintf(stderr, "gb_suite_runner: --link wants ipc or socket\n");
+            return 1;
+        }
+    }
+#if defined(_WIN32)
+    if (link_peer_arg) {
+        // The master's port and namespace came through the environment.
+        const char* port = getenv("VBAM_LINK_TEST_PORT");
+        if (port && *port)
+            IP_LINK_PORT = (uint16_t)atoi(port);
+        PeerPipes pipes;
+        pipes.adopt(pipe_rd, pipe_wr);
+        return run_link_peer(link_mode, peer_rom ? peer_rom : "", pipes);
+    }
+#else
+    (void)pipe_rd;
+    (void)pipe_wr;
+    (void)peer_rom;
+#endif
+#endif
 
     // Load any BIOS blobs requested. CGB BIOS = 2304 bytes; DMG = 256.
     if (cgb_bios_path) {
@@ -1816,6 +2325,17 @@ int main(int argc, char** argv) {
     for (int i = 4; i < 24; ++i)
         systemGbPalette[i] = systemGbPalette[i & 3];
 
+#ifndef NO_LINK
+    PeerPipes link_pipes;
+    PeerProcess link_peer;
+    if (link_mode != LINK_DISCONNECTED &&
+        !start_link(link_mode, roms[0].c_str(), link_pipes, link_peer)) {
+        fprintf(stderr, "gb_suite_runner: GB link setup failed\n");
+        finish_link(link_pipes, link_peer);
+        return 1;
+    }
+#endif
+
     int n_pass = 0, n_fail = 0, n_timeout = 0, n_bad = 0, n_skip = 0;
     std::vector<TestResult> results;
     std::vector<std::string> labels;
@@ -1862,6 +2382,22 @@ int main(int argc, char** argv) {
                verdict_label(r.verdict), r.mode.c_str(), r.frames_run,
                labels[i].c_str(), r.detail.c_str());
     }
+
+#ifndef NO_LINK
+    if (link_mode != LINK_DISCONNECTED) {
+        bool peer_ok = finish_link(link_pipes, link_peer);
+        int bad = check_link_echo();
+        fprintf(stderr,
+                "[link] %zu transfers through the link, %d bad replies, "
+                "%d ROMs without the reply in SB\n",
+                g_link_sent.size(), bad, g_link_sb_bad);
+        if (!peer_ok || bad != 0 || g_link_sb_bad != 0 ||
+            g_link_sent.empty()) {
+            fprintf(stderr, "[ci] GB link exchange FAILED\n");
+            return 3;
+        }
+    }
+#endif
 
     if (g_min_pass >= 0) {
         if (n_pass >= g_min_pass) {

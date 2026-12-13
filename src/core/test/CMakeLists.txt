@@ -517,6 +517,24 @@ if(VBAM_TEST_GB_MTS_ROMS AND IS_DIRECTORY "${VBAM_TEST_GB_MTS_ROMS}")
         TIMEOUT 1200)
     message(STATUS "vbam-core test: gb.mooneye enabled "
         "(roms=${VBAM_TEST_GB_MTS_ROMS} floor=${VBAM_TEST_GB_MTS_MIN_PASS})")
+
+    # The same ROMs with a Game Boy link up, over IPC and over TCP on
+    # 127.0.0.1, to a second gb_suite_runner process running an echo
+    # program on external clock: a connected link must not change how a
+    # single console behaves (same floor), and every serial byte must make
+    # the round trip to the peer and back intact.
+    if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID)
+        foreach(_mode ipc socket)
+            add_test(NAME gb.mooneye.link.${_mode}
+                     COMMAND gb_suite_runner
+                             "--min-pass" "${VBAM_TEST_GB_MTS_MIN_PASS}"
+                             "--link" "${_mode}"
+                             "${VBAM_TEST_GB_MTS_ROMS}")
+            set_tests_properties(gb.mooneye.link.${_mode} PROPERTIES
+                LABELS "gb;accuracy;link"
+                TIMEOUT 600)
+        endforeach()
+    endif()
 else()
     message(VERBOSE
         "vbam-core test: gb.mooneye SKIPPED — set VBAM_TEST_GB_MTS_ROMS to enable")
