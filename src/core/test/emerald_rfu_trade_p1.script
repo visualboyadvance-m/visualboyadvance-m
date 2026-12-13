@@ -8,4 +8,7 @@ waitpeer
 # groups once it shows, and on to the room.
 mashmap A 25 25 4000
 waitpeer
+# The cable's stall (emerald_trade_p1.script): the adapter's link has to
+# carry the session over it as well.
+pause 1500
 include emerald_trade_room_p1.script

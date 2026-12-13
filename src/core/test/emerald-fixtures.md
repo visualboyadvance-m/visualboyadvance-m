@@ -46,19 +46,19 @@ start: CONTINUE, walk to the Cable Club desk and open its menu.
 
 Each scenario runs over the cable and over the Wireless Adapter, on the
 IPC link and the socket link (`link.emerald.<scenario>.<ipc|socket>`,
-`link.emerald.<scenario>.rfu.<ipc|socket>`). The wireless ones over
-sockets are only registered with `-DVBAM_TEST_EMERALD_RFU_SOCKET=ON`:
-about one session in fifteen breaks down there where the games leave the
-lobby for the room. The way to the room is all that differs:
+`link.emerald.<scenario>.rfu.<ipc|socket>`), and over the adapter on a
+socket link 50 ms each way (`link.emerald.<scenario>.rfu.socket.latency`).
+The way to the room is all that differs:
 
 - over the cable (`emerald_<scenario>_p0/p1.script`) the desk's menu
-  links the two games, and player 2 stalls for 1.5 s in the Trade
-  Center, as a window that loses focus with pause-when-inactive would;
+  links the two games;
 - with the adapter (`emerald_rfu_<scenario>_p0/p1.script`, from
   `emerald_rfu_club.script`) the same desk runs the Direct Corner: after
   the save, player 1 becomes the group's LEADER and player 2 joins it.
-  There is no stall: the adapter's link carries a session over a few
-  hundred milliseconds of one, not 1.5 s.
+
+In the trade, player 2 stalls for 1.5 s in the Trade Center, as a
+window that loses focus with pause-when-inactive would, and the link has
+to carry the session over it.
 
 The scripts navigate by the
 game's own state (map, player position, menu cursors and callbacks in
@@ -105,6 +105,6 @@ The wireless scenarios have no recordings: the adapter's emulation
 answers by wall-clock time and by when the partner's data arrived, so
 the same session does not give the same answers twice, and a recording
 cannot be replayed word for word as the cable's is. Without the ROM they
-do not run. Nor do they run over a link with an Internet's latency: at
-20 ms each way the game gets as far as "Is this trade okay?" and then
-reports a communication error.
+do not run; `link_rfu_runner` (`link.rfu.*`) tests the adapter's link
+then, speaking its protocol as the game's library does and checking that
+every packet crosses once and in order.

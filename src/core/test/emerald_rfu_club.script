@@ -15,10 +15,10 @@
 #               save before the link takes as long as the flash write.
 #
 # The wireless scenarios also meet (waitpeer) at the leader menu and in the
-# room. Nothing in the adapter's link holds one game back for the other,
-# as the cable's transfers do, and a test runs both unthrottled: a game
-# that got far enough ahead ran out the frame budgets of its waits for the
-# other's (the partner joining, sitting down).
+# room. Until the games are in a session nothing in the adapter's link
+# holds one back for the other, as the cable's transfers do, and a test
+# runs both unthrottled: a game that got far enough ahead ran out the
+# frame budgets of its waits for the other's (the partner joining).
 include emerald_club.script
 # "You may interact directly with your friends here.", then the menu.
 mashmem A 300 0x0203CD94 02
