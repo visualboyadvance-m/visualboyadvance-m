@@ -558,6 +558,13 @@ typedef struct {
     // field offsets are unchanged, sizeof grows, so mismatched old/new
     // builds refuse to share a session (layout check above).
     uint32_t core_clock[4];
+
+    // An adapter session's pacing (RfuIpcPace): the slots in the host's
+    // room (bits), and each one's core_clock when the room took its
+    // current members, from which their progress is measured. Written by
+    // the host alone. Appended last, as above.
+    uint32_t rfu_pace_base[4];
+    uint8_t rfu_pace_mask;
 } LINKDATA;
 
 // A fresh IPC session's topology: the creator alone, in slot 0, nothing in
@@ -569,8 +576,11 @@ static void LinkTopologyInit(LINKDATA* d)
     d->numtransfers = 0;
     for (int i = 0; i < 5; i++)
         d->linkdata[i] = 0xffff;
-    for (int i = 0; i < 4; i++)
+    for (int i = 0; i < 4; i++) {
         d->core_clock[i] = 0;
+        d->rfu_pace_base[i] = 0;
+    }
+    d->rfu_pace_mask = 0;
 }
 
 class RFUServer {
@@ -7068,8 +7078,117 @@ bool LinkRFUUpdate()
     return true;
 }
 
+// Pacing of an adapter session over IPC. The adapter's emulation has no
+// clock of its own between the games: each runs free and waits for the
+// other's data by wall time, so while one stopped (paused, a window
+// dragged, a process starved of CPU) the other's game went on and its RFU
+// library gave the session up after a few hundred milliseconds, and two
+// games running unthrottled drifted apart by however much emulated time a
+// wait burned on either side, piling one's packets up in the other's queue.
+// So the games of a room run in step, as the cable's do (UpdateCableIPC):
+// one that is more than kRfuIpcLeadTicks of emulated time ahead of a member
+// holds until that member catches up, and a stopped member stops the rest.
+// Their progress is counted from where each one's clock stood when the
+// room took its members, which the host alone records (rfu_pace_base):
+// with one baseline for all, one game's lead is the other's lag, so two
+// cannot both hold for each other.
+static const int32_t kRfuIpcLeadTicks = 2 * (TICKS_PER_SECOND / 60);
+static uint32_t rfu_ipc_unpublished = 0;
+static uint8_t rfu_ipc_room = 0; // the members the host last recorded
+
+// The host's side: record the room's members and their clocks whenever
+// they change.
+static void RfuIpcHostRecord()
+{
+    if (!rfu_ishost) {
+        // Only a host writes the room; one that stopped hosting closes it.
+        if (rfu_ipc_room && linkmem->rfu_pace_mask == rfu_ipc_room)
+            linkmem->rfu_pace_mask = 0;
+        rfu_ipc_room = 0;
+        return;
+    }
+    uint8_t room = 0;
+    for (int i = 0; i < 4; i++)
+        if (i != vbaid && (linkmem->linkflags & (1 << i))
+            && (linkmem->rfu_is_host[vbaid] & (1 << i)))
+            room |= (uint8_t)(1 << i);
+    if (room)
+        room |= (uint8_t)(1 << vbaid);
+    // The shared room is checked as well: a new session (InitIPC) starts
+    // with none, whatever this process recorded in the last.
+    if (room == rfu_ipc_room && linkmem->rfu_pace_mask == room)
+        return;
+    rfu_ipc_room = room;
+    linkmem->rfu_pace_mask = 0; // while the bases change
+    for (int i = 0; i < 4; i++)
+        if (room & (1 << i))
+            linkmem->rfu_pace_base[i] = linkmem->core_clock[i];
+    linkmem->rfu_pace_mask = room;
+}
+
+// How far this game is ahead of the room's member furthest behind, in
+// ticks (0 when it is in no room, or no one is behind).
+static int32_t RfuIpcLead()
+{
+    const uint8_t room = linkmem->rfu_pace_mask;
+    if (!(room & (1 << vbaid)))
+        return 0;
+    const int32_t mine = (int32_t)(linkmem->core_clock[vbaid]
+        - linkmem->rfu_pace_base[vbaid]);
+    int32_t lead = 0;
+    for (int i = 0; i < 4; i++) {
+        if (i == vbaid || !(room & (1 << i))
+            || !(linkmem->linkflags & (1 << i)))
+            continue;
+        const int32_t theirs = (int32_t)(linkmem->core_clock[i]
+            - linkmem->rfu_pace_base[i]);
+        if (mine - theirs > lead)
+            lead = mine - theirs;
+    }
+    return lead;
+}
+
+static void RfuIpcPace(int ticks)
+{
+    rfu_ipc_unpublished += (uint32_t)ticks;
+    if (rfu_ipc_unpublished < kClockPublishTicks && !transfer_direction)
+        return;
+    linkmem->core_clock[vbaid] += rfu_ipc_unpublished;
+    rfu_ipc_unpublished = 0;
+    RfuIpcHostRecord();
+    if (RfuIpcLead() <= kRfuIpcLeadTicks)
+        return;
+    int dry = 0;
+    while (!LinkIsClosing() && RfuIpcLead() > kRfuIpcLeadTicks) {
+        if (link_doorbell_self >= 0 && link_doorbell[link_doorbell_self] != NULL)
+            WaitForSingleObject(link_doorbell[link_doorbell_self], 1);
+        else {
+#ifdef _WIN32
+            Sleep(1);
+#else
+            struct timespec ts = { 0, 1000 * 1000 };
+            nanosleep(&ts, NULL);
+#endif
+        }
+        // The host may have left the room or closed the session while we
+        // wait: RfuIpcLead() reads the room afresh. Every ~2 s make sure
+        // the members we wait on still exist.
+        if (++dry >= 2048) {
+            dry = 0;
+            const uint8_t room = linkmem->rfu_pace_mask;
+            bool alive = false;
+            for (int i = 0; i < 4; i++)
+                if (i != vbaid && (room & (1 << i)) && LinkPeerAlive(i))
+                    alive = true;
+            if (!alive)
+                break;
+        }
+    }
+}
+
 static void UpdateRFUIPC(int ticks)
 {
+    RfuIpcPace(ticks);
     if (rfu_enabled) {
         rfu_transfer_end -= ticks;
 
