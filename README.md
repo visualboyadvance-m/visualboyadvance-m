@@ -182,6 +182,7 @@ Here is the list:
 | `ENABLE_SDL`                     | Build the SDL port                                                                 | ON - Linux/BSD, OFF - rest                        |
 | `ENABLE_LIBRETRO`                | Build the libretro core                                                            | ON (OFF - Retro68)                                |
 | `ENABLE_LINK`                    | Enable GBA/GB linking functionality                                                | ON (OFF - Android)                                |
+| `ENABLE_UPNP`                    | Forward the link server port on the router with UPnP (miniupnpc)                   | ON with ENABLE_LINK (OFF - Retro68)               |
 | `BUILD_TESTING`                  | Build the tests                                                                    | ON (OFF - Android, Retro68, not a git checkout)   |
 | `UPSTREAM_RELEASE`               | Official release build: release CPU tuning, codesigning, release zips              | OFF                                               |
 | `NIGHTLY_BUILD`                  | Nightly build: check the nightly server for updates                                | OFF                                               |

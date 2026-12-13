@@ -107,6 +107,18 @@ endif()
 
 option(ENABLE_LINK "Enable GBA linking functionality" ${ENABLE_LINK_DEFAULT})
 
+# UPnP port mapping for the network link server and the link dialog's public
+# address, on the vendored miniupnpc (third_party/miniupnpc). Only meaningful
+# with the network link; off on Classic Mac OS, whose MacTCP layer has no
+# multicast for SSDP discovery.
+if(ENABLE_LINK AND NOT VBAM_TARGET_RETRO68)
+    set(ENABLE_UPNP_DEFAULT ON)
+else()
+    set(ENABLE_UPNP_DEFAULT OFF)
+endif()
+
+option(ENABLE_UPNP "Map the link server port on the router with UPnP" ${ENABLE_UPNP_DEFAULT})
+
 # --- Dependency predicates -------------------------------------------------
 #
 # Which third-party libraries are worth looking for follows from the frontend

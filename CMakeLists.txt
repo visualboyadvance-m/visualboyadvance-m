@@ -683,6 +683,10 @@ if(NOT TRANSLATIONS_ONLY)
         set(SFML_LIBRARIES sfml-system sfml-network)
     endif()
 
+    if(ENABLE_UPNP)
+        add_subdirectory(third_party/miniupnpc EXCLUDE_FROM_ALL)
+    endif()
+
     add_subdirectory(src/core)
     add_subdirectory(src/components)
     # The SDL and libretro frontends are desktop/RetroArch targets; the Android

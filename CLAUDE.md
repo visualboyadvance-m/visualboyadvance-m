@@ -42,6 +42,12 @@ make -j$(nproc)
 - `ENABLE_QT`: Build the Qt 6 port (default: OFF; needs Qt6 Core/Gui/Widgets/OpenGL/OpenGLWidgets/Network/PrintSupport)
 - `ENABLE_DEBUGGER`: Enable the debugger (default: ON; OFF on Android, Retro68)
 - `ENABLE_LINK`: Enable GBA linking functionality (default: ON; OFF on Android)
+- `ENABLE_UPNP`: UPnP for the network link on the vendored miniupnpc
+  (`third_party/miniupnpc`; default: ON with `ENABLE_LINK`, OFF on Retro68;
+  `VBAM_ENABLE_UPNP`): `src/core/gba/linkUpnp.*` forwards the server's TCP
+  port on the router from a worker thread while it listens (not on
+  loopback; INI `GBA/LinkUPnP`), and the Start Network Link dialogs show the
+  public IP (UPnP, else `https://api.ipify.org`)
 - `ENABLE_FFMPEG`: Enable ffmpeg A/V recording (default: AUTO)
 - `ENABLE_ONLINEUPDATES`: "Check for updates" in the wx port (default: ON;
   Linux and Android have only wxSparkle, and the Android APK then asks for

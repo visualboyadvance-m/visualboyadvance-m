@@ -434,6 +434,14 @@ else()
     add_compile_definitions(NO_LINK)
 endif()
 
+# ENABLE_LINK can still be turned off after the option is declared (DOS).
+if(ENABLE_UPNP AND NOT ENABLE_LINK)
+    set(ENABLE_UPNP OFF)
+endif()
+if(ENABLE_UPNP)
+    add_compile_definitions(VBAM_ENABLE_UPNP)
+endif()
+
 # gettext/libintl: the wx port's translations and the link code's messages.
 if(VBAM_NEED_NLS)
     find_path(LIBINTL_INC libintl.h)
