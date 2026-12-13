@@ -2614,6 +2614,28 @@ bool CableServer::Recv(void)
     return true;
 }
 
+// One look for a Game Boy byte on a link socket, without waiting: 1 when
+// one was read into *out, 0 when none has arrived, -1 when the peer is gone.
+// The external-clock side polls with this at every serial tick while it has
+// a transfer armed -- some 55 times a frame. It used to go through the
+// selector with its minimal 1 ms wait, which Windows rounds up to its timer
+// tick; even a 1 us select() costs a few hundred microseconds there. Either
+// way a waiting slave ran at a fraction of full speed and fell hundreds of
+// frames behind its master (Pokémon Crystal's Cable Club check-in timed out
+// on the master's side). A non-blocking receive costs microseconds.
+static int PollGBByte(sf::TcpSocket& sock, uint8_t* out)
+{
+    size_t nr = 0;
+    sock.setBlocking(false);
+    sf::Socket::Status status = sock.receive(out, 1, nr);
+    sock.setBlocking(true);
+    if (status == sf::Socket::Status::Done && nr > 0)
+        return 1;
+    if (status == sf::Socket::Status::Disconnected || status == sf::Socket::Status::Error)
+        return -1;
+    return 0;
+}
+
 void CableServer::SendGB(void)
 {
     if (lanlink.numslaves == 1) {
@@ -2628,6 +2650,22 @@ bool CableServer::RecvGB(int timeout_ms)
 {
     if (lanlink.numslaves != 1)
         return false;
+
+    if (timeout_ms <= 0) {
+        if (LinkIsClosing())
+            return false;
+        uint8_t recv_byte = 0;
+        const int r = PollGBByte(tcpsocket[1], &recv_byte);
+        if (r < 0) {
+            systemScreenMessage(_("Player 2 disconnected."));
+            tcpsocket[1].disconnect();
+            RequestLinkClose();
+            return false;
+        }
+        if (r > 0)
+            cable_gb_data[1] = recv_byte;
+        return r > 0;
+    }
 
     sf::Clock budget;
     do {
@@ -2767,6 +2805,21 @@ void CableClient::CheckConn(int budget_ms)
 // even with a long user-configured timeout.
 bool CableClient::RecvGB(int timeout_ms)
 {
+    if (timeout_ms <= 0) {
+        if (LinkIsClosing())
+            return false;
+        uint8_t recv_byte = 0;
+        const int r = PollGBByte(lanlink.tcpsocket, &recv_byte);
+        if (r < 0) {
+            systemScreenMessage(_("Server disconnected."));
+            RequestLinkClose();
+            return false;
+        }
+        if (r > 0)
+            cable_gb_data[0] = recv_byte;
+        return r > 0;
+    }
+
     sf::Clock budget;
     do {
         if (LinkIsClosing())
