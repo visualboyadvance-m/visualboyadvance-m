@@ -1894,15 +1894,26 @@ MainFrame::MainFrame()
 #ifndef NO_LINK
       gba_link_observer_(config::OptionID::kGBALinkHost,
                          std::bind(&MainFrame::EnableNetworkMenu, this)),
+      gba_link_upnp_observer_(config::OptionID::kGBALinkUPnP,
+                              [](config::Option* option) {
+                                  link_upnp::SetEnabled(option->GetBool());
+                              }),
 #endif
       keep_on_top_styler_(this),
       status_bar_observer_(config::OptionID::kGenStatusBar,
                            std::bind(&MainFrame::OnStatusBarChanged, this)) {
+#ifndef NO_LINK
+    // The options are loaded by now; the observer follows later changes.
+    link_upnp::SetEnabled(OPTION(kGBALinkUPnP));
+#endif
 }
 
 MainFrame::~MainFrame() {
 #ifndef NO_LINK
     CloseLink();
+    // Remove the server's port mapping from the router, and stop the link
+    // dialog's address lookup from calling back into the closing GUI.
+    link_upnp::Shutdown();
 #endif
 }
 

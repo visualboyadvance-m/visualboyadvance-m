@@ -75,6 +75,7 @@ enum class OptionID {
     kGBALinkProto,
     kGBALinkTimeout,
     kGBALinkType,
+    kGBALinkUPnP,
 #endif
     kGBAROMDir,
     kGBADarken,

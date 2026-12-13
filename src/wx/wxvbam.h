@@ -36,6 +36,7 @@
 
 #ifndef NO_LINK
 #include "core/gba/gbaLink.h"
+#include "core/gba/linkUpnp.h"
 #endif
 
 #ifndef NO_FFMPEG
@@ -418,6 +419,7 @@ private:
     bool init_complete_ = false;
 #ifndef NO_LINK
     const config::OptionsObserver gba_link_observer_;
+    const config::OptionsObserver gba_link_upnp_observer_;
 #endif
     const widgets::KeepOnTopStyler keep_on_top_styler_;
     const config::OptionsObserver status_bar_observer_;

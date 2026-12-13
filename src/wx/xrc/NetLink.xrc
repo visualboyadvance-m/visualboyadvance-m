@@ -136,6 +136,50 @@
         </object>
       </object>
       <object class="sizeritem">
+        <flag>wxALL</flag>
+        <border>5</border>
+        <object class="wxCheckBox" name="LinkUPnP">
+          <label>Forward the port on the router (UPnP)</label>
+        </object>
+      </object>
+      <object class="sizeritem">
+        <flag>wxEXPAND</flag>
+        <object class="wxBoxSizer">
+          <orient>wxHORIZONTAL</orient>
+          <object class="sizeritem">
+            <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
+            <border>5</border>
+            <object class="wxStaticText" name="PublicIPLab">
+              <label>Public IP:</label>
+            </object>
+          </object>
+          <object class="sizeritem">
+            <flag>wxALL|wxEXPAND</flag>
+            <border>5</border>
+            <option>1</option>
+            <object class="wxTextCtrl" name="PublicIP">
+              <style>wxTE_READONLY</style>
+            </object>
+          </object>
+          <object class="sizeritem">
+            <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
+            <border>5</border>
+            <object class="wxButton" name="CopyPublicIP">
+              <label>Copy</label>
+              <style>wxBU_EXACTFIT</style>
+            </object>
+          </object>
+        </object>
+      </object>
+      <object class="sizeritem">
+        <flag>wxLEFT|wxRIGHT|wxEXPAND</flag>
+        <border>5</border>
+        <object class="wxStaticText" name="PublicIPNote">
+          <label/>
+          <wrap>300</wrap>
+        </object>
+      </object>
+      <object class="sizeritem">
         <flag>wxALL|wxEXPAND</flag>
         <border>5</border>
         <object class="wxStdDialogButtonSizer" name="m_stdBtnSizer143">

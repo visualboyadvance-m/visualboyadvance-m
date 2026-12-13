@@ -39,6 +39,18 @@
 #include <wx/valtext.h>
 #include <wx/wfstream.h>
 
+#ifndef NO_LINK
+#include <wx/clipbrd.h>
+#include <wx/version.h>
+#if wxCHECK_VERSION(3, 1, 5)
+#include <wx/webrequest.h>
+#if wxUSE_WEBREQUEST
+// The link dialog's public address falls back to an HTTPS echo service.
+#define VBAM_LINK_PUBLIC_IP_HTTPS 1
+#endif
+#endif
+#endif
+
 #include "core/gb/gb.h"
 #include "core/gb/gbCheats.h"
 #include "core/gb/gbGlobals.h"
@@ -135,7 +147,189 @@ public:
 
         XRCCTRL(*dlg, "Link3P", wxRadioButton)->Enable(!gb2p);
         XRCCTRL(*dlg, "Link4P", wxRadioButton)->Enable(!gb2p);
+        StartPublicIpLookup();
         ev.Skip(); // let TransferDataToWindow run
+    }
+
+    // The public address, shown read-only and looked up on every show
+    // without blocking the dialog: first the router's own over UPnP (on a
+    // worker thread), and when there is no router or its address is not
+    // public, an HTTPS echo service (wxWebRequest, asynchronous).
+    int ip_lookup = 0;          // the current lookup; older answers are dropped
+    std::string upnp_address;   // the router's address when it is not public
+#ifdef VBAM_LINK_PUBLIC_IP_HTTPS
+    wxWebRequest ip_request;
+    int ip_request_lookup = 0;
+#endif
+
+    static bool PublicIpAvailable()
+    {
+#ifdef VBAM_LINK_PUBLIC_IP_HTTPS
+        return true;
+#else
+        return link_upnp::Compiled();
+#endif
+    }
+
+    void InitPublicIp()
+    {
+        auto* upnp = XRCCTRL(*dlg, "LinkUPnP", wxCheckBox);
+        if (link_upnp::Compiled())
+            upnp->SetValidator(widgets::OptionBoolValidator(config::OptionID::kGBALinkUPnP));
+        else
+            upnp->Hide();
+
+        if (!PublicIpAvailable()) {
+            XRCCTRL(*dlg, "PublicIPLab", wxStaticText)->Hide();
+            XRCCTRL(*dlg, "PublicIP", wxTextCtrl)->Hide();
+            XRCCTRL(*dlg, "CopyPublicIP", wxButton)->Hide();
+            XRCCTRL(*dlg, "PublicIPNote", wxStaticText)->Hide();
+            return;
+        }
+
+        dlg->Bind(wxEVT_BUTTON, &NetLink_t::CopyPublicIp, this, XRCID("CopyPublicIP"));
+#ifdef VBAM_LINK_PUBLIC_IP_HTTPS
+        dlg->Bind(wxEVT_WEBREQUEST_STATE, &NetLink_t::OnIpRequestState, this);
+#endif
+    }
+
+    void StartPublicIpLookup()
+    {
+        if (!PublicIpAvailable())
+            return;
+
+        XRCCTRL(*dlg, "PublicIP", wxTextCtrl)->SetValue(_("Looking up..."));
+        XRCCTRL(*dlg, "CopyPublicIP", wxButton)->Disable();
+        SetPublicIpNote(wxEmptyString);
+        upnp_address.clear();
+        const int lookup = ++ip_lookup;
+
+#ifdef VBAM_LINK_PUBLIC_IP_HTTPS
+        if (ip_request.IsOk() && ip_request.GetState() == wxWebRequest::State_Active)
+            ip_request.Cancel();
+        ip_request = wxWebRequest();
+#endif
+
+        // Called on the worker thread, or right away when UPnP is off. The
+        // dialog lives as long as the main frame, whose destructor calls
+        // link_upnp::Shutdown(), after which this is never called.
+        wxDialog* d = dlg;
+        NetLink_t* self = this;
+        link_upnp::QueryExternalAddressAsync([d, self, lookup](const std::string& address) {
+            d->CallAfter([self, lookup, address] { self->OnUpnpAddress(lookup, address); });
+        });
+    }
+
+    void OnUpnpAddress(int lookup, const std::string& address)
+    {
+        if (lookup != ip_lookup)
+            return;
+
+        if (link_upnp::IsPublic(link_upnp::ClassifyIPv4(address))) {
+            ShowPublicIp(address);
+            return;
+        }
+
+        upnp_address = address;
+
+#ifdef VBAM_LINK_PUBLIC_IP_HTTPS
+        // A service that answers with the bare address; it is sent nothing
+        // but a generic User-Agent.
+        wxWebSession& session = wxWebSession::GetDefault();
+        if (session.IsOpened()) {
+            ip_request = session.CreateRequest(dlg, "https://api.ipify.org");
+            if (ip_request.IsOk()) {
+                ip_request.SetHeader("User-Agent", "VisualBoyAdvance-M");
+#if wxCHECK_VERSION(3, 3, 0)
+                ip_request.SetTimeouts(10 * 1000, 10 * 1000);
+#endif
+                ip_request_lookup = lookup;
+                ip_request.Start();
+                return;
+            }
+        }
+#endif
+
+        ShowPublicIp(std::string());
+    }
+
+#ifdef VBAM_LINK_PUBLIC_IP_HTTPS
+    void OnIpRequestState(wxWebRequestEvent& ev)
+    {
+        std::string address;
+
+        switch (ev.GetState()) {
+        case wxWebRequest::State_Completed: {
+            if (ev.GetResponse().IsOk() && ev.GetResponse().GetStatus() == 200) {
+                wxString body = ev.GetResponse().AsString();
+                body.Trim(true).Trim(false);
+                const std::string text(body.utf8_str());
+                if (link_upnp::ClassifyIPv4(text) != link_upnp::AddressKind::kInvalid)
+                    address = text;
+            }
+            break;
+        }
+        case wxWebRequest::State_Failed:
+        case wxWebRequest::State_Unauthorized:
+            break;
+        default:
+            // Active, Idle, or a lookup this one replaced (Cancelled).
+            return;
+        }
+
+        if (ip_request_lookup != ip_lookup)
+            return;
+
+        ip_request = wxWebRequest();
+        ShowPublicIp(address);
+    }
+#endif
+
+    // Shows `address` (the router's private one, or "Unavailable", when
+    // empty), with a note when the router's own address is not public.
+    void ShowPublicIp(const std::string& address)
+    {
+        wxString shown = wxString::FromUTF8(address.c_str());
+        if (shown.empty())
+            shown = upnp_address.empty() ? wxString(_("Unavailable"))
+                                         : wxString::FromUTF8(upnp_address.c_str());
+
+        XRCCTRL(*dlg, "PublicIP", wxTextCtrl)->SetValue(shown);
+        XRCCTRL(*dlg, "CopyPublicIP", wxButton)->Enable(!address.empty() || !upnp_address.empty());
+
+        wxString note;
+        if (!upnp_address.empty()) {
+            const wxString router = wxString::FromUTF8(upnp_address.c_str());
+            if (link_upnp::ClassifyIPv4(upnp_address) == link_upnp::AddressKind::kSharedCgn)
+                note.Printf(_("Your router's internet address, %s, is carrier-grade NAT: players on the internet cannot connect to this computer, even with the port forwarded."),
+                            router);
+            else
+                note.Printf(_("Your router's internet address, %s, is private (it is behind another router): players on the internet cannot connect unless that router forwards the port too."),
+                            router);
+        }
+        SetPublicIpNote(note);
+    }
+
+    void SetPublicIpNote(const wxString& note)
+    {
+        auto* lab = XRCCTRL(*dlg, "PublicIPNote", wxStaticText);
+        if (lab->GetLabel() == note)
+            return;
+        lab->SetLabel(note);
+        lab->Wrap(300);
+        lab->Show(!note.empty());
+        dlg->Layout();
+        dlg->Fit();
+    }
+
+    void CopyPublicIp(wxCommandEvent& ev)
+    {
+        (void)ev; // unused param
+        const wxString address = XRCCTRL(*dlg, "PublicIP", wxTextCtrl)->GetValue();
+        if (wxTheClipboard->Open()) {
+            wxTheClipboard->SetData(new wxTextDataObject(address));
+            wxTheClipboard->Close();
+        }
     }
     // attached to OK, so skip when OK
     void NetConnect(wxCommandEvent& ev)
@@ -2313,6 +2507,7 @@ wxDialog* MainFrame::LoadDialog(const wxString& name)
                 d->Connect(wxEVT_INIT_DIALOG,
                     wxInitDialogEventHandler(NetLink_t::OnInitDialog),
                     NULL, &net_link_handler);
+                net_link_handler.InitPublicIp();
                 d->Fit();
             }
             dialogs_initialized_.insert("NetLink");
