@@ -1,0 +1,8 @@
+# Test fixtures are byte-exact images: never convert line endings or diff
+# them as text (a battery save of mostly 0xFF bytes reads as text to git).
+*.sav binary
+*.gb binary
+*.gbc binary
+*.gba binary
+*.elf binary
+*.gz binary
