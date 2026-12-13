@@ -7319,11 +7319,21 @@ uint16_t gbLinkUpdateIPC(uint8_t b, int gbSerialOn) //used on external clock
         if (gba_link_enabled) {
             //Single Computer
             if (GetLinkMode() == LINK_GAMEBOY_IPC) {
-                uint32_t tm; // = GetTickCount();
-                //do {
-                WaitForSingleObject(linksync[1 - linkid], linktimeout);
+                uint32_t tm;
+                // Poll: take the master's byte if it has clocked one, and
+                // otherwise let this console run on, as a real one does
+                // while it waits for the other's clock (the socket link's
+                // slave polls the same way). This used to wait up to
+                // linktimeout for the master here, at every serial tick
+                // with a transfer armed, which froze this console's time
+                // while the master's ran on: bytes the master sent a frame
+                // apart landed within one of ours, each overwrote the one
+                // before ahead of the game's once-a-frame read of the last
+                // byte received, and Pokémon Crystal's Cable Club check-in (the
+                // master's few $d1 bytes, then $00 acknowledgements) left
+                // the slave waiting for the $d1 it had been overrun on.
+                WaitForSingleObject(linksync[1 - linkid], 0);
                 ResetEvent(linksync[1 - linkid]);
-                //} while (!linkmem->linkcmd[1-linkid] && (GetTickCount()-tm)<(uint32_t)linktimeout);
                 if (linkmem->linkcmd[1 - linkid]) {
                     dat = (uint8_t)linkmem->linkdata[1 - linkid];
                     linkmem->linkcmd[1 - linkid] = 0;
