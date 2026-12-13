@@ -3798,6 +3798,21 @@ static void JoyBusShutdown()
 
 #define MAX_CLIENTS (lanlink.numslaves + 1)
 
+// One queued packet of a peer's, into the receive ring. The sender's id
+// indexes the five-player tables when the game takes the packet (0x26), so
+// one out of range from a broken or hostile peer is given its own player's:
+// it can no longer write past them. (The length is a byte and the packet
+// holds 255 words: it cannot overrun.)
+static void RFUReadQueued(sf::Packet& packet, rfu_datarec& rec, int from)
+{
+    packet >> rec.len;
+    for (int k = 0; k < rec.len; k++)
+        packet >> rec.data[k];
+    packet >> rec.gbaid;
+    if (!packet || rec.gbaid >= MAX_CLIENTS)
+        rec.gbaid = (uint8_t)from;
+}
+
 // Server
 RFUServer::RFUServer(void)
 {
@@ -3863,14 +3878,8 @@ void RFUServer::DeSerialize(sf::Packet& packet, int slave)
             packet >> rfu_data.rfu_is_host[i];
             packet >> num_data_sent;
 
-            for (int j = rfu_data.rfu_listback[i]; j <= (rfu_data.rfu_listback[i] + num_data_sent); j++) {
-                packet >> rfu_data.rfu_datalist[i][j & 0xff].len;
-
-                for (int k = 0; k < rfu_data.rfu_datalist[i][j & 0xff].len; k++)
-                    packet >> rfu_data.rfu_datalist[i][j & 0xff].data[k];
-
-                packet >> rfu_data.rfu_datalist[i][j & 0xff].gbaid;
-            }
+            for (int j = rfu_data.rfu_listback[i]; j <= (rfu_data.rfu_listback[i] + num_data_sent); j++)
+                RFUReadQueued(packet, rfu_data.rfu_datalist[i][j & 0xff], slave);
 
             rfu_data.rfu_listback[i] = (rfu_data.rfu_listback[i] + num_data_sent) & 0xff;
         }
@@ -3996,14 +4005,8 @@ void RFUClient::DeSerialize(sf::Packet& packet)
             packet >> rfu_data.rfu_is_host[i];
             packet >> num_data_sent;
 
-            for (int j = rfu_data.rfu_listback[i]; j <= (rfu_data.rfu_listback[i] + num_data_sent); j++) {
-                packet >> rfu_data.rfu_datalist[i][j & 0xff].len;
-
-                for (int k = 0; k < rfu_data.rfu_datalist[i][j & 0xff].len; k++)
-                    packet >> rfu_data.rfu_datalist[i][j & 0xff].data[k];
-
-                packet >> rfu_data.rfu_datalist[i][j & 0xff].gbaid;
-            }
+            for (int j = rfu_data.rfu_listback[i]; j <= (rfu_data.rfu_listback[i] + num_data_sent); j++)
+                RFUReadQueued(packet, rfu_data.rfu_datalist[i][j & 0xff], 0);
 
             rfu_data.rfu_listback[i] = (rfu_data.rfu_listback[i] + num_data_sent) & 0xff;
         }
@@ -4364,6 +4367,13 @@ static void StartRFUSocket(uint16_t value)
                             // on MarioGolfAdv lobby(might be due to leftover data when switching from host to join mode at the same time?)
                             rfu_id = (uint16_t)rfu_masterdata[0];
                             gbaid = (rfu_id - 0x61f1) >> 3;
+                            // The id is a room's that a peer broadcast:
+                            // one that names no player is ours (no join),
+                            // not an index past the player tables.
+                            if (gbaid < 0 || gbaid >= rfu_data.numgbas || gbaid >= 5) {
+                                gbaid = linkid;
+                                rfu_id = (uint16_t)((linkid << 3) + 0x61f1);
+                            }
                             rfu_idx = rfu_id;
                             gbaidx = gbaid;
                             rfu_lastcmd2 = 0;
