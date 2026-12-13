@@ -1,0 +1,6 @@
+# Cable Club room, the link slave (hSerialConnectionStatus 1: the game
+# shows the other player on the left): from the door to the right seat,
+# facing the table.
+walk RIGHT 2
+walk UP 3
+press LEFT 3

@@ -1,0 +1,403 @@
+# How crystal_cyndaquil.sav and crystal_totodile.sav were made (see
+# crystal-fixtures.md): a new game of Pokémon Crystal 1.1, played under
+# gb_link_runner with no link and no save, to the first Pokémon Center's
+# second floor, where the game saves. Cyndaquil as written; for Totodile,
+# "walk RIGHT 3" in part 3 (the ball to the right). Run as
+#
+#   gb_link_runner --mode ipc --no-link --rom <Crystal> --sav0 none --sav1 none \
+#       --script0 crystal_newgame.script --script1 crystal_newgame.script \
+#       --dump <dir> --speed 0 --flee-battles 01:d22d
+#
+# and the battery is <dir>/p0_crystal.sav. The intro takes the defaults:
+# a boy, the clock left at 10:00, the name CHRIS (the first of the list),
+# no nicknames, the rival SILVER. Wild battles are run from (--flee-battles);
+# the rival's is fought with A (the first move). The walks between maps
+# came from the pokecrystal disassembly's collision maps.
+# part 1: intro, Mom's Pokegear
+run 300
+press START 5
+run 120
+press A 5
+run 200
+press A 5
+run 200
+press A 5
+run 200
+press A 5
+run 150
+press A 5
+run 150
+press A 5
+run 150
+press A 5
+run 150
+press A 5
+run 150
+press A 5
+run 150
+press A 5
+run 150
+press A 5
+run 150
+press A 5
+run 150
+press A 5
+run 150
+press A 5
+run 150
+press A 5
+run 150
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press DOWN 5
+run 20
+press A 5
+run 60
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+walk RIGHT 4
+walk UP 2
+enter UP 24 6
+walk DOWN 4
+mashmem A 6000 01:d438 00
+run 60
+where
+# part 2: Elm's lab
+walk DOWN 2
+walk LEFT 2
+enter DOWN 24 4
+walk DOWN 1
+walk LEFT 7
+walk UP 2
+enter UP 24 5
+mashmem A 9000 01:d438 00
+run 30
+where
+# part 3: the starter (no nickname)
+walk RIGHT 2
+press UP 3
+run 20
+press A 5
+run 150
+press A 5
+run 150
+press A 5
+run 150
+press A 5
+run 150
+press A 5
+run 150
+press A 5
+run 150
+press A 5
+run 150
+press A 5
+run 150
+press A 5
+run 150
+press DOWN 5
+run 20
+press A 5
+run 150
+mashmem A 6000 01:d438 00
+where
+# part 4: the aide's Potion, Route 29, Cherrygrove, Route 30, Mr. Pokemon
+walk DOWN 4
+press DOWN 12
+run 60
+mashmem A 5000 01:d438 00
+walk DOWN 2
+enter DOWN 24 4
+walk DOWN 4
+walk LEFT 4
+walk DOWN 1
+enter LEFT 24 3
+walk LEFT 15
+walk DOWN 6
+walk LEFT 5
+walk DOWN 2
+walk LEFT 8
+walk UP 6
+walk RIGHT 5
+walk UP 3
+walk LEFT 13
+walk UP 1
+walk LEFT 2
+walk UP 2
+walk LEFT 1
+walk UP 1
+walk LEFT 4
+walk DOWN 3
+walk LEFT 5
+walk DOWN 4
+walk LEFT 5
+walk UP 1
+walk LEFT 2
+walk UP 2
+walk LEFT 4
+walk UP 1
+enter LEFT 26 3
+walk LEFT 6
+walk DOWN 1
+walk LEFT 8
+walk UP 1
+walk LEFT 5
+walk UP 1
+walk LEFT 3
+walk UP 5
+enter UP 26 1
+walk UP 5
+walk RIGHT 5
+walk UP 20
+walk RIGHT 2
+walk UP 4
+walk LEFT 2
+walk UP 1
+walk LEFT 1
+walk UP 6
+walk RIGHT 1
+walk UP 11
+walk RIGHT 5
+enter UP 26 10
+run 30
+mashmem A 9000 01:d438 00
+walk DOWN 1
+enter DOWN 26 1
+run 120
+mashmem A 3000 01:d438 00
+where
+walk LEFT 5
+walk DOWN 11
+walk LEFT 1
+walk DOWN 6
+walk RIGHT 1
+walk DOWN 1
+walk RIGHT 2
+walk DOWN 4
+walk LEFT 2
+walk DOWN 20
+walk LEFT 5
+walk DOWN 5
+enter DOWN 26 3
+# part 5: the rival
+walk DOWN 5
+walk RIGHT 3
+walk DOWN 1
+walk RIGHT 4
+walk DOWN 1
+walk RIGHT 8
+press RIGHT 20
+run 100
+mashmem A 6000 01:d22d 02
+mashmem A 20000 01:d22d 00
+mashmem A 6000 01:d438 00
+run 60
+where
+# part 6: back to Elm: the officer, the rival's name, the Mystery Egg
+walk UP 1
+walk RIGHT 6
+enter RIGHT 24 3
+walk RIGHT 4
+walk DOWN 2
+walk RIGHT 2
+walk DOWN 1
+walk RIGHT 5
+walk UP 4
+walk RIGHT 5
+walk UP 3
+walk RIGHT 4
+walk DOWN 1
+walk RIGHT 1
+walk DOWN 2
+walk RIGHT 2
+walk DOWN 1
+walk RIGHT 13
+walk DOWN 3
+walk LEFT 5
+walk DOWN 6
+walk RIGHT 8
+walk UP 2
+walk RIGHT 5
+walk UP 6
+walk RIGHT 15
+enter RIGHT 24 4
+walk RIGHT 2
+walk UP 4
+walk RIGHT 4
+enter UP 24 5
+walk UP 3
+press UP 40
+run 60
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press START 5
+run 30
+press A 5
+run 120
+mashmem A 8000 01:d438 00
+run 30
+where
+walk RIGHT 1
+press UP 3
+run 10
+press A 5
+run 200
+mashmem A 8000 01:d438 00
+# part 7: Poke Balls, the catching demonstration, Cherrygrove Pokemon Center
+walk DOWN 4
+press DOWN 12
+run 60
+mashmem A 5000 01:d438 00
+walk DOWN 3
+enter DOWN 24 4
+walk DOWN 4
+walk LEFT 4
+walk DOWN 1
+enter LEFT 24 3
+walk LEFT 5
+press LEFT 12
+run 60
+mashmem A 8000 01:d438 00
+where
+walk LEFT 2
+walk UP 2
+walk LEFT 4
+walk DOWN 5
+walk LEFT 5
+walk DOWN 2
+walk LEFT 8
+walk UP 6
+walk RIGHT 5
+walk UP 3
+walk LEFT 13
+walk UP 1
+walk LEFT 2
+walk UP 2
+walk LEFT 1
+walk UP 1
+walk LEFT 4
+walk DOWN 3
+walk LEFT 5
+walk DOWN 4
+walk LEFT 5
+walk UP 1
+walk LEFT 2
+walk UP 2
+walk LEFT 4
+walk UP 1
+enter LEFT 26 3
+walk LEFT 6
+walk DOWN 1
+walk LEFT 4
+walk UP 3
+enter UP 26 5
+walk UP 4
+press A 5
+run 60
+mashmem A 6000 01:d438 00
+run 60
+walk DOWN 3
+walk LEFT 1
+walk DOWN 1
+walk LEFT 1
+enter LEFT 20 1
+walk UP 3
+walk RIGHT 4
+# part 8: save
+press START 5
+run 60
+mashmem DOWN 600 cfa9 06
+run 30
+press A 5
+run 200
+press A 5
+run 600
+dump saved
+where
+expect party 01:dcd7 01 ?? ff
+expect egg_flag 01:da75 ??
+savewrite crystal

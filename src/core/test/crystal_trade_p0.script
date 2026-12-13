@@ -1,0 +1,52 @@
+# Pokémon Crystal link trade over the cable, player 0 (Cyndaquil for
+# Totodile). Either player can end up the link's clock master: that is
+# settled in the receptionist's "Please wait", and the seat follows it.
+include crystal_club.script
+# The Trade receptionist, from (4,4): YES to trading, YES to saving; the
+# "Please wait"s last as long as the two games' check-in, so press A until
+# the Trade Center (20,2) has loaded.
+walk RIGHT 1
+walk UP 1
+press UP 3
+run 20
+waitpeer
+mashmap A 20 2 3600
+includeif crystal_seat_right.script ffcb 01
+includeif crystal_seat_left.script ffcb 02
+# The console: the trade screen comes up once the two parties have been
+# exchanged. Our Cyndaquil is the cursor's first stop: A, then TRADE.
+run 20
+press A 5
+run 1000
+press A 5
+run 60
+press RIGHT 5
+run 30
+press A 5
+run 200
+# "Trade Cyndaquil for Totodile?" opens on TRADE; tap A through it and the
+# animation until the party holds the other player's Totodile.
+mashmem A 6000 01:dcd8 9e
+# "Trade completed!", the save, and the trade screen again: CANCEL is two
+# rows down (our party, theirs, CANCEL); both players cancelling ends it.
+run 900
+press DOWN 5
+run 30
+press DOWN 5
+run 30
+press A 5
+# wScriptRunning is $ff for the whole trade screen; $00 once we are back
+# at the table.
+waitmem 3000 01:d438 00
+run 30
+includeif crystal_exit_left.script ffcb 02
+includeif crystal_exit_right.script ffcb 01
+mashmem A 3000 01:d438 00
+run 60
+where
+# What the link delivered: one Pokémon, the other player's Totodile, with
+# its nickname (TOTODILE, the species name; the OT is CHRIS either way).
+expect party 01:dcd7 01 9e ff
+expect species 01:dcdf 9e
+expect nickname 01:de41 93 8e 93 8e 83 88 8b 84 50
+expect back_in_pokecenter_2f 01:dcb5 14 01

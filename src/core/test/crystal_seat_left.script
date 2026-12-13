@@ -1,0 +1,6 @@
+# Cable Club room, the link master (hSerialConnectionStatus 2: the game
+# shows the other player on the right): from the door to the left seat,
+# facing the table.
+walk LEFT 1
+walk UP 3
+press RIGHT 3

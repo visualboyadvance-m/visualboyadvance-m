@@ -1,0 +1,26 @@
+# Shared by the Pokémon Crystal link scenarios (crystal_trade_p*.script,
+# crystal_battle_p*.script): boot into the fixture save, which stands in the
+# Cherrygrove Pokémon Center 2F at (4,4) facing up, between the Trade
+# (5,2) and Colosseum (9,2) receptionists (crystal-fixtures.md). The link
+# itself is up from boot, before any script line runs.
+#
+# Boot: the STARTs skip the intro and the title screen (more than are
+# needed; extras in the CONTINUE menu do nothing), A takes CONTINUE and A
+# again closes the player card; the Bs are no-ops on the overworld.
+run 200
+press START 5
+run 60
+press START 5
+run 60
+press START 5
+run 60
+press A 5
+run 120
+press A 5
+run 300
+press B 5
+run 30
+press B 5
+run 30
+where
+expect in_pokecenter_2f 01:dcb5 14 01 04 04

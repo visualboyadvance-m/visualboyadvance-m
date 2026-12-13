@@ -1,0 +1,5 @@
+# Cable Club room: from the left seat to the door, back to the Pokémon
+# Center 2F (which closes the link and has the receptionist see us out).
+walk DOWN 2
+walk RIGHT 1
+enter DOWN 20 1

@@ -747,3 +747,91 @@ if(TARGET emerald_link_runner)
     set_tests_properties(link.advancewars.versus.socket.latency
         PROPERTIES LABELS "link;advancewars" TIMEOUT 300)
 endif()
+# Pokémon Crystal two-process Game Boy link sessions over the Game Boy
+# link (link.crystal.{trade,battle}.{ipc,socket}), with gb_link_runner, the
+# Game Boy counterpart of emerald_link_runner. Played for real they need the
+# commercial ROM, which cannot be bundled: set VBAM_TEST_CRYSTAL_ROM to a US
+# Pokémon Crystal 1.1. Without it the same tests replay vendored recordings
+# of the sessions (crystal_{trade,battle}_p{0,1}.linktrace.gz) through the
+# link, no ROM involved; link.crystal.{trade,battle}.socket.latency replays
+# them over a socket link 50 ms each way. The saves, scripts and recordings
+# are described in crystal-fixtures.md.
+#
+#   VBAM_TEST_CRYSTAL_ROM      — path to the Crystal ROM (required)
+#   VBAM_TEST_CRYSTAL_SAV0/1   — per-player battery saves (default:
+#                                crystal_cyndaquil.sav, crystal_totodile.sav)
+#   VBAM_TEST_CRYSTAL_SCRIPTS  — directory containing the
+#                                crystal_{trade,battle}_p{0,1}.script
+#                                (default: this directory)
+if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
+    add_executable(gb_link_runner gb_link_runner.cpp)
+    target_link_libraries(gb_link_runner PRIVATE vbam-core Threads::Threads)
+    if(APPLE)
+        if(NOT LIBICONV_LIB)
+            find_library(LIBICONV_LIB NAMES libiconv iconv)
+        endif()
+        target_link_libraries(gb_link_runner PRIVATE
+            "-framework CoreFoundation" ${LIBICONV_LIB})
+    endif()
+
+    set(_crystal_sav0 "${VBAM_TEST_CRYSTAL_SAV0}")
+    if(NOT _crystal_sav0)
+        set(_crystal_sav0 "${CMAKE_CURRENT_SOURCE_DIR}/crystal_cyndaquil.sav")
+    endif()
+    set(_crystal_sav1 "${VBAM_TEST_CRYSTAL_SAV1}")
+    if(NOT _crystal_sav1)
+        set(_crystal_sav1 "${CMAKE_CURRENT_SOURCE_DIR}/crystal_totodile.sav")
+    endif()
+    set(_crystal_scripts "${VBAM_TEST_CRYSTAL_SCRIPTS}")
+    if(NOT _crystal_scripts)
+        set(_crystal_scripts "${CMAKE_CURRENT_SOURCE_DIR}")
+    endif()
+
+    if(VBAM_TEST_CRYSTAL_ROM AND EXISTS "${VBAM_TEST_CRYSTAL_ROM}"
+            AND EXISTS "${_crystal_sav0}" AND EXISTS "${_crystal_sav1}"
+            AND EXISTS "${_crystal_scripts}/crystal_club.script")
+        foreach(_scenario trade battle)
+            foreach(_mode ipc socket)
+                set(_dump "${CMAKE_CURRENT_BINARY_DIR}/crystal-${_scenario}-${_mode}")
+                file(MAKE_DIRECTORY "${_dump}")
+                # Paced at 3x real time (the runner's default): the Game
+                # Boy link has no clock of its own to keep the two games in
+                # step, the wall clock does it, as for two GUI instances.
+                add_test(NAME link.crystal.${_scenario}.${_mode}
+                         COMMAND gb_link_runner --mode ${_mode}
+                             --rom "${VBAM_TEST_CRYSTAL_ROM}"
+                             --sav0 "${_crystal_sav0}"
+                             --sav1 "${_crystal_sav1}"
+                             --script0 "${_crystal_scripts}/crystal_${_scenario}_p0.script"
+                             --script1 "${_crystal_scripts}/crystal_${_scenario}_p1.script"
+                             --dump "${_dump}"
+                             --speed 3 --timeout 2000)
+                set_tests_properties(link.crystal.${_scenario}.${_mode} PROPERTIES
+                    LABELS "link;crystal" TIMEOUT 600)
+            endforeach()
+        endforeach()
+        message(STATUS "vbam-core test: link.crystal.* enabled")
+    else()
+        foreach(_scenario trade battle)
+            foreach(_mode ipc socket)
+                add_test(NAME link.crystal.${_scenario}.${_mode}
+                         COMMAND gb_link_runner --mode ${_mode}
+                             --replay "${CMAKE_CURRENT_SOURCE_DIR}/crystal_${_scenario}"
+                             --speed 0 --timeout 2000)
+                set_tests_properties(link.crystal.${_scenario}.${_mode} PROPERTIES
+                    LABELS "link;crystal" TIMEOUT 300)
+            endforeach()
+        endforeach()
+        message(VERBOSE "vbam-core test: link.crystal.* replay recordings; set "
+            "VBAM_TEST_CRYSTAL_ROM to play them")
+    endif()
+    foreach(_scenario trade battle)
+        add_test(NAME link.crystal.${_scenario}.socket.latency
+                 COMMAND gb_link_runner --mode socket
+                     --replay "${CMAKE_CURRENT_SOURCE_DIR}/crystal_${_scenario}"
+                     --session-bytes 20 --latency-ms 50
+                     --speed 0 --timeout 2000)
+        set_tests_properties(link.crystal.${_scenario}.socket.latency
+            PROPERTIES LABELS "link;crystal" TIMEOUT 300)
+    endforeach()
+endif()

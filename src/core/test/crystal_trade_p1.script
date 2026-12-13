@@ -1,0 +1,63 @@
+# Pokémon Crystal link trade over the cable, player 1 (Totodile for
+# Cyndaquil). Either player can end up the link's clock master: that is
+# settled in the receptionist's "Please wait", and the seat follows it.
+include crystal_club.script
+# The Trade receptionist, from (4,4): YES to trading, YES to saving; the
+# "Please wait"s last as long as the two games' check-in, so press A until
+# the Trade Center (20,2) has loaded.
+walk RIGHT 1
+walk UP 1
+press UP 3
+run 20
+waitpeer
+# Talk to the receptionist a little after player 0, as two people do: in
+# her "Please wait" each game listens (external clock) for three frames,
+# then alternates every frame between clocking a byte out and listening,
+# and whichever is first heard becomes the slave. Starting on the same
+# frame, both can clock at once; the link then hands each the other's byte
+# and both games take the slave's part (a real cable gives two clock
+# masters nothing).
+run 40
+mashmap A 20 2 3600
+# A one-sided stall with the room live (a GUI window losing focus with
+# pause-when-inactive, a drag): the link has to carry the session over it.
+pause 1500
+includeif crystal_seat_right.script ffcb 01
+includeif crystal_seat_left.script ffcb 02
+# The console: the trade screen comes up once the two parties have been
+# exchanged. Our Totodile is the cursor's first stop: A, then TRADE.
+run 20
+press A 5
+run 1000
+press A 5
+run 60
+press RIGHT 5
+run 30
+press A 5
+run 200
+# "Trade Totodile for Cyndaquil?" opens on TRADE; tap A through it and the
+# animation until the party holds the other player's Cyndaquil.
+mashmem A 6000 01:dcd8 9b
+# "Trade completed!", the save, and the trade screen again: CANCEL is two
+# rows down (our party, theirs, CANCEL); both players cancelling ends it.
+run 900
+press DOWN 5
+run 30
+press DOWN 5
+run 30
+press A 5
+# wScriptRunning is $ff for the whole trade screen; $00 once we are back
+# at the table.
+waitmem 3000 01:d438 00
+run 30
+includeif crystal_exit_left.script ffcb 02
+includeif crystal_exit_right.script ffcb 01
+mashmem A 3000 01:d438 00
+run 60
+where
+# What the link delivered: one Pokémon, the other player's Cyndaquil, with
+# its nickname (CYNDAQUIL, the species name; the OT is CHRIS either way).
+expect party 01:dcd7 01 9b ff
+expect species 01:dcdf 9b
+expect nickname 01:de41 82 98 8d 83 80 90 94 88 8b 50
+expect back_in_pokecenter_2f 01:dcb5 14 01

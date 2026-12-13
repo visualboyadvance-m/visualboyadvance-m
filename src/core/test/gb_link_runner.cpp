@@ -1,0 +1,1638 @@
+// Two-process harness for Game Boy (Color) game link sessions -- the
+// Pokémon Crystal trade and battle (link.crystal.*) -- over the IPC and
+// socket Game Boy link (LINK_GAMEBOY_IPC, LINK_GAMEBOY_SOCKET). The Game Boy
+// counterpart of emerald_link_runner.cpp, whose design it follows.
+//
+// Starts two full GB cores (the second process is a fork() on POSIX, the
+// executable run again on Windows), loads the same ROM with per-player
+// battery files, links them, and drives each from a per-player input script,
+// pacing both processes to the same wall-clock frame rate. Frames can be
+// dumped as PNGs for inspection.
+//
+// The game itself needs a commercial ROM, so it only runs as a test when
+// VBAM_TEST_CRYSTAL_ROM points at one (see CMakeLists.txt and
+// crystal-fixtures.md); recordings of the sessions replay without it.
+//
+// Usage:
+//   gb_link_runner --mode ipc|socket --rom <path>
+//                  --sav0 <path>|none --sav1 <path>|none
+//                  --script0 <path> --script1 <path>
+//                  [--dump <dir>] [--speed <x>] [--timeout <ms>]
+//                  [--watchdog <s>] [--pos-addr BB:AAAA] [--capture <prefix>]
+//                  [--latency-ms <ms>] [--no-link] [--flee-battles BB:AAAA]
+//                  [--trace]
+//   gb_link_runner --mode ipc|socket --replay <prefix>
+//                  [--session-bytes <n>] [--latency-ms <ms>]
+//                  [--speed <x>] [--timeout <ms>] [--trace]
+//
+// "none" for a battery file starts that player with no save (a new game,
+// for making fixtures); --no-link runs both players unlinked. --pos-addr
+// locates the four bytes map group, map number, y, x the overworld commands
+// steer by (default 01:dcb5, wMapGroup in Pokémon Crystal 1.1). --capture
+// and --replay record and play back the link session ("Link capture and
+// replay" below); --latency-ms puts that many milliseconds of delay each
+// way between the players of a socket session (link_latency_proxy.h).
+// --flee-battles names the byte that is nonzero during a battle (01:d22d,
+// wBattleMode, in Crystal): a walk interrupted by a wild battle runs from
+// it (making fixtures).
+//
+// Addresses: "BB:AAAA" is WRAM bank BB at AAAA (D000-DFFF; banks 1-7 on a
+// Game Boy Color), as the pokecrystal symbol files write them. A plain
+// address is C000-CFFF (WRAM bank 0), D000-DFFF (bank 1) or FF80-FFFE
+// (HRAM).
+//
+// Script commands (one per line, '#' comments):
+//   run N            run N frames with the currently-held keys
+//   press KEYS N     4 idle frames, N frames with KEYS held, 4 idle
+//   hold KEYS        set held-key mask ('none' clears)
+//   release          clear held-key mask
+//   dump NAME        write <dump>/p<id>_<frame>_NAME.png
+//   savewrite NAME   write the battery to <dump>/p<id>_NAME.sav (never the
+//                    input .sav)
+//   statesave NAME / stateload PATH
+//                    save state to <dump>/p<id>_NAME.sgm / load one
+//                    (authoring aids; the tests never use them)
+//   poke ADDR HH...  write RAM bytes (authoring aid)
+//   speed X          change pacing multiplier (0 = unthrottled)
+//   pause N          stop emulating for N ms of wall time (the peer keeps
+//                    running): a window losing focus, a drag, any stall
+//   msg TEXT         log TEXT to stderr with the current frame number
+//   waitpeer         rendezvous with the peer
+//   include FILE     run FILE's commands here (relative to this script)
+//   includeif FILE ADDR HH...
+//                    include FILE only if the RAM bytes at ADDR match (a
+//                    branch on what the game decided, e.g. which player is
+//                    the link's clock master)
+//   expect NAME ADDR HH...
+//                    fail the run (and dump a PNG) unless the RAM bytes at
+//                    ADDR match; "??" matches any byte
+//   waitmem MAXFRAMES ADDR HH...
+//                    run until the bytes match; fail after MAXFRAMES
+//   mashmem KEYS MAXFRAMES ADDR HH...
+//                    tap KEYS until the bytes match
+//   walk DIR N       walk N tiles (UP/DOWN/LEFT/RIGHT), waiting out NPCs in
+//                    the way; fail if stuck
+//   enter DIR G N    hold DIR until on map (G,N): doors, stairs
+//   waitmap G N [MAXFRAMES]
+//                    run until on map (G,N) (default 600 frames)
+//   mashmap KEYS G N [MAXFRAMES]
+//                    tap KEYS until on map (G,N) (default 3600 frames)
+//   where            log the map and tile
+//   memdump NAME     write WRAM (banks 0-7) and FF00-FFFF to
+//                    <dump>/p<id>_NAME.{wram,hram}
+// After EOF the process dumps a final frame and exits.
+//
+// KEYS: comma-separated from A,B,SELECT,START,RIGHT,LEFT,UP,DOWN
+
+#include <algorithm>
+#include <chrono>
+#include <cstdarg>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <deque>
+#include <memory>
+#include <string>
+#include <thread>
+#include <vector>
+
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <process.h>
+#else
+#include <fcntl.h>
+#include <poll.h>
+#include <signal.h>
+#include <sys/time.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
+#include <zlib.h>
+
+#include "link_latency_proxy.h"
+
+// ---- Platform shims ----------------------------------------------------------
+
+#if defined(_WIN32)
+#define strcasecmp _stricmp
+
+static void set_env(const char* name, const char* value) {
+    _putenv((std::string(name) + "=" + value).c_str());
+}
+
+static int proc_pid() { return _getpid(); }
+
+static void sleep_us(unsigned us) {
+    if (us >= 1000) {
+        Sleep(us / 1000);
+        return;
+    }
+    const auto end =
+        std::chrono::steady_clock::now() + std::chrono::microseconds(us);
+    while (std::chrono::steady_clock::now() < end) {
+    }
+}
+#else
+static void set_env(const char* name, const char* value) {
+    setenv(name, value, 1);
+}
+
+static int proc_pid() { return (int)getpid(); }
+
+static void sleep_us(unsigned us) { usleep(us); }
+#endif
+
+#include "core/base/sound_driver.h"
+#include "core/base/system.h"
+#include "core/gb/gb.h"
+#include "core/gb/gbGlobals.h"
+#include "core/gb/gbMemory.h"
+#include "core/gba/gbaSound.h" // soundInit()
+#include "core/gba/gbaLink.h"
+
+extern uint8_t* g_pix; // the GB/GBA framebuffer (gbaGlobals.cpp)
+
+// ---- System-callback stubs --------------------------------------------------
+
+static uint32_t g_joy_mask = 0;
+static int g_player = 0; // 0 = parent (IPC link id 0, socket server), 1 = child
+static long g_frame = 0;
+static const char* g_dump_dir = ".";
+
+struct CoreOptions coreOptions;
+
+void systemMessage(int, const char* fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+    fprintf(stderr, "[P%d f%06ld] systemMessage: ", g_player, g_frame);
+    vfprintf(stderr, fmt, args);
+    fprintf(stderr, "\n");
+    va_end(args);
+}
+void log(const char* fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+    fprintf(stderr, "[P%d f%06ld] corelog: ", g_player, g_frame);
+    vfprintf(stderr, fmt, args);
+    va_end(args);
+}
+bool systemPauseOnFrame() { return false; }
+void systemGbPrint(uint8_t*, int, int, int, int, int) {}
+void systemScreenCapture(int) {}
+void systemDrawScreen() {}
+void systemSendScreen() {}
+bool systemReadJoypads() { return true; }
+uint32_t systemReadJoypad(int) { return g_joy_mask; }
+uint32_t systemGetClock() { return 0; }
+void systemSetTitle(const char*) {}
+namespace {
+class NullSoundDriver : public SoundDriver {
+  public:
+    bool init(long) override { return true; }
+    void pause() override {}
+    void reset() override {}
+    void resume() override {}
+    void write(uint16_t*, int) override {}
+    void setThrottle(unsigned short) override {}
+};
+} // namespace
+std::unique_ptr<SoundDriver> systemSoundInit() {
+    return std::unique_ptr<SoundDriver>(new NullSoundDriver);
+}
+void systemOnWriteDataToSoundBuffer(const uint16_t*, int) {}
+void systemOnSoundShutdown() {}
+void systemScreenMessage(const char* msg) {
+    fprintf(stderr, "[P%d f%06ld] screenMessage: %s\n", g_player, g_frame, msg);
+}
+void systemUpdateMotionSensor() {}
+int systemGetSensorX() { return 0; }
+int systemGetSensorY() { return 0; }
+int systemGetSensorZ() { return 0; }
+uint8_t systemGetSensorDarkness() { return 0; }
+void systemCartridgeRumble(bool) {}
+void systemPossibleCartridgeRumble(bool) {}
+void updateRumbleFrame() {}
+bool systemCanChangeSoundQuality() { return false; }
+void systemShowSpeed(int) {}
+void system10Frames() {}
+void systemFrame() {}
+void systemGbBorderOn() {}
+void (*dbgOutput)(const char* s, uint32_t addr) = nullptr;
+void (*dbgSignal)(int sig, int number) = nullptr;
+
+uint8_t systemColorMap8[0x10000];
+uint16_t systemColorMap16[0x10000];
+uint32_t systemColorMap32[0x10000];
+uint16_t systemGbPalette[24];
+int systemRedShift = 0;
+int systemGreenShift = 0;
+int systemBlueShift = 0;
+int systemColorDepth = 32;
+int systemVerbose = 0;
+int systemFrameSkip = 0;
+int systemSaveUpdateCounter = 0;
+int systemSpeed = 0;
+int emulating = 0;
+
+// One Game Boy frame: 154 lines x 456 cycles.
+static constexpr int TICKS_PER_FRAME = 70224;
+
+static void dump_png(const char* path);
+static void capture_abort();
+
+// Both processes run this binary; once the second exists a failure must
+// not unwind into the other role's cleanup. The screen at the time goes to
+// the dump directory, for the post-mortem.
+static void die(const char* fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+    fprintf(stderr, "[P%d f%06ld] FATAL: ", g_player, g_frame);
+    vfprintf(stderr, fmt, args);
+    fprintf(stderr, "\n");
+    va_end(args);
+    char out[512];
+    snprintf(out, sizeof(out), "%s/p%d_%06ld_fatal.png", g_dump_dir, g_player,
+        g_frame);
+    dump_png(out);
+    capture_abort();
+    _exit(1);
+}
+
+// ---- Key names --------------------------------------------------------------
+
+static const struct { const char* name; uint32_t bit; } kKeys[] = {
+    { "A", 1u << 0 }, { "B", 1u << 1 }, { "SELECT", 1u << 2 },
+    { "START", 1u << 3 }, { "RIGHT", 1u << 4 }, { "LEFT", 1u << 5 },
+    { "UP", 1u << 6 }, { "DOWN", 1u << 7 },
+};
+
+static uint32_t parse_keys(const char* s) {
+    if (!strcasecmp(s, "none"))
+        return 0;
+    uint32_t mask = 0;
+    char buf[128];
+    snprintf(buf, sizeof(buf), "%s", s);
+    for (char* tok = strtok(buf, ","); tok; tok = strtok(nullptr, ",")) {
+        bool found = false;
+        for (const auto& k : kKeys)
+            if (!strcasecmp(tok, k.name)) {
+                mask |= k.bit;
+                found = true;
+            }
+        if (!found)
+            die("unknown key '%s'", tok);
+    }
+    return mask;
+}
+
+// ---- PNG dump (2x nearest-neighbor) -----------------------------------------
+
+static constexpr uint32_t kW = 160, kH = 144;
+
+static void png_chunk(FILE* f, const char* type, const uint8_t* data, uint32_t len) {
+    uint8_t hdr[8] = { (uint8_t)(len >> 24), (uint8_t)(len >> 16),
+                       (uint8_t)(len >> 8), (uint8_t)len,
+                       (uint8_t)type[0], (uint8_t)type[1],
+                       (uint8_t)type[2], (uint8_t)type[3] };
+    fwrite(hdr, 1, 8, f);
+    if (len)
+        fwrite(data, 1, len, f);
+    uLong crc = crc32(0, hdr + 4, 4);
+    if (len)
+        crc = crc32(crc, data, len);
+    uint8_t cb[4] = { (uint8_t)(crc >> 24), (uint8_t)(crc >> 16),
+                      (uint8_t)(crc >> 8), (uint8_t)crc };
+    fwrite(cb, 1, 4, f);
+}
+
+// The GB core draws a line into g_pix at a pitch of gbBorderLineSkip + 1
+// pixels, one row and one column in (gb_suite_runner's fb_px).
+static uint32_t fb_px(int x, int y) {
+    const uint32_t* fb = (const uint32_t*)g_pix;
+    return fb[(gbBorderLineSkip + 1) * (y + gbBorderRowSkip + 1)
+        + gbBorderColumnSkip + x];
+}
+
+static void dump_png(const char* path) {
+    if (!g_pix)
+        return;
+    const uint32_t W = kW * 2, H = kH * 2;
+    std::vector<uint8_t> raw((size_t)H * (1 + W * 3));
+    for (uint32_t y = 0; y < H; ++y) {
+        uint8_t* out = raw.data() + (size_t)y * (1 + W * 3);
+        *out++ = 0; // filter: none
+        for (uint32_t x = 0; x < W; ++x) {
+            const uint32_t px = fb_px((int)x / 2, (int)y / 2); // 0x..RRGGBB
+            *out++ = (uint8_t)(px >> 16);
+            *out++ = (uint8_t)(px >> 8);
+            *out++ = (uint8_t)px;
+        }
+    }
+    uLongf zlen = compressBound((uLong)raw.size());
+    std::vector<uint8_t> z(zlen);
+    if (compress2(z.data(), &zlen, raw.data(), (uLong)raw.size(), 6) != Z_OK)
+        return;
+    FILE* f = fopen(path, "wb");
+    if (!f)
+        return;
+    static const uint8_t sig[8] = { 137, 80, 78, 71, 13, 10, 26, 10 };
+    fwrite(sig, 1, 8, f);
+    uint8_t ihdr[13] = {
+        (uint8_t)(W >> 24), (uint8_t)(W >> 16), (uint8_t)(W >> 8), (uint8_t)W,
+        (uint8_t)(H >> 24), (uint8_t)(H >> 16), (uint8_t)(H >> 8), (uint8_t)H,
+        8, 2 /* truecolor */, 0, 0, 0
+    };
+    png_chunk(f, "IHDR", ihdr, 13);
+    png_chunk(f, "IDAT", z.data(), (uint32_t)zlen);
+    png_chunk(f, "IEND", nullptr, 0);
+    fclose(f);
+    fprintf(stderr, "[P%d f%06ld] dumped %s\n", g_player, g_frame, path);
+}
+
+// ---- RAM access ----------------------------------------------------------------
+
+// An address as the scripts give it: bank << 16 | address (see the top).
+static bool parse_addr(const char* s, uint32_t* out, int* used) {
+    unsigned long bank = 0, addr = 0;
+    int n = 0;
+    if (sscanf(s, " %lx:%lx%n", &bank, &addr, &n) == 2) {
+        if (addr < 0xd000 || addr > 0xdfff || bank < 1 || bank > 7)
+            return false;
+    } else if (sscanf(s, " %lx%n", &addr, &n) == 1) {
+        if (addr >= 0xd000 && addr <= 0xdfff)
+            bank = 1;
+        else if (!(addr >= 0xc000 && addr <= 0xcfff)
+            && !(addr >= 0xff80 && addr <= 0xfffe))
+            return false;
+    } else {
+        return false;
+    }
+    *out = (uint32_t)(bank << 16 | addr);
+    if (used)
+        *used = n;
+    return true;
+}
+
+static std::string addr_str(uint32_t a) {
+    char buf[16];
+    if (a >> 16)
+        snprintf(buf, sizeof(buf), "%02x:%04x", (unsigned)(a >> 16),
+            (unsigned)(a & 0xffff));
+    else
+        snprintf(buf, sizeof(buf), "%04x", (unsigned)a);
+    return buf;
+}
+
+static uint8_t* gb_ram_ptr(uint32_t a, int len) {
+    const uint32_t bank = a >> 16, addr = a & 0xffff;
+    if (addr >= 0xff80 && addr + len <= 0xffff)
+        return gbMemory ? gbMemory + addr : nullptr;
+    // WRAM bank 0 is in gbMemory, banks 1-7 in gbWram (gb.cpp's memory
+    // map; the libretro core maps them differently, but does not use this).
+    if (addr >= 0xc000 && addr + len <= 0xd000)
+        return gbMemory ? gbMemory + addr : nullptr;
+    if (addr >= 0xd000 && addr + len <= 0xe000) {
+        if (gbWram)
+            return gbWram + bank * 0x1000 + (addr - 0xd000);
+        return (bank == 1 && gbMemory) ? gbMemory + addr : nullptr;
+    }
+    return nullptr;
+}
+
+// "ADDR HH HH ..." from a script line, "??" matching any byte.
+struct MemPattern {
+    uint32_t addr = 0;
+    std::vector<int> want; // -1 = any
+
+    bool parse(const char* s) {
+        int adv = 0;
+        if (!parse_addr(s, &addr, &adv))
+            return false;
+        s += adv;
+        char tok[8];
+        while (want.size() < 64 && sscanf(s, " %7s%n", tok, &adv) == 1) {
+            want.push_back(!strcmp(tok, "??") ? -1 : (int)strtol(tok, nullptr, 16));
+            s += adv;
+        }
+        return !want.empty() && gb_ram_ptr(addr, (int)want.size());
+    }
+    bool matches() const {
+        const uint8_t* m = gb_ram_ptr(addr, (int)want.size());
+        for (size_t i = 0; m && i < want.size(); ++i)
+            if (want[i] >= 0 && m[i] != want[i])
+                return false;
+        return m != nullptr;
+    }
+    std::string got() const {
+        const uint8_t* m = gb_ram_ptr(addr, (int)want.size());
+        std::string s;
+        char b[4];
+        for (size_t i = 0; m && i < want.size(); ++i) {
+            snprintf(b, sizeof(b), i ? " %02x" : "%02x", m[i]);
+            s += b;
+        }
+        return s;
+    }
+};
+
+// ---- Watchdog ----------------------------------------------------------------
+
+static void watchdog_body() {
+    char out[512];
+    snprintf(out, sizeof(out), "%s/p%d_%06ld_watchdog.png", g_dump_dir,
+        g_player, g_frame);
+    dump_png(out);
+    if (gbMemory)
+        fprintf(stderr, "[P%d f%06ld] WATCHDOG: SB=%02x SC=%02x IF=%02x IE=%02x\n",
+            g_player, g_frame, gbMemory[0xff01], gbMemory[0xff02],
+            gbMemory[0xff0f], gbMemory[0xffff]);
+    _exit(2);
+}
+
+#if defined(_WIN32)
+static DWORD WINAPI watchdog_thread(LPVOID arg) {
+    Sleep((DWORD)(uintptr_t)arg * 1000);
+    watchdog_body();
+    return 0;
+}
+
+static void arm_watchdog(unsigned seconds) {
+    HANDLE t = CreateThread(NULL, 0, watchdog_thread,
+        (LPVOID)(uintptr_t)seconds, 0, NULL);
+    if (t != NULL)
+        CloseHandle(t);
+}
+#else
+static void watchdog_fire(int) { watchdog_body(); }
+
+static void arm_watchdog(unsigned seconds) {
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = watchdog_fire;
+    sigaction(SIGALRM, &sa, nullptr);
+    alarm(seconds);
+}
+#endif
+
+// ---- Frame pacing / running --------------------------------------------------
+
+static double g_speed = 3.0; // x realtime; 0 = unthrottled
+
+static double now_seconds() {
+    return std::chrono::duration<double>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+static double g_next_frame_at = 0;
+
+#if !defined(_WIN32)
+// A parent that failed must not leave the forked child emulating until its
+// watchdog (Windows puts the child in a kill-on-close job instead).
+static int g_parent_pid = 0;
+#endif
+
+static void pace_frame() {
+#if !defined(_WIN32)
+    if (g_parent_pid && (g_frame % 60) == 0 && getppid() != g_parent_pid)
+        die("parent process vanished");
+#endif
+    if (g_speed > 0) {
+        double now = now_seconds();
+        if (g_next_frame_at <= 0)
+            g_next_frame_at = now;
+        if (now < g_next_frame_at)
+            sleep_us((unsigned)((g_next_frame_at - now) * 1e6));
+        g_next_frame_at += 1.0 / (60.0 * g_speed);
+        if (g_next_frame_at < now_seconds() - 0.25)
+            g_next_frame_at = now_seconds();
+    }
+}
+
+static void run_frames(long n) {
+    for (long i = 0; i < n; ++i) {
+        pace_frame();
+        GBSystem.emuMain(TICKS_PER_FRAME);
+        ++g_frame;
+    }
+}
+
+// ---- Closed-loop navigation ---------------------------------------------------
+//
+// The overworld commands steer by the player's map and tile in RAM rather
+// than by frame counts, which break as soon as an NPC wanders into the path
+// or the link's timing shifts the game. In Pokémon Crystal the four bytes
+// wMapGroup, wMapNumber, wYCoord, wXCoord are consecutive (01:dcb5 in 1.1),
+// and in the Cable Club rooms each game walks its own player, so the same
+// bytes serve there.
+static uint32_t g_pos_addr = 0x1dcb5;
+
+struct PlayerPos {
+    int group, num, x, y;
+};
+
+static PlayerPos read_player() {
+    PlayerPos p = { -1, -1, -1, -1 };
+    const uint8_t* m = gb_ram_ptr(g_pos_addr, 4);
+    if (!m)
+        return p;
+    p.group = m[0];
+    p.num = m[1];
+    p.y = m[2];
+    p.x = m[3];
+    return p;
+}
+
+// --flee-battles BB:AAAA: the byte that is nonzero while a battle is on
+// (wBattleMode, 01:d22d in Crystal 1.1). A walk that runs into a wild
+// Pokémon then picks RUN until the battle is over, and walks on. For
+// playing a new game to make a fixture: the tests walk no tall grass.
+static uint32_t g_battle_addr = 0;
+
+static bool in_battle() {
+    const uint8_t* m = g_battle_addr ? gb_ram_ptr(g_battle_addr, 1) : nullptr;
+    return m && *m != 0;
+}
+
+static void flee_battle() {
+    fprintf(stderr, "[P%d f%06ld] a battle: running away\n", g_player, g_frame);
+    for (long i = 0; in_battle(); ++i) {
+        if (i >= 6000)
+            die("flee: still in a battle after %ld frames", i);
+        // Text needs A; the battle menu's RUN is bottom right.
+        const long t = i % 48;
+        g_joy_mask = t < 4 ? (1u << 7) : t < 12 ? 0 : t < 16 ? (1u << 4)
+            : t < 24 ? 0 : t < 28 ? 1u : 0;
+        run_frames(1);
+    }
+    g_joy_mask = 0;
+    run_frames(60);
+}
+
+// Walk n tiles in one direction. The key stays held until the coordinate
+// has advanced n tiles; releasing it then stops on that tile. If nothing
+// moves for a while (an NPC in the way), the key is released so the
+// obstacle can move on, and the walk resumes; a walk that still cannot
+// finish fails the run.
+static void walk(const char* dir, long n) {
+    uint32_t key = parse_keys(dir);
+    int dx = 0, dy = 0;
+    if (key == (1u << 4)) dx = 1;       // RIGHT
+    else if (key == (1u << 5)) dx = -1; // LEFT
+    else if (key == (1u << 6)) dy = -1; // UP
+    else if (key == (1u << 7)) dy = 1;  // DOWN
+    else
+        die("walk: direction must be one of UP, DOWN, LEFT, RIGHT");
+
+    PlayerPos start = read_player();
+    long done = 0, stalled = 0, retries = 0;
+    PlayerPos last = start;
+    g_joy_mask = key;
+    while (done < n) {
+        run_frames(1);
+        if (in_battle()) {
+            flee_battle();
+            g_joy_mask = key;
+            stalled = 0;
+        }
+        PlayerPos p = read_player();
+        if (p.group != start.group || p.num != start.num)
+            die("walk %s %ld: left map (%d,%d) at step %ld", dir, n,
+                start.group, start.num, done);
+        if (p.x != last.x || p.y != last.y) {
+            done = dx ? (p.x - start.x) * dx : (p.y - start.y) * dy;
+            last = p;
+            stalled = 0;
+            continue;
+        }
+        if (++stalled >= 64) {
+            if (++retries > 20)
+                die("walk %s %ld: stuck at (%d,%d) after %ld of %ld steps",
+                    dir, n, p.x, p.y, done, n);
+            g_joy_mask = 0;
+            run_frames(40);
+            g_joy_mask = key;
+            stalled = 0;
+        }
+    }
+    g_joy_mask = 0;
+    // Let the last step finish so the next command starts on a whole tile.
+    run_frames(20);
+    PlayerPos end = read_player();
+    fprintf(stderr, "[P%d f%06ld] walk %s %ld: (%d,%d) -> (%d,%d)\n", g_player,
+        g_frame, dir, n, start.x, start.y, end.x, end.y);
+}
+
+static void waitmap(int group, int num, long max_frames) {
+    for (long i = 0; i < max_frames; ++i) {
+        PlayerPos p = read_player();
+        if (p.group == group && p.num == num) {
+            run_frames(30); // the fade-in
+            PlayerPos q = read_player();
+            fprintf(stderr, "[P%d f%06ld] on map (%d,%d) at (%d,%d)\n",
+                g_player, g_frame, group, num, q.x, q.y);
+            return;
+        }
+        run_frames(1);
+    }
+    PlayerPos p = read_player();
+    die("waitmap %d %d: still on map (%d,%d) at (%d,%d) after %ld frames",
+        group, num, p.group, p.num, p.x, p.y, max_frames);
+}
+
+static void mashmap(const char* button, int group, int num, long max_frames) {
+    const uint32_t key = parse_keys(button);
+    for (long i = 0; i < max_frames; ++i) {
+        PlayerPos p = read_player();
+        if (p.group == group && p.num == num) {
+            g_joy_mask = 0;
+            waitmap(group, num, 1);
+            return;
+        }
+        g_joy_mask = (i % 60) < 5 ? key : 0;
+        run_frames(1);
+    }
+    g_joy_mask = 0;
+    PlayerPos p = read_player();
+    die("mashmap %s %d %d: still on map (%d,%d) at (%d,%d) after %ld frames",
+        button, group, num, p.group, p.num, p.x, p.y, max_frames);
+}
+
+static void enter(const char* dir, int group, int num) {
+    uint32_t key = parse_keys(dir);
+    for (long i = 0; i < 600; ++i) {
+        PlayerPos p = read_player();
+        if (p.group == group && p.num == num)
+            break;
+        g_joy_mask = key;
+        run_frames(1);
+    }
+    g_joy_mask = 0;
+    waitmap(group, num, 1);
+}
+
+// ---- Barrier (pipe pair) ------------------------------------------------------
+//
+// A pipe pair between the two processes carrying 5-byte messages: 'S' for a
+// rendezvous and 'P' with a 32-bit value for a replay's progress through its
+// recording. Messages are taken in as they come, without blocking.
+class Barrier {
+  public:
+#if defined(_WIN32)
+    Barrier() {
+        SECURITY_ATTRIBUTES sa = { sizeof(sa), NULL, TRUE };
+        if (!CreatePipe(&p2c_[0], &p2c_[1], &sa, 0)
+            || !CreatePipe(&c2p_[0], &c2p_[1], &sa, 0))
+            die("CreatePipe: %lu", GetLastError());
+        SetHandleInformation(p2c_[1], HANDLE_FLAG_INHERIT, 0);
+        SetHandleInformation(c2p_[0], HANDLE_FLAG_INHERIT, 0);
+    }
+
+    Barrier(HANDLE read_end, HANDLE write_end) : child_(true) {
+        p2c_[0] = read_end;
+        c2p_[1] = write_end;
+    }
+
+    std::string child_ends() const {
+        char buf[64];
+        snprintf(buf, sizeof(buf), "%llu %llu",
+            (unsigned long long)(uintptr_t)p2c_[0],
+            (unsigned long long)(uintptr_t)c2p_[1]);
+        return buf;
+    }
+
+    void child_started() {
+        CloseHandle(p2c_[0]);
+        CloseHandle(c2p_[1]);
+        p2c_[0] = c2p_[1] = NULL;
+    }
+#else
+    Barrier() {
+        if (pipe(p2c_) != 0 || pipe(c2p_) != 0) {
+            perror("pipe");
+            _exit(1);
+        }
+    }
+
+    void set_child(bool is_child) {
+        child_ = is_child;
+        close(child_ ? p2c_[1] : p2c_[0]);
+        close(child_ ? c2p_[0] : c2p_[1]);
+    }
+#endif
+
+    void send(char type, uint32_t value) {
+        const uint8_t m[5] = { (uint8_t)type, (uint8_t)value,
+            (uint8_t)(value >> 8), (uint8_t)(value >> 16),
+            (uint8_t)(value >> 24) };
+        if (!write_all(m, sizeof(m)))
+            die("barrier peer vanished");
+    }
+
+    void poll() {
+        uint8_t buf[256];
+        int n;
+        while ((n = read_available(buf, sizeof(buf))) > 0)
+            in_.insert(in_.end(), buf, buf + n);
+        size_t i = 0;
+        for (; i + 5 <= in_.size(); i += 5) {
+            const uint32_t v = (uint32_t)in_[i + 1] | ((uint32_t)in_[i + 2] << 8)
+                | ((uint32_t)in_[i + 3] << 16) | ((uint32_t)in_[i + 4] << 24);
+            if (in_[i] == 'S')
+                ++syncs_;
+            else if (in_[i] == 'P')
+                peer_progress_ = v;
+            else
+                die("barrier: bad message 0x%02x", in_[i]);
+        }
+        in_.erase(in_.begin(), in_.begin() + i);
+    }
+
+    // The peer's last reported progress ('P'); dies if the peer is gone
+    // without having reached `at_least`.
+    uint32_t peer_progress(uint32_t at_least) {
+        poll();
+        if (peer_progress_ < at_least && closed_)
+            die("barrier peer vanished");
+        return peer_progress_;
+    }
+
+    // Rendezvous. The Game Boy link moves only when a game clocks a byte,
+    // and nothing here does, so a waiting process needs no pumping.
+    void sync() {
+        send('S', 0);
+        while (!take_sync())
+            wait_readable();
+    }
+
+    // A rendezvous that keeps running run_frame until the peer arrives: at
+    // the end of a script, where the peer's game may still be clocking
+    // bytes this side's game has to answer.
+    void sync_running(void (*run_frame)()) {
+        send('S', 0);
+        while (!take_sync()) {
+            run_frame();
+#if defined(_WIN32)
+            Sleep(1);
+#endif
+        }
+    }
+
+  private:
+    bool take_sync() {
+        poll();
+        if (syncs_ > 0) {
+            --syncs_;
+            return true;
+        }
+        if (closed_)
+            die("barrier peer vanished");
+        return false;
+    }
+
+#if defined(_WIN32)
+    bool write_all(const uint8_t* p, size_t n) {
+        DWORD done = 0;
+        return WriteFile(child_ ? c2p_[1] : p2c_[1], p, (DWORD)n, &done, NULL)
+            && done == n;
+    }
+
+    int read_available(uint8_t* buf, size_t cap) {
+        HANDLE rd = child_ ? p2c_[0] : c2p_[0];
+        DWORD avail = 0;
+        if (closed_ || !PeekNamedPipe(rd, NULL, 0, NULL, &avail, NULL)) {
+            closed_ = true;
+            return 0;
+        }
+        if (avail == 0)
+            return 0;
+        DWORD n = 0;
+        if (!ReadFile(rd, buf, (DWORD)std::min<size_t>(avail, cap), &n, NULL)) {
+            closed_ = true;
+            return 0;
+        }
+        return (int)n;
+    }
+
+    void wait_readable() { Sleep(1); }
+
+    HANDLE p2c_[2] = { NULL, NULL };
+    HANDLE c2p_[2] = { NULL, NULL };
+#else
+    bool write_all(const uint8_t* p, size_t n) {
+        return write(child_ ? c2p_[1] : p2c_[1], p, n) == (ssize_t)n;
+    }
+
+    int read_available(uint8_t* buf, size_t cap) {
+        if (closed_)
+            return 0;
+        struct pollfd pf = { child_ ? p2c_[0] : c2p_[0], POLLIN, 0 };
+        if (::poll(&pf, 1, 0) <= 0)
+            return 0;
+        const ssize_t n = read(pf.fd, buf, cap);
+        if (n <= 0) {
+            closed_ = true;
+            return 0;
+        }
+        return (int)n;
+    }
+
+    void wait_readable() {
+        struct pollfd pf = { child_ ? p2c_[0] : c2p_[0], POLLIN, 0 };
+        ::poll(&pf, 1, 1);
+    }
+
+    int p2c_[2];
+    int c2p_[2];
+#endif
+    bool child_ = false;
+    bool closed_ = false;
+    long syncs_ = 0;
+    uint32_t peer_progress_ = 0;
+    std::vector<uint8_t> in_;
+};
+
+// ---- Main --------------------------------------------------------------------
+
+struct Args {
+    const char* mode = "ipc";
+    const char* rom = nullptr;
+    const char* sav[2] = { nullptr, nullptr };
+    const char* script[2] = { nullptr, nullptr };
+    const char* dump = ".";
+    int timeout_ms = 1000;
+    unsigned watchdog_s = 900;
+    bool no_link = false;
+    const char* capture = nullptr;
+    const char* replay = nullptr;
+    unsigned latency_ms = 0;
+    long session_bytes = 0;
+};
+
+static void pump_connect(const char* what) {
+    char msg[256] = { 0 };
+    double deadline = now_seconds() + 30.0;
+    for (;;) {
+        ConnectionState st = ConnectLinkUpdate(msg, sizeof(msg));
+        if (st == LINK_OK)
+            return;
+        if (st != LINK_NEEDS_UPDATE)
+            die("%s connect failed: %d (%s)", what, (int)st, msg);
+        if (now_seconds() > deadline)
+            die("%s connect timed out (%s)", what, msg);
+        sleep_us(20 * 1000);
+    }
+}
+
+// ---- Link capture and replay ---------------------------------------------------
+//
+// --capture PREFIX records what went through each player's link to
+// PREFIX_p<id>.linktrace.gz: every byte the game clocked out itself
+// (internal clock: gbStartLink, the game's write of SC bit 7 with bit 0
+// set) and every byte the peer clocked in (external clock: gbLinkUpdate),
+// with the byte sent and the byte received, plus the points where the two
+// scripts meet (waitpeer, and the end). That is the link's whole job on a
+// Game Boy: no register writes are recorded because the link sees none --
+// the core hands it the byte to send and takes the byte it returns.
+//
+// Trace lines, one event each, <d> being frames since the previous event:
+//   X <d> <sent> <got> <answered>   this side clocked a byte (answered 0:
+//                                   nobody did on the other side, and the
+//                                   link timed out and made up 0xff)
+//   R <d> <sent> <got>              the peer clocked one
+//   B <d>                           waitpeer
+//   E <d>                           the end of the session
+// Values are hex; '#' lines are comments.
+//
+// --replay PREFIX plays two such recordings back over the requested
+// transport with no ROM and no CPU (see replay_session).
+
+static gzFile g_capture = nullptr;
+static long g_capture_anchor = 0;
+
+static void capture_observe(const LinkObservation& e) {
+    const long d = g_frame - g_capture_anchor;
+    g_capture_anchor = g_frame;
+    if (e.kind == LINK_OBSERVED_GB_EXCHANGE)
+        gzprintf(g_capture, "X %ld %x %x %d\n", d, e.value, e.multi[0],
+            e.addr ? 1 : 0);
+    else if (e.kind == LINK_OBSERVED_GB_RECEIVE)
+        gzprintf(g_capture, "R %ld %x %x\n", d, e.value, e.multi[0]);
+}
+
+static void capture_start(const char* prefix) {
+    char path[1024];
+    snprintf(path, sizeof(path), "%s_p%d.linktrace.gz", prefix, g_player);
+    g_capture = gzopen(path, "wb9");
+    if (!g_capture)
+        die("cannot write %s", path);
+    gzprintf(g_capture,
+        "# vbam gb link trace v1, player %d: X <d> <sent> <got> <answered>, "
+        "R <d> <sent> <got>, B <d>, E <d>\n", g_player);
+    g_capture_anchor = g_frame;
+    SetLinkObserver(capture_observe);
+    fprintf(stderr, "[P%d] capturing the link session to %s\n", g_player, path);
+}
+
+static void capture_meet(char kind) {
+    if (!g_capture)
+        return;
+    gzprintf(g_capture, "%c %ld\n", kind, g_frame - g_capture_anchor);
+    g_capture_anchor = g_frame;
+}
+
+// A failed run's capture, for the post-mortem: what it has so far.
+static void capture_abort() {
+    if (g_capture) {
+        gzclose(g_capture);
+        g_capture = nullptr;
+    }
+}
+
+static void capture_finish() {
+    if (!g_capture)
+        return;
+    SetLinkObserver(nullptr);
+    gzclose(g_capture);
+    g_capture = nullptr;
+}
+
+struct TraceEvent {
+    char kind = 0; // X, R, B, E
+    long d = 0;
+    uint8_t sent = 0, got = 0;
+    bool answered = true;
+    long line = 0;
+};
+
+static std::vector<TraceEvent> load_trace(const char* prefix, int player) {
+    char path[1024];
+    snprintf(path, sizeof(path), "%s_p%d.linktrace.gz", prefix, player);
+    gzFile f = gzopen(path, "rb");
+    if (!f)
+        die("cannot open trace %s", path);
+    std::vector<TraceEvent> events;
+    char line[256];
+    long n = 0;
+    while (gzgets(f, line, sizeof(line))) {
+        ++n;
+        if (line[0] == '#' || line[0] == '\n')
+            continue;
+        TraceEvent e;
+        e.line = n;
+        e.kind = line[0];
+        unsigned v[3] = { 0, 0, 1 };
+        bool ok = false;
+        switch (e.kind) {
+        case 'X':
+            ok = sscanf(line + 1, "%ld %x %x %u", &e.d, &v[0], &v[1], &v[2]) == 4;
+            break;
+        case 'R':
+            ok = sscanf(line + 1, "%ld %x %x", &e.d, &v[0], &v[1]) == 3;
+            break;
+        case 'B':
+        case 'E':
+            ok = sscanf(line + 1, "%ld", &e.d) == 1;
+            break;
+        }
+        if (!ok)
+            die("%s:%ld: bad trace line", path, n);
+        e.sent = (uint8_t)v[0];
+        e.got = (uint8_t)v[1];
+        e.answered = v[2] != 0;
+        events.push_back(e);
+    }
+    gzclose(f);
+    if (events.empty() || events.back().kind != 'E')
+        die("%s: no end of session (E) line", path);
+    return events;
+}
+
+static bool g_trace = false;
+
+static void link_bringup(const Args& a, Barrier& b);
+
+// Replay: each process plays its own recording back through the real link
+// functions, with no ROM and no CPU -- an X is gbStartLink(sent), as the
+// game's SC write makes it, and an R is gbLinkUpdate(sent) polled until
+// the peer's byte arrives, as gb.cpp's serial tick does for a transfer
+// armed with the external clock. The link's own blocking pairs them up:
+// the k-th byte one side clocks is the k-th the other takes (or, when both
+// clocked at once, its k-th clocked byte too). What came back has to be
+// what the game got in the recording, on both sides, so a byte the link
+// drops, duplicates or reorders fails the replay; the frame gaps (d) are
+// not replayed, the link has no notion of them. --session-bytes N stops
+// both sides after their first N bytes (the latency runs, where every
+// byte is a round trip through the proxy).
+static void replay_session(const Args& a, Barrier& b) {
+    std::vector<TraceEvent> events = load_trace(a.replay, g_player);
+    link_bringup(a, b);
+    gbInitLink();
+    fprintf(stderr, "[P%d] replaying %zu events from %s_p%d.linktrace.gz\n",
+        g_player, events.size(), a.replay, g_player);
+
+    long bytes = 0;
+    for (const TraceEvent& e : events) {
+        if (e.kind == 'B') {
+            b.sync();
+            continue;
+        }
+        if (e.kind == 'E')
+            break;
+        if (a.session_bytes > 0 && bytes >= a.session_bytes)
+            break;
+        g_frame = e.line; // for the log lines: the recording's line
+        if (e.kind == 'X') {
+            const uint8_t got = gbStartLink(e.sent);
+            if (got != e.got)
+                die("byte %ld (line %ld): sent %02x, got %02x, the recording "
+                    "got %02x%s", bytes, e.line, e.sent, got, e.got,
+                    e.answered ? "" : " (unanswered)");
+        } else {
+            const auto start = std::chrono::steady_clock::now();
+            uint16_t r = 0;
+            for (long spins = 0;; ++spins) {
+                r = gbLinkUpdate(e.sent, 1);
+                if (r & 1)
+                    break;
+                if (std::chrono::steady_clock::now() - start
+                    > std::chrono::seconds(60))
+                    die("byte %ld (line %ld): no byte from the peer in 60 s",
+                        bytes, e.line);
+                if (spins > 1000)
+                    std::this_thread::sleep_for(std::chrono::microseconds(200));
+                else
+                    std::this_thread::yield();
+            }
+            if ((uint8_t)(r >> 8) != e.got)
+                die("byte %ld (line %ld): received %02x, the recording "
+                    "received %02x", bytes, e.line, (unsigned)(r >> 8), e.got);
+        }
+        ++bytes;
+        if (g_trace)
+            fprintf(stderr, "[P%d] %c %02x %02x\n", g_player, e.kind, e.sent,
+                e.got);
+    }
+    b.sync();
+    fprintf(stderr, "[P%d] replayed %ld bytes\n", g_player, bytes);
+    CloseLink();
+}
+
+static void run_script_file(const Args& a, Barrier& b, const std::string& path,
+    int depth) {
+    FILE* f = fopen(path.c_str(), "r");
+    if (!f)
+        die("cannot open script %s", path.c_str());
+    char line[512];
+    while (fgets(line, sizeof(line), f)) {
+        char* p = line;
+        while (*p == ' ' || *p == '\t')
+            p++;
+        if (*p == '#' || *p == '\n' || *p == '\r' || *p == '\0')
+            continue;
+        char cmd[64], arg1[256];
+        long n = 0;
+        if (sscanf(p, "%63s", cmd) != 1)
+            continue;
+        if (!strcmp(cmd, "run")) {
+            if (sscanf(p, "%*s %ld", &n) == 1)
+                run_frames(n);
+        } else if (!strcmp(cmd, "press")) {
+            if (sscanf(p, "%*s %255s %ld", arg1, &n) == 2) {
+                g_joy_mask = 0;
+                run_frames(4);
+                g_joy_mask = parse_keys(arg1);
+                run_frames(n);
+                g_joy_mask = 0;
+                run_frames(4);
+            }
+        } else if (!strcmp(cmd, "hold")) {
+            if (sscanf(p, "%*s %255s", arg1) == 1)
+                g_joy_mask = parse_keys(arg1);
+        } else if (!strcmp(cmd, "release")) {
+            g_joy_mask = 0;
+        } else if (!strcmp(cmd, "memdump")) {
+            // WRAM as banks 0-7 of 4K each (bank 0 is C000-CFFF), then
+            // FF00-FFFF.
+            if (sscanf(p, "%*s %255s", arg1) == 1 && gbMemory) {
+                char out[512];
+                snprintf(out, sizeof(out), "%s/p%d_%s.wram", a.dump, g_player,
+                    arg1);
+                FILE* out_f = fopen(out, "wb");
+                if (out_f) {
+                    fwrite(gbMemory + 0xc000, 1, 0x1000, out_f);
+                    if (gbWram)
+                        fwrite(gbWram + 0x1000, 1, 0x7000, out_f);
+                    else
+                        fwrite(gbMemory + 0xd000, 1, 0x1000, out_f);
+                    fclose(out_f);
+                }
+                snprintf(out, sizeof(out), "%s/p%d_%s.hram", a.dump, g_player,
+                    arg1);
+                out_f = fopen(out, "wb");
+                if (out_f) {
+                    fwrite(gbMemory + 0xff00, 1, 0x100, out_f);
+                    fclose(out_f);
+                }
+            }
+        } else if (!strcmp(cmd, "poke")) {
+            MemPattern pat;
+            if (!pat.parse(p + strlen("poke")))
+                die("usage: poke ADDR HH [HH...]");
+            uint8_t* m = gb_ram_ptr(pat.addr, (int)pat.want.size());
+            for (size_t i = 0; i < pat.want.size(); ++i)
+                if (pat.want[i] >= 0)
+                    m[i] = (uint8_t)pat.want[i];
+        } else if (!strcmp(cmd, "waitmem") || !strcmp(cmd, "mashmem")) {
+            const bool mash = cmd[0] == 'm';
+            long maxf = 0;
+            int used = 0;
+            if (mash ? sscanf(p, "%*s %255s %ld%n", arg1, &maxf, &used) < 2
+                     : sscanf(p, "%*s %ld%n", &maxf, &used) < 1)
+                die("usage: %s", mash ? "mashmem KEYS MAXFRAMES ADDR HH [HH...]"
+                                      : "waitmem MAXFRAMES ADDR HH [HH...]");
+            MemPattern pat;
+            if (!pat.parse(p + used))
+                die("%s: bad address or byte list", cmd);
+            const uint32_t key = mash ? parse_keys(arg1) : 0;
+            long i = 0;
+            for (; i < maxf && !pat.matches(); ++i) {
+                if (mash)
+                    g_joy_mask = (i % 30) < 5 ? key : 0;
+                run_frames(1);
+            }
+            g_joy_mask = 0;
+            if (!pat.matches())
+                die("%s %s: got %s after %ld frames", cmd, addr_str(pat.addr).c_str(),
+                    pat.got().c_str(), maxf);
+            fprintf(stderr, "[P%d f%06ld] %s %s: %s after %ld frames\n",
+                g_player, g_frame, cmd, addr_str(pat.addr).c_str(), pat.got().c_str(), i);
+        } else if (!strcmp(cmd, "expect")) {
+            char name[64];
+            int used = 0;
+            if (sscanf(p, "%*s %63s%n", name, &used) < 1)
+                die("usage: expect NAME ADDR HH [HH...]");
+            MemPattern pat;
+            if (!pat.parse(p + used))
+                die("expect %s: bad address or byte list", name);
+            if (!pat.matches()) {
+                char out[512];
+                snprintf(out, sizeof(out), "%s/p%d_%06ld_expect_%s.png", a.dump,
+                    g_player, g_frame, name);
+                dump_png(out);
+                die("expect %s failed at %s: got %s", name,
+                    addr_str(pat.addr).c_str(),
+                    pat.got().c_str());
+            }
+            fprintf(stderr, "[P%d f%06ld] expect %s ok: %s\n", g_player, g_frame,
+                name, pat.got().c_str());
+        } else if (!strcmp(cmd, "where")) {
+            PlayerPos q = read_player();
+            fprintf(stderr, "[P%d f%06ld] where: map (%d,%d) at (%d,%d)\n",
+                g_player, g_frame, q.group, q.num, q.x, q.y);
+        } else if (!strcmp(cmd, "walk")) {
+            if (sscanf(p, "%*s %255s %ld", arg1, &n) != 2 || n < 1)
+                die("usage: walk UP|DOWN|LEFT|RIGHT N");
+            walk(arg1, n);
+        } else if (!strcmp(cmd, "enter")) {
+            int g = 0, m = 0;
+            if (sscanf(p, "%*s %255s %d %d", arg1, &g, &m) != 3)
+                die("usage: enter DIR GROUP NUM");
+            enter(arg1, g, m);
+        } else if (!strcmp(cmd, "waitmap")) {
+            int g = 0, m = 0;
+            long maxf = 600;
+            if (sscanf(p, "%*s %d %d %ld", &g, &m, &maxf) < 2)
+                die("usage: waitmap GROUP NUM [MAXFRAMES]");
+            waitmap(g, m, maxf);
+        } else if (!strcmp(cmd, "mashmap")) {
+            int g = 0, m = 0;
+            long maxf = 3600;
+            if (sscanf(p, "%*s %255s %d %d %ld", arg1, &g, &m, &maxf) < 3)
+                die("usage: mashmap BUTTON GROUP NUM [MAXFRAMES]");
+            mashmap(arg1, g, m, maxf);
+        } else if (!strcmp(cmd, "dump")) {
+            if (sscanf(p, "%*s %255s", arg1) == 1) {
+                char out[512];
+                snprintf(out, sizeof(out), "%s/p%d_%06ld_%s.png", a.dump,
+                    g_player, g_frame, arg1);
+                dump_png(out);
+            }
+        } else if (!strcmp(cmd, "savewrite")) {
+            if (sscanf(p, "%*s %255s", arg1) == 1) {
+                char out[512];
+                snprintf(out, sizeof(out), "%s/p%d_%s.sav", a.dump, g_player,
+                    arg1);
+                if (GBSystem.emuWriteBattery(out))
+                    fprintf(stderr, "[P%d f%06ld] battery written to %s\n",
+                        g_player, g_frame, out);
+                else
+                    die("battery write failed: %s", out);
+            }
+        } else if (!strcmp(cmd, "statesave")) {
+            if (sscanf(p, "%*s %255s", arg1) == 1) {
+                char out[512];
+                snprintf(out, sizeof(out), "%s/p%d_%s.sgm", a.dump, g_player,
+                    arg1);
+                if (!GBSystem.emuWriteState(out))
+                    die("state write failed: %s", out);
+                fprintf(stderr, "[P%d f%06ld] state written to %s\n", g_player,
+                    g_frame, out);
+            }
+        } else if (!strcmp(cmd, "stateload")) {
+            if (sscanf(p, "%*s %255s", arg1) == 1 && !GBSystem.emuReadState(arg1))
+                die("state load failed: %s", arg1);
+        } else if (!strcmp(cmd, "speed")) {
+            double s = 0;
+            if (sscanf(p, "%*s %lf", &s) == 1) {
+                g_speed = s;
+                g_next_frame_at = 0;
+            }
+        } else if (!strcmp(cmd, "pause")) {
+            if (sscanf(p, "%*s %ld", &n) == 1) {
+                fprintf(stderr, "[P%d f%06ld] pausing %ld ms\n", g_player,
+                    g_frame, n);
+                sleep_us((unsigned)(n * 1000));
+                g_next_frame_at = 0;
+            }
+        } else if (!strcmp(cmd, "msg")) {
+            char* nl = strpbrk(p, "\r\n");
+            if (nl)
+                *nl = 0;
+            char* text = p + strlen("msg");
+            while (*text == ' ' || *text == '\t')
+                text++;
+            fprintf(stderr, "[P%d f%06ld] script: %s\n", g_player, g_frame,
+                text);
+        } else if (!strcmp(cmd, "waitpeer")) {
+            capture_meet('B');
+            b.sync();
+            if (g_capture)
+                g_capture_anchor = g_frame;
+        } else if (!strcmp(cmd, "include") || !strcmp(cmd, "includeif")) {
+            int used = 0;
+            if (sscanf(p, "%*s %255s%n", arg1, &used) != 1)
+                die("usage: include FILE / includeif FILE ADDR HH...");
+            if (cmd[7] == 'i') {
+                MemPattern pat;
+                if (!pat.parse(p + used))
+                    die("includeif %s: bad address or byte list", arg1);
+                fprintf(stderr, "[P%d f%06ld] includeif %s: %s\n", g_player,
+                    g_frame, arg1, pat.matches() ? "yes" : "no");
+                if (!pat.matches())
+                    continue;
+            }
+            if (depth >= 8)
+                die("include %s: nested too deeply", arg1);
+            std::string inc = arg1;
+            const size_t slash = path.find_last_of("/\\");
+            if (slash != std::string::npos && inc[0] != '/' && inc[0] != '\\'
+                && !(inc.size() > 1 && inc[1] == ':'))
+                inc = path.substr(0, slash + 1) + inc;
+            run_script_file(a, b, inc, depth + 1);
+        } else {
+            die("unknown script command '%s'", cmd);
+        }
+    }
+    fclose(f);
+}
+
+static void run_session(const Args& a, Barrier& b) {
+    if (a.replay) {
+        replay_session(a, b);
+        return;
+    }
+
+    // ---- Core bring-up ----
+    FILE* rf = fopen(a.rom, "rb");
+    if (!rf)
+        die("cannot open ROM %s", a.rom);
+    fseek(rf, 0, SEEK_END);
+    long rom_bytes = ftell(rf);
+    fseek(rf, 0, SEEK_SET);
+    std::vector<char> rom_buf(rom_bytes);
+    if (fread(rom_buf.data(), 1, rom_bytes, rf) != (size_t)rom_bytes)
+        die("short ROM read");
+    fclose(rf);
+
+    systemColorDepth = 32;
+    systemRedShift = 19;
+    systemGreenShift = 11;
+    systemBlueShift = 3;
+    for (uint32_t i = 0; i < 0x10000; ++i) {
+        const uint32_t r = i & 0x1F, g = (i >> 5) & 0x1F, bl = (i >> 10) & 0x1F;
+        systemColorMap32[i] = 0xFF000000u | (r << 19) | (g << 11) | (bl << 3);
+    }
+
+    gbEmulatorType = 0; // automatic: a Game Boy Color for a CGB cartridge
+    coreOptions.useBios = false;
+    coreOptions.skipBios = true;
+    if (!gbLoadRomData(rom_buf.data(), (size_t)rom_bytes))
+        die("gbLoadRomData failed");
+    soundInit();
+    gbReset();
+    const char* sav = a.sav[g_player];
+    if (strcmp(sav, "none") != 0) {
+        if (!GBSystem.emuReadBattery(sav))
+            die("battery load failed: %s", sav);
+        // The cartridge clock (MBC3) runs on from the time the save was
+        // written, by wall time: over years it would overflow its day
+        // counter and the game would ask to set the clock. Start it from
+        // now instead, at the time the save holds.
+        time(&gbDataMBC3.mapperLastTime);
+        fprintf(stderr, "[P%d] loaded ROM + battery %s\n", g_player, sav);
+    } else {
+        fprintf(stderr, "[P%d] loaded ROM, no battery\n", g_player);
+    }
+    emulating = 1;
+
+    link_bringup(a, b);
+    // gbReset ran before the link existed: tell the link the game is
+    // starting (gb.cpp's gbReset does this when the link is up first).
+    // And clock the game's bytes through the link, as the frontends do
+    // (gbStartLink for SC writes with the internal clock; gb.cpp calls
+    // gbLinkUpdate itself for the external clock).
+    if (!a.no_link) {
+        gbInitLink();
+        gbSerialFunction = gbStartLink;
+    }
+
+    if (a.capture)
+        capture_start(a.capture);
+
+    run_script_file(a, b, a.script[g_player], 0);
+    fprintf(stderr, "[P%d f%06ld] script finished\n", g_player, g_frame);
+
+    char out[512];
+    snprintf(out, sizeof(out), "%s/p%d_%06ld_final.png", a.dump, g_player,
+        g_frame);
+    dump_png(out);
+
+    // Keep the game running until the peer's script is also done: its game
+    // may still be clocking bytes this one has to answer.
+    b.sync_running([] { run_frames(1); });
+    capture_meet('E');
+    capture_finish();
+
+    if (!a.no_link)
+        CloseLink();
+}
+
+static LatencyProxy g_latency_proxy;
+
+static uint16_t latency_proxy_port() {
+    return (uint16_t)(IP_LINK_PORT - 10000);
+}
+
+static void link_bringup(const Args& a, Barrier& b) {
+    const bool socket_mode = !strcmp(a.mode, "socket");
+    SetLinkTimeout(a.timeout_ms);
+    if (a.no_link) {
+        // Both players on their own: making fixtures.
+    } else if (socket_mode) {
+        if (g_player == 0) {
+            EnableLinkServer(true, 1);
+            ConnectionState st = InitLink(LINK_GAMEBOY_SOCKET);
+            if (st != LINK_NEEDS_UPDATE)
+                die("server InitLink returned %d", (int)st);
+            if (a.latency_ms) {
+                if (!g_latency_proxy.Start(latency_proxy_port(), IP_LINK_PORT,
+                        a.latency_ms))
+                    die("cannot start the latency proxy on port %u",
+                        (unsigned)latency_proxy_port());
+                fprintf(stderr, "[P0] %u ms each way between the players\n",
+                    a.latency_ms);
+            }
+            b.sync();
+            pump_connect("server");
+        } else {
+            b.sync();
+            EnableLinkServer(false, 0);
+            SetLinkServerHost("127.0.0.1");
+            if (a.latency_ms)
+                IP_LINK_PORT = latency_proxy_port();
+            ConnectionState st = InitLink(LINK_GAMEBOY_SOCKET);
+            if (st != LINK_NEEDS_UPDATE)
+                die("client InitLink returned %d", (int)st);
+            pump_connect("client");
+        }
+    } else {
+        if (g_player == 0) {
+            ConnectionState st = InitLink(LINK_GAMEBOY_IPC);
+            if (st != LINK_OK)
+                die("InitLink returned %d", (int)st);
+            b.sync();
+        } else {
+            b.sync();
+            ConnectionState st = InitLink(LINK_GAMEBOY_IPC);
+            if (st != LINK_OK)
+                die("InitLink returned %d", (int)st);
+        }
+    }
+    if (!a.no_link)
+        fprintf(stderr, "[P%d] link up (player id %d, mode %s)\n", g_player,
+            GetLinkPlayerId(), a.mode);
+    b.sync();
+}
+
+#if defined(_WIN32)
+static HANDLE spawn_child(int argc, char** argv, Barrier& b) {
+    char exe[MAX_PATH];
+    const DWORD len = GetModuleFileNameA(NULL, exe, sizeof(exe));
+    if (len == 0 || len >= sizeof(exe))
+        die("GetModuleFileName failed");
+    std::string cmd = std::string("\"") + exe + "\"";
+    for (int i = 1; i < argc; i++) {
+        cmd += " \"";
+        cmd += argv[i];
+        cmd += "\"";
+    }
+    cmd += " --child --pipes " + b.child_ends();
+    STARTUPINFOA si;
+    memset(&si, 0, sizeof(si));
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi;
+    if (!CreateProcessA(NULL, &cmd[0], NULL, NULL, TRUE, CREATE_SUSPENDED,
+            NULL, NULL, &si, &pi))
+        die("CreateProcess failed: %lu", GetLastError());
+    // The child dies with us: its job's only handle is ours.
+    HANDLE job = CreateJobObjectA(NULL, NULL);
+    if (job) {
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION lim;
+        memset(&lim, 0, sizeof(lim));
+        lim.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        SetInformationJobObject(job, JobObjectExtendedLimitInformation, &lim,
+            sizeof(lim));
+        AssignProcessToJobObject(job, pi.hProcess);
+    }
+    ResumeThread(pi.hThread);
+    CloseHandle(pi.hThread);
+    return pi.hProcess;
+}
+#endif
+
+int main(int argc, char** argv) {
+    // Loopback only: a wildcard bind would make the test a network server
+    // (and Windows Firewall would ask about it).
+    IP_LINK_BIND_ADDRESS = "127.0.0.1";
+
+    // A port from the parent's pid keeps parallel tests, and a real
+    // emulator on the default port, apart; the child inherits it.
+    const char* port_env = getenv("VBAM_LINK_TEST_PORT");
+    if (port_env && *port_env) {
+        IP_LINK_PORT = (uint16_t)atoi(port_env);
+    } else {
+        IP_LINK_PORT = (uint16_t)(20000 + proc_pid() % 10000);
+        char buf[8];
+        snprintf(buf, sizeof(buf), "%u", (unsigned)IP_LINK_PORT);
+        set_env("VBAM_LINK_TEST_PORT", buf);
+    }
+
+    Args a;
+    bool child_mode = false;
+    unsigned long long pipe_rd = 0, pipe_wr = 0;
+    for (int i = 1; i < argc; ++i) {
+        auto next = [&]() -> const char* {
+            if (i + 1 >= argc) {
+                fprintf(stderr, "missing value for %s\n", argv[i]);
+                exit(1);
+            }
+            return argv[++i];
+        };
+        if (!strcmp(argv[i], "--mode")) a.mode = next();
+        else if (!strcmp(argv[i], "--rom")) a.rom = next();
+        else if (!strcmp(argv[i], "--sav0")) a.sav[0] = next();
+        else if (!strcmp(argv[i], "--sav1")) a.sav[1] = next();
+        else if (!strcmp(argv[i], "--script0")) a.script[0] = next();
+        else if (!strcmp(argv[i], "--script1")) a.script[1] = next();
+        else if (!strcmp(argv[i], "--dump")) a.dump = next();
+        else if (!strcmp(argv[i], "--speed")) g_speed = atof(next());
+        else if (!strcmp(argv[i], "--timeout")) a.timeout_ms = atoi(next());
+        else if (!strcmp(argv[i], "--watchdog")) a.watchdog_s = (unsigned)atoi(next());
+        else if (!strcmp(argv[i], "--trace")) g_trace = true;
+        else if (!strcmp(argv[i], "--no-link")) a.no_link = true;
+        else if (!strcmp(argv[i], "--pos-addr")) {
+            if (!parse_addr(next(), &g_pos_addr, nullptr)) {
+                fprintf(stderr, "bad --pos-addr\n");
+                return 1;
+            }
+        }
+        else if (!strcmp(argv[i], "--flee-battles")) {
+            if (!parse_addr(next(), &g_battle_addr, nullptr)) {
+                fprintf(stderr, "bad --flee-battles\n");
+                return 1;
+            }
+        }
+        else if (!strcmp(argv[i], "--capture")) a.capture = next();
+        else if (!strcmp(argv[i], "--replay")) a.replay = next();
+        else if (!strcmp(argv[i], "--session-bytes"))
+            a.session_bytes = atol(next());
+        else if (!strcmp(argv[i], "--latency-ms"))
+            a.latency_ms = (unsigned)atoi(next());
+        else if (!strcmp(argv[i], "--child"))
+            child_mode = true;
+        else if (!strcmp(argv[i], "--pipes") && i + 2 < argc) {
+            pipe_rd = strtoull(argv[++i], nullptr, 10);
+            pipe_wr = strtoull(argv[++i], nullptr, 10);
+        } else {
+            fprintf(stderr, "unknown arg %s\n", argv[i]);
+            return 1;
+        }
+    }
+    if (!a.replay
+        && (!a.rom || !a.sav[0] || !a.sav[1] || !a.script[0] || !a.script[1])) {
+        fprintf(stderr,
+            "required: --rom --sav0 --sav1 --script0 --script1, or --replay\n");
+        return 1;
+    }
+    if (a.replay && a.capture) {
+        fprintf(stderr, "--replay and --capture do not go together\n");
+        return 1;
+    }
+    if (a.latency_ms && strcmp(a.mode, "socket") != 0) {
+        fprintf(stderr, "--latency-ms needs --mode socket\n");
+        return 1;
+    }
+    g_dump_dir = a.dump;
+    (void)pipe_rd;
+    (void)pipe_wr;
+    (void)child_mode;
+
+#if defined(_WIN32)
+    if (child_mode) {
+        Barrier b((HANDLE)(uintptr_t)pipe_rd, (HANDLE)(uintptr_t)pipe_wr);
+        g_player = 1;
+        arm_watchdog(a.watchdog_s);
+        run_session(a, b);
+        _exit(0);
+    }
+
+    char ns[16];
+    snprintf(ns, sizeof(ns), "gbl%d", (int)(proc_pid() % 100000));
+    set_env("VBAM_LINK_NAMESPACE", ns);
+
+    Barrier b;
+    HANDLE child = spawn_child(argc, argv, b);
+    b.child_started();
+    g_player = 0;
+    arm_watchdog(a.watchdog_s);
+
+    run_session(a, b);
+
+    if (WaitForSingleObject(child, INFINITE) != WAIT_OBJECT_0) {
+        fprintf(stderr, "[P0] waiting for the child failed: %lu\n",
+            GetLastError());
+        return 1;
+    }
+    DWORD code = 1;
+    if (!GetExitCodeProcess(child, &code)) {
+        fprintf(stderr, "[P0] GetExitCodeProcess failed: %lu\n", GetLastError());
+        return 1;
+    }
+    CloseHandle(child);
+    if (code != 0) {
+        fprintf(stderr, "[P0] child exited with status 0x%lx\n",
+            (unsigned long)code);
+        return 1;
+    }
+    fprintf(stderr, "[P0] both players completed their scripts\n");
+    return 0;
+#else
+    char ns[16];
+    snprintf(ns, sizeof(ns), "gbl%d", (int)(proc_pid() % 100000));
+    set_env("VBAM_LINK_NAMESPACE", ns);
+
+    Barrier b;
+    const pid_t parent = getpid();
+    pid_t pid = fork();
+    if (pid < 0) {
+        perror("fork");
+        return 1;
+    }
+    bool child = (pid == 0);
+    b.set_child(child);
+    g_player = child ? 1 : 0;
+    if (child)
+        g_parent_pid = (int)parent;
+    arm_watchdog(a.watchdog_s);
+
+    run_session(a, b);
+
+    if (child)
+        _exit(0);
+    int status = 0;
+    waitpid(pid, &status, 0);
+    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+        fprintf(stderr, "[P0] child exited with status 0x%x\n", status);
+        return 1;
+    }
+    fprintf(stderr, "[P0] both players completed their scripts\n");
+    return 0;
+#endif
+}
