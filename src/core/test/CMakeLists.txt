@@ -663,3 +663,64 @@ if(TARGET emerald_link_runner)
             PROPERTIES LABELS "link;emerald" TIMEOUT 300)
     endforeach()
 endif()
+# Advance Wars two-process link session: a Multi-Pak link battle, over IPC
+# and sockets (link.advancewars.versus.{ipc,socket}), run by
+# emerald_link_runner as the Emerald sessions are. Both players boot their
+# own fixture save (advancewars_p0.sav, TEST; advancewars_p1.sav, PEER),
+# exchange names in the lobby, and each moves a unit and ends its turn;
+# each side checks the partner's name and move as they arrived over the
+# link, and that both reach day 2 (advancewars-fixtures.md). Played for
+# real it needs the commercial ROM: set VBAM_TEST_ADVANCE_WARS_ROM to a US
+# Advance Wars (AWRE). Without it the same tests replay the recording of
+# that session (advancewars_versus_p{0,1}.linktrace.gz).
+# link.advancewars.versus.socket.latency replays it over a link 50 ms each
+# way, keeping the first 400 transfers (the lobby and the names) of its
+# ~4100: each costs a round trip. The game has no Wireless Adapter
+# support, and its Single-Pak (download) play needs a BIOS-booted second
+# GBA with no cartridge, which the runner does not emulate.
+#
+#   VBAM_TEST_ADVANCE_WARS_ROM     — path to the Advance Wars ROM
+#   VBAM_TEST_ADVANCE_WARS_SCRIPTS — directory with the scripts and saves
+#                                    (default: this directory)
+set(_advancewars_dir "${VBAM_TEST_ADVANCE_WARS_SCRIPTS}")
+if(NOT _advancewars_dir)
+    set(_advancewars_dir "${CMAKE_CURRENT_SOURCE_DIR}")
+endif()
+if(TARGET emerald_link_runner
+        AND VBAM_TEST_ADVANCE_WARS_ROM AND EXISTS "${VBAM_TEST_ADVANCE_WARS_ROM}"
+        AND EXISTS "${_advancewars_dir}/advancewars_link.script")
+    foreach(_mode ipc socket)
+        set(_dump "${CMAKE_CURRENT_BINARY_DIR}/advancewars-versus-${_mode}")
+        file(MAKE_DIRECTORY "${_dump}")
+        add_test(NAME link.advancewars.versus.${_mode}
+                 COMMAND emerald_link_runner --mode ${_mode}
+                     --rom "${VBAM_TEST_ADVANCE_WARS_ROM}" --no-rtc
+                     --sav0 "${_advancewars_dir}/advancewars_p0.sav"
+                     --sav1 "${_advancewars_dir}/advancewars_p1.sav"
+                     --script0 "${_advancewars_dir}/advancewars_versus_p0.script"
+                     --script1 "${_advancewars_dir}/advancewars_versus_p1.script"
+                     --dump "${_dump}"
+                     --speed 0 --timeout 2000)
+        set_tests_properties(link.advancewars.versus.${_mode} PROPERTIES
+            LABELS "link;advancewars" TIMEOUT 600)
+    endforeach()
+    message(STATUS "vbam-core test: link.advancewars.* enabled")
+elseif(TARGET emerald_link_runner)
+    foreach(_mode ipc socket)
+        add_test(NAME link.advancewars.versus.${_mode}
+                 COMMAND emerald_link_runner --mode ${_mode}
+                     --replay "${CMAKE_CURRENT_SOURCE_DIR}/advancewars_versus"
+                     --speed 0 --timeout 2000)
+        set_tests_properties(link.advancewars.versus.${_mode} PROPERTIES
+            LABELS "link;advancewars" TIMEOUT 300)
+    endforeach()
+endif()
+if(TARGET emerald_link_runner)
+    add_test(NAME link.advancewars.versus.socket.latency
+             COMMAND emerald_link_runner --mode socket
+                 --replay "${CMAKE_CURRENT_SOURCE_DIR}/advancewars_versus"
+                 --session-transfers 400 --latency-ms 50
+                 --speed 0 --timeout 2000)
+    set_tests_properties(link.advancewars.versus.socket.latency
+        PROPERTIES LABELS "link;advancewars" TIMEOUT 300)
+endif()

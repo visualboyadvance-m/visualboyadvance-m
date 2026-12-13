@@ -1,0 +1,50 @@
+# Advance Wars Multi-Pak link battle, player 0 (the link master, 1P,
+# Orange Star): see advancewars_link.script for the way to the lobby.
+#
+# Addresses are Advance Wars (US, AWRE rev 0) RAM:
+#   0x0201D15C  lobby roster: 13-byte entries, the name (ASCII) at +0;
+#               1P at 0x0201D15C, 2P at 0x0201D169
+#   0x02019F3E  Orange Star's units: 12-byte entries, unit type at +2,
+#               state at +3 (6 selected, 1 done), x and y at +4 and +5
+#   0x0201A23E  Blue Moon's units, the same way
+#   0x0201B20D  the army whose turn it is (0 Orange Star, 1 Blue Moon)
+#   0x03004420  the day
+#   0x03000220  0x081FB29D once the battle map is up
+include advancewars_link.script
+# The partner's name has to arrive over the link before the lobby can
+# start: 2P is PEER, player 1's save.
+waitmem 1200 0x0201d169 50 45 45 52 00
+run 60
+press START 5
+run 60
+# Brace Range, Andy, the default rules: A until the map is up.
+tapmem A 60 3000 0x03000220 9c b2 1f 08
+run 300
+# Move the first infantry, at (1,6), two tiles north (the tile between
+# is taken): the Unit list puts the cursor on it, A selects it.
+tapmem A 60 600 0x02019f41 06
+run 30
+press UP 5
+run 20
+press UP 5
+run 30
+# A moves it, A again takes the first command, Wait.
+tapmem A 60 600 0x02019f41 01
+expect moved 0x02019f42 01 04
+# End the turn: the map menu's last entry.
+run 60
+press A 5
+run 40
+press UP 5
+run 20
+press A 5
+# Blue Moon's move has to arrive over the link: its first infantry goes
+# from (11,4) to (11,5).
+waitmem 7200 0x0201a242 0b 05
+expect peer_moved 0x0201a242 0b 05
+# Its turn ends, and day 2 is Orange Star's again.
+waitmem 3600 0x03004420 02
+waitmem 3600 0x0201b20d 00
+expect day2 0x03004420 02
+run 120
+msg versus: done

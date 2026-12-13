@@ -1,0 +1,34 @@
+# Advance Wars Multi-Pak link battle, player 1 (2P, Blue Moon); see
+# advancewars_versus_p0.script for the addresses.
+include advancewars_link.script
+# The partner's name, over the link: 1P is TEST, player 0's save.
+waitmem 1200 0x0201d15c 54 45 53 54 00
+# A until the map is up (player 0 picks the map and the rules).
+tapmem A 60 3000 0x03000220 9c b2 1f 08
+# A one-sided stall with the battle live (a GUI window losing focus with
+# pause-when-inactive, a drag): the link has to carry the game over it.
+pause 1500
+# Orange Star's move has to arrive over the link: its first infantry goes
+# from (1,6) to (1,4).
+waitmem 7200 0x02019f42 01 04
+expect peer_moved 0x02019f42 01 04
+# Blue Moon's turn: move the first infantry, at (11,4), one tile south.
+waitmem 3600 0x0201b20d 01
+run 120
+tapmem A 60 1200 0x0201a241 06
+run 30
+press DOWN 5
+run 30
+tapmem A 60 600 0x0201a241 01
+expect moved 0x0201a242 0b 05
+run 60
+press A 5
+run 40
+press UP 5
+run 20
+press A 5
+waitmem 3600 0x03004420 02
+waitmem 3600 0x0201b20d 00
+expect day2 0x03004420 02
+run 120
+msg versus: done

@@ -1,0 +1,41 @@
+# Makes an Advance Wars fixture save from a new game (advancewars-fixtures.md):
+#   emerald_link_runner --mode ipc --link none --no-rtc --flash-size 0x10000 \
+#       --rom <Advance Wars> --sav0 none --sav1 none \
+#       --script0 advancewars_newgame_p0.script \
+#       --script1 advancewars_newgame_p1.script --dump <dir> --speed 0
+# and keep <dir>/p0_vs.sav and <dir>/p1_vs.sav. Nothing is linked yet, so
+# a frame count is the same on every run.
+# Player 0: the name is TEST.
+#
+# Title, "Welcome to Advance Wars", and the name entry grid (the cursor
+# starts on A; rows of 15: A-O, then P-Z ! ? , .).
+run 300
+press START 5
+run 120
+press START 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 60
+# TEST
+press DOWN 5
+press RIGHT 5
+press RIGHT 5
+press RIGHT 5
+press RIGHT 5
+press A 5
+press UP 5
+press A 5
+press DOWN 5
+press LEFT 5
+press A 5
+press RIGHT 5
+press A 5
+include advancewars_newgame.script

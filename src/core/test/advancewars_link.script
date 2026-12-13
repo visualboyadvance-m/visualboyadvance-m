@@ -1,0 +1,21 @@
+# Shared by the Advance Wars link scenarios (advancewars_versus_p*.script):
+# boot both players into their fixture saves and enter Link Mode's
+# Multi-Pak lobby, where the two games exchange the players' names.
+#
+# Addresses are Advance Wars (US, AWRE rev 0) RAM:
+#   0x03000220  the running screen's handler: 0x08142FA9 title,
+#               0x0819A929 Select Mode and its submenus, 0x081FB29D map
+#   0x0200002F  Select Mode wheel position, counted from where the menu
+#               opened (Vs. Mode with these saves): 1 is Link Mode
+#
+# The title takes START only once "PRESS START!" is up, and the wheel
+# drops a tap that comes while it is still turning, so both are tapped
+# until the game shows it has them.
+run 300
+mashmem START 600 0x03000220 28 a9 19 08
+tapmem DOWN 90 900 0x0200002f 01
+run 60
+# Link Mode, then Multi-Pak (its first entry).
+press A 5
+run 120
+press A 5

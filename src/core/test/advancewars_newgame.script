@@ -1,0 +1,78 @@
+# The rest of advancewars_newgame_p0/p1.script: confirm the name, take
+# Nell's introduction, then start a Vs. Mode battle and save it from the
+# map menu (Unit / Intel / Save / Options / End). That save is the first
+# one the game writes with the player's name in it; it boots to Select
+# Mode with Vs. Mode (CONTINUE) under the cursor.
+run 30
+press START 5
+run 30
+press A 5
+run 120
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+run 60
+press DOWN 5
+run 60
+waitmem 10 0x0200002f 01
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 100
+press A 5
+run 60
+press DOWN 5
+press DOWN 5
+press A 5
+run 60
+press A 5
+run 120
+press A 5
+run 120
+savewrite vs
+savewrite vs
