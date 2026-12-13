@@ -170,6 +170,12 @@ extern void CleanLocalLink();
 enum LinkObservedKind {
     LINK_OBSERVED_WRITE,  // addr: COMM_SIOCNT, COMM_SIODATA8 or COMM_RCNT
     LINK_OBSERVED_COMMIT, // value: SIOCNT; multi: SIOMULTI0-3
+    // Game Boy link (gbStartLink / gbLinkUpdate): value is the byte sent,
+    // multi[0] the byte received; for an exchange, addr is 1 when the peer
+    // answered and 0 when the link timed out. The GB core gives the link no
+    // time, so `clock` stays 0: an observer keeps its own.
+    LINK_OBSERVED_GB_EXCHANGE, // this side clocked the byte (internal clock)
+    LINK_OBSERVED_GB_RECEIVE,  // the peer clocked it (external clock)
 };
 struct LinkObservation {
     LinkObservedKind kind;

@@ -2145,6 +2145,27 @@ static void LinkObserveCommit()
     link_observer(e);
 }
 
+// A Game Boy byte has gone through the link: `sent` went out and `got`
+// came in, on an exchange this game clocked (gbStartLink: LINK_OBSERVED_
+// GB_EXCHANGE, `answered` false when the peer never answered and the link
+// made up 0xff) or one the peer clocked (gbLinkUpdate: LINK_OBSERVED_GB_
+// RECEIVE).
+static bool gb_exchange_answered = false;
+
+static void LinkObserveGB(LinkObservedKind kind, uint8_t sent, uint8_t got,
+    bool answered)
+{
+    if (link_observer == nullptr)
+        return;
+    LinkObservation e = {};
+    e.kind = kind;
+    e.clock = link_observer_clock;
+    e.addr = answered ? 1 : 0;
+    e.value = sent;
+    e.multi[0] = got;
+    link_observer(e);
+}
+
 void StartLink(uint16_t siocnt)
 {
     LinkObserveWrite(COMM_SIOCNT, siocnt);
@@ -5073,16 +5094,21 @@ uint8_t gbStartLink(uint8_t b) //used on internal clock
         return 0xff;
 
     //Single Computer
+    gb_exchange_answered = false;
     if (GetLinkMode() == LINK_GAMEBOY_IPC) {
         dat = gbStartLinkIPC(b);
     } else if (GetLinkMode() == LINK_GAMEBOY_SOCKET) {
         if (lanlink.numslaves == 1) {
             if (lanlink.server) {
-                if (ls.ExchangeGB(b, linktimeout))
+                if (ls.ExchangeGB(b, linktimeout)) {
                     dat = cable_gb_data[1];
+                    gb_exchange_answered = true;
+                }
             } else {
-                if (lc.ExchangeGB(b, linktimeout))
+                if (lc.ExchangeGB(b, linktimeout)) {
                     dat = cable_gb_data[0];
+                    gb_exchange_answered = true;
+                }
             }
 
             LinkIsWaiting = false;
@@ -5091,6 +5117,7 @@ uint8_t gbStartLink(uint8_t b) //used on internal clock
                 LinkFirstTime = false;
         }
     }
+    LinkObserveGB(LINK_OBSERVED_GB_EXCHANGE, b, dat, gb_exchange_answered);
     return dat;
 }
 
@@ -5108,7 +5135,11 @@ uint16_t gbLinkUpdate(uint8_t b, int gbSerialOn) //used on external clock
         if (gba_link_enabled) {
             //Single Computer
             if (GetLinkMode() == LINK_GAMEBOY_IPC) {
-                return gbLinkUpdateIPC(b, gbSerialOn);
+                const uint16_t r = gbLinkUpdateIPC(b, gbSerialOn);
+                if (r & 1)
+                    LinkObserveGB(LINK_OBSERVED_GB_RECEIVE, b,
+                        (uint8_t)(r >> 8), true);
+                return r;
             } else if (GetLinkMode() == LINK_GAMEBOY_SOCKET) {
                 if (lanlink.numslaves == 1) {
                     if (lanlink.server) {
@@ -5148,6 +5179,8 @@ uint16_t gbLinkUpdate(uint8_t b, int gbSerialOn) //used on external clock
         if (dat == 0xff /*||dat==0x00||b==0x00*/) //dat==0xff||dat==0x00
             LinkFirstTime = true;
     }
+    if (recvd)
+        LinkObserveGB(LINK_OBSERVED_GB_RECEIVE, b, dat, true);
     return ((dat << 8) | (recvd & (uint8_t)0xff));
 }
 
@@ -7261,6 +7294,7 @@ uint8_t gbStartLinkIPC(uint8_t b) //used on internal clock
         if (linkmem->linkcmd[1 - linkid]) {
             dat = (uint8_t)linkmem->linkdata[1 - linkid];
             linkmem->linkcmd[1 - linkid] = 0;
+            gb_exchange_answered = true;
         } //else LinkIsWaiting = true;
         SetEvent(linksync[1 - linkid]);
 
