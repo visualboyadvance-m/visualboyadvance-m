@@ -224,6 +224,7 @@ typedef sem_t link_sem_t;
 #include "core/gba/gba.h"
 #include "core/gba/gbaCpu.h"
 #include "core/gba/internal/gbaSockClient.h"
+#include "core/gba/linkUpnp.h"
 
 #ifdef _MSC_VER
 #if __STDC_WANT_SECURE_LIB__
@@ -2319,6 +2320,7 @@ void LinkUpdate(int ticks)
 void CheckLinkConnection()
 {
     ProcessDeferredLinkClose();
+    link_upnp::DeliverMessages();
 
     if (GetLinkMode() == LINK_CABLE_SOCKET) {
         if (linkid && !lc.transferring) {
@@ -2973,6 +2975,7 @@ static ConnectionState InitSocket()
                               IP_LINK_BIND_ADDRESS.c_str());
 
                 if (lanlink.tcplistener.listen(IP_LINK_PORT, sf::IpAddress{0}) != sf::Socket::Status::Error) {
+                    link_upnp::OnServerListening(IP_LINK_PORT, "*");
                     return LINK_NEEDS_UPDATE;
                 }
 
@@ -2990,6 +2993,8 @@ static ConnectionState InitSocket()
 
             return LINK_ERROR;
         } else {
+            // Forward the port on the router, in the background.
+            link_upnp::OnServerListening(IP_LINK_PORT, IP_LINK_BIND_ADDRESS);
             return LINK_NEEDS_UPDATE;
         }
     } else {
@@ -3628,6 +3633,7 @@ static void CloseSocket()
     // leak: the listener kept the link port bound for the whole process
     // lifetime, and RFU server sessions leaked their slave sockets.
     lanlink.tcplistener.close();
+    link_upnp::OnServerClosed();
     for (int i = 1; i <= 4; i++)
         rfu_server.tcpsocket[i].disconnect();
     lanlink.connectedSlaves = 0;

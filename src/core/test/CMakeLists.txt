@@ -47,6 +47,29 @@ if(NOT COMPILE_ONLY)
     endif()
 endif()
 
+# link_upnp_tests: the link's UPnP module without a router -- address
+# classification, the loopback/option checks, the stub without ENABLE_UPNP.
+# Nothing in it reaches the network.
+if(ENABLE_LINK AND NOT COMPILE_ONLY)
+    add_executable(link_upnp_tests link_upnp_test.cpp)
+    target_link_libraries(link_upnp_tests PRIVATE
+        vbam-core
+        vbam-core-fake
+        GTest::gtest_main
+    )
+    if(APPLE)
+        if(NOT LIBICONV_LIB)
+            find_library(LIBICONV_LIB NAMES libiconv iconv)
+        endif()
+        target_link_libraries(link_upnp_tests PRIVATE
+            "-framework CoreFoundation" ${LIBICONV_LIB})
+    endif()
+
+    if(NOT CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPILING_EMULATOR)
+        vbam_gtest_discover_tests(link_upnp_tests)
+    endif()
+endif()
+
 # suite_runner: headless driver for mGBA's suite.gba accuracy tests.
 add_executable(suite_runner suite_runner.cpp)
 target_link_libraries(suite_runner PRIVATE vbam-core)

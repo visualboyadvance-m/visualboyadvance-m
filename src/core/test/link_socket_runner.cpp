@@ -51,6 +51,8 @@
 #include "link_test_support.h"
 #include "link_latency_proxy.h"
 
+#include "core/gba/linkUpnp.h"
+
 #if !defined(_WIN32)
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -743,6 +745,9 @@ int main(int argc, char** argv) {
         set_env("VBAM_LINK_TEST_PORT", buf);
     }
     IP_LINK_BIND_ADDRESS = "127.0.0.1";
+    // Never ask the router for anything: bind_conflict's fallback below
+    // listens on every interface, which UPnP would otherwise forward.
+    link_upnp::SetEnabled(false);
 
 #ifndef _WIN32
     // A peer that dies mid-send must surface as a socket error, not kill

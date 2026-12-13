@@ -133,10 +133,17 @@ if(ENABLE_LINK)
         gba/gbaLink.cpp
         gba/internal/gbaSockClient.cpp
         gba/internal/gbaSockClient.h
+        gba/linkUpnp.cpp
 
         PUBLIC
         gba/gbaLink.h
+        gba/linkUpnp.h
     )
+
+    # UPnP port mapping for the link server (a no-op stub without it).
+    if(ENABLE_UPNP)
+        target_link_libraries(vbam-core PRIVATE miniupnpc)
+    endif()
 
     target_include_directories(vbam-core PRIVATE ${SFML_INCLUDE_DIR} ${SFML_INCLUDE_DIR}/SFML/Network ${SFML_INCLUDE_DIR}/SFML/System)
 
