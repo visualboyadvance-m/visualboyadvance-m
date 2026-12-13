@@ -579,11 +579,19 @@ class RFUServer {
     [[maybe_unused]] int counter;
     [[maybe_unused]] int done;
     uint8_t current_host;
+    // How many more frames this server has sent each slave than it has had
+    // back from it (Send, Recv).
+    int lead[5] = {};
 
 public:
     sf::TcpSocket tcpsocket[5];
     sf::IpAddress udpaddr[5] = { sf::IpAddress{0}, sf::IpAddress{0}, sf::IpAddress{0}, sf::IpAddress{0}, sf::IpAddress{0} };
     RFUServer(void);
+    void ResetPacing(void)
+    {
+        for (int& l : lead)
+            l = 0;
+    }
     sf::Packet& Serialize(sf::Packet& packet, int slave);
     void DeSerialize(sf::Packet& packet, int slave);
     void Send(void);
@@ -598,6 +606,9 @@ public:
     sf::IpAddress serveraddr{0};
     unsigned short serverport;
     bool transferring;
+    // Server frames taken in that no exchange has been run against yet
+    // (Recv).
+    int unspent_frames = 0;
     RFUClient(void);
     void Send(void);
     void Recv(void);
@@ -972,8 +983,10 @@ static void RfuTrace(const char* fmt, ...)
     va_start(args, fmt);
     vsnprintf(buf, sizeof(buf), fmt, args);
     va_end(args);
+    // The player, as two instances on one terminal share stderr.
     const uint32_t ms = GetTickCount();
-    fprintf(out, "[RFU %u.%03u] %s\n", ms / 1000, ms % 1000, buf);
+    fprintf(out, "[RFU %u.%03u P%d] %s\n", ms / 1000, ms % 1000,
+        GetLinkPlayerId(), buf);
 }
 
 // Hodgepodge
@@ -2903,6 +2916,8 @@ static ConnectionState InitSocket()
     sock_master_quiet_ticks = 0;
     sock_master_streamed = false;
     rfu_client.transferring = false;
+    rfu_client.unspent_frames = 0;
+    rfu_server.ResetPacing();
     GpResetState();
 
     for (int i = 0; i < 4; i++) {
@@ -3869,51 +3884,55 @@ void RFUServer::Send(void)
     // followed by its own (and slave 3 all three).
     for (int i = 1; i <= lanlink.numslaves && i <= 3; i++) {
         sf::Packet packet;
-        (void)tcpsocket[i].send(Serialize(packet, i));
+        if (tcpsocket[i].send(Serialize(packet, i)) == sf::Socket::Status::Done)
+            lead[i]++;
     }
 }
+
+// The most frames the server runs ahead of a slave, about four frames of
+// the game's: the exchanges come every 3000 cycles.
+static const int RFU_SOCKET_MAX_LEAD = 4 * 280896 / 3000;
 
 // Receive data from all slaves to master
 void RFUServer::Recv(void)
 {
-    //int numbytes;
-    {
-        fdset.clear();
-
-        for (int i = 0; i < lanlink.numslaves; i++)
-            fdset.add(tcpsocket[i + 1]);
-
-        //bool all_ready = false;
-        //while (!all_ready)
-        //{
-        //	fdset.wait(sf::milliseconds(1));
-        //	int count = 0;
-        //	for (int sl = 0; sl < lanlink.numslaves; sl++)
-        //	{
-        //		if (fdset.isReady(tcpsocket[sl + 1]))
-        //			count++;
-        //	}
-        //	if (count == lanlink.numslaves)
-        //		all_ready = true;
-        //}
-
-        for (int i = 0; i < lanlink.numslaves; i++) {
+    for (int i = 1; i <= lanlink.numslaves && i <= 3; i++) {
+        tcpsocket[i].setBlocking(false);
+        // Every frame that has arrived (see RFUClient::Recv). A client runs
+        // an exchange, and sends a frame, for each of the server's, so the
+        // frames the server is owed say how far ahead it is. Nothing held
+        // it back before: when it got the CPU and its client did not, it
+        // ran seconds of the game ahead, the client's data reached its game
+        // that late, and the game's RFU library gave the session up. Past
+        // the lead it waits for the client, as long as a client waits for
+        // it (RFUClient::Recv), which leaves room for an Internet link's
+        // round trip of up to about 60 ms before the game slows.
+        bool waited = false;
+        for (;;) {
             sf::Packet packet;
-            tcpsocket[i + 1].setBlocking(false);
-            sf::Socket::Status status = tcpsocket[i + 1].receive(packet);
+            sf::Socket::Status status = tcpsocket[i].receive(packet);
             if (status == sf::Socket::Status::Disconnected || status == sf::Socket::Status::Error) {
                 char message[30];
-                snprintf(message, sizeof(message), _("Player %d disconnected."), i + 1);
+                snprintf(message, sizeof(message), _("Player %d disconnected."), i);
                 systemScreenMessage(message);
                 RequestLinkClose();
                 return;
             }
             // Only deserialize a fully-received packet. The old code ran
-            // DeSerialize even on a partial/failed receive, writing garbage
-            // over rfu_data for that slave.
-            if (status != sf::Socket::Status::Done)
+            // DeSerialize even on a partial/failed receive, writing
+            // garbage over rfu_data for that slave.
+            if (status == sf::Socket::Status::Done) {
+                DeSerialize(packet, i);
+                if (lead[i] > 0)
+                    lead[i]--;
                 continue;
-            DeSerialize(packet, i + 1);
+            }
+            if (lead[i] <= RFU_SOCKET_MAX_LEAD || waited)
+                break;
+            fdset.clear();
+            fdset.add(tcpsocket[i]);
+            if (fdset.wait(sf::milliseconds(166)) == 0)
+                waited = true; // a stalled client: the game goes on
         }
     }
 }
@@ -4002,36 +4021,66 @@ void RFUClient::Send()
     (void)lanlink.tcpsocket.send(Serialize(packet));
 }
 
+// Deserializes every server frame that has arrived; returns how many, or
+// -1 once the server is gone.
+static int RFUClientTakeFrames(RFUClient& client)
+{
+    int frames = 0;
+    for (;;) {
+        sf::Packet packet;
+        sf::Socket::Status status = lanlink.tcpsocket.receive(packet);
+        if (status == sf::Socket::Status::Disconnected || status == sf::Socket::Status::Error) {
+            systemScreenMessage(_("Server disconnected."));
+            RequestLinkClose();
+            return -1;
+        }
+        if (status != sf::Socket::Status::Done)
+            return frames; // partial / not ready: nothing more yet
+        client.DeSerialize(packet);
+        frames++;
+    }
+}
+
+// One exchange's worth of the server. The client runs an exchange per frame
+// of the server's, and waits for one when it has none in hand, so the two
+// games keep the same pace (the server waits in turn for a client that
+// falls behind: RFUServer::Recv). The data of every frame that has arrived
+// is taken in at once, though: taking one frame per exchange made a burst
+// of them (a stall, an Internet link's jitter) a backlog that the data
+// queued behind, reaching the game seconds late, and the game's RFU
+// library gave the session up.
 void RFUClient::Recv(void)
 {
     if (rfu_data.numgbas < 2)
         return;
 
-    fdset.clear();
     lanlink.tcpsocket.setBlocking(false);
-    fdset.add(lanlink.tcpsocket);
-    if (fdset.wait(sf::milliseconds(166)) == 0) {
-        // No data within the window. Bail instead of falling through to
-        // receive(): the old code deserialized an unfilled packet, which
-        // wrote zeros over rfu_data and corrupted the RFU state.
-        // Rate-limit the message; on a slow link this fired every 166 ms.
-        static sf::Clock timeout_message_clock;
-        if (timeout_message_clock.getElapsedTime().asMilliseconds() > 3000) {
-            timeout_message_clock.restart();
-            systemScreenMessage(_("Server timed out."));
+    int frames = RFUClientTakeFrames(*this);
+    if (frames < 0)
+        return;
+    unspent_frames += frames;
+    if (unspent_frames == 0) {
+        fdset.clear();
+        fdset.add(lanlink.tcpsocket);
+        if (fdset.wait(sf::milliseconds(166)) == 0) {
+            // No data within the window. Bail instead of falling through
+            // to receive(): the old code deserialized an unfilled packet,
+            // which wrote zeros over rfu_data and corrupted the RFU state.
+            // Rate-limit the message; on a slow link this fired every
+            // 166 ms.
+            static sf::Clock timeout_message_clock;
+            if (timeout_message_clock.getElapsedTime().asMilliseconds() > 3000) {
+                timeout_message_clock.restart();
+                systemScreenMessage(_("Server timed out."));
+            }
+            return;
         }
-        return;
+        frames = RFUClientTakeFrames(*this);
+        if (frames <= 0)
+            return;
+        unspent_frames += frames;
     }
-    sf::Packet packet;
-    sf::Socket::Status status = lanlink.tcpsocket.receive(packet);
-    if (status == sf::Socket::Status::Disconnected || status == sf::Socket::Status::Error) {
-        systemScreenMessage(_("Server disconnected."));
-        RequestLinkClose();
-        return;
-    }
-    if (status != sf::Socket::Status::Done)
-        return; // partial / not ready: nothing to deserialize yet
-    DeSerialize(packet);
+    unspent_frames--;
 }
 
 static ConnectionState ConnectUpdateRFUSocket(char* const message, size_t size)
@@ -4830,6 +4879,15 @@ static void StartRFUSocket(uint16_t value)
     }
 }
 
+// How long, in emulated cycles, the adapter has been holding the transfer
+// in flight for data from the peer (see LinkRFUUpdateSocket).
+static int rfu_socket_waited = 0;
+
+// The longest it holds one: a frame for a reply to the game's own data
+// (as UpdateRFUIPC waits 16 ms), and as good as none for a bare wait.
+static const int RFU_SOCKET_REPLY_WAIT = 280896;
+static const int RFU_SOCKET_DATA_WAIT = 16780;
+
 bool LinkRFUUpdateSocket()
 {
     if (rfu_enabled) {
@@ -4844,6 +4902,28 @@ bool LinkRFUUpdateSocket()
                         }
                         rfu_buf = 0x80000000;
                     } else {
+                        // A wait for the peer's data (the second half of
+                        // 0x25 and 0x27, or a receive after non-important
+                        // data): the adapter answers when the data is in,
+                        // as the IPC path does (LinkRFUUpdate). Answering
+                        // at once had the game poll a receive that found
+                        // nothing, every time, as the peer's reply was
+                        // still on its way: it resent its data and never
+                        // got past the session's first exchange. The
+                        // transfer stays in flight while the exchanges
+                        // with the peer go on (UpdateRFUSocket), up to a
+                        // limit, after which the game gets the answer it
+                        // got before and retries.
+                        const bool reply = rfu_cmd == 0xa5 || rfu_cmd == 0xb5
+                            || rfu_cmd == 0x11 || rfu_cmd == 0x1a || rfu_cmd == 0x26;
+                        const bool bare = rfu_cmd == 0xa7 || rfu_cmd == 0xb7;
+                        const int limit = reply ? RFU_SOCKET_REPLY_WAIT
+                                                : bare ? RFU_SOCKET_DATA_WAIT : 0;
+                        if (rfu_socket_waited < limit
+                            && rfu_data.rfu_signal[linkid]
+                            && rfu_data.rfu_listfront[linkid] == rfu_data.rfu_listback[linkid])
+                            return false;
+                        rfu_socket_waited = 0;
                         if (rfu_cmd == 0xa5 || rfu_cmd == 0xa7 || rfu_cmd == 0xb5 || rfu_cmd == 0xb7 || rfu_cmd == 0xee)
                             rfu_polarity = 1;
                         if (rfu_cmd == 0xa5 || rfu_cmd == 0xa7)
@@ -4857,6 +4937,7 @@ bool LinkRFUUpdateSocket()
                             rfu_buf = 0x80000000;
                     }
                     rfu_waiting = false;
+                    rfu_socket_waited = 0;
                 }
             }
             UPDATE_REG(COMM_SIODATA32_L, (uint16_t)rfu_buf);
@@ -4868,6 +4949,9 @@ bool LinkRFUUpdateSocket()
 
 static void UpdateRFUSocket(int ticks)
 {
+    if (rfu_waiting && transfer_direction == RECEIVING && rfu_transfer_end <= 0)
+        rfu_socket_waited += ticks;
+
     // Age the in-flight transfer like the IPC path does (UpdateRFUIPC);
     // without this a started exchange only completed when the broadcast
     // timer below happened to zero rfu_transfer_end, up to 3000 ticks
