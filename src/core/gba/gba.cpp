@@ -253,6 +253,9 @@ int g_eventBatchOvershoot = 0;
 // Set by CPUCheckDMA for event-triggered (HBlank/VBlank) DMA dispatch:
 // the DMA's bus grant waits for the in-flight instruction to complete.
 bool g_dmaEventTriggered = false;
+// Set by CPUCheckDMA() for a transfer started by a write to its control
+// register (start timing "immediately"): see the end of doDMA().
+static bool g_dmaRegisterArmed = false;
 // The first post-DMA fetch slipped in before the DMA's bus grant; the
 // burst break applies to the following cart access instead.
 bool g_dmaBreakSkipOne = false;
@@ -3929,19 +3932,30 @@ void doDMA(int ch, uint32_t& s, uint32_t& d, uint32_t si, uint32_t di, uint32_t 
         if (cpuDmaTicksToUpdate < 0)
             cpuDmaTicksToUpdate = 0;
     }
-    // Pay a register-armed transfer's deferred stall at the end of the
-    // instruction that armed it, not at whatever event boundary comes next.
-    // Until then the CPU keeps executing, so several DMAs armed a few
-    // instructions apart (Pokémon copies its BG tilemaps as back-to-back
-    // 4 KB DMA3 bursts, ~8k cycles each) used to merge into one long
-    // freeze. An IRQ raised in between was then dispatched to the vector
-    // and held there for the whole merged stall, where hardware services
-    // it between the transfers. On a cable link that is fatal: a slave's
-    // serial ISR, held for ~24k cycles, misses the window before the
-    // master's next transfer overwrites SIOMULTI, and the game reports a
-    // checksum error.
-    if (cpuDmaTicksToUpdate > 0 && cpuNextEvent > cpuTotalTicks)
-        cpuNextEvent = cpuTotalTicks;
+    if (g_dmaRegisterArmed) {
+        // A transfer the CPU started by writing its control register holds
+        // the CPU for the whole transfer, inside the instruction that wrote
+        // it: charge it to that instruction on the unified clock, as the
+        // event-triggered case above does. The event loop then walks the
+        // time through every event due in it (timers, the LCD, IRQs, the
+        // link) at the instruction's end, as for any long instruction, and
+        // a completion IRQ raised below is scheduled from the transfer's end
+        // rather than its start.
+        //
+        // Deferred to the next event boundary (cpuDmaTicksToUpdate), the
+        // CPU ran on through the stall, so DMAs armed a few instructions
+        // apart (Pokémon copies its BG tilemaps as back-to-back 4 KB DMA3
+        // bursts, ~8k cycles each) merged into one freeze, and an IRQ raised
+        // in between was held at its vector for all of it where hardware
+        // services it between the transfers: a cable slave's serial ISR
+        // missed its window, and the game reported a checksum error.
+        //
+        // cpuAbsCycle keeps the attribution above.
+        cpuDmaTicksToUpdate -= totalTicks;
+        if (cpuDmaTicksToUpdate < 0)
+            cpuDmaTicksToUpdate = 0;
+        cpuTotalTicks += totalTicks;
+    }
     cpuDmaRunning = false;
 }
 
@@ -3976,6 +3990,7 @@ static void videoCaptureLatch()
 void CPUCheckDMA(int reason, int dmamask)
 {
     g_dmaEventTriggered = (reason == 1 || reason == 2 || (reason == 3 && dmamask == 8));
+    g_dmaRegisterArmed = reason == 0;
     // DMA 0
     if ((DM0CNT_H & 0x8000) && (dmamask & 1)) {
         if (((DM0CNT_H >> 12) & 3) == reason) {
