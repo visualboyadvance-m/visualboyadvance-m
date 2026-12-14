@@ -80,6 +80,24 @@ static const proxy_socket_t kProxyNoSocket = -1;
 static inline void proxy_close(proxy_socket_t s) { close(s); }
 #endif
 
+// An IPv4 dotted quad, strictly (four decimal octets, nothing else), into
+// addr. inet_pton() is not in Windows XP's Winsock, and inet_addr() cannot
+// tell 255.255.255.255 from a bad string.
+static inline bool ParseIPv4(const char* text, in_addr* addr) {
+    unsigned o[4];
+    char end;
+    if (sscanf(text, "%3u.%3u.%3u.%3u%c", &o[0], &o[1], &o[2], &o[3], &end) != 4)
+        return false;
+    for (unsigned v : o)
+        if (v > 255)
+            return false;
+    for (const char* c = text; *c; ++c)
+        if (!((*c >= '0' && *c <= '9') || *c == '.'))
+            return false;
+    addr->s_addr = htonl((o[0] << 24) | (o[1] << 16) | (o[2] << 8) | o[3]);
+    return true;
+}
+
 // The conditions of the path; all zero is a plain loopback relay.
 struct NetProfile {
     unsigned up_ms = 0;        // client -> server
@@ -306,7 +324,7 @@ class LatencyProxy {
         a.sin_port = htons(port);
         a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
         if (!address_.empty())
-            inet_pton(AF_INET, address_.c_str(), &a.sin_addr);
+            ParseIPv4(address_.c_str(), &a.sin_addr);
         return a;
     }
 

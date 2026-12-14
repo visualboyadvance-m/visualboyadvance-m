@@ -86,7 +86,7 @@ class RemotePeer {
             Die("bad %s value %s", argv[*i - 1], argv[*i]);
         // The listener binds it, so it must be an address, not a name.
         in_addr check;
-        if (listen && inet_pton(AF_INET, v.c_str(), &check) != 1)
+        if (listen && !ParseIPv4(v.c_str(), &check))
             Die("--remote-listen needs this host's IPv4 address, not %s",
                 v.c_str());
         host_ = v;
@@ -268,7 +268,7 @@ class RemotePeer {
         memset(&a, 0, sizeof(a));
         a.sin_family = AF_INET;
         a.sin_port = htons(port);
-        if (inet_pton(AF_INET, host.c_str(), &a.sin_addr) == 1)
+        if (ParseIPv4(host.c_str(), &a.sin_addr))
             return a;
         addrinfo hints;
         memset(&hints, 0, sizeof(hints));
