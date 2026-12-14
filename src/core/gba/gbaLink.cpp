@@ -2729,25 +2729,47 @@ bool CableServer::RecvGB(int timeout_ms)
 }
 
 // Master-side transfer: send our byte and wait for the slave's reply.
-// Late replies from timed-out exchanges are drained first so the byte
-// stream stays aligned with the transfers.
-bool CableServer::ExchangeGB(uint8_t b, int timeout_ms)
+//
+// An exchange that timed out still gets its reply, late: the slave answers
+// every byte it is sent, once, and TCP keeps the replies in order. So the
+// next `gb_pending` bytes to come are those late replies, not this
+// exchange's: skip them, whenever they come, and take the one after. Only
+// skipping the ones already there when the next exchange started (as this
+// did) took a reply still on its way for the next byte's, and on a path
+// slower than the timeout the two games stayed a byte apart from then on.
+// The external-clock path resets the count: a game that stops clocking and
+// listens instead has given up on the replies (gbLinkUpdate).
+static bool ExchangeGBOn(int& gb_pending, uint8_t b, int timeout_ms,
+    void (*send)(uint8_t), bool (*recv)(int))
 {
-    while (gb_pending > 0 && RecvGB(0))
+    while (gb_pending > 0 && recv(0))
         gb_pending--;
 
-    cable_gb_data[0] = b;
-    SendGB();
+    send(b);
 
     if (LinkIsClosing())
         return false;
 
-    if (RecvGB(timeout_ms))
-        return true;
+    sf::Clock budget;
+    for (;;) {
+        const int left = timeout_ms - (int)budget.getElapsedTime().asMilliseconds();
+        if (left <= 0 || !recv(left))
+            break;
+        if (gb_pending == 0)
+            return true;
+        gb_pending--; // a timed-out exchange's reply
+    }
 
     if (!LinkIsClosing())
         gb_pending++;
     return false;
+}
+
+bool CableServer::ExchangeGB(uint8_t b, int timeout_ms)
+{
+    return ExchangeGBOn(gb_pending, b, timeout_ms,
+        [](uint8_t v) { cable_gb_data[0] = v; ls.SendGB(); },
+        [](int ms) { return ls.RecvGB(ms); });
 }
 
 // Client
@@ -2885,26 +2907,13 @@ void CableClient::SendGB()
     CheckSendResult(lanlink.tcpsocket.send(&cable_gb_data[1], 1));
 }
 
-// Master-side transfer: send our byte and wait for the server's reply.
-// Late replies from timed-out exchanges are drained first so the byte
-// stream stays aligned with the transfers.
+// Master-side transfer: send our byte and wait for the server's reply
+// (see ExchangeGBOn).
 bool CableClient::ExchangeGB(uint8_t b, int timeout_ms)
 {
-    while (gb_pending > 0 && RecvGB(0))
-        gb_pending--;
-
-    cable_gb_data[1] = b;
-    SendGB();
-
-    if (LinkIsClosing())
-        return false;
-
-    if (RecvGB(timeout_ms))
-        return true;
-
-    if (!LinkIsClosing())
-        gb_pending++;
-    return false;
+    return ExchangeGBOn(gb_pending, b, timeout_ms,
+        [](uint8_t v) { cable_gb_data[1] = v; lc.SendGB(); },
+        [](int ms) { return lc.RecvGB(ms); });
 }
 
 // Receive the master's frame. Returns true only when a full frame arrived;

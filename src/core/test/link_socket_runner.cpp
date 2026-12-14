@@ -12,7 +12,11 @@
 //                        ahead of it frozen; one running without
 //                        transfers must let it run on (keepalive).
 //   gb                   8 GB serial byte swaps through gbStartLink (server
-//                        master) and gbLinkUpdate (client slave).
+//                        master) and gbLinkUpdate (client slave); each
+//                        answered byte gets its own reply.
+//   gb_late              The same, with the slave answering byte 3 after
+//                        the master has timed out on it: the late reply
+//                        must not be taken for byte 4's.
 //   disconnect           Client dies with no goodbye mid-session; server
 //                        must reach LINK_DISCONNECTED within the timeout.
 //   disconnect_goodbye   Client closes cleanly (goodbye frame); same
@@ -478,32 +482,38 @@ static int run_idle_overflow() {
 
 // ---- gb ---------------------------------------------------------------------
 
-// The GB exchanges' timeout: 2 s, plus what the path can hold a round trip
-// up (both ways' delay, jitter and a stall). A reply later than the timeout
-// is taken for the next byte's -- the GB protocol has no sequence numbers --
-// and the two sides stay a byte apart for the rest of the session, so it
-// has to cover the path, as a player sets it for a rough connection.
-static int gb_timeout_ms() {
-    if (!g_net.active())
-        return 2000;
-    return (int)(2000 + g_net.up_ms + g_net.down_ms
-        + 2 * (g_net.jitter_ms + g_net.stall_ms));
+// Whether the last gbStartLink() was answered, from the link observer.
+static bool g_gb_answered = false;
+static void observe_gb(const LinkObservation& e) {
+    if (e.kind == LINK_OBSERVED_GB_EXCHANGE)
+        g_gb_answered = e.addr != 0;
 }
 
-static void gb_slave(Barrier& b) {
+// The slave answers each of the master's 8 bytes with one of its own. With
+// late_byte, it gets to that byte only late_ms after it has come -- after
+// the master has given up on it (a stall, a path slower than the timeout).
+static void gb_slave_run(Barrier& b, int late_byte, int timeout_ms,
+    unsigned late_ms) {
     establish(b, true, LINK_GAMEBOY_SOCKET, 0);
-    SetLinkTimeout(gb_timeout_ms());
+    SetLinkTimeout(timeout_ms);
 
     int received = 0;
+    bool was_late = false;
     double deadline = now_seconds() + 20.0;
     while (received < 8) {
         CHECK(now_seconds() < deadline, "slave stuck after %d/8 bytes",
             received);
+        if (received == late_byte && !was_late) {
+            was_late = true;
+            sleep_us(late_ms * 1000);
+        }
         uint16_t r = gbLinkUpdate((uint8_t)(0x90 + received), 1);
         if (r & 1) {
             uint8_t dat = (uint8_t)(r >> 8);
-            if (dat == (uint8_t)(0x40 + received))
-                received++;
+            CHECK(dat == (uint8_t)(0x40 + received),
+                "slave: byte %d is 0x%02x, want 0x%02x", received, dat,
+                0x40 + received);
+            received++;
         }
         sleep_us(1000);
     }
@@ -511,19 +521,45 @@ static void gb_slave(Barrier& b) {
     CloseLink();
 }
 
-static int run_gb() {
-    Barrier b;
-    Child child = StartChild(b, "gb_slave", gb_slave);
-    establish(b, false, LINK_GAMEBOY_SOCKET, 0);
-    SetLinkTimeout(gb_timeout_ms());
+static const int kGbLateByte = 3;
+static const int kGbLateTimeoutMs = 500;
+static void gb_slave(Barrier& b) { gb_slave_run(b, -1, 2000, 0); }
+static void gb_late_slave(Barrier& b) {
+    gb_slave_run(b, kGbLateByte, kGbLateTimeoutMs, 750);
+}
 
+static int run_gb(const char* slave_name, void (*slave)(Barrier&),
+    int late_byte, int timeout_ms) {
+    Barrier b;
+    Child child = StartChild(b, slave_name, slave);
+    establish(b, false, LINK_GAMEBOY_SOCKET, 0);
+    SetLinkTimeout(timeout_ms);
+    SetLinkObserver(observe_gb);
+
+    int timed_out = 0;
     for (int i = 0; i < 8; i++) {
-        // No retry: a re-send would desync the slave's pre-loaded
-        // reply. The exchange timeout is the whole budget.
+        // No retry: a re-send would be a byte the slave was never meant to
+        // get.
         uint8_t dat = gbStartLink((uint8_t)(0x40 + i));
+        if (!g_gb_answered) {
+            // Timed out: the game gets 0xff. The slave still gets the byte
+            // and answers it, late, and that reply must not be taken for a
+            // later byte's: the GB protocol has no sequence numbers, and the
+            // two games would stay a byte apart from then on.
+            CHECK(i == late_byte || g_net.active(),
+                "byte %d: no answer within %d ms", i, timeout_ms);
+            CHECK(dat == 0xff, "byte %d: timed out with 0x%02x", i, dat);
+            timed_out++;
+            continue;
+        }
+        CHECK(i != late_byte,
+            "byte %d: answered, though the slave held it past the timeout", i);
         CHECK(dat == (uint8_t)(0x90 + i),
             "byte %d: master got 0x%02x, want 0x%02x", i, dat, 0x90 + i);
     }
+    SetLinkObserver(nullptr);
+    if (timed_out)
+        fprintf(stderr, "master: %d of 8 exchanges timed out\n", timed_out);
     b.sync();
     CloseLink();
     expect_child_success(child);
@@ -871,6 +907,7 @@ static const ChildEntry kChildren[] = {
     { "pause_slave", pause_slave },
     { "idle_overflow_slave", idle_overflow_slave },
     { "gb_slave", gb_slave },
+    { "gb_late_slave", gb_late_slave },
     { "disconnect_child", disconnect_child },
     { "disconnect_goodbye_child", disconnect_goodbye_child },
     { "gp_client", gp_client },
@@ -958,7 +995,7 @@ int main(int argc, char** argv) {
     if (!test) {
         fprintf(stderr,
             "usage: %s --test <handshake|handshake_retry|cable|slave_commit|"
-            "pause|idle_overflow|gb|disconnect|disconnect_goodbye|"
+            "pause|idle_overflow|gb|gb_late|disconnect|disconnect_goodbye|"
             "bind_conflict|gp|path_break_cable|path_break_gb> "
             "[--latency-ms <ms>] [--net <profile>]\n",
             argv[0]);
@@ -978,7 +1015,10 @@ int main(int argc, char** argv) {
     if (strcmp(test, "idle_overflow") == 0)
         return run_idle_overflow();
     if (strcmp(test, "gb") == 0)
-        return run_gb();
+        return run_gb("gb_slave", gb_slave, -1, 2000);
+    if (strcmp(test, "gb_late") == 0)
+        return run_gb("gb_late_slave", gb_late_slave, kGbLateByte,
+            kGbLateTimeoutMs);
     if (strcmp(test, "disconnect") == 0)
         return run_disconnect(false);
     if (strcmp(test, "path_break_cable") == 0)
