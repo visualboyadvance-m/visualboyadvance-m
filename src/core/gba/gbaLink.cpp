@@ -3088,6 +3088,95 @@ static ConnectionState InitSocket()
     }
 }
 
+// A socket client's connect, until it is established: true while it is
+// still in flight (or being retried), false once it is up. Shared by the
+// cable and Game Boy client and the wireless adapter's: a receive() on a
+// connect still in flight fails (WSAENOTCONN on Windows), which read as the
+// server dropping the client whenever the connect took longer than a
+// loopback one, as it does across any real network.
+static bool ClientConnectPending(char* const message, size_t size)
+{
+    if (client_handshake_connected)
+        return false;
+#if defined(_WIN32)
+    // Classify the attempt with writability. A connect still in
+    // flight is the only kind that is not writable, and it is the
+    // only reliable signal on Windows: getpeername() reports
+    // success for a connect in flight, and recv() fails with
+    // WSAENOTCONN both while the SYN is being retransmitted and
+    // after a refused connect, so neither can tell the states
+    // apart. A connect whose port is not listening yet keeps
+    // retransmitting its SYN and lands when the server comes up,
+    // so an attempt in flight is simply left alone.
+    //
+    // Once resolved, a MSG_PEEK recv separates success -- data,
+    // or WSAEWOULDBLOCK with none yet, and nothing consumed, so
+    // the server's handshake packet stays intact for the receive
+    // below -- from failure (WSAENOTCONN), which the paced retry
+    // restarts.
+    SOCKET handle = (SOCKET)lanlink.tcpsocket.getNativeHandle();
+    fd_set wset;
+    FD_ZERO(&wset);
+    FD_SET(handle, &wset);
+    struct timeval tv0 = { 0, 0 };
+    if (select(0, nullptr, &wset, nullptr, &tv0) > 0
+            && FD_ISSET(handle, &wset)) {
+        char probe;
+        int pr = ::recv(handle, &probe, 1, MSG_PEEK);
+        if (pr > 0
+                || (pr == SOCKET_ERROR
+                    && WSAGetLastError() == WSAEWOULDBLOCK)) {
+            client_handshake_connected = true;
+            LinkSetNoDelay(lanlink.tcpsocket);
+        } else {
+            // Resolved and failed (or closed by the peer): latch
+            // the failure so the paced retry restarts it.
+            connect_attempt_failed = true;
+        }
+    }
+#else
+    // getpeername() succeeds only once the TCP connection is
+    // ESTABLISHED -- the one platform where it is trustworthy;
+    // the Windows branch above works around it reporting success
+    // for a connect still in flight.
+    if (lanlink.tcpsocket.getRemoteAddress().has_value()) {
+        client_handshake_connected = true;
+        LinkSetNoDelay(lanlink.tcpsocket);
+    }
+#endif
+    if (!client_handshake_connected) {
+        // No deadline here: the user is watching a cancellable
+        // progress dialog, so how long to keep trying is their
+        // call, not a timer's.
+        const int32_t elapsed = (int32_t)connect_clock.getElapsedTime().asMilliseconds();
+
+        // A refused attempt (server not listening yet) reports
+        // its error exactly once, on the next socket op
+        // (ECONNREFUSED -> Error; later probes degrade to
+        // ENOTCONN -> Disconnected, which also means "still
+        // connecting" on macOS). Latch the failure and retry the
+        // connect, throttled, so starting the client first works.
+        // Windows latches failures in the classification above
+        // instead: its recv() cannot tell a dead socket from one
+        // whose connect is still in flight.
+#if !defined(_WIN32)
+        char probe;
+        size_t nr = 0;
+        if (lanlink.tcpsocket.receive(&probe, 1, nr) == sf::Socket::Status::Error)
+            connect_attempt_failed = true;
+#endif
+        if (connect_attempt_failed && elapsed - last_connect_attempt_ms >= kConnectRetryMs) {
+            last_connect_attempt_ms = elapsed;
+            connect_attempt_failed = false;
+            (void)lanlink.tcpsocket.connect(lc.serveraddr, lc.serverport);
+        }
+
+        snprintf(message, size, N_("Connecting to server..."));
+        return true;
+    }
+    return false;
+}
+
 static ConnectionState ConnectUpdateSocket(char* const message, size_t size)
 {
     ConnectionState newState = LINK_NEEDS_UPDATE;
@@ -3130,84 +3219,8 @@ static ConnectionState ConnectUpdateSocket(char* const message, size_t size)
             newState = LINK_OK;
         }
     } else {
-        if (!client_handshake_connected) {
-#if defined(_WIN32)
-            // Classify the attempt with writability. A connect still in
-            // flight is the only kind that is not writable, and it is the
-            // only reliable signal on Windows: getpeername() reports
-            // success for a connect in flight, and recv() fails with
-            // WSAENOTCONN both while the SYN is being retransmitted and
-            // after a refused connect, so neither can tell the states
-            // apart. A connect whose port is not listening yet keeps
-            // retransmitting its SYN and lands when the server comes up,
-            // so an attempt in flight is simply left alone.
-            //
-            // Once resolved, a MSG_PEEK recv separates success -- data,
-            // or WSAEWOULDBLOCK with none yet, and nothing consumed, so
-            // the server's handshake packet stays intact for the receive
-            // below -- from failure (WSAENOTCONN), which the paced retry
-            // restarts.
-            SOCKET handle = (SOCKET)lanlink.tcpsocket.getNativeHandle();
-            fd_set wset;
-            FD_ZERO(&wset);
-            FD_SET(handle, &wset);
-            struct timeval tv0 = { 0, 0 };
-            if (select(0, nullptr, &wset, nullptr, &tv0) > 0
-                    && FD_ISSET(handle, &wset)) {
-                char probe;
-                int pr = ::recv(handle, &probe, 1, MSG_PEEK);
-                if (pr > 0
-                        || (pr == SOCKET_ERROR
-                            && WSAGetLastError() == WSAEWOULDBLOCK)) {
-                    client_handshake_connected = true;
-                    LinkSetNoDelay(lanlink.tcpsocket);
-                } else {
-                    // Resolved and failed (or closed by the peer): latch
-                    // the failure so the paced retry restarts it.
-                    connect_attempt_failed = true;
-                }
-            }
-#else
-            // getpeername() succeeds only once the TCP connection is
-            // ESTABLISHED -- the one platform where it is trustworthy;
-            // the Windows branch above works around it reporting success
-            // for a connect still in flight.
-            if (lanlink.tcpsocket.getRemoteAddress().has_value()) {
-                client_handshake_connected = true;
-                LinkSetNoDelay(lanlink.tcpsocket);
-            }
-#endif
-            if (!client_handshake_connected) {
-                // No deadline here: the user is watching a cancellable
-                // progress dialog, so how long to keep trying is their
-                // call, not a timer's.
-                const int32_t elapsed = (int32_t)connect_clock.getElapsedTime().asMilliseconds();
-
-                // A refused attempt (server not listening yet) reports
-                // its error exactly once, on the next socket op
-                // (ECONNREFUSED -> Error; later probes degrade to
-                // ENOTCONN -> Disconnected, which also means "still
-                // connecting" on macOS). Latch the failure and retry the
-                // connect, throttled, so starting the client first works.
-                // Windows latches failures in the classification above
-                // instead: its recv() cannot tell a dead socket from one
-                // whose connect is still in flight.
-#if !defined(_WIN32)
-                char probe;
-                size_t nr = 0;
-                if (lanlink.tcpsocket.receive(&probe, 1, nr) == sf::Socket::Status::Error)
-                    connect_attempt_failed = true;
-#endif
-                if (connect_attempt_failed && elapsed - last_connect_attempt_ms >= kConnectRetryMs) {
-                    last_connect_attempt_ms = elapsed;
-                    connect_attempt_failed = false;
-                    (void)lanlink.tcpsocket.connect(lc.serveraddr, lc.serverport);
-                }
-
-                snprintf(message, size, N_("Connecting to server..."));
-                return LINK_NEEDS_UPDATE;
-            }
-        }
+        if (ClientConnectPending(message, size))
+            return LINK_NEEDS_UPDATE;
 
         sf::Packet packet;
         sf::Socket::Status status = lanlink.tcpsocket.receive(packet);
@@ -4217,6 +4230,8 @@ static ConnectionState ConnectUpdateRFUSocket(char* const message, size_t size)
             newState = LINK_OK;
         }
     } else {
+        if (ClientConnectPending(message, size))
+            return LINK_NEEDS_UPDATE;
 
         sf::Packet packet;
         lanlink.tcpsocket.setBlocking(false);
