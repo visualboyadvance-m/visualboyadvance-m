@@ -228,7 +228,6 @@ void MainWindow::BuildMenus() {
         check(link, cmd::kLinkProto, tr("_Local mode"));
         check(link, cmd::kLinkAuto, tr("_Link at boot"));
         check(link, cmd::kSpeedOn, tr("_Speed hack"));
-        item(link, cmd::kLinkConfigure, tr("_Configure..."));
 #endif
 
         QMenu* video = submenu(options, tr("_Video"));

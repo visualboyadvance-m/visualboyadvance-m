@@ -845,7 +845,7 @@ bool VbamApp::Init() {
             "CheatAdd",      "CodeSelect",      "ExportSPS",    "GBAROMInfo",
             "GBROMInfo",
 #ifndef NO_LINK
-            "NetLink",       "LinkConfig",
+            "NetLink",
 #endif
             "Logging",
         };

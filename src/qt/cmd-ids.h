@@ -199,7 +199,6 @@ enum Id : int {
     kLinkAuto,
     kSpeedOn,
     kLinkProto,
-    kLinkConfigure,
     kExternalTranslations,
     kLanguage0,
     kLanguage1,

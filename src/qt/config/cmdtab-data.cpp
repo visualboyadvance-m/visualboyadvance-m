@@ -195,7 +195,6 @@ std::vector<cmditem> cmdtab = {
     {QStringLiteral("LinkAuto"), "Enable link at boot", cmd::kLinkAuto, 0, nullptr},
     {QStringLiteral("SpeedOn"), "Enable faster network protocol by default", cmd::kSpeedOn, 0, nullptr},
     {QStringLiteral("LinkProto"), "Local host IPC", cmd::kLinkProto, 0, nullptr},
-    {QStringLiteral("LinkConfigure"), "Link options...", cmd::kLinkConfigure, 0, nullptr},
     {QStringLiteral("ExternalTranslations"), "Use external translations", cmd::kExternalTranslations, 0, nullptr},
     {QStringLiteral("Language0"), "Default Language", cmd::kLanguage0, 0, nullptr},
     {QStringLiteral("Language1"), "Spanish (Latin American)", cmd::kLanguage1, 0, nullptr},

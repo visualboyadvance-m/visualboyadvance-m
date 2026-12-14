@@ -633,6 +633,14 @@ void GameArea::LoadGame(const QString& load_path)
     // The effective link protocol depends on the ROM class (GB serial vs GBA
     // cable). If a local (IPC) link is attached in the wrong mode, re-attach in
     // the right one; never tear down an established network session.
+    //
+    // A network session that dropped and is reconnecting was for the game
+    // that was loaded before: stop it.
+    if (IsLinkReconnecting()) {
+        CloseLink();
+        systemScreenMessage(TR("Link stopped"));
+        mf->EnableNetworkMenu();
+    }
     {
         const LinkMode active = GetLinkMode();
         const LinkMode wanted = mf->GetConfiguredLinkMode(); // ROM-aware
@@ -1363,7 +1371,7 @@ void GameArea::Pause()
 
     // don't pause when linked
 #ifndef NO_LINK
-    if (GetLinkMode() != LINK_DISCONNECTED)
+    if (GetOpenLinkMode() != LINK_DISCONNECTED)
         return;
 #endif
 
@@ -1580,7 +1588,7 @@ void GameArea::OnIdle()
         StepFilterProbe();
 #ifndef NO_LINK
         // GB sessions need this too: it drains a deferred link close.
-        if ((loaded == IMAGE_GBA || loaded == IMAGE_GB) && GetLinkMode() != LINK_DISCONNECTED)
+        if ((loaded == IMAGE_GBA || loaded == IMAGE_GB) && GetOpenLinkMode() != LINK_DISCONNECTED)
             CheckLinkConnection();
 #endif
     } else {

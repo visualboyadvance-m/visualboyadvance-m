@@ -1524,7 +1524,7 @@ void MainWindow::OnSuspendScreenSaver() {
 #ifndef NO_LINK
 
 void MainWindow::EnableNetworkMenu() {
-    const bool linked = GetLinkMode() != LINK_DISCONNECTED;
+    const bool linked = GetOpenLinkMode() != LINK_DISCONNECTED;
 
     cmd_enable &= ~(CMDEN_LINK_ANY | CMDEN_LINK_OFF);
 
@@ -2686,9 +2686,6 @@ bool MainWindow::DispatchCommand(int cmd_id) {
             return true;
         case cmd::kLinkProto:
             OnLinkProto();
-            return true;
-        case cmd::kLinkConfigure:
-            OnLinkConfigure();
             return true;
         case cmd::kExternalTranslations:
             OnExternalTranslations();

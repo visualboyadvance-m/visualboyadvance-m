@@ -62,7 +62,6 @@
 #include "qt/dialogs/gb-rom-info.h"
 #include "qt/dialogs/gba-rom-info.h"
 #ifndef NO_LINK
-#include "qt/dialogs/link-config.h"
 #include "qt/dialogs/net-link.h"
 #endif
 
@@ -318,7 +317,6 @@ bool MainWindow::BindControls() {
 
     if (GetLinkMode() != LINK_DISCONNECTED) {
         cmd_enable |= CMDEN_LINK_ANY;
-        SetLinkTimeout(gopts.link_timeout);
         EnableSpeedHacks(OPTION(kGBALinkFast));
     }
 
@@ -949,8 +947,6 @@ QDialog* MainWindow::LoadDialog(const QString& name) {
 #ifndef NO_LINK
     } else if (name == "NetLink") {
         dlg = dialogs::NetLink::NewInstance(this);
-    } else if (name == "LinkConfig") {
-        dlg = dialogs::LinkConfig::NewInstance(this);
 #endif
     } else if (name == "Logging") {
         dlg = GetLogDialog();
@@ -1054,7 +1050,7 @@ void MainWindow::OnActivate(bool focused) {
         // machine (the whole point of the local/IPC link) can only have one
         // focused window, and a paused peer is indistinguishable from a dead
         // one.
-        if (GetLinkMode() != LINK_DISCONNECTED)
+        if (GetOpenLinkMode() != LINK_DISCONNECTED)
             return;
 #endif
         if (focused && !paused) {
@@ -1073,7 +1069,7 @@ void MainWindow::OnIconize(bool minimized) {
     if (OPTION(kPrefPauseWhenInactive)) {
 #ifndef NO_LINK
         // Keep a live link session running while iconized (see OnActivate).
-        if (GetLinkMode() != LINK_DISCONNECTED)
+        if (GetOpenLinkMode() != LINK_DISCONNECTED)
             return;
 #endif
         if (panel)

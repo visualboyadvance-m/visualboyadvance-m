@@ -33,7 +33,6 @@
 
 #ifndef NO_LINK
 #include "core/gba/gbaLink.h"
-#include "qt/dialogs/link-config.h"
 #include "qt/dialogs/net-link.h"
 #endif
 
@@ -397,7 +396,6 @@ bool RestartLinkSession() {
     if (configured == LINK_GAMECUBE_DOLPHIN || !OPTION(kGBALinkProto))
         return false;
 
-    SetLinkTimeout(gopts.link_timeout);
     EnableSpeedHacks(OPTION(kGBALinkFast));
 
     if (InitLink(configured) != LINK_OK) {
@@ -419,7 +417,7 @@ bool RestartLinkSession() {
 void RelinkAfterSettingChange() {
     MainWindow* mf = vbamApp().frame;
 
-    if (GetLinkMode() == LINK_DISCONNECTED) {
+    if (GetOpenLinkMode() == LINK_DISCONNECTED) {
         mf->EnableNetworkMenu();
         return;
     }
@@ -458,7 +456,7 @@ MASKED_HANDLER(LanLink, CMDEN_LINK_ANY) {
 #ifndef NO_LINK
     // The menu entry reads "Stop Link" while a session is up, so acting on it
     // is unambiguous and needs no confirmation.
-    if (GetLinkMode() != LINK_DISCONNECTED) {
+    if (GetOpenLinkMode() != LINK_DISCONNECTED) {
         CloseLink();
         systemScreenMessage(tr("Link stopped"));
         panel->SetFrameTitle();
@@ -538,16 +536,3 @@ void MainWindow::OnLinkProto() {
 #endif
 }
 
-void MainWindow::OnLinkConfigure() {
-#ifndef NO_LINK
-    // Link type is selected via the Options->Link->Type menu radio group;
-    // this dialog only configures the timeout.
-    QDialog* dlg = LoadDialog("LinkConfig");
-
-    if (ShowModal(dlg) != QDialog::Accepted)
-        return;
-
-    SetLinkTimeout(gopts.link_timeout);
-    update_opts();
-#endif
-}

@@ -95,8 +95,7 @@ public:
     // "DirectoriesConfig", "GameBoyConfig", "GameBoyAdvanceConfig",
     // "GeneralConfig", "SpeedupConfig", "AccelConfig", "CheatList",
     // "CheatEdit", "CheatCreate", "CheatAdd", "CodeSelect", "ExportSPS",
-    // "GBPrinter", "GBAROMInfo", "GBROMInfo", "NetLink", "LinkConfig",
-    // "Logging".
+    // "GBPrinter", "GBAROMInfo", "GBROMInfo", "NetLink", "Logging".
     QDialog* LoadDialog(const QString& name);
     std::map<QString, QDialog*> dialogs_;
 

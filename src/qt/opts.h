@@ -39,7 +39,6 @@ extern struct opts_t {
     QString link_host = "127.0.0.1";
     QString server_ip = "*";
     uint32_t link_port = 5738;
-    int link_timeout = 500;
     int gba_link_type = 0;
 
     /// General

@@ -154,8 +154,6 @@ set(VBAM_QT_DIALOGS_SOURCES
 
 if(ENABLE_LINK)
     list(APPEND VBAM_QT_DIALOGS_SOURCES
-        dialogs/link-config.cpp
-        dialogs/link-config.h
         dialogs/net-link.cpp
         dialogs/net-link.h
     )

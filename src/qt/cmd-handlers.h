@@ -279,7 +279,6 @@ void OnLinkType4Gameboy();
 void OnLinkAuto();
 void OnSpeedOn();
 void OnLinkProto();
-void OnLinkConfigure();
 void OnExternalTranslations();
 void OnLanguage0();
 void OnLanguage1();

@@ -50,11 +50,6 @@ NetLink::NetLink(QWidget* parent) : BaseDialog(parent, "NetLink") {
 
     auto* layout = new QVBoxLayout(this);
 
-    auto* warning = new QLabel(tr("WARNING: Link will likely not work over the internet or LAN."), this);
-    warning->setWordWrap(true);
-    warning->setStyleSheet("color: #DC143C; font-weight: bold;");
-    layout->addWidget(warning);
-
     auto* mode = new QHBoxLayout();
     server_rb_ = new QRadioButton(tr("Server"), this);
     client_rb_ = new QRadioButton(tr("Client"), this);
@@ -307,7 +302,6 @@ bool NetLink::OnAccept() {
     CloseLink();
     QString connmsg;
     QString title;
-    SetLinkTimeout(gopts.link_timeout);
     EnableSpeedHacks(OPTION(kGBALinkFast));
     EnableLinkServer(server_, gopts.link_num_players - 1);
 
