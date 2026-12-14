@@ -111,6 +111,23 @@
 //   where            log the map and tile
 //   objs             list the active object events (authoring aid)
 //   memdump NAME     write EWRAM/IWRAM to <dump>/p<id>_NAME.{ewram,iwram}
+// Authoring aids, for driving a game by hand (not for fixtures):
+//   peek ADDR N      print N (<= 4096) bytes of EWRAM/IWRAM to stdout as
+//                    "@peek ADDR HEX"
+//   savestate NAME   keep the game as it is now under NAME
+//   loadstate NAME   go back to it. A generator script must not load one:
+//                    its inputs alone have to reach the fixture. On POSIX
+//                    a saved game is a stopped fork() of this process, so
+//                    going back is exact; on Windows it is a save state
+//                    (<dump>/p<id>_NAME.sgm), which leaves out some of the
+//                    core's timing state (its event scheduler and cycle
+//                    counters among them), so play after a loadstate can
+//                    go differently from the same input played straight
+//                    through, and the recording may not replay
+// "--script0 -" (or --script1) reads that player's commands from standard
+// input, answering each with "@done FRAME" on stdout; a failed waitmem,
+// mashmem, tapmem or expect then answers "@fail ..." instead of ending the
+// run, so a driver program can try something else.
 // After EOF the process dumps a final frame and exits.
 //
 // KEYS: comma-separated from A,B,SELECT,START,RIGHT,LEFT,UP,DOWN,R,L
@@ -1420,13 +1437,91 @@ static void replay_events(const std::vector<TraceEvent>& events,
         g_player, g_frame, commits, (long long)early, (long long)late, waits);
 }
 
+#if !defined(_WIN32)
+// savestate/loadstate on POSIX: the saved game is a fork() of this process,
+// stopped in sigwait() until a loadstate wakes it with SIGUSR1. It then
+// forks a copy that carries on with the session (the same standard input
+// and output) and goes back to waiting, so it can be loaded again; the
+// process that asked exits. Everything is restored, the core's timing
+// state included, which a save state file leaves out. PIDFILE names the
+// waiting process; a saved game ends when the session's standard input
+// is closed.
+static void fork_savestate(const char* pidfile) {
+    if (FILE* f = fopen(pidfile, "r")) {
+        int old = 0;
+        if (fscanf(f, "%d", &old) == 1 && old > 0)
+            kill(old, SIGKILL);
+        fclose(f);
+    }
+    sigset_t set;
+    sigemptyset(&set);
+    sigaddset(&set, SIGUSR1);
+    sigprocmask(SIG_BLOCK, &set, nullptr);
+    fflush(stdout);
+    fflush(stderr);
+    const pid_t pid = fork();
+    if (pid < 0)
+        die("fork failed");
+    if (pid > 0) {
+        FILE* f = fopen(pidfile, "w");
+        if (!f)
+            die("cannot write %s", pidfile);
+        fprintf(f, "%d\n", (int)pid);
+        fclose(f);
+        return;
+    }
+    alarm(0);
+    for (;;) {
+        const struct timespec second = { 1, 0 };
+        if (sigtimedwait(&set, nullptr, &second) == SIGUSR1) {
+            const pid_t c = fork();
+            if (c < 0)
+                die("fork failed");
+            if (c == 0)
+                return;
+            continue;
+        }
+        struct pollfd in = { 0, 0, 0 };
+        if (poll(&in, 1, 0) > 0 && (in.revents & (POLLHUP | POLLERR | POLLNVAL)))
+            _exit(0);
+    }
+}
+
+static void fork_loadstate(const char* pidfile) {
+    int pid = 0;
+    FILE* f = fopen(pidfile, "r");
+    if (!f || fscanf(f, "%d", &pid) != 1 || pid <= 0)
+        die("no saved game %s", pidfile);
+    fclose(f);
+    fflush(stdout);
+    fflush(stderr);
+    if (kill(pid, SIGUSR1) != 0)
+        die("saved game %s (pid %d) is gone", pidfile, pid);
+    _exit(0);
+}
+#endif
+
 static void run_script_file(const Args& a, Barrier& b, const std::string& path,
     int depth) {
-    FILE* f = fopen(path.c_str(), "r");
+    // "-": commands from standard input, one at a time, each answered with
+    // "@done FRAME" on standard output once it has run (an authoring
+    // session driven by another program; see "peek").
+    const bool interactive = path == "-";
+    FILE* f = interactive ? stdin : fopen(path.c_str(), "r");
     if (!f)
         die("cannot open script %s", path.c_str());
+    // Unbuffered: a forked saved game (fork_savestate) must not hold
+    // commands read ahead from the pipe.
+    if (interactive)
+        setvbuf(stdin, nullptr, _IONBF, 0);
     char line[512];
-    while (fgets(line, sizeof(line), f)) {
+    for (bool first = true; ; first = false) {
+        if (interactive && !first) {
+            printf("@done %ld\n", g_frame);
+            fflush(stdout);
+        }
+        if (!fgets(line, sizeof(line), f))
+            break;
         char* p = line;
         while (*p == ' ' || *p == '\t')
             p++;
@@ -1519,9 +1614,17 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
                 run_frames(1);
             }
             g_joy_mask = 0;
-            if (!pat.matches())
-                die("%s %08x: got %s after %ld frames", cmd, pat.addr,
-                    pat.got().c_str(), maxf);
+            if (!pat.matches()) {
+                // Interactively, report it and go on: the session (and its
+                // state) is worth more than the command.
+                if (!interactive)
+                    die("%s %08x: got %s after %ld frames", cmd, pat.addr,
+                        pat.got().c_str(), maxf);
+                printf("@fail %s %08x: got %s\n", cmd, pat.addr,
+                    pat.got().c_str());
+                fflush(stdout);
+                continue;
+            }
             fprintf(stderr, "[P%d f%06ld] %s %08x: %s after %ld frames\n",
                 g_player, g_frame, cmd, pat.addr, pat.got().c_str(), i);
         } else if (!strcmp(cmd, "expect")) {
@@ -1542,10 +1645,52 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
                 snprintf(out, sizeof(out), "%s/p%d_%06ld_expect_%s.png", a.dump,
                     g_player, g_frame, name);
                 dump_png(out);
-                die("expect %s failed at %08lx: got %s", name, addr, got.c_str());
+                if (!interactive)
+                    die("expect %s failed at %08lx: got %s", name, addr,
+                        got.c_str());
+                printf("@fail expect %s: got %s\n", name, got.c_str());
+                fflush(stdout);
+                continue;
             }
             fprintf(stderr, "[P%d f%06ld] expect %s ok: %s\n", g_player, g_frame,
                 name, got.c_str());
+        } else if (!strcmp(cmd, "peek")) {
+            // peek ADDR N: N bytes of EWRAM/IWRAM, on standard output (for
+            // a program driving an interactive session) and in the log.
+            unsigned long addr = 0;
+            if (sscanf(p, "%*s %lx %ld", &addr, &n) != 2 || n < 1 || n > 4096
+                || !gba_ram_ptr((uint32_t)addr, (int)n))
+                die("usage: peek ADDR N (EWRAM/IWRAM, N <= 4096)");
+            const uint8_t* m = gba_ram_ptr((uint32_t)addr, (int)n);
+            std::string hex;
+            char h[4];
+            for (long i = 0; i < n; ++i) {
+                snprintf(h, sizeof(h), "%02x", m[i]);
+                hex += h;
+            }
+            printf("@peek %08lx %s\n", addr, hex.c_str());
+            fflush(stdout);
+            fprintf(stderr, "[P%d f%06ld] peek %08lx: %s\n", g_player, g_frame,
+                addr, hex.c_str());
+        } else if (!strcmp(cmd, "savestate") || !strcmp(cmd, "loadstate")) {
+            // Authoring aids, to try a move again from. A generator script
+            // must not load one: it plays from a new game.
+            if (sscanf(p, "%*s %255s", arg1) != 1)
+                die("usage: %s NAME", cmd);
+            char out[512];
+#if defined(_WIN32)
+            snprintf(out, sizeof(out), "%s/p%d_%s.sgm", a.dump, g_player, arg1);
+            const bool ok = cmd[0] == 's' ? CPUWriteState(out) : CPUReadState(out);
+            if (!ok)
+                die("%s %s failed", cmd, out);
+#else
+            snprintf(out, sizeof(out), "%s/p%d_%s.pid", a.dump, g_player, arg1);
+            if (cmd[0] == 's')
+                fork_savestate(out);
+            else
+                fork_loadstate(out);
+#endif
+            g_joy_mask = 0;
         } else if (!strcmp(cmd, "where")) {
             PlayerPos q = read_player();
             fprintf(stderr, "[P%d f%06ld] where: map (%d,%d) at (%d,%d)\n",
@@ -1648,7 +1793,8 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             die("unknown script command '%s'", cmd);
         }
     }
-    fclose(f);
+    if (!interactive)
+        fclose(f);
 }
 
 static void run_script(const Args& a, Barrier& b) {
