@@ -1,7 +1,12 @@
-// Shared scaffolding for the two-process link tests (link_ipc_test and
-// link_socket_runner): the system-callback stubs vbam-core expects its
-// embedder to provide, pipe-based barriers between the two processes, and
-// check macros.
+// Shared scaffolding for the two-process link tests (link_ipc_test,
+// link_socket_runner and link_rfu_runner): the system-callback stubs
+// vbam-core expects its embedder to provide, pipe-based barriers between the
+// two processes, and check macros.
+//
+// The socket tests can also run their two players on two hosts
+// (link_remote.h): the barrier is then a TCP connection, StartChild() names
+// the child to the other host instead of starting it, and that host runs
+// each child it is named in turn (RunChildIfAsked()).
 //
 // The second process comes from fork() on POSIX. Windows has no fork(), so
 // there StartChild() runs this executable again, which main() hands to
@@ -53,6 +58,8 @@
 #include "core/gba/gba.h"
 #include "core/gba/gbaGlobals.h"
 #include "core/gba/gbaLink.h"
+
+#include "link_remote.h"
 
 // ---- System-callback stubs (must be provided by the embedder) --------------
 
@@ -155,6 +162,27 @@ static inline bool LinkClockRunsInBarrier() {
     return m == LINK_CABLE_IPC || m == LINK_RFU_IPC || m == LINK_RFU_SOCKET;
 }
 
+// The barrier's swap across hosts: the same, over the TCP connection.
+static inline uint8_t RemoteSwap(uint8_t mine) {
+    RemotePeer& r = RemotePeer::Get();
+    uint8_t theirs = 0xee;
+    int n = r.WriteAll(&mine, 1) ? 0 : -1;
+    while (n == 0) {
+        n = r.ReadAvailable(&theirs, 1);
+        if (n != 0)
+            break;
+        if (LinkClockRunsInBarrier())
+            LinkUpdate(4096);
+        r.WaitReadable(1);
+    }
+    if (n < 0) {
+        fprintf(stderr, "FAIL [%s pid %d]: the other host vanished\n", g_role,
+            test_pid());
+        _exit(1);
+    }
+    return theirs;
+}
+
 #if defined(_WIN32)
 // Bidirectional one-byte pipe barrier between a parent and one child, on
 // anonymous pipes. The parent constructs it before StartChild(), which
@@ -203,6 +231,8 @@ class Barrier {
     // arrive, so it doubles as a rendezvous. Pumps the link while it waits,
     // as the POSIX one does (see there).
     uint8_t swap(uint8_t mine) {
+        if (RemotePeer::Get().active())
+            return RemoteSwap(mine);
         HANDLE wr = child_ ? c2p_[1] : p2c_[1];
         HANDLE rd = child_ ? p2c_[0] : c2p_[0];
         DWORD n = 0;
@@ -273,6 +303,8 @@ class Barrier {
     // Exchange one byte; returns the peer's byte. Blocks until both sides
     // arrive, so it doubles as a rendezvous.
     uint8_t swap(uint8_t mine) {
+        if (RemotePeer::Get().active())
+            return RemoteSwap(mine);
         int wfd = child_ ? c2p_[1] : p2c_[1];
         int rfd = child_ ? p2c_[0] : c2p_[0];
         uint8_t theirs = 0xee;
@@ -351,6 +383,10 @@ struct Child {
 // starts from main(), not from here, so it has none of this process's state;
 // the link namespace and the barrier's ends go with it on the command line.
 static inline Child StartChild(Barrier& b, const char* name, ChildMain) {
+    if (RemotePeer::Get().active()) {
+        RemotePeer::Get().SendString(name);
+        return Child{ NULL };
+    }
     char exe[MAX_PATH];
     const DWORD len = GetModuleFileNameA(NULL, exe, sizeof(exe));
     CHECK(len > 0 && len < sizeof(exe), "GetModuleFileName failed");
@@ -370,7 +406,13 @@ static inline Child StartChild(Barrier& b, const char* name, ChildMain) {
 }
 
 // Wait for a child and propagate its failure.
+static inline void ExpectRemoteChildSuccess();
+
 static inline void expect_child_success(const Child& c) {
+    if (RemotePeer::Get().active()) {
+        ExpectRemoteChildSuccess();
+        return;
+    }
     CHECK(WaitForSingleObject(c.process, INFINITE) == WAIT_OBJECT_0,
         "waiting for the child failed");
     DWORD code = 1;
@@ -388,8 +430,11 @@ static inline void set_env(const char* name, const char* value) {
 // In a process StartChild() started, runs the child it names and exits;
 // otherwise returns. main() calls it once the process is set up the way
 // every test expects (I/O registers, watchdog), before anything else.
+static inline void RunRemoteChildren(const ChildEntry* children, size_t count);
+
 static inline void RunChildIfAsked(int argc, char** argv, const ChildEntry* children,
                                    size_t count) {
+    RunRemoteChildren(children, count);
     const char* name = nullptr;
     const char* ns = nullptr;
     unsigned long long rd = 0, wr = 0;
@@ -455,6 +500,10 @@ static unsigned g_watchdog_seconds = 0;
 // Runs `fn` in a forked child connected to this process by `b`. The child
 // starts with this process's state, as fork() leaves it.
 static inline Child StartChild(Barrier& b, const char* name, ChildMain fn) {
+    if (RemotePeer::Get().active()) {
+        RemotePeer::Get().SendString(name);
+        return Child{ 0 };
+    }
     pid_t pid = fork();
     CHECK(pid >= 0, "fork failed");
     b.set_child(pid == 0);
@@ -470,12 +519,23 @@ static inline Child StartChild(Barrier& b, const char* name, ChildMain fn) {
     return Child{ pid };
 }
 
+static inline void ExpectRemoteChildSuccess();
+
 static inline void expect_child_success(const Child& c) {
+    if (RemotePeer::Get().active()) {
+        ExpectRemoteChildSuccess();
+        return;
+    }
     expect_child_success(c.pid);
 }
 
-// Forked children never get here.
-static inline void RunChildIfAsked(int, char**, const ChildEntry*, size_t) {}
+static inline void RunRemoteChildren(const ChildEntry* children, size_t count);
+
+// Forked children never get here; only the other host's do.
+static inline void RunChildIfAsked(int, char**, const ChildEntry* children,
+                                   size_t count) {
+    RunRemoteChildren(children, count);
+}
 
 // Watchdog: any test that wedges is killed and reported by ctest.
 static void arm_watchdog(unsigned seconds) {
@@ -491,6 +551,59 @@ static inline void sleep_us(unsigned us) {
     usleep(us);
 }
 #endif
+
+// ---- Two hosts (link_remote.h) ------------------------------------------------
+
+// On the connecting host: run each child the listening host names, in turn,
+// telling it of each one's success ('K'; a failure ends this process, which
+// it sees as the connection closing), then exit. Returns on any other host.
+static inline void RunRemoteChildren(const ChildEntry* children, size_t count) {
+    RemotePeer& r = RemotePeer::Get();
+    if (!r.active() || r.listening())
+        return;
+    int ran = 0;
+    for (;;) {
+        const std::string name = r.ReceiveString(true);
+        if (name.empty())
+            break;
+        size_t i = 0;
+        while (i < count && name != children[i].name)
+            i++;
+        CHECK(i < count, "the other host asked for a child named %s",
+            name.c_str());
+        g_role = children[i].name;
+        Barrier b;
+        children[i].main(b);
+        const uint8_t ok = 'K';
+        CHECK(r.WriteAll(&ok, 1), "the other host vanished");
+        ran++;
+    }
+    g_role = "remote";
+    CHECK(ran > 0, "the test has no second player to run on this host");
+    fprintf(stderr, "remote: ran %d second player%s\n", ran,
+        ran == 1 ? "" : "s");
+    r.Close();
+    exit(0);
+}
+
+// For a child whose test is its process ending with the session open (a
+// hard drop): a forked or re-run child ends when it returns, but the other
+// host's runs on to its next child, so end it here, having reported success.
+static inline void ChildProcessEndsHere() {
+    RemotePeer& r = RemotePeer::Get();
+    if (!r.active() || r.listening())
+        return;
+    const uint8_t ok = 'K';
+    CHECK(r.WriteAll(&ok, 1), "the other host vanished");
+    _exit(0);
+}
+
+// On the listening host: the other host's child has finished; fails if it
+// failed.
+static inline void ExpectRemoteChildSuccess() {
+    const int k = RemotePeer::Get().ReadByte();
+    CHECK(k == 'K', "the other host's player failed (see its output)");
+}
 
 // Allocate the I/O register block the link code reads and writes through
 // g_ioMem. 0x400 covers every COMM_* register.

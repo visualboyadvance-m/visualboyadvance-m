@@ -206,7 +206,8 @@ static void bring_up(Barrier& b, bool child) {
         ConnectionState st = InitLink(LINK_RFU_SOCKET);
         CHECK(st == LINK_NEEDS_UPDATE, "server InitLink returned %d", (int)st);
         if (g_net.active()) {
-            CHECK(g_latency_proxy.Start((uint16_t)(IP_LINK_PORT - 10000),
+            CHECK(RemoteStartProxy(g_latency_proxy,
+                      RemoteProxyPort((uint16_t)(IP_LINK_PORT - 10000)),
                       IP_LINK_PORT, g_net),
                 "cannot start the latency proxy");
             fprintf(stderr, "net: %s\n", g_net.Describe().c_str());
@@ -215,9 +216,9 @@ static void bring_up(Barrier& b, bool child) {
     } else {
         b.sync(); // a forked child is up before the server listens
         EnableLinkServer(false, 0);
-        CHECK(SetLinkServerHost("127.0.0.1"), "SetLinkServerHost failed");
+        CHECK(SetLinkServerHost(RemoteServerHost()), "SetLinkServerHost failed");
         if (g_net.active())
-            IP_LINK_PORT = (uint16_t)(IP_LINK_PORT - 10000);
+            IP_LINK_PORT = RemoteProxyPort((uint16_t)(IP_LINK_PORT - 10000));
         ConnectionState st = InitLink(LINK_RFU_SOCKET);
         CHECK(st == LINK_NEEDS_UPDATE, "client InitLink returned %d", (int)st);
     }
@@ -411,6 +412,8 @@ int main(int argc, char** argv) {
             g_pause_ms = (unsigned)atoi(argv[++i]);
         else if (strcmp(argv[i], "--rounds") == 0 && i + 1 < argc)
             g_rounds = atoi(argv[++i]);
+        else
+            RemotePeer::Get().ParseArg(argc, argv, &i);
     }
     // The child only connects through the proxy; it takes the profile for
     // what to expect of the path.
@@ -429,10 +432,22 @@ int main(int argc, char** argv) {
         set_env("VBAM_LINK_TEST_PORT", buf);
     }
     IP_LINK_BIND_ADDRESS = "127.0.0.1";
+    // Or the two hosts' (link_remote.h).
+    RemoteSetUpLinkAddress();
 #ifndef _WIN32
     signal(SIGPIPE, SIG_IGN);
 #endif
-    arm_watchdog(150);
+    RemotePeer& remote = RemotePeer::Get();
+    arm_watchdog(remote.active() ? kRemoteWaitSeconds + 300 : 150);
+    if (remote.active()) {
+        CHECK(strcmp(g_mode, "socket") == 0,
+            "only --mode socket crosses hosts");
+        char what[256];
+        snprintf(what, sizeof(what),
+            "link_rfu_runner pause=%u rounds=%d net=%s", g_pause_ms, g_rounds,
+            g_net.active() ? g_net.Spec().c_str() : "none");
+        remote.Open(what);
+    }
 
     // The child (re-run on Windows) gets the mode and the rest from the
     // environment.
@@ -449,7 +464,9 @@ int main(int argc, char** argv) {
 
     if (strcmp(g_mode, "ipc") != 0 && strcmp(g_mode, "socket") != 0) {
         fprintf(stderr, "usage: %s --mode ipc|socket [--latency-ms <ms>] "
-                        "[--net <profile>] [--pause-ms <ms>] [--rounds <n>]\n",
+                        "[--net <profile>] [--pause-ms <ms>] [--rounds <n>] "
+                        "[--remote-listen ADDR[:PORT] | "
+                        "--remote-connect HOST[:PORT]]\n",
             argv[0]);
         return 2;
     }

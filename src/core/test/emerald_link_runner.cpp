@@ -33,6 +33,11 @@
 //                       [--net <profile>]
 //                       [--speed <x>] [--timeout <ms>] [--trace]
 //
+// Either form takes --remote-listen ADDR[:PORT] or --remote-connect
+// HOST[:PORT] to run one player on this host and the other on another host,
+// started with the same arguments and the other option (link_remote.h);
+// player 0 is the one that listens.
+//
 // --player-obj, --player-avatar and --link-objs locate gObjectEvents,
 // gPlayerAvatar and gLinkPlayerObjectEvents for the overworld commands
 // (defaults: Emerald US rev 0). In a cable club room the local avatar is
@@ -186,6 +191,8 @@ static void sleep_us(unsigned us) { usleep(us); }
 #include "core/gba/gbaFlash.h"
 #include "core/gba/gbaGlobals.h"
 #include "core/gba/gbaLink.h"
+
+#include "link_remote.h"
 #include "core/gba/gbaRtc.h"
 #include "core/gba/gbaSound.h"
 
@@ -892,6 +899,8 @@ class Barrier {
 
 #if defined(_WIN32)
     bool write_all(const uint8_t* p, size_t n) {
+        if (RemotePeer::Get().active())
+            return RemotePeer::Get().WriteAll(p, n);
         DWORD done = 0;
         return WriteFile(child_ ? c2p_[1] : p2c_[1], p, (DWORD)n, &done, NULL)
             && done == n;
@@ -899,6 +908,11 @@ class Barrier {
 
     // Bytes read, or 0 when none are waiting (closed_ once the peer is gone).
     int read_available(uint8_t* buf, size_t cap) {
+        if (RemotePeer::Get().active()) {
+            const int got = RemotePeer::Get().ReadAvailable(buf, cap);
+            closed_ = closed_ || got < 0;
+            return got < 0 ? 0 : got;
+        }
         HANDLE rd = child_ ? p2c_[0] : c2p_[0];
         DWORD avail = 0;
         if (closed_ || !PeekNamedPipe(rd, NULL, 0, NULL, &avail, NULL)) {
@@ -915,17 +929,29 @@ class Barrier {
         return (int)n;
     }
 
-    void wait_readable() { Sleep(1); }
+    void wait_readable() {
+        if (RemotePeer::Get().active())
+            RemotePeer::Get().WaitReadable(1);
+        else
+            Sleep(1);
+    }
 
     HANDLE p2c_[2] = { NULL, NULL };
     HANDLE c2p_[2] = { NULL, NULL };
 #else
     bool write_all(const uint8_t* p, size_t n) {
+        if (RemotePeer::Get().active())
+            return RemotePeer::Get().WriteAll(p, n);
         return write(child_ ? c2p_[1] : p2c_[1], p, n) == (ssize_t)n;
     }
 
     // Bytes read, or 0 when none are waiting (closed_ once the peer is gone).
     int read_available(uint8_t* buf, size_t cap) {
+        if (RemotePeer::Get().active()) {
+            const int got = RemotePeer::Get().ReadAvailable(buf, cap);
+            closed_ = closed_ || got < 0;
+            return got < 0 ? 0 : got;
+        }
         if (closed_)
             return 0;
         struct pollfd pf = { child_ ? p2c_[0] : c2p_[0], POLLIN, 0 };
@@ -941,6 +967,10 @@ class Barrier {
 
     // Up to a millisecond for the peer's next message.
     void wait_readable() {
+        if (RemotePeer::Get().active()) {
+            RemotePeer::Get().WaitReadable(1);
+            return;
+        }
         struct pollfd pf = { child_ ? p2c_[0] : c2p_[0], POLLIN, 0 };
         ::poll(&pf, 1, 1);
     }
@@ -1784,7 +1814,7 @@ static LatencyProxy g_latency_proxy;
 // The proxy listens 10000 below the link's own port: 10000-19999 is below
 // every platform's ephemeral range too.
 static uint16_t latency_proxy_port() {
-    return (uint16_t)(IP_LINK_PORT - 10000);
+    return RemoteProxyPort((uint16_t)(IP_LINK_PORT - 10000));
 }
 
 static void link_bringup(const Args& a, Barrier& b) {
@@ -1800,7 +1830,8 @@ static void link_bringup(const Args& a, Barrier& b) {
             if (st != LINK_NEEDS_UPDATE)
                 die("server InitLink returned %d", (int)st);
             if (a.net.active()) {
-                if (!g_latency_proxy.Start(latency_proxy_port(), IP_LINK_PORT, a.net))
+                if (!RemoteStartProxy(g_latency_proxy, latency_proxy_port(),
+                        IP_LINK_PORT, a.net))
                     die("cannot start the latency proxy on port %u",
                         (unsigned)latency_proxy_port());
                 fprintf(stderr, "[P0] net: %s\n", a.net.Describe().c_str());
@@ -1810,7 +1841,7 @@ static void link_bringup(const Args& a, Barrier& b) {
         } else {
             b.sync(); // wait for the server to be listening
             EnableLinkServer(false, 0);
-            SetLinkServerHost("127.0.0.1");
+            SetLinkServerHost(RemoteServerHost());
             if (a.net.active())
                 IP_LINK_PORT = latency_proxy_port();
             ConnectionState st = InitLink(rfu ? LINK_RFU_SOCKET : LINK_CABLE_SOCKET);
@@ -1953,6 +1984,8 @@ int main(int argc, char** argv) {
                 return 1;
             }
         }
+        else if (RemotePeer::Get().ParseArg(argc, argv, &i)) {
+        }
         else if (!strcmp(argv[i], "--child"))
             child_mode = true;
         else if (!strcmp(argv[i], "--pipes") && i + 2 < argc) {
@@ -1979,6 +2012,39 @@ int main(int argc, char** argv) {
         return 1;
     }
     g_dump_dir = a.dump;
+
+    // Across hosts (link_remote.h): this host runs one player and the other
+    // host the other, with the same arguments; no second process here.
+    RemoteSetUpLinkAddress();
+    if (RemotePeer::Get().active()) {
+        RemotePeer& remote = RemotePeer::Get();
+        if (strcmp(a.mode, "socket") != 0) {
+            fprintf(stderr, "only --mode socket crosses hosts\n");
+            return 1;
+        }
+        // What both must agree on: the session, by file name (the paths
+        // differ from host to host), and the path.
+        auto base = [](const char* path) -> std::string {
+            if (!path)
+                return "-";
+            const char* b = path;
+            for (const char* c = path; *c; c++)
+                if (*c == '/' || *c == '\\')
+                    b = c + 1;
+            return b;
+        };
+        remote.Open(std::string("emerald_link_runner link=") + a.link
+            + " replay=" + base(a.replay) + " scripts=" + base(a.script[0])
+            + "," + base(a.script[1]) + " net="
+            + (a.net.active() ? a.net.Spec() : std::string("none")));
+        g_player = remote.player();
+        arm_watchdog(a.watchdog_s);
+        Barrier b;
+        run_session(a, b);
+        remote.Close();
+        fprintf(stderr, "[P%d] this player completed its script\n", g_player);
+        return 0;
+    }
     // The child's arguments are only used on Windows (see below).
     (void)child_mode;
     (void)pipe_rd;

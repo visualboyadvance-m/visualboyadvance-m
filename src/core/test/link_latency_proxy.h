@@ -225,7 +225,7 @@ class LatencyProxy {
         setsockopt(listener_, SOL_SOCKET, SO_REUSEADDR, (const char*)&one,
             sizeof(one));
 #endif
-        sockaddr_in a = Loopback(listen_port);
+        sockaddr_in a = Address(listen_port);
         if (bind(listener_, (sockaddr*)&a, sizeof(a)) != 0
             || listen(listener_, 8) != 0) {
             proxy_close(listener_);
@@ -254,6 +254,11 @@ class LatencyProxy {
         WSACleanup();
 #endif
     }
+
+    // The address the proxy listens on and finds the server at: loopback
+    // unless set (before Start()), as a test across two hosts does
+    // (link_remote.h). A dotted IPv4 address.
+    void SetAddress(const std::string& addr) { address_ = addr; }
 
     // How many connections the path has broken (cut, idle timeout).
     int Broken() const { return broken_; }
@@ -294,12 +299,14 @@ class LatencyProxy {
         bool done = false;
     };
 
-    static sockaddr_in Loopback(uint16_t port) {
+    sockaddr_in Address(uint16_t port) const {
         sockaddr_in a;
         memset(&a, 0, sizeof(a));
         a.sin_family = AF_INET;
         a.sin_port = htons(port);
         a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        if (!address_.empty())
+            inet_pton(AF_INET, address_.c_str(), &a.sin_addr);
         return a;
     }
 
@@ -343,7 +350,7 @@ class LatencyProxy {
         if (client == kProxyNoSocket)
             return;
         proxy_socket_t server = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
-        sockaddr_in a = Loopback(target_port_);
+        sockaddr_in a = Address(target_port_);
         if (server == kProxyNoSocket
             || connect(server, (sockaddr*)&a, sizeof(a)) != 0) {
             if (server != kProxyNoSocket)
@@ -559,6 +566,7 @@ class LatencyProxy {
     }
 
     proxy_socket_t listener_ = kProxyNoSocket;
+    std::string address_;
     uint16_t target_port_ = 0;
     NetProfile net_;
     std::mt19937 rng_;

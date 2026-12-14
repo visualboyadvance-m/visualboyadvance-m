@@ -54,6 +54,10 @@
 // (link_latency_proxy.h: jitter, stalls, a rate limit, split and merged
 // reads, a path slower one way, or one that breaks). It travels to the
 // Windows child like the port does, in VBAM_LINK_TEST_NET.
+//
+// --remote-listen / --remote-connect run the two sides on two hosts, the
+// same test on each (link_remote.h); the host that listens runs the parent
+// and the server.
 
 #if defined(_WIN32)
 // Before link_test_support.h, whose windows.h would otherwise pull in the
@@ -151,7 +155,7 @@ static LatencyProxy g_latency_proxy;
 // Where the client connects with --latency-ms: below the test port range
 // (20000-29999), so still clear of every ephemeral range.
 static uint16_t latency_proxy_port() {
-    return (uint16_t)(IP_LINK_PORT - 10000);
+    return RemoteProxyPort((uint16_t)(IP_LINK_PORT - 10000));
 }
 
 // Bring up a 2-player session. Parent = server/master, child = client/slave.
@@ -167,8 +171,8 @@ static void establish(Barrier& b, bool child, LinkMode mode,
         ConnectionState st = InitLink(mode);
         CHECK(st == LINK_NEEDS_UPDATE, "server InitLink returned %d", (int)st);
         if (g_net.active()) {
-            CHECK(g_latency_proxy.Start(latency_proxy_port(), IP_LINK_PORT,
-                      g_net),
+            CHECK(RemoteStartProxy(g_latency_proxy, latency_proxy_port(),
+                      IP_LINK_PORT, g_net),
                 "cannot start the latency proxy on port %u",
                 (unsigned)latency_proxy_port());
             fprintf(stderr, "net: %s\n", g_net.Describe().c_str());
@@ -176,7 +180,7 @@ static void establish(Barrier& b, bool child, LinkMode mode,
         pump_connect("server", now_seconds() + 20.0);
     } else {
         EnableLinkServer(false, 0);
-        CHECK(SetLinkServerHost("127.0.0.1"), "SetLinkServerHost failed");
+        CHECK(SetLinkServerHost(RemoteServerHost()), "SetLinkServerHost failed");
         if (g_net.active())
             IP_LINK_PORT = latency_proxy_port();
         ConnectionState st = InitLink(mode);
@@ -633,6 +637,7 @@ static int run_gb_collide() {
 // session open is the drop under test (no goodbye, no FIN handshake help).
 static void disconnect_child(Barrier& b) {
     establish(b, true, LINK_CABLE_SOCKET, 0);
+    ChildProcessEndsHere();
 }
 
 static void disconnect_goodbye_child(Barrier& b) {
@@ -1004,7 +1009,8 @@ int main(int argc, char** argv) {
             CHECK(g_net.Parse(argv[++i], &bad), "--net: unknown setting %s",
                 bad.c_str());
             set_env("VBAM_LINK_TEST_NET", g_net.Spec().c_str());
-        }
+        } else
+            RemotePeer::Get().ParseArg(argc, argv, &i);
     }
     // The child takes the path from its parent.
     if (const char* n = getenv("VBAM_LINK_TEST_NET")) {
@@ -1036,6 +1042,8 @@ int main(int argc, char** argv) {
         set_env("VBAM_LINK_TEST_PORT", buf);
     }
     IP_LINK_BIND_ADDRESS = "127.0.0.1";
+    // Or the two hosts' (link_remote.h).
+    RemoteSetUpLinkAddress();
     // Never ask the router for anything: bind_conflict's fallback below
     // listens on every interface, which UPnP would otherwise forward.
     link_upnp::SetEnabled(false);
@@ -1046,7 +1054,16 @@ int main(int argc, char** argv) {
     signal(SIGPIPE, SIG_IGN);
 #endif
 
-    arm_watchdog(90);
+    RemotePeer& remote = RemotePeer::Get();
+    // Across hosts, either may wait a while for the other to start.
+    arm_watchdog(remote.active() ? kRemoteWaitSeconds + 120 : 90);
+    if (remote.active()) {
+        CHECK(test, "--remote-listen and --remote-connect need --test");
+        CHECK(strcmp(test, "bind_conflict") != 0,
+            "bind_conflict tests this host's own ports: run it on one host");
+        remote.Open(std::string("link_socket_runner ") + test + " net="
+            + (g_net.active() ? g_net.Spec() : "none"));
+    }
 
     // A child started by StartChild() on Windows runs here and exits; it
     // takes its parent's port and namespace rather than deriving its own.
@@ -1059,7 +1076,8 @@ int main(int argc, char** argv) {
             "pause|idle_overflow|gb|gb_late|gb_collide|disconnect|"
             "disconnect_goodbye|"
             "bind_conflict|gp|path_break_cable|path_break_gb> "
-            "[--latency-ms <ms>] [--net <profile>]\n",
+            "[--latency-ms <ms>] [--net <profile>] "
+            "[--remote-listen ADDR[:PORT] | --remote-connect HOST[:PORT]]\n",
             argv[0]);
         return 2;
     }
