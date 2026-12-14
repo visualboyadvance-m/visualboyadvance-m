@@ -1,0 +1,12629 @@
+# Part of the Final Fantasy Tactics Advance fixture generator
+# (ffta-fixtures.md); included by ffta_newgame_p0.script and
+# ffta_newgame_p1.script, not run on its own.
+#
+# From the clan name to the !Linking rumor and a save: Sprohm placed on
+# the world map, missions 001-003 accepted at the Sprohm pub and won, the
+# locations they reward placed, the rumor read, the game saved to file 1.
+#
+# This part was recorded from an interactive session: the battles were
+# played turn by turn (move next to the weakest enemy in reach and Fight,
+# a Potion when low, Wait otherwise; each turn tried from a saved game
+# with a few frames' delay first, and the best of them kept) and the
+# inputs kept are the ones that were played, so it is frame-counted and
+# relies on the runner being deterministic. Nothing here writes to RAM.
+press START 3
+run 60
+press LEFT 3
+run 20
+press A 3
+run 120
+press A 3
+run 20
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 60
+press A 3
+run 20
+press A 3
+press A 3
+press A 3
+run 100
+press A 3
+press A 3
+press A 3
+run 30
+press A 3
+run 70
+press A 3
+run 90
+press A 3
+run 150
+press A 3
+press A 3
+press A 3
+run 10
+press A 3
+run 20
+press A 3
+run 50
+press A 3
+run 20
+press A 3
+run 60
+press A 3
+run 90
+press A 3
+run 40
+press A 3
+run 10
+press A 3
+press A 3
+run 60
+press A 3
+press A 3
+run 40
+press A 3
+run 60
+press A 3
+run 20
+press A 3
+run 10
+press A 3
+run 20
+press A 3
+run 10
+press A 3
+run 20
+press A 3
+run 10
+press A 3
+run 10
+press A 3
+run 30
+press A 3
+run 10
+press A 3
+press A 3
+run 90
+press A 3
+press A 3
+run 150
+press A 3
+run 110
+press A 3
+press A 3
+run 40
+press A 3
+run 20
+press A 3
+press A 3
+run 10
+press A 3
+press A 3
+run 70
+press A 3
+run 10
+press A 3
+run 20
+press A 3
+run 50
+press A 3
+run 80
+press A 3
+run 30
+press A 3
+press A 3
+run 30
+press A 3
+press A 3
+run 150
+press A 3
+run 210
+press A 3
+press A 3
+run 10
+press A 3
+run 10
+press A 3
+run 20
+press A 3
+run 30
+press A 3
+run 10
+press A 3
+run 120
+press A 3
+press A 3
+run 30
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 360
+press A 3
+run 50
+press A 3
+press A 3
+run 20
+press A 3
+press A 3
+run 320
+press A 3
+run 10
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 50
+press A 3
+run 30
+press A 3
+run 70
+press A 3
+press A 3
+run 220
+press A 3
+press A 3
+run 20
+press A 3
+run 10
+press A 3
+press A 3
+run 10
+press A 3
+run 140
+press A 3
+run 20
+press A 3
+run 10
+press A 3
+press A 3
+run 30
+press A 3
+run 240
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+press A 3
+run 20
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+press A 3
+run 10
+press A 3
+run 50
+press A 3
+run 20
+press A 3
+press A 3
+run 40
+press A 3
+press A 3
+run 30
+press A 3
+press A 3
+run 20
+press A 3
+run 80
+press A 3
+run 20
+press A 3
+press A 3
+run 20
+press A 3
+run 150
+press A 3
+press A 3
+run 21
+press A 3
+run 30
+hold RIGHT
+run 40
+release
+hold UP
+run 10
+release
+run 10
+press A 3
+run 190
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+hold DOWN
+run 30
+release
+run 20
+press B 3
+run 30
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press UP 12
+press LEFT 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press UP 12
+press A 3
+run 460
+press A 3
+run 300
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press B 3
+run 30
+press B 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press B 3
+run 90
+press DOWN 3
+run 10
+press A 3
+run 120
+press A 3
+run 60
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 80
+press LEFT 3
+run 30
+press DOWN 3
+run 30
+hold LEFT
+run 30
+release
+run 20
+press DOWN 12
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+press LEFT 10
+press LEFT 9
+run 20
+hold DOWN,LEFT
+run 20
+release
+run 20
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press RIGHT 3
+run 30
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press RIGHT 3
+run 30
+press A 3
+run 60
+press A 3
+run 60
+press RIGHT 3
+run 30
+press A 3
+run 60
+press A 3
+run 60
+press B 3
+run 60
+press B 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press RIGHT 3
+run 30
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press START 3
+run 60
+press A 3
+run 60
+# Mission 001 Herb Picking (Giza Plains): the battle, six clanners
+run 510
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 72
+press A 3
+run 35
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press RIGHT 3
+run 6
+press A 3
+run 120
+press A 3
+run 30
+press A 3
+run 30
+press RIGHT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 120
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 35
+press RIGHT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 110
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 130
+press A 3
+run 30
+press A 3
+run 35
+press RIGHT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 82
+press A 3
+run 40
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 110
+press A 3
+run 30
+press A 3
+run 35
+press UP 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 90
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 82
+press A 3
+run 40
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press RIGHT 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 140
+press A 3
+run 30
+press A 3
+run 35
+press DOWN 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press RIGHT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 130
+press A 3
+run 30
+press A 3
+run 35
+press LEFT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press RIGHT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press A 3
+run 200
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 77
+press A 3
+run 40
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 90
+press A 3
+run 30
+press A 3
+run 35
+press RIGHT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 88
+press A 3
+run 40
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 90
+press A 3
+run 30
+press A 3
+run 35
+press RIGHT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press RIGHT 3
+run 2
+press RIGHT 3
+run 6
+press A 3
+run 100
+press A 3
+run 30
+press A 3
+run 35
+press UP 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 6
+press A 3
+run 90
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press RIGHT 3
+run 2
+press RIGHT 3
+run 6
+press A 3
+run 100
+press A 3
+run 30
+press A 3
+run 35
+press DOWN 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 77
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 30
+press RIGHT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 640
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press RIGHT 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press A 3
+run 200
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press RIGHT 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press A 3
+run 200
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press RIGHT 3
+run 2
+press RIGHT 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 140
+press A 3
+run 30
+press A 3
+run 30
+press LEFT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 103
+press A 3
+run 40
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 130
+press A 3
+run 30
+press A 3
+run 35
+press DOWN 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 88
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 35
+press RIGHT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 3020
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 941
+# Herb Picking won; place Lutia Pass on the map
+press A 3
+run 120
+press A 3
+run 120
+press A 3
+run 120
+press A 3
+run 120
+press A 3
+run 120
+press A 3
+run 120
+press A 3
+run 120
+press A 3
+run 120
+press A 3
+run 120
+press A 3
+run 120
+press A 3
+run 120
+press A 3
+run 120
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 160
+press B 3
+run 60
+press B 3
+run 60
+hold LEFT
+run 20
+release
+press UP 12
+press UP 10
+press UP 5
+press UP 2
+press LEFT 1
+press UP 1
+press LEFT 1
+press UP 1
+press DOWN 1
+press DOWN 3
+press DOWN 2
+press DOWN 1
+press DOWN 1
+run 20
+press A 3
+run 230
+hold UP,RIGHT
+run 10
+release
+run 20
+hold UP,RIGHT
+run 10
+release
+run 20
+hold UP,RIGHT
+run 10
+release
+run 20
+hold UP,RIGHT
+run 10
+release
+run 20
+hold RIGHT,DOWN
+run 10
+release
+run 12
+hold RIGHT,DOWN
+run 10
+release
+run 12
+hold RIGHT,UP
+run 10
+release
+run 12
+hold RIGHT,DOWN
+run 10
+release
+run 12
+hold RIGHT,UP
+run 9
+release
+run 12
+press A 3
+run 200
+press A 3
+run 100
+# Sprohm pub: take Mission 002 Thesis Hunt
+press A 3
+run 60
+press DOWN 3
+run 20
+press A 3
+run 90
+press B 3
+run 60
+press B 3
+run 60
+press DOWN 3
+run 20
+press A 3
+run 90
+press A 3
+run 60
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press B 3
+run 60
+press B 3
+run 60
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 100
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press B 3
+run 50
+press B 3
+run 50
+press B 3
+run 50
+press B 3
+run 50
+press B 3
+run 50
+press B 3
+run 50
+press B 3
+run 50
+press B 3
+run 50
+# Travel to Lutia Pass
+run 30
+hold LEFT,DOWN
+run 12
+release
+run 20
+hold LEFT,DOWN
+run 12
+release
+run 20
+hold LEFT
+run 30
+release
+run 20
+hold LEFT
+run 10
+release
+run 30
+press A 3
+run 1020
+press A 3
+run 30
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+# Thesis Hunt: deploy five clanners
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press RIGHT 3
+run 30
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press RIGHT 3
+run 30
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press RIGHT 3
+run 30
+press RIGHT 3
+run 30
+press RIGHT 3
+run 30
+press START 3
+run 60
+press A 3
+run 60
+# Thesis Hunt: the battle
+run 1556
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 150
+press A 3
+run 30
+press A 3
+run 30
+press LEFT 3
+run 6
+press A 3
+run 100
+press B 3
+run 20
+press B 3
+run 20
+press B 3
+run 20
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press B 3
+run 30
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 100
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 88
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 6
+press A 3
+run 100
+press A 3
+run 30
+press A 3
+run 30
+press LEFT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 77
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 35
+press UP 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 630
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press RIGHT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 110
+press A 3
+run 30
+press A 3
+run 35
+press LEFT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 82
+press A 3
+run 40
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 100
+press A 3
+run 30
+press A 3
+run 30
+press RIGHT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 82
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 35
+press UP 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 350
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 73
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 35
+press UP 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 640
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 103
+press A 3
+run 40
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 130
+press A 3
+run 30
+press A 3
+run 30
+press UP 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 93
+press DOWN 3
+run 25
+press A 3
+run 30
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 25
+press A 3
+run 34
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 500
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 110
+press A 3
+run 30
+press A 3
+run 30
+press LEFT 3
+run 6
+press A 3
+run 100
+press B 3
+run 20
+press B 3
+run 20
+press B 3
+run 20
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 82
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 35
+press UP 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 440
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 73
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 35
+press RIGHT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 760
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 30
+press LEFT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 330
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 35
+press RIGHT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 650
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 140
+press A 3
+run 30
+press A 3
+run 30
+press DOWN 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 88
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 35
+press DOWN 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 760
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 82
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 35
+press LEFT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 320
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 77
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 30
+press UP 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 640
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 88
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 35
+press DOWN 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 650
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 82
+press A 3
+run 40
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 130
+press A 3
+run 30
+press A 3
+run 30
+press UP 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 35
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press B 3
+run 30
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 214
+press A 3
+run 210
+press LEFT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press B 3
+run 30
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 120
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 30
+press UP 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 360
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 93
+press DOWN 3
+run 25
+press A 3
+run 30
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 25
+press A 3
+run 34
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 510
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press B 3
+run 30
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press DOWN 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press B 3
+run 30
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 82
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 120
+press A 3
+run 30
+press A 3
+run 30
+press LEFT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press RIGHT 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press B 3
+run 30
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press B 3
+run 30
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 30
+press LEFT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 330
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 102
+press DOWN 3
+run 25
+press A 3
+run 30
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 25
+press A 3
+run 34
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 510
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press B 3
+run 30
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 35
+press LEFT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 620
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 214
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 214
+press A 3
+run 210
+press LEFT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press B 3
+run 30
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press B 3
+run 30
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 30
+press RIGHT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 350
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 93
+press DOWN 3
+run 25
+press A 3
+run 30
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 25
+press A 3
+run 34
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 640
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press B 3
+run 30
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 30
+press LEFT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 330
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 214
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press B 3
+run 30
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press B 3
+run 30
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 35
+press UP 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 670
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 93
+press DOWN 3
+run 25
+press A 3
+run 30
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 25
+press A 3
+run 34
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 510
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 88
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 30
+press LEFT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 380
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 6
+press A 3
+run 140
+press A 3
+run 30
+press A 3
+run 30
+press LEFT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 150
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 140
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press B 3
+run 220
+press B 3
+run 30
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press RIGHT 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 120
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 70
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 150
+press A 3
+run 30
+press A 3
+run 35
+press LEFT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press B 3
+run 220
+press B 3
+run 30
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 100
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press B 3
+run 220
+press B 3
+run 30
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press RIGHT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 70
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press B 3
+run 20
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press B 3
+run 30
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 100
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 88
+press A 3
+run 40
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 160
+press A 3
+run 30
+press A 3
+run 30
+press DOWN 3
+run 6
+press A 3
+run 100
+press B 3
+run 20
+press B 3
+run 20
+press B 3
+run 20
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 35
+press LEFT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 3020
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 233
+# Thesis Hunt won; place Nubswood
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 280
+press RIGHT 12
+press RIGHT 12
+press RIGHT 11
+press RIGHT 3
+run 20
+press A 3
+run 200
+hold RIGHT,UP
+run 10
+release
+run 12
+hold RIGHT,UP
+run 10
+release
+run 12
+hold RIGHT,UP
+run 10
+release
+run 22
+press A 3
+run 200
+press A 3
+run 100
+press A 3
+run 60
+press B 3
+run 60
+press B 3
+run 60
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 290
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+# Sprohm pub: take Mission 003 The Cheetahs
+press A 3
+run 100
+press A 3
+run 120
+press A 3
+run 150
+press DOWN 3
+run 20
+press A 3
+run 90
+press A 3
+run 60
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press B 3
+run 60
+press B 3
+run 60
+press B 3
+run 150
+# Travel to Nubswood
+hold LEFT,DOWN
+run 10
+release
+run 12
+hold LEFT,DOWN
+run 10
+release
+run 12
+hold LEFT,DOWN
+run 10
+release
+run 12
+hold LEFT,DOWN
+run 10
+release
+run 12
+hold LEFT,DOWN
+run 10
+release
+run 12
+hold LEFT,DOWN
+run 10
+release
+run 12
+hold LEFT,DOWN
+run 10
+release
+run 12
+hold LEFT,DOWN
+run 10
+release
+run 12
+hold LEFT,DOWN
+run 10
+release
+run 22
+press A 3
+run 400
+press A 3
+run 100
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+# The Cheetahs: deploy (Ritz and Shara join as guests)
+run 30
+press RIGHT 3
+run 30
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press RIGHT 3
+run 30
+press RIGHT 3
+run 30
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press START 3
+run 60
+press A 3
+run 60
+# The Cheetahs: the battle
+run 502
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 72
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 150
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 120
+press A 3
+run 30
+press A 3
+run 35
+press LEFT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press B 3
+run 30
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 170
+press A 3
+run 30
+press A 3
+run 35
+press UP 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 100
+press UP 3
+run 25
+press A 3
+run 30
+press A 3
+run 200
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press B 3
+run 30
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 130
+press UP 3
+run 25
+press A 3
+run 30
+press A 3
+run 200
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 140
+press A 3
+run 30
+press A 3
+run 30
+press UP 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press B 3
+run 30
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press DOWN 3
+run 25
+press A 3
+run 30
+press A 3
+run 200
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 88
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 180
+press A 3
+run 30
+press A 3
+run 35
+press RIGHT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press B 3
+run 30
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 170
+press A 3
+run 30
+press A 3
+run 35
+press LEFT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 103
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 160
+press A 3
+run 30
+press A 3
+run 30
+press DOWN 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press RIGHT 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press B 3
+run 30
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 21
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 2
+press UP 3
+run 6
+press A 3
+run 210
+press LEFT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 210
+press B 3
+run 220
+press B 3
+run 30
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 73
+press A 3
+run 40
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press LEFT 3
+run 2
+press DOWN 3
+run 6
+press A 3
+run 140
+press A 3
+run 30
+press A 3
+run 35
+press LEFT 3
+run 6
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 53
+# The Cheetahs won; place Eluut Sands
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 110
+press B 3
+run 60
+hold RIGHT,DOWN
+run 10
+release
+run 12
+hold RIGHT
+run 10
+release
+run 12
+hold RIGHT
+run 10
+release
+run 12
+hold RIGHT
+run 10
+release
+run 12
+hold RIGHT
+run 8
+release
+run 42
+press A 3
+run 200
+# Sprohm pub: the scene after mission 003, then read the !Linking rumor
+hold LEFT,UP
+run 10
+release
+run 12
+hold LEFT,UP
+run 10
+release
+run 12
+hold RIGHT,UP
+run 6
+release
+run 12
+hold UP
+run 3
+release
+run 12
+hold UP
+run 1
+release
+run 22
+press A 3
+run 300
+press A 3
+run 150
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 40
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press A 3
+run 50
+press DOWN 3
+run 10
+press DOWN 3
+run 10
+press DOWN 3
+run 10
+press DOWN 3
+run 10
+press DOWN 3
+run 10
+press DOWN 3
+run 10
+press DOWN 3
+run 10
+press DOWN 3
+run 10
+press DOWN 3
+run 10
+press DOWN 3
+run 10
+press DOWN 3
+run 10
+press DOWN 3
+run 10
+press DOWN 3
+run 10
+press DOWN 3
+run 10
+press DOWN 3
+run 10
+press DOWN 3
+run 10
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 60
+press B 3
+run 60
+press B 3
+run 60
+press B 3
+run 200
+press START 3
+run 60
+press B 3
+run 60
+press A 3
+run 260
+press START 3
+run 60
+# World map menu: System > Save to file 1, back to the map
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press DOWN 3
+run 15
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+run 90
+press A 3
+run 90
+press A 3
+run 90
+press A 3
+run 90
+press B 3
+run 60
+press B 3
+run 60
+press B 3
+run 60

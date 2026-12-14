@@ -1,0 +1,22 @@
+# Part of the Final Fantasy Tactics Advance fixture generator
+# (ffta-fixtures.md); included by ffta_newgame_p0.script and
+# ffta_newgame_p1.script, not run on its own.
+#
+# Title screen, NEW GAME, the opening, up to Marche's name entry with the
+# default name cleared. 0x020166EE is the name entry buffer (two bytes a
+# letter, 0x40 0x73 after the last).
+run 1300
+press START 5
+run 120
+press START 5
+run 120
+press A 5
+mashmem A 20000 020166ee 80 bc 80 ca 80 db 80 cc 80 d1 80 ce
+run 60
+press B 3
+press B 3
+press B 3
+press B 3
+press B 3
+press B 3
+expect cleared 020166ee 40 73

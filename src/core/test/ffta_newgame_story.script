@@ -1,0 +1,2504 @@
+# Part of the Final Fantasy Tactics Advance fixture generator
+# (ffta-fixtures.md); included by ffta_newgame_p0.script and
+# ffta_newgame_p1.script, not run on its own.
+#
+# From the name entry to the clan name entry: the snowball fight, the
+# move to Ivalice, the first battle (Marche and Montblanc), the clan.
+# Battles go by the battle command mode at 0x0200F3B0 (04 = a unit's
+# command menu). Ends on the clan name screen with the default name
+# cleared.
+press START 3
+run 60
+press LEFT 3
+run 20
+press A 3
+mashmem A 20000 0200f3b0 04
+run 20
+press A 3
+waitmem 300 0200f3b0 01
+run 10
+tapmem DOWN 10 200 0200f3bc 05
+run 4
+press A 3
+waitmem 600 0200f3b0 04
+run 10
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+waitmem 300 0200f3b0 01
+run 10
+tapmem RIGHT 10 200 0200f3b8 08
+tapmem DOWN 10 200 0200f3bc 06
+run 4
+press A 3
+waitmem 300 0200f3b0 04
+run 15
+press A 3
+run 20
+press A 3
+mashmem A 20000 0200f3b0 04
+run 21
+waitmem 600 !0200f3b0 04
+mashmem A 20000 0200f3b0 04
+run 21
+press DOWN 3
+run 8
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+waitmem 300 0200f3b0 01
+run 10
+tapmem RIGHT 10 200 0200f3b8 06
+tapmem DOWN 10 200 0200f3bc 05
+run 4
+press A 3
+waitmem 300 0200f3b0 04
+run 15
+press A 3
+run 20
+press A 3
+waitmem 600 !0200f3b0 04
+mashmem A 20000 0200f3b0 04
+run 21
+press DOWN 3
+run 8
+press DOWN 3
+run 8
+press A 3
+run 30
+press A 3
+waitmem 600 !0200f3b0 04
+mashmem A 20000 0200f3b0 04
+run 21
+press DOWN 3
+run 8
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+waitmem 300 0200f3b0 01
+run 10
+tapmem DOWN 10 200 0200f3bc 03
+run 4
+press A 3
+waitmem 300 0200f3b0 04
+run 15
+press A 3
+run 20
+press A 3
+waitmem 600 !0200f3b0 04
+mashmem A 20000 0200f3b0 04
+run 20
+press DOWN 3
+run 8
+press DOWN 3
+run 8
+press A 3
+run 30
+waitmem 600 !0200f3b0 04
+mashmem A 20000 0200f3b0 04
+run 21
+press DOWN 3
+run 8
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+waitmem 300 0200f3b0 01
+run 10
+tapmem RIGHT 10 200 0200f3b8 06
+tapmem DOWN 10 200 0200f3bc 04
+run 4
+press A 3
+waitmem 300 0200f3b0 04
+run 15
+press A 3
+run 20
+press A 3
+waitmem 600 !0200f3b0 04
+mashmem A 20000 0200f3b0 04
+run 20
+press DOWN 3
+run 8
+press DOWN 3
+run 8
+press A 3
+run 30
+waitmem 600 !0200f3b0 04
+mashmem A 20000 0200f3b0 04
+run 22
+press DOWN 3
+run 8
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+waitmem 300 0200f3b0 01
+run 10
+press LEFT 3
+run 6
+press A 3
+waitmem 300 0200f3b0 04
+run 15
+press A 3
+run 20
+press A 3
+waitmem 600 !0200f3b0 04
+mashmem A 20000 0200f3b0 04
+run 20
+press DOWN 3
+run 8
+press DOWN 3
+run 8
+press A 3
+run 30
+waitmem 600 !0200f3b0 04
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+press A 3
+run 27
+mashmem A 8000 0200f3b0 04
+run 22
+press A 3
+waitmem 300 0200f3b0 01
+run 10
+press DOWN 3
+run 6
+press A 3
+waitmem 600 0200f3b0 04
+run 10
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+waitmem 300 0200f3b0 01
+run 10
+press LEFT 3
+run 6
+press A 3
+waitmem 300 0200f3b0 04
+run 15
+press A 3
+run 20
+press A 3
+waitmem 600 !0200f3b0 04
+mashmem A 20000 0200f3b0 04
+run 20
+press DOWN 3
+run 8
+press DOWN 3
+run 8
+press A 3
+run 30
+waitmem 600 !0200f3b0 04
+mashmem A 20000 0200f3b0 04
+run 21
+press DOWN 3
+run 8
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+waitmem 300 0200f3b0 01
+run 10
+press RIGHT 3
+run 6
+press A 3
+waitmem 300 0200f3b0 04
+run 15
+press A 3
+run 20
+press A 3
+waitmem 600 !0200f3b0 04
+mashmem A 20000 0200f3b0 04
+run 20
+press DOWN 3
+run 8
+press DOWN 3
+run 8
+press A 3
+run 30
+waitmem 600 !0200f3b0 04
+mashmem A 20000 0200f3b0 04
+run 21
+press DOWN 3
+run 8
+press A 3
+run 30
+# 600 frames: the menu stayed open (a wait for it to close timed out
+# when this was recorded)
+run 600
+mashmem A 20000 0200f3b0 04
+run 21
+press B 3
+run 20
+press DOWN 3
+run 10
+press A 3
+run 30
+press RIGHT 3
+run 20
+press UP 3
+run 20
+press A 3
+run 2801
+press A 3
+run 83
+press A 3
+run 123
+press A 3
+run 10
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 60
+press A 3
+press A 3
+run 10
+press A 3
+run 20
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 20
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 10
+press A 3
+press A 3
+press A 3
+run 10
+press A 3
+run 10
+press A 3
+press A 3
+press A 3
+run 10
+press A 3
+run 10
+press A 3
+run 30
+press A 3
+run 130
+press A 3
+press A 3
+press A 3
+press A 3
+run 1
+press A 3
+press A 3
+press A 3
+press A 3
+run 30
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 10
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 10
+press A 3
+press A 3
+run 10
+press A 3
+press A 3
+run 40
+press A 3
+run 30
+press A 3
+press A 3
+press A 3
+run 20
+press A 3
+run 10
+press A 3
+press A 3
+run 20
+press A 3
+press A 3
+run 10
+press A 3
+run 30
+press A 3
+run 20
+press A 3
+press A 3
+run 10
+press A 3
+press A 3
+press A 3
+press A 3
+run 10
+press A 3
+run 10
+press A 3
+press A 3
+run 60
+press A 3
+run 30
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 30
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 10
+press A 3
+press A 3
+press A 3
+run 20
+press A 3
+press A 3
+run 20
+press A 3
+press A 3
+run 70
+press A 3
+press A 3
+run 10
+press A 3
+press A 3
+run 50
+press A 3
+press A 3
+run 10
+press A 3
+run 60
+press A 3
+press A 3
+run 10
+press A 3
+press A 3
+run 10
+press A 3
+run 40
+press A 3
+run 90
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 20
+press A 3
+press A 3
+run 20
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 150
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 30
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 10
+press A 3
+press A 3
+run 10
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 140
+press A 3
+run 130
+press A 3
+run 10
+press A 3
+press A 3
+run 10
+press A 3
+run 80
+press A 3
+press A 3
+press A 3
+press A 3
+run 70
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 70
+press A 3
+press A 3
+run 200
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 10
+press A 3
+press A 3
+run 10
+press A 3
+press A 3
+run 10
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+press A 3
+press A 3
+press A 3
+run 10
+press A 3
+press A 3
+press A 3
+run 100
+press A 3
+run 30
+press A 3
+press A 3
+run 70
+press A 3
+run 131
+press A 3
+press A 3
+run 210
+press A 3
+press A 3
+press A 3
+press A 3
+run 10
+press A 3
+press A 3
+run 60
+press A 3
+run 60
+press A 3
+press A 3
+press A 3
+run 20
+press A 3
+run 30
+press A 3
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+press A 3
+press A 3
+press A 3
+run 10
+press A 3
+press A 3
+run 190
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 60
+press A 3
+press A 3
+press A 3
+run 20
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 40
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 10
+press A 3
+press A 3
+press A 3
+press A 3
+run 20
+press A 3
+press A 3
+run 40
+press A 3
+press A 3
+press A 3
+run 50
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 20
+press A 3
+press A 3
+press A 3
+run 20
+press A 3
+run 60
+press A 3
+run 10
+press A 3
+press A 3
+run 10
+press A 3
+run 60
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 30
+press A 3
+run 30
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 70
+press A 3
+run 150
+press A 3
+press A 3
+press A 3
+run 70
+press A 3
+run 50
+press A 3
+run 70
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 40
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 80
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+run 20
+press A 3
+press A 3
+press A 3
+run 20
+press A 3
+press A 3
+run 110
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 60
+press A 3
+press A 3
+press A 3
+press A 3
+run 40
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 10
+press A 3
+run 70
+press A 3
+run 40
+press A 3
+press A 3
+run 20
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+press A 3
+run 20
+press A 3
+run 240
+press A 3
+press A 3
+run 10
+press A 3
+run 30
+press A 3
+run 60
+press A 3
+press A 3
+run 140
+press A 3
+press A 3
+run 90
+press A 3
+run 20
+press A 3
+run 10
+press A 3
+run 30
+press A 3
+run 90
+press A 3
+press A 3
+run 20
+press A 3
+run 40
+press A 3
+run 70
+press A 3
+run 100
+press A 3
+run 20
+press A 3
+run 71
+press B 3
+press B 3
+press B 3
+press B 3
+press B 3

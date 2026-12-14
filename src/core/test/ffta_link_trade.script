@@ -1,0 +1,66 @@
+# Final Fantasy Tactics Advance: both players open Link > Trade Items
+# until the games find each other (ffta-fixtures.md). The same script for
+# both players:
+#   emerald_link_runner --mode ipc|socket --link cable --no-rtc \
+#       --rom <FFTA> --sav0 ffta_p0.sav --sav1 ffta_p1.sav \
+#       --script0 ffta_link_trade.script --script1 ffta_link_trade.script \
+#       --dump <dir> --speed 0
+# (over the socket link, --speed 1 or more: unthrottled, the games lose
+# the link).
+# Look at the dumps: trade_wait has the pubmaster looking for a clan (the
+# Access lamp lit), trade_found names the other player's clan.
+#
+# The intro, the title (SAVED GAME is under the cursor), Load, file 1.
+run 1300
+press START 5
+run 120
+press START 5
+run 120
+press A 5
+run 120
+press A 5
+run 120
+press A 5
+run 200
+dump map
+# START menu: Party, Clan, Link, Area List, System
+press START 5
+run 60
+press DOWN 5
+run 15
+press DOWN 5
+run 15
+press A 5
+run 120
+# The pubmaster on linking, ten lines, then Team Up, Trade Items,
+# Trade Units, Leave
+press A 5
+run 60
+press A 5
+run 60
+press A 5
+run 60
+press A 5
+run 60
+press A 5
+run 60
+press A 5
+run 60
+press A 5
+run 60
+press A 5
+run 60
+press A 5
+run 60
+press A 5
+run 60
+press A 5
+run 60
+dump link_menu
+press DOWN 5
+run 20
+press A 5
+run 120
+dump trade_wait
+run 300
+dump trade_found

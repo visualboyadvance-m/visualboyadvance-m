@@ -1,0 +1,78 @@
+# Makes a Final Fantasy Tactics Advance fixture save from a new game
+# (ffta-fixtures.md):
+#   emerald_link_runner --mode ipc --link none --no-rtc --flash-size 0x10000 \
+#       --rom <FFTA> --sav0 none --sav1 none \
+#       --script0 ffta_newgame_p0.script --script1 ffta_newgame_p1.script \
+#       --dump <dir> --speed 0 --watchdog 7200
+# and keep <dir>/p0_link.sav and <dir>/p1_link.sav. Nothing is linked, so
+# the frame-counted input gives the same game on every run.
+# Player 1: Marche is Peer, the clan Kappa. Both players' name inputs take
+# the same number of frames (padded with LEFT/RIGHT pairs), and the
+# clan names were picked for drawing the game's random numbers (the LCG
+# at 0x030034B0) as many times as each other while they are typed, so the
+# shared parts see the same game: the battles go the same way.
+include ffta_newgame_title.script
+# Marche's name
+press DOWN 3
+press RIGHT 3
+press RIGHT 3
+press RIGHT 3
+press RIGHT 3
+press RIGHT 3
+press A 3
+press LEFT 3
+press DOWN 3
+press DOWN 3
+press A 3
+press A 3
+press DOWN 3
+press RIGHT 3
+press RIGHT 3
+press RIGHT 3
+press A 3
+press LEFT 3
+press RIGHT 3
+press LEFT 3
+press RIGHT 3
+press LEFT 3
+press RIGHT 3
+press LEFT 3
+press RIGHT 3
+press LEFT 3
+press RIGHT 3
+expect name 020166ee 80 bf 80 ce 80 ce 80 db 40 73
+include ffta_newgame_story.script
+# The clan's name
+press LEFT 3
+press RIGHT 3
+press LEFT 3
+press RIGHT 3
+press DOWN 3
+press A 3
+press DOWN 3
+press DOWN 3
+press A 3
+press DOWN 3
+press RIGHT 3
+press RIGHT 3
+press RIGHT 3
+press RIGHT 3
+press RIGHT 3
+press A 3
+press A 3
+press UP 3
+press LEFT 3
+press LEFT 3
+press LEFT 3
+press LEFT 3
+press LEFT 3
+press A 3
+expect name 020166ee 80 ba 80 ca 80 d9 80 d9 80 ca 40 73
+include ffta_newgame_missions.script
+# On the world map, saved, with Link in the START menu
+# Marche's name (0x02001F1C) and the clan's (0x020021A0) as the game keeps
+# them, and the clan's funds (0x02001F64), 12520 gil after these battles
+expect name 02001f1c 80 bf 80 ce 80 ce 80 db 00
+expect clan 020021a0 80 ba 80 ca 80 d9 80 d9 80 ca 00
+expect funds 02001f64 e8 30 00 00
+savewrite link

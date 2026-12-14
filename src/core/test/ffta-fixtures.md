@@ -1,0 +1,148 @@
+# Final Fantasy Tactics Advance link fixtures
+
+`ffta_p0.sav` and `ffta_p1.sav` are battery saves of Final Fantasy
+Tactics Advance (US, AFXE) for link tests: each game has just reached the
+point where the game allows linking, with the Link command in the world
+map's START menu. The ROM itself is commercial and is never bundled.
+
+## Provenance
+
+Both saves were made for these tests, from a new game, under the runner:
+
+    emerald_link_runner --mode ipc --link none --no-rtc --flash-size 0x10000 \
+        --rom <FFTA> --sav0 none --sav1 none \
+        --script0 ffta_newgame_p0.script --script1 ffta_newgame_p1.script \
+        --dump <dir> --speed 0 --watchdog 7200
+
+and are the batteries the games hold at the end (`<dir>/p0_link.sav`,
+`<dir>/p1_link.sav`). The run is 348109 frames a player, about 7 minutes
+on a desktop (both players run at once). Nothing is linked yet, so the
+input gives the same game on every run: the command above reproduces both
+files exactly.
+
+Player 0's Marche is named Test and leads clan Alpha; player 1's is Peer,
+of clan Kappa, so each game shows the other's clan when they link. The
+saves hold nothing else of anyone's: the names, the default options, and
+the game after its first three missions. Each is 65536 bytes, the game's
+512 Kbit flash, with the game in file 1 (bytes 0x4000-0x7FFF); the rest
+is erased. The two differ only in 16 bytes: the letters of the names
+that differ, each name kept in two places, and the 4 bytes at 0x700C,
+which change with them (likely a checksum).
+
+What the game writes there is its own: about 240 bytes of it are 4bpp
+tiles also found in the ROM (a few letters with an underline at
+0x4CB0-0x4D2F, ROM 0x3D5994, and part of an image at 0x4F30-0x4F9F, ROM
+0x3BE6B4), copied into the save block by the game; they were left as the
+game saved them, since editing the save would make it no longer the
+game's.
+
+## The playthrough
+
+`ffta_newgame_p{0,1}.script` hold the names and include three shared
+parts:
+
+- `ffta_newgame_title.script`: the title, NEW GAME, the opening, to
+  Marche's name entry;
+- `ffta_newgame_story.script`: the snowball fight, the move to Ivalice,
+  the first battle (Marche and Montblanc against two enemies), to the
+  clan name entry;
+- `ffta_newgame_missions.script`: Sprohm placed on the world map; at the
+  Sprohm pub, mission 001 Herb Picking (Giza Plains) taken and won, the
+  Lutia Pass it rewards placed; 002 Thesis Hunt (Lutia Pass) taken and
+  won, Nubswood placed; 003 The Cheetahs (Nubswood, with Ritz and Shara as
+  guests) taken and won, Eluut Sands placed; the scene that follows in the
+  Sprohm pub, the pub's "!Linking" rumor read (reading it is what turns
+  the Link command on), and the game saved to file 1 from System > Save.
+
+The battles were played, not skipped: every turn was a move and a Fight
+(or a Potion, or Wait) chosen from the units' positions and HP, and the
+scripts keep exactly the inputs that were played. Nothing writes the
+game's memory; the scripts only read it (`waitmem`, `mashmem`, `expect`).
+The title and story parts wait on the game's state where it matters; the
+mission part was recorded from an interactive session (the runner's
+`--script0 -` mode, driven by a program that read the battle state with
+`peek`), so it is frame-counted. Each turn was tried from a saved game
+with a few frames' delay first, and the best was kept; the kept inputs
+alone, from power-on, reach the fixture, which is what the command above
+checks (it ends with `expect`s on the two names and the clan's funds,
+read back from the game's own copies).
+
+The session ran on Linux, where the runner's `savestate`/`loadstate` keep
+a game as a stopped `fork()` of the process. A save state file is not
+enough: the core does not save its event scheduler
+(`gbaScheduler::SaveState()` exists but `CPUWriteState()` never calls
+it), its absolute cycle counters (`cpuAbsCycle` and those kept from it),
+the prefetch, timer and DMA counters it added, or the sound FIFOs'
+`main_words`/`playing_samples`. A game loaded from a save state runs a
+few cycles differently from the same game played straight through: in
+FFTA the random number state soon differs, and a battle that was won
+from a loaded state was lost when the same inputs were played from
+power-on. The recording replays the same on Windows (MSVC) and Linux
+(GCC) builds.
+
+Both players' name inputs take the same number of frames (the shorter
+ones are padded with LEFT/RIGHT pairs). That is not enough on its own:
+typing the clan's name draws from the game's random number generator
+(`NextRandom15()`, an LCG whose state is at 0x030034B0, decomp), and how
+many times depends on the letters. With "Ember" player 1 drew once more
+than "Alpha" did, lost a battle that player 0 won and ended on the title
+screen; "Kappa" draws as many times as "Alpha" (so do Dance, Bacon,
+Karma, Noble and Umber), and from there the two games stay in step:
+player 1 wins the same battles in the same turns.
+
+## Addresses
+
+Names marked "decomp" are from the Final Fantasy Tactics Advance
+decompilation, <https://github.com/ffta-decomp/fftadecomp> (CC BY), file
+`config/symbols.ld` or `reconstruction/symbols.json`; the rest were found
+with the runner (memory dumps before and after an input).
+
+| Address | What | Source |
+| --- | --- | --- |
+| 0x020166EE | name entry buffer (two bytes a letter, `40 73` after the last) | runner |
+| 0x02001F1C | Marche's name as the game keeps it (`PrimaryLiveName`) | decomp |
+| 0x02001F64 | the clan's funds, a 32-bit word ("the money word", `reconstruction/src/engine/08054e14.c`) | decomp |
+| 0x020021A0 | the clan's name (`SecondaryLiveName`) | decomp |
+| 0x0200F390 | scene/battle runtime block (`gSceneRuntimeBase`) | decomp |
+| 0x0200F3B0 | in it, the battle input mode: 04 a unit's command menu, 01 the map cursor (move or target), 00 neither | runner |
+| 0x0200F3B8 / 0x0200F3BC | the battle map cursor's x / y | runner |
+| 0x02002FC4 | `gUnitPoolA`, 264-byte unit records: enemies and guests in battle (HP at +0x18, map x/y at +0xF6/+0xF7) | decomp |
+| 0x02000080 | `gUnitPoolB`, the clan's units, same layout | decomp |
+| 0x02030F9C | pointer to the unit whose turn it is | runner |
+| 0x0202DDD9 | the command menu's cursor (0 Move, 1 Action, 2 Wait, 3 Status) | runner |
+| 0x030034B0 | random number state (`NextRandom15`, `SeedRandom`, `src/engine/math/08002804.c`) | decomp |
+| 0x02002C16 / 0x02002C18 | world map cursor (or the symbol being placed) x / y | runner |
+
+Letters in the names are two bytes, 0x80 and a code: A-Z are 0xB0-0xC9,
+a-z 0xCA-0xE3.
+
+## Linking
+
+After the rumor, the world map's START menu reads Party, Clan, Link,
+Area List, System. Link takes the game to the pub, where the master
+explains linking (and that the game is saved when it links) and offers:
+
+- **Team Up**: link missions fought together (co-operative bosses,
+  races for the most KOs; more after the story);
+- **Trade Items**: equipment, mission items or law cards, for 5000 gil
+  from each clan (these saves have 12520);
+- **Trade Units**: a generic clanner for one of the other player's;
+- **Leave**.
+
+`ffta_link_trade.script` loads file 1 on both GBAs and has each choose
+Link and Trade Items:
+
+    emerald_link_runner --mode ipc|socket --link cable --no-rtc \
+        --rom <FFTA> --sav0 ffta_p0.sav --sav1 ffta_p1.sav \
+        --script0 ffta_link_trade.script --script1 ffta_link_trade.script \
+        --dump <dir> --speed 0
+
+The master says "Hang on, I'll see if I can find a clan to trade with
+you." with the Access lamp lit, and once the games have found each
+other, "A new clan! Clan Kappa will trade with you." on player 0 and
+"Clan Alpha" on player 1, about 4 seconds after both asked. That works
+over IPC at any speed, and over the socket link at `--speed 1`, 3 and 8;
+over the socket link unthrottled (`--speed 0`, with the default or a
+2000 ms `--timeout`) both games say "Link broken. Returning to world
+map." instead. The trade itself was not carried out. FFTA uses the
+cable only: it has no Wireless Adapter support.
