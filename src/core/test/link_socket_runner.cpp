@@ -598,7 +598,8 @@ struct HoldTimer {
 // Runs `step` (one round of the link's traffic; true when something came
 // through) until the session ends. True when the link reported the drop.
 template <typename Step>
-static bool run_until_break(const char* who, LinkMode mode, Step step) {
+static bool run_until_break(Barrier& b, const char* who, LinkMode mode,
+    Step step) {
     CHECK(g_net.breaks(), "path_break needs --net with cut, blackhole or idle");
     const double start = now_seconds();
     double give_up = start + 40.0;
@@ -609,8 +610,10 @@ static bool run_until_break(const char* who, LinkMode mode, Step step) {
         // A router forgets only a path that carries nothing, and a session
         // keeps its path busy: both sides go quiet a while (paused, a
         // menu with no link traffic), as long as three of its timeouts.
+        // They meet at the barrier first, so the quiet spells line up.
         if (g_net.idle_ms && !went_quiet && now_seconds() - start > 1.0) {
             went_quiet = true;
+            b.sync();
             const unsigned ms = 3 * g_net.idle_ms;
             fprintf(stderr, "%s: quiet for %u ms\n", who, ms);
             sleep_us(ms * 1000);
@@ -642,7 +645,7 @@ static void close_promptly(const char* who) {
 static void path_break_cable_slave(Barrier& b) {
     establish(b, true, LINK_CABLE_SOCKET, 0);
     uint16_t last = 0;
-    run_until_break("slave", LINK_CABLE_SOCKET, [&](int n) {
+    run_until_break(b, "slave", LINK_CABLE_SOCKET, [&](int n) {
         io_write16(COMM_SIODATA8, (uint16_t)(0x5000 + (n & 0xfff)));
         {
             HoldTimer t("slave", "StartLink");
@@ -667,7 +670,7 @@ static int run_path_break_cable() {
     Child child = StartChild(b, "path_break_cable_slave", path_break_cable_slave);
     establish(b, false, LINK_CABLE_SOCKET, 0);
     uint16_t last = 0;
-    run_until_break("master", LINK_CABLE_SOCKET, [&](int n) {
+    run_until_break(b, "master", LINK_CABLE_SOCKET, [&](int n) {
         io_write16(COMM_SIODATA8, (uint16_t)(0xA000 + (n & 0xfff)));
         HoldTimer t("master", "StartLink/LinkUpdate");
         StartLink(0x2080);
@@ -686,7 +689,7 @@ static int run_path_break_cable() {
 
 static void path_break_gb_slave(Barrier& b) {
     establish(b, true, LINK_GAMEBOY_SOCKET, 0);
-    run_until_break("slave", LINK_GAMEBOY_SOCKET, [&](int n) {
+    run_until_break(b, "slave", LINK_GAMEBOY_SOCKET, [&](int n) {
         HoldTimer t("slave", "gbLinkUpdate");
         const uint16_t r = gbLinkUpdate((uint8_t)n, 1);
         CheckLinkConnection();
@@ -701,7 +704,7 @@ static int run_path_break_gb() {
     Barrier b;
     Child child = StartChild(b, "path_break_gb_slave", path_break_gb_slave);
     establish(b, false, LINK_GAMEBOY_SOCKET, 0);
-    run_until_break("master", LINK_GAMEBOY_SOCKET, [&](int n) {
+    run_until_break(b, "master", LINK_GAMEBOY_SOCKET, [&](int n) {
         bool answered;
         {
             HoldTimer t("master", "gbStartLink");

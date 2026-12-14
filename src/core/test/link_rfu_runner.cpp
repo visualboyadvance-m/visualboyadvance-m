@@ -87,12 +87,15 @@ static double g_last_progress = 0; // wall time a packet last came in
 
 // For --net idle: one second into the session both sides stop all link
 // traffic for three of the router's timeouts (both paused), the only way a
-// session's path goes idle.
-static void maybe_go_quiet(double session_start) {
+// session's path goes idle. They meet at the barrier first (which keeps the
+// link going), so the quiet spells line up: one side still sending while
+// the other is quiet keeps the path busy.
+static void maybe_go_quiet(Barrier& b, double session_start) {
     static bool went_quiet = false;
     if (!g_net.idle_ms || went_quiet || now_seconds() - session_start < 1.0)
         return;
     went_quiet = true;
+    b.sync();
     const unsigned ms = 3 * g_net.idle_ms;
     fprintf(stderr, "quiet for %u ms\n", ms);
     sleep_us(ms * 1000);
@@ -256,7 +259,7 @@ static void parent_session(Barrier& b) {
     g_last_progress = now_seconds();
     const double session_start = now_seconds();
     while (round < g_rounds || next_answer < g_rounds) {
-        maybe_go_quiet(session_start);
+        maybe_go_quiet(b, session_start);
         const uint64_t frame = g_ticks;
         if (round < g_rounds) {
             CHECK(g_net.breaks() || round - next_answer <= kMaxLeadFrames,
@@ -319,7 +322,7 @@ static void child_session(Barrier& b) {
     cmd(0x27);
     const double session_start = now_seconds();
     while (next < g_rounds) {
-        maybe_go_quiet(session_start);
+        maybe_go_quiet(b, session_start);
         const uint64_t frame = g_ticks;
         if (g_pause_ms && !paused && next == g_rounds / 2) {
             // Mid-session, nothing emulated: the parent must hold.
