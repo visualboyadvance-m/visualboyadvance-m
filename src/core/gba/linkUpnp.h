@@ -8,13 +8,14 @@
 // When a socket link server starts listening, the link calls
 // OnServerListening(); a worker thread finds the router (the Internet
 // Gateway Device) over SSDP and asks it to forward TCP IP_LINK_PORT to this
-// host, renewing the lease while the server runs. OnServerClosed() has the
-// worker remove the mapping, and Shutdown() waits for that at exit. None of
-// it blocks the caller: discovery takes a couple of seconds and a router can
-// take longer to answer, so the link handshake never waits for it. The
-// result is reported once per server through systemScreenMessage(), from
-// DeliverMessages() on the thread that runs the link (CheckLinkConnection()),
-// never from the worker.
+// host for a day's lease, renewed every 12 hours while the server runs
+// (and at once after the computer wakes past a renewal). OnServerClosed()
+// has the worker remove the mapping, and Shutdown() waits for that at exit.
+// None of it blocks the caller: discovery takes a couple of seconds and a
+// router can take longer to answer, so the link handshake never waits for
+// it. The result is reported once per server through systemScreenMessage(),
+// from DeliverMessages() on the thread that runs the link
+// (CheckLinkConnection()), never from the worker.
 //
 // A server bound to a loopback address is never mapped: that is how the link
 // tests run, and they must not touch the network beyond 127.0.0.1.

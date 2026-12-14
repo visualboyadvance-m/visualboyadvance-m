@@ -190,10 +190,16 @@ namespace {
 
 // How long SSDP discovery waits for the router's answer.
 constexpr int kDiscoveryMs = 2000;
-// The lease asked for, and how often it is renewed while the server runs.
-// A crash leaves the mapping behind for at most the lease.
-constexpr const char* kLeaseSeconds = "3600";
-constexpr auto kRenewInterval = std::chrono::minutes(30);
+// The lease asked for: a day. A crash leaves the mapping behind for at most
+// that long.
+constexpr const char* kLeaseSeconds = "86400";
+// While the server runs the lease is renewed every half of it, so a renewal
+// the router refuses leaves half a day to retry in; a failed one is retried
+// every kRenewCheck. The renewal timer goes by the wall clock, checked every
+// kRenewCheck: a steady clock may stand still while the computer sleeps,
+// and one that wakes after the lease ran out renews (re-adds) at once.
+constexpr auto kRenewInterval = std::chrono::hours(12);
+constexpr auto kRenewCheck = std::chrono::minutes(5);
 constexpr const char* kDescription = "VisualBoyAdvance-M link";
 // UPnP error 725: the router only takes permanent (0) leases.
 constexpr int kOnlyPermanentLeasesSupported = 725;
@@ -406,15 +412,25 @@ void MapPort(Igd& igd, const std::shared_ptr<Session>& session) {
 
     // Renew a timed lease until the server closes.
     bool renew_reported = false;
+    bool renew_failed = false;
+    auto renewed = std::chrono::system_clock::now();
     lock.lock();
     session->external = external;
-    while (!st.changed.wait_for(lock, kRenewInterval, [&] { return session->stop; })) {
+    while (!st.changed.wait_for(lock, kRenewCheck, [&] { return session->stop; })) {
         if (strcmp(lease, "0") == 0)
+            continue;
+        const auto now = std::chrono::system_clock::now();
+        // A clock set back counts as due: better a renewal early than late.
+        if (!renew_failed && now >= renewed && now - renewed < kRenewInterval)
             continue;
 
         lock.unlock();
         rc = add_mapping();
-        if (rc != UPNPCOMMAND_SUCCESS && !renew_reported) {
+        renew_failed = rc != UPNPCOMMAND_SUCCESS;
+        if (!renew_failed) {
+            renewed = now;
+            renew_reported = false;
+        } else if (!renew_reported) {
             renew_reported = true;
             Post(*session,
                  Format(_("UPnP: the router did not renew the forwarding of TCP port %d (%s)."),

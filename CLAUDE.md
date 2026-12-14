@@ -45,8 +45,9 @@ make -j$(nproc)
 - `ENABLE_UPNP`: UPnP for the network link on the vendored miniupnpc
   (`third_party/miniupnpc`; default: ON with `ENABLE_LINK`, OFF on Retro68;
   `VBAM_ENABLE_UPNP`): `src/core/gba/linkUpnp.*` forwards the server's TCP
-  port on the router from a worker thread while it listens (not on
-  loopback; INI `GBA/LinkUPnP`), and the Start Network Link dialogs show the
+  port on the router from a worker thread while it listens (a day's lease,
+  renewed every 12 hours; not on loopback; INI `GBA/LinkUPnP`), and the
+  Start Network Link dialogs show the
   public IP (UPnP, else `https://api.ipify.org`)
 - `ENABLE_FFMPEG`: Enable ffmpeg A/V recording (default: AUTO)
 - `ENABLE_ONLINEUPDATES`: "Check for updates" in the wx port (default: ON;
