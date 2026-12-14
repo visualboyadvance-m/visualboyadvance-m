@@ -2412,10 +2412,11 @@ void GetLinkSocketNoDelay(int* sockets, int* nodelay)
             (*nodelay)++;
     };
     check(lanlink.tcpsocket);
-    for (int i = 1; i <= 4; i++) {
+    // The cable server's slaves are [1..3], the wireless server's [1..4].
+    for (int i = 1; i <= 3; i++)
         check(ls.tcpsocket[i]);
+    for (int i = 1; i <= 4; i++)
         check(rfu_server.tcpsocket[i]);
-    }
 }
 
 // The canonical goodbye frame: 4 bytes, length + marker, zero padding. Sent
