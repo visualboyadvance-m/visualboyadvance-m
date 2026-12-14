@@ -70,9 +70,15 @@ by the wall clock, as two GUI instances do.
 
 The scripts navigate by the game's own state (map, position, battle mode,
 the script engine's running flag; the addresses are in the scripts'
-comments), and wait out the fixed-length parts (the trade screen coming
-up, the battle's send-out) with frame counts. They depend on this exact
-game state: different saves need new scripts.
+comments). Screens that come up only once both games have exchanged data
+-- the trade screen, after the parties are exchanged and again after the
+trade; the battle menu, after each turn -- are waited for in the
+tilemap (`c4a0`): the trade screen's CANCEL row and the battle menu's
+FIGHT row. Those waits last as long as the slower game takes, so a fixed
+frame count there failed when one game ran slower than the other (under
+load, on a busy test machine). Only short pauses inside one game's own
+screens are frame counts. The scripts depend on this exact game state:
+different saves need new scripts.
 
 ## Recordings
 

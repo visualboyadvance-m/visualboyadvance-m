@@ -16,14 +16,20 @@ includeif crystal_seat_left.script ffcb 02
 # exchanged; the menu is up after the send-out.
 run 20
 mashmem A 3000 01:d22d 02
-run 1200
+# The battle menu, cursor on FIGHT (c5c1, row 14 of the tilemap at c4a0).
+waitmem 3000 c5c1 ed 85 88 86 87 93
+run 30
 expect foe_species 01:d206 9e
 # FIGHT, the first move; the turn plays out on both consoles from the two
 # players' choices, sent over the link: the foe used SCRATCH.
 press A 5
 run 30
 press A 5
-run 1500
+# The turn waits for the other player's choice, as long as the slower game
+# takes; the menu is back once it has played out.
+run 60
+waitmem 6000 c5c1 ed 85 88 86 87 93
+run 30
 expect foe_move c6e4 0a
 # RUN (bottom right of FIGHT / PKMN / PACK / RUN): forfeit.
 press DOWN 5

@@ -14,10 +14,13 @@ mashmap A 20 2 3600
 includeif crystal_seat_right.script ffcb 01
 includeif crystal_seat_left.script ffcb 02
 # The console: the trade screen comes up once the two parties have been
-# exchanged. Our Cyndaquil is the cursor's first stop: A, then TRADE.
+# exchanged, which takes as long as the slower game, so wait for its
+# CANCEL row (c5fe, row 17 of the tilemap at c4a0). Our Cyndaquil is the
+# cursor's first stop: A, then TRADE.
 run 20
 press A 5
-run 1000
+waitmem 6000 c5fe 82 80 8d 82 84 8b
+run 60
 press A 5
 run 60
 press RIGHT 5
@@ -27,9 +30,13 @@ run 200
 # "Trade Cyndaquil for Totodile?" opens on TRADE; tap A through it and the
 # animation until the party holds the other player's Totodile.
 mashmem A 6000 01:dcd8 9e
-# "Trade completed!", the save, and the trade screen again: CANCEL is two
-# rows down (our party, theirs, CANCEL); both players cancelling ends it.
-run 900
+# "Trade completed!", the save, and the trade screen again, after the
+# two games have waited for each other: as long as the slower one takes.
+# CANCEL is two rows down (our party, theirs, CANCEL); both players
+# cancelling ends it.
+run 60
+waitmem 6000 c5fe 82 80 8d 82 84 8b
+run 60
 press DOWN 5
 run 30
 press DOWN 5
