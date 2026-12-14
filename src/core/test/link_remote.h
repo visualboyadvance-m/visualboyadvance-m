@@ -30,10 +30,8 @@
 // Example (Pokémon Emerald's battle over the wireless adapter, between a
 // Mac at 192.168.1.20 and a PC):
 //
-//   mac$ emerald_link_runner --mode socket --link rfu ... \
-//            --remote-listen 192.168.1.20
-//   pc$  emerald_link_runner --mode socket --link rfu ... \
-//            --remote-connect 192.168.1.20
+//   mac$ emerald_link_runner --mode socket --link rfu ... --remote-listen 192.168.1.20
+//   pc$  emerald_link_runner --mode socket --link rfu ... --remote-connect 192.168.1.20
 
 #pragma once
 
