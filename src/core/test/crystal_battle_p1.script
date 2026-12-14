@@ -9,14 +9,12 @@ walk UP 1
 press UP 3
 run 20
 waitpeer
-# Talk to the receptionist a little after player 0, as two people do: in
-# her "Please wait" each game listens (external clock) for three frames,
-# then alternates every frame between clocking a byte out and listening,
-# and whichever is first heard becomes the slave. Starting on the same
-# frame, both can clock at once; the link then hands each the other's byte
-# and both games take the slave's part (a real cable gives two clock
-# masters nothing).
-run 40
+# Talk to the receptionist on the same frame as player 0: in her "Please
+# wait" each game listens (external clock) for three frames, then
+# alternates every frame between clocking a byte out and listening, and
+# whichever is first heard becomes the slave. Started together, both can
+# clock at once, and the link must give two clock masters nothing, as a
+# real cable does, rather than each the other's byte.
 mashmap A 20 3 3600
 includeif crystal_seat_right.script ffcb 01
 includeif crystal_seat_left.script ffcb 02

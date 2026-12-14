@@ -17,6 +17,8 @@
 //   gb_late              The same, with the slave answering byte 3 after
 //                        the master has timed out on it: the late reply
 //                        must not be taken for byte 4's.
+//   gb_collide           Both sides clock a byte at once: both get 0xff at
+//                        once (two clock masters), then a byte crosses.
 //   disconnect           Client dies with no goodbye mid-session; server
 //                        must reach LINK_DISCONNECTED within the timeout.
 //   disconnect_goodbye   Client closes cleanly (goodbye frame); same
@@ -566,6 +568,64 @@ static int run_gb(const char* slave_name, void (*slave)(Barrier&),
     return 0;
 }
 
+// Both games clock a transfer at the same moment: on a cable neither shifts
+// in the other's byte, so both get nothing (0xff), at once rather than
+// after the timeout. Then one byte the usual way, to show the link carries
+// on in step.
+static const int kGbCollideTimeoutMs = 3000;
+static void gb_collide_both(Barrier& b, bool slave) {
+    const char* who = slave ? "slave" : "master";
+    b.sync(); // together
+    const double t0 = now_seconds();
+    const uint8_t dat = gbStartLink(slave ? 0x5a : 0xa5);
+    const double took = now_seconds() - t0;
+    CHECK(!g_gb_answered && dat == 0xff,
+        "%s: both clocking, got 0x%02x (answered %d)", who, dat,
+        (int)g_gb_answered);
+    CHECK(took < kGbCollideTimeoutMs / 2000.0,
+        "%s: the collision took %.2f s, as long as the timeout", who, took);
+    b.sync();
+}
+
+static void gb_collide_slave(Barrier& b) {
+    establish(b, true, LINK_GAMEBOY_SOCKET, 0);
+    SetLinkTimeout(kGbCollideTimeoutMs);
+    SetLinkObserver(observe_gb);
+    gb_collide_both(b, true);
+    // Then listen for one byte.
+    const double deadline = now_seconds() + 10.0;
+    for (;;) {
+        CHECK(now_seconds() < deadline, "slave: no byte after the collision");
+        const uint16_t r = gbLinkUpdate(0x77, 1);
+        if (r & 1) {
+            CHECK((r >> 8) == 0x33, "slave: got 0x%02x, want 0x33", r >> 8);
+            break;
+        }
+        sleep_us(1000);
+    }
+    SetLinkObserver(nullptr);
+    b.sync();
+    CloseLink();
+}
+
+static int run_gb_collide() {
+    Barrier b;
+    Child child = StartChild(b, "gb_collide_slave", gb_collide_slave);
+    establish(b, false, LINK_GAMEBOY_SOCKET, 0);
+    SetLinkTimeout(kGbCollideTimeoutMs);
+    SetLinkObserver(observe_gb);
+    gb_collide_both(b, false);
+    const uint8_t dat = gbStartLink(0x33);
+    CHECK(g_gb_answered && dat == 0x77,
+        "master: after the collision got 0x%02x (answered %d), want 0x77", dat,
+        (int)g_gb_answered);
+    SetLinkObserver(nullptr);
+    b.sync();
+    CloseLink();
+    expect_child_success(child);
+    return 0;
+}
+
 // ---- disconnect -------------------------------------------------------------
 
 // The child's two exits: the clean variant sends the framed goodbye before
@@ -908,6 +968,7 @@ static const ChildEntry kChildren[] = {
     { "idle_overflow_slave", idle_overflow_slave },
     { "gb_slave", gb_slave },
     { "gb_late_slave", gb_late_slave },
+    { "gb_collide_slave", gb_collide_slave },
     { "disconnect_child", disconnect_child },
     { "disconnect_goodbye_child", disconnect_goodbye_child },
     { "gp_client", gp_client },
@@ -995,7 +1056,8 @@ int main(int argc, char** argv) {
     if (!test) {
         fprintf(stderr,
             "usage: %s --test <handshake|handshake_retry|cable|slave_commit|"
-            "pause|idle_overflow|gb|gb_late|disconnect|disconnect_goodbye|"
+            "pause|idle_overflow|gb|gb_late|gb_collide|disconnect|"
+            "disconnect_goodbye|"
             "bind_conflict|gp|path_break_cable|path_break_gb> "
             "[--latency-ms <ms>] [--net <profile>]\n",
             argv[0]);
@@ -1016,6 +1078,8 @@ int main(int argc, char** argv) {
         return run_idle_overflow();
     if (strcmp(test, "gb") == 0)
         return run_gb("gb_slave", gb_slave, -1, 2000);
+    if (strcmp(test, "gb_collide") == 0)
+        return run_gb_collide();
     if (strcmp(test, "gb_late") == 0)
         return run_gb("gb_late_slave", gb_late_slave, kGbLateByte,
             kGbLateTimeoutMs);

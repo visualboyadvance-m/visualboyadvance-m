@@ -741,14 +741,9 @@ class CableServer {
 public:
     sf::TcpSocket tcpsocket[4];
     sf::IpAddress udpaddr[4] = { sf::IpAddress{0}, sf::IpAddress{0}, sf::IpAddress{0}, sf::IpAddress{0} };
-    // replies still owed to us from exchanges that timed out
-    int gb_pending;
     CableServer(void);
     void Send(void);
     bool Recv(void);
-    void SendGB(void);
-    bool RecvGB(int timeout_ms);
-    bool ExchangeGB(uint8_t b, int timeout_ms);
 };
 
 class CableClient {
@@ -764,14 +759,9 @@ public:
     sf::IpAddress serveraddr{0};
     unsigned short serverport;
     bool transferring;
-    // replies still owed to us from exchanges that timed out
-    int gb_pending;
     CableClient(void);
     void Send(void);
     bool Recv(void);
-    void SendGB(void);
-    bool RecvGB(int timeout_ms);
-    bool ExchangeGB(uint8_t b, int timeout_ms);
     // budget_ms bounds the frame receive once the selector says something
     // is pending. The per-frame idle probe in CheckLinkConnection passes a
     // small budget: Windows' select() can report an idle connected socket
@@ -795,7 +785,6 @@ static int linktimeout = 500;
 static LANLINKDATA lanlink;
 static uint16_t cable_data[4];
 // Add extra byte to suppress warning.
-static uint8_t cable_gb_data[5];
 static CableServer ls;
 static CableClient lc;
 
@@ -2245,7 +2234,7 @@ void StartGPLink(uint16_t value)
 
 // Deferred link teardown.
 //
-// Several socket I/O helpers (CableServer/CableClient::Recv/RecvGB/CheckConn
+// Several socket I/O helpers (CableServer/CableClient::Recv, the GB link's,
 // and RFUClient::Recv) detect a dropped peer while they are running *inside*
 // a linkDriver->update / gbStartLink / gbLinkUpdate call. Calling CloseLink()
 // from there is re-entrant: it nulls linkDriver and disconnects the very
@@ -2551,7 +2540,6 @@ CableServer::CableServer(void)
     uint16_tinbuffer = (uint16_t*)inbuffer;
     intoutbuffer = (int32_t*)outbuffer;
     uint16_toutbuffer = (uint16_t*)outbuffer;
-    gb_pending = 0;
     // Never let uninitialized stack/heap bytes reach the wire.
     memset(inbuffer, 0, sizeof(inbuffer));
     memset(outbuffer, 0, sizeof(outbuffer));
@@ -2638,138 +2626,180 @@ bool CableServer::Recv(void)
     return true;
 }
 
-// One look for a Game Boy byte on a link socket, without waiting: 1 when
-// one was read into *out, 0 when none has arrived, -1 when the peer is gone.
-// The external-clock side polls with this at every serial tick while it has
-// a transfer armed -- some 55 times a frame. It used to go through the
-// selector with its minimal 1 ms wait, which Windows rounds up to its timer
-// tick; even a 1 us select() costs a few hundred microseconds there. Either
-// way a waiting slave ran at a fraction of full speed and fell hundreds of
-// frames behind its master (Pokémon Crystal's Cable Club check-in timed out
-// on the master's side). A non-blocking receive costs microseconds.
-static int PollGBByte(sf::TcpSocket& sock, uint8_t* out)
-{
-    size_t nr = 0;
-    sock.setBlocking(false);
-    sf::Socket::Status status = sock.receive(out, 1, nr);
-    sock.setBlocking(true);
-    if (status == sf::Socket::Status::Done && nr > 0)
-        return 1;
-    if (status == sf::Socket::Status::Disconnected || status == sf::Socket::Status::Error)
-        return -1;
-    return 0;
-}
-
-void CableServer::SendGB(void)
-{
-    if (lanlink.numslaves == 1) {
-        CheckSendResult(tcpsocket[1].send(&cable_gb_data[0], 1));
-    }
-}
-
-// Receive one byte from the slave into cable_gb_data[1].
-// Waits in <= 50 ms slices so a deferred close request is honored promptly
-// even with a long user-configured timeout.
-bool CableServer::RecvGB(int timeout_ms)
-{
-    if (lanlink.numslaves != 1)
-        return false;
-
-    if (timeout_ms <= 0) {
-        if (LinkIsClosing())
-            return false;
-        uint8_t recv_byte = 0;
-        const int r = PollGBByte(tcpsocket[1], &recv_byte);
-        if (r < 0) {
-            systemScreenMessage(_("Player 2 disconnected."));
-            tcpsocket[1].disconnect();
-            RequestLinkClose();
-            return false;
-        }
-        if (r > 0)
-            cable_gb_data[1] = recv_byte;
-        return r > 0;
-    }
-
-    sf::Clock budget;
-    do {
-        if (LinkIsClosing())
-            return false;
-
-        fdset.clear();
-        fdset.add(tcpsocket[1]);
-
-        int slice = timeout_ms - (int)budget.getElapsedTime().asMilliseconds();
-        if (slice > 50)
-            slice = 50;
-        // sf::Time::Zero means "wait forever" to the selector, so always
-        // give the poll case a real (minimal) timeout
-        if (slice < 1)
-            slice = 1;
-
-        if (fdset.wait(sf::milliseconds(slice))) {
-            uint8_t recv_byte = 0;
-            size_t nr = 0;
-            sf::Socket::Status status = tcpsocket[1].receive(&recv_byte, 1, nr);
-
-            if (status == sf::Socket::Status::Disconnected || status == sf::Socket::Status::Error) {
-                systemScreenMessage(_("Player 2 disconnected."));
-                tcpsocket[1].disconnect();
-                RequestLinkClose();
-                return false;
-            }
-
-            if (status == sf::Socket::Status::Done && nr > 0) {
-                cable_gb_data[1] = recv_byte;
-                return true;
-            }
-        }
-    } while ((int)budget.getElapsedTime().asMilliseconds() < timeout_ms);
-    return false;
-}
-
-// Master-side transfer: send our byte and wait for the slave's reply.
+// The Game Boy link on a socket. Every transfer is a three-byte frame: its
+// kind, a sequence number and the byte:
 //
-// An exchange that timed out still gets its reply, late: the slave answers
-// every byte it is sent, once, and TCP keeps the replies in order. So the
-// next `gb_pending` bytes to come are those late replies, not this
-// exchange's: skip them, whenever they come, and take the one after. Only
-// skipping the ones already there when the next exchange started (as this
-// did) took a reply still on its way for the next byte's, and on a path
-// slower than the timeout the two games stayed a byte apart from then on.
-// The external-clock path resets the count: a game that stops clocking and
-// listens instead has given up on the replies (gbLinkUpdate).
-static bool ExchangeGBOn(int& gb_pending, uint8_t b, int timeout_ms,
-    void (*send)(uint8_t), bool (*recv)(int))
+//   request  the side whose game clocked the transfer (internal clock,
+//            gbStartLink) sends its byte, numbered;
+//   reply    the side listening (external clock, gbLinkUpdate) answers it
+//            with its own byte and the request's number;
+//   busy     a side that is clocking itself when the other's request comes
+//            answers it so, and neither gets the other's byte: two clock
+//            masters on a real cable shift in nothing from each other.
+//
+// The numbers let a side tell its exchange's reply from one that came too
+// late for an earlier exchange (which timed out and gave its game 0xff),
+// whatever each game has done since; without them a late reply was taken
+// for the next byte's and the two games stayed a byte apart. The kinds let
+// a request be told from a reply when both games clock at once, which used
+// to hand each the other's byte (both then took the listener's part and
+// waited for each other). One peer only (numslaves == 1).
+enum : uint8_t {
+    kGBFrameRequest = 0x01,
+    kGBFrameReply = 0x02,
+    kGBFrameBusy = 0x03,
+};
+
+static struct {
+    uint8_t rx[3];   // a frame read in part
+    size_t rx_len;
+    uint8_t seq;     // our last request's number
+} gb_link;
+
+static void GBLinkReset()
 {
-    while (gb_pending > 0 && recv(0))
-        gb_pending--;
+    gb_link.rx_len = 0;
+    gb_link.seq = 0;
+}
 
-    send(b);
+static sf::TcpSocket& GBLinkSocket()
+{
+    return lanlink.server ? ls.tcpsocket[1] : lanlink.tcpsocket;
+}
 
+static void GBLinkDropped()
+{
+    if (lanlink.server) {
+        systemScreenMessage(_("Player 2 disconnected."));
+        ls.tcpsocket[1].disconnect();
+    } else
+        systemScreenMessage(_("Server disconnected."));
+    RequestLinkClose();
+}
+
+static void GBLinkSend(uint8_t kind, uint8_t seq, uint8_t data)
+{
+    const uint8_t frame[3] = { kind, seq, data };
+    CheckSendResult(GBLinkSocket().send(frame, sizeof(frame)));
+}
+
+// One look for a frame, without waiting: 1 when one was read into frame,
+// 0 when none (or only part of one) has arrived, -1 when the peer is gone or
+// sent something that is not a frame. The listening side polls with this at
+// every serial tick while it has a transfer armed -- some 55 times a frame.
+// It used to go through the selector with its minimal 1 ms wait, which
+// Windows rounds up to its timer tick; even a 1 us select() costs a few
+// hundred microseconds there, and a waiting slave ran at a fraction of full
+// speed (Pokémon Crystal's Cable Club check-in timed out on the master's
+// side). A non-blocking receive costs microseconds.
+static int GBLinkPoll(uint8_t frame[3])
+{
     if (LinkIsClosing())
-        return false;
+        return 0;
+    sf::TcpSocket& sock = GBLinkSocket();
+    while (gb_link.rx_len < sizeof(gb_link.rx)) {
+        size_t nr = 0;
+        sock.setBlocking(false);
+        const sf::Socket::Status status = sock.receive(gb_link.rx + gb_link.rx_len,
+            sizeof(gb_link.rx) - gb_link.rx_len, nr);
+        sock.setBlocking(true);
+        if (status == sf::Socket::Status::Done && nr > 0) {
+            gb_link.rx_len += nr;
+            continue;
+        }
+        if (status == sf::Socket::Status::Disconnected || status == sf::Socket::Status::Error)
+            return -1;
+        return 0;
+    }
+    gb_link.rx_len = 0;
+    memcpy(frame, gb_link.rx, sizeof(gb_link.rx));
+    if (frame[0] < kGBFrameRequest || frame[0] > kGBFrameBusy)
+        return -1; // a peer speaking another protocol (an older build)
+    return 1;
+}
+
+// Waits up to timeout_ms for a frame, in <= 50 ms slices so a deferred close
+// request is honored promptly even with a long user-configured timeout.
+static int GBLinkWait(int timeout_ms, uint8_t frame[3])
+{
+    sf::Clock budget;
+    sf::SocketSelector fdset;
+    for (;;) {
+        const int r = GBLinkPoll(frame);
+        if (r != 0 || LinkIsClosing())
+            return r;
+        const int left = timeout_ms - (int)budget.getElapsedTime().asMilliseconds();
+        if (left <= 0)
+            return 0;
+        fdset.clear();
+        fdset.add(GBLinkSocket());
+        (void)fdset.wait(sf::milliseconds(left < 50 ? left : 50));
+    }
+}
+
+// The clocking side's transfer: send our byte and wait for its reply. False
+// (the game gets 0xff) when none comes in time, or the peer is clocking too.
+static bool GBLinkExchange(uint8_t b, int timeout_ms, uint8_t* out)
+{
+    const uint8_t seq = ++gb_link.seq;
+    GBLinkSend(kGBFrameRequest, seq, b);
 
     sf::Clock budget;
     for (;;) {
+        if (LinkIsClosing())
+            return false;
         const int left = timeout_ms - (int)budget.getElapsedTime().asMilliseconds();
-        if (left <= 0 || !recv(left))
+        uint8_t frame[3];
+        const int r = left > 0 ? GBLinkWait(left, frame) : GBLinkPoll(frame);
+        if (r < 0) {
+            GBLinkDropped();
+            return false;
+        }
+        if (r == 0)
+            return false; // no listener: the transfer shifts in nothing
+        switch (frame[0]) {
+        case kGBFrameReply:
+            if (frame[1] == seq) {
+                *out = frame[2];
+                return true;
+            }
+            break; // an earlier exchange's, too late: not ours
+        case kGBFrameBusy:
+            if (frame[1] == seq)
+                return false; // the peer was clocking too
             break;
-        if (gb_pending == 0)
-            return true;
-        gb_pending--; // a timed-out exchange's reply
+        case kGBFrameRequest:
+            // The peer clocked a transfer of its own: at the same time as
+            // ours, or earlier, while this game was not listening. Either
+            // way this side is clocking, not listening, so it gets nothing
+            // (busy). Keep waiting for ours: a peer that has gone on to
+            // listen still answers it.
+            GBLinkSend(kGBFrameBusy, frame[1], 0xff);
+            break;
+        }
     }
-
-    if (!LinkIsClosing())
-        gb_pending++;
-    return false;
 }
 
-bool CableServer::ExchangeGB(uint8_t b, int timeout_ms)
+// The listening side, at a serial tick with a transfer armed: answer the
+// peer's request with our byte, if one has come. Replies and busy answers
+// to our own earlier requests that come now are too late: dropped.
+static bool GBLinkListen(uint8_t b, uint8_t* out)
 {
-    return ExchangeGBOn(gb_pending, b, timeout_ms,
-        [](uint8_t v) { cable_gb_data[0] = v; ls.SendGB(); },
-        [](int ms) { return ls.RecvGB(ms); });
+    for (;;) {
+        uint8_t frame[3];
+        const int r = GBLinkPoll(frame);
+        if (r < 0) {
+            GBLinkDropped();
+            return false;
+        }
+        if (r == 0)
+            return false;
+        if (frame[0] == kGBFrameRequest) {
+            GBLinkSend(kGBFrameReply, frame[1], b);
+            *out = frame[2];
+            return true;
+        }
+    }
 }
 
 // Client
@@ -2780,7 +2810,6 @@ CableClient::CableClient(void)
     intoutbuffer = (int32_t*)outbuffer;
     uint16_toutbuffer = (uint16_t*)outbuffer;
     transferring = false;
-    gb_pending = 0;
     // Never let uninitialized stack/heap bytes reach the wire.
     memset(inbuffer, 0, sizeof(inbuffer));
     memset(outbuffer, 0, sizeof(outbuffer));
@@ -2844,76 +2873,6 @@ void CableClient::CheckConn(int budget_ms)
             bytes++;
         }
     return;
-}
-
-// Receive one byte from the server into cable_gb_data[0].
-// Waits in <= 50 ms slices so a deferred close request is honored promptly
-// even with a long user-configured timeout.
-bool CableClient::RecvGB(int timeout_ms)
-{
-    if (timeout_ms <= 0) {
-        if (LinkIsClosing())
-            return false;
-        uint8_t recv_byte = 0;
-        const int r = PollGBByte(lanlink.tcpsocket, &recv_byte);
-        if (r < 0) {
-            systemScreenMessage(_("Server disconnected."));
-            RequestLinkClose();
-            return false;
-        }
-        if (r > 0)
-            cable_gb_data[0] = recv_byte;
-        return r > 0;
-    }
-
-    sf::Clock budget;
-    do {
-        if (LinkIsClosing())
-            return false;
-
-        fdset.clear();
-        fdset.add(lanlink.tcpsocket);
-
-        int slice = timeout_ms - (int)budget.getElapsedTime().asMilliseconds();
-        if (slice > 50)
-            slice = 50;
-        // sf::Time::Zero means "wait forever" to the selector, so always
-        // give the poll case a real (minimal) timeout
-        if (slice < 1)
-            slice = 1;
-
-        if (fdset.wait(sf::milliseconds(slice))) {
-            uint8_t recv_byte = 0;
-            size_t nr = 0;
-            sf::Socket::Status status = lanlink.tcpsocket.receive(&recv_byte, 1, nr);
-
-            if (status == sf::Socket::Status::Disconnected || status == sf::Socket::Status::Error) {
-                systemScreenMessage(_("Server disconnected."));
-                RequestLinkClose();
-                return false;
-            }
-
-            if (status == sf::Socket::Status::Done && nr > 0) {
-                cable_gb_data[0] = recv_byte;
-                return true;
-            }
-        }
-    } while ((int)budget.getElapsedTime().asMilliseconds() < timeout_ms);
-    return false;
-}
-
-void CableClient::SendGB()
-{
-    CheckSendResult(lanlink.tcpsocket.send(&cable_gb_data[1], 1));
-}
-
-// Master-side transfer: send our byte and wait for the server's reply
-// (see ExchangeGBOn).
-bool CableClient::ExchangeGB(uint8_t b, int timeout_ms)
-{
-    return ExchangeGBOn(gb_pending, b, timeout_ms,
-        [](uint8_t v) { cable_gb_data[1] = v; lc.SendGB(); },
-        [](int ms) { return lc.RecvGB(ms); });
 }
 
 // Receive the master's frame. Returns true only when a full frame arrived;
@@ -3043,12 +3002,7 @@ static ConnectionState InitSocket()
         cable_data[i] = 0xffff;
     }
 
-    for (int i = 0; i < 4; i++) {
-        cable_gb_data[i] = 0xff;
-    }
-
-    ls.gb_pending = 0;
-    lc.gb_pending = 0;
+    GBLinkReset();
 
     if (lanlink.server) {
         lanlink.connectedSlaves = 0;
@@ -5194,17 +5148,7 @@ uint8_t gbStartLink(uint8_t b) //used on internal clock
         dat = gbStartLinkIPC(b);
     } else if (GetLinkMode() == LINK_GAMEBOY_SOCKET) {
         if (lanlink.numslaves == 1) {
-            if (lanlink.server) {
-                if (ls.ExchangeGB(b, linktimeout)) {
-                    dat = cable_gb_data[1];
-                    gb_exchange_answered = true;
-                }
-            } else {
-                if (lc.ExchangeGB(b, linktimeout)) {
-                    dat = cable_gb_data[0];
-                    gb_exchange_answered = true;
-                }
-            }
+            gb_exchange_answered = GBLinkExchange(b, linktimeout, &dat);
 
             LinkIsWaiting = false;
             LinkFirstTime = true;
@@ -5237,37 +5181,8 @@ uint16_t gbLinkUpdate(uint8_t b, int gbSerialOn) //used on external clock
                 return r;
             } else if (GetLinkMode() == LINK_GAMEBOY_SOCKET) {
                 if (lanlink.numslaves == 1) {
-                    if (lanlink.server) {
-                        recvd = ls.RecvGB(0) ? 1 : 0;
-                        if (recvd) {
-                            // A byte consumed on the external-clock path
-                            // means any exchange stream this counter was
-                            // tracking has been abandoned; without this,
-                            // ExchangeGB's drain later eats a real byte.
-                            ls.gb_pending = 0;
-                            dat = cable_gb_data[1];
-                            LinkIsWaiting = false;
-                        } else
-                            LinkIsWaiting = true;
-
-                        if (!LinkIsWaiting) {
-                            cable_gb_data[0] = b;
-                            ls.SendGB();
-                        }
-                    } else {
-                        recvd = lc.RecvGB(0) ? 1 : 0;
-                        if (recvd) {
-                            lc.gb_pending = 0;
-                            dat = cable_gb_data[0];
-                            LinkIsWaiting = false;
-                        } else
-                            LinkIsWaiting = true;
-
-                        if (!LinkIsWaiting) {
-                            cable_gb_data[1] = b;
-                            lc.SendGB();
-                        }
-                    }
+                    recvd = GBLinkListen(b, &dat) ? 1 : 0;
+                    LinkIsWaiting = !recvd;
                 }
             }
 	}
@@ -7350,115 +7265,126 @@ static void UpdateRFUIPC(int ticks)
     }
 }
 
+// The Game Boy link over IPC: each side's slot (linkcmd/linkdata[linkid]) is
+// its outbox, holding one frame until the other side takes it (and clears
+// the command). The frames are the socket link's (see kGBFrameRequest): the
+// command's high byte is the kind, its low byte the sequence number, and
+// linkdata the byte. Kind-less, a reply a timed-out exchange left behind
+// was taken for the next exchange's, and two games clocking at once each
+// took the other's byte.
+static uint8_t gb_ipc_seq = 0;
+
 void gbInitLinkIPC()
 {
     LinkIsWaiting = false;
     LinkFirstTime = true;
     linkmem->linkcmd[linkid] = 0;
     linkmem->linkdata[linkid] = 0xff;
+    gb_ipc_seq = 0;
+}
+
+// Put a frame in our outbox once the other side has taken the last one;
+// false if it has not by `deadline` (GetTickCount()).
+static bool GBIpcPut(uint8_t kind, uint8_t seq, uint8_t data, uint32_t deadline)
+{
+    while (linkmem->linkcmd[linkid]) {
+        if ((int32_t)(GetTickCount() - deadline) >= 0)
+            return false;
+        WaitForSingleObject(linksync[linkid], 1);
+        ResetEvent(linksync[linkid]);
+    }
+    linkmem->linkdata[linkid] = data;
+    linkmem->linkcmd[linkid] = (uint16_t)((kind << 8) | seq);
+    SetEvent(linksync[linkid]);
+    return true;
+}
+
+// Take the frame in the other side's outbox, if there is one.
+static bool GBIpcTake(uint8_t* kind, uint8_t* seq, uint8_t* data)
+{
+    const uint16_t cmd = linkmem->linkcmd[1 - linkid];
+    if (!cmd)
+        return false;
+    *kind = (uint8_t)(cmd >> 8);
+    *seq = (uint8_t)cmd;
+    *data = (uint8_t)linkmem->linkdata[1 - linkid];
+    linkmem->linkcmd[1 - linkid] = 0;
+    SetEvent(linksync[1 - linkid]);
+    return true;
 }
 
 uint8_t gbStartLinkIPC(uint8_t b) //used on internal clock
 {
-    uint8_t dat = 0xff; //master (w/ internal clock) will gets 0xff if slave is turned off (or not ready yet also?)
-    //if(linkid) return 0xff; //b; //Slave shouldn't be sending from here
-    //int gbSerialOn = (gbMemory[0xff02] & 0x80); //not needed?
-    gba_link_enabled = true; //(gbMemory[0xff02]!=0); //not needed?
+    uint8_t dat = 0xff; // what a clocked transfer shifts in with no listener
+    gba_link_enabled = true;
     rfu_enabled = false;
 
-    if (!gba_link_enabled)
-        return 0xff;
+    if (GetLinkMode() != LINK_GAMEBOY_IPC)
+        return dat;
 
-    //Single Computer
-    if (GetLinkMode() == LINK_GAMEBOY_IPC) {
-        uint32_t tm = GetTickCount();
-        do {
-            WaitForSingleObject(linksync[linkid], 1);
-            ResetEvent(linksync[linkid]);
-        } while (linkmem->linkcmd[linkid] && (GetTickCount() - tm) < (uint32_t)linktimeout);
-        linkmem->linkdata[linkid] = b;
-        linkmem->linkcmd[linkid] = 1;
-        SetEvent(linksync[linkid]);
-
-        LinkIsWaiting = false;
-        tm = GetTickCount();
-        do {
+    const uint32_t deadline = GetTickCount() + (uint32_t)linktimeout;
+    const uint8_t seq = ++gb_ipc_seq;
+    LinkIsWaiting = false;
+    if (GBIpcPut(kGBFrameRequest, seq, b, deadline)) {
+        // Busy answers owed to the other side's requests (it clocked too),
+        // sent as our outbox frees up.
+        int busy_owed = -1;
+        for (;;) {
+            if (busy_owed >= 0 && !linkmem->linkcmd[linkid]) {
+                GBIpcPut(kGBFrameBusy, (uint8_t)busy_owed, 0xff, deadline);
+                busy_owed = -1;
+            }
+            uint8_t kind, fseq, fdata;
+            if (GBIpcTake(&kind, &fseq, &fdata)) {
+                if (kind == kGBFrameReply && fseq == seq) {
+                    dat = fdata;
+                    gb_exchange_answered = true;
+                    break;
+                }
+                if (kind == kGBFrameBusy && fseq == seq)
+                    break; // it was clocking too: nothing for either
+                if (kind == kGBFrameRequest)
+                    busy_owed = fseq;
+                continue; // anything else is too late for its exchange
+            }
+            if ((int32_t)(GetTickCount() - deadline) >= 0)
+                break;
             WaitForSingleObject(linksync[1 - linkid], 1);
             ResetEvent(linksync[1 - linkid]);
-        } while (!linkmem->linkcmd[1 - linkid] && (GetTickCount() - tm) < (uint32_t)linktimeout);
-        if (linkmem->linkcmd[1 - linkid]) {
-            dat = (uint8_t)linkmem->linkdata[1 - linkid];
-            linkmem->linkcmd[1 - linkid] = 0;
-            gb_exchange_answered = true;
-        } //else LinkIsWaiting = true;
-        SetEvent(linksync[1 - linkid]);
-
-        LinkFirstTime = true;
-        if (dat != 0xff /*||b==0x00||dat==0x00*/)
-            LinkFirstTime = false;
-
-        return dat;
+        }
     }
+
+    LinkFirstTime = dat == 0xff;
     return dat;
 }
 
 uint16_t gbLinkUpdateIPC(uint8_t b, int gbSerialOn) //used on external clock
 {
-    uint8_t dat = b; //0xff; //slave (w/ external clocks) won't be getting 0xff if master turned off
+    uint8_t dat = b;
     bool recvd = false;
 
-    gba_link_enabled = true; //(gbMemory[0xff02]!=0);
+    gba_link_enabled = true;
     rfu_enabled = false;
 
-    if (gbSerialOn) {
-        if (gba_link_enabled) {
-            //Single Computer
-            if (GetLinkMode() == LINK_GAMEBOY_IPC) {
-                uint32_t tm;
-                // Poll: take the master's byte if it has clocked one, and
-                // otherwise let this console run on, as a real one does
-                // while it waits for the other's clock (the socket link's
-                // slave polls the same way). This used to wait up to
-                // linktimeout for the master here, at every serial tick
-                // with a transfer armed, which froze this console's time
-                // while the master's ran on: bytes the master sent a frame
-                // apart landed within one of ours, each overwrote the one
-                // before ahead of the game's once-a-frame read of the last
-                // byte received, and Pokémon Crystal's Cable Club check-in (the
-                // master's few $d1 bytes, then $00 acknowledgements) left
-                // the slave waiting for the $d1 it had been overrun on.
-                WaitForSingleObject(linksync[1 - linkid], 0);
-                ResetEvent(linksync[1 - linkid]);
-                if (linkmem->linkcmd[1 - linkid]) {
-                    dat = (uint8_t)linkmem->linkdata[1 - linkid];
-                    linkmem->linkcmd[1 - linkid] = 0;
-                    recvd = true;
-                    LinkIsWaiting = false;
-                } else
-                    LinkIsWaiting = true;
-                SetEvent(linksync[1 - linkid]);
-
-                if (!LinkIsWaiting) {
-                    // Wait for the master to consume our *own* previous
-                    // byte (linkcmd[linkid]) before queueing the next one;
-                    // waiting on the master's slot here made this loop exit
-                    // immediately and the guard below silently dropped the
-                    // reply byte, stalling the exchange for linktimeout.
-                    tm = GetTickCount();
-                    do {
-                        WaitForSingleObject(linksync[linkid], 1);
-                        ResetEvent(linksync[linkid]);
-                    } while (linkmem->linkcmd[linkid] && (GetTickCount() - tm) < (uint32_t)linktimeout);
-                    if (!linkmem->linkcmd[linkid]) {
-                        linkmem->linkdata[linkid] = b;
-                        linkmem->linkcmd[linkid] = 1;
-                    }
-                    SetEvent(linksync[linkid]);
-                }
-            }
+    if (gbSerialOn && GetLinkMode() == LINK_GAMEBOY_IPC) {
+        // Poll: take the other side's request if it has clocked one, and
+        // otherwise let this console run on, as a real one does while it
+        // waits for the other's clock. Waiting here for it, at every serial
+        // tick with a transfer armed, froze this console's time while the
+        // other's ran on, and Pokémon Crystal's Cable Club check-in left the
+        // listener waiting for a byte it had been overrun on. Replies and
+        // busy answers that come now are too late for our own exchanges.
+        uint8_t kind, seq, fdata;
+        while (!recvd && GBIpcTake(&kind, &seq, &fdata)) {
+            if (kind != kGBFrameRequest)
+                continue;
+            dat = fdata;
+            recvd = true;
+            GBIpcPut(kGBFrameReply, seq, b,
+                GetTickCount() + (uint32_t)linktimeout);
         }
-
-        if (dat == 0xff /*||dat==0x00||b==0x00*/) //dat==0xff||dat==0x00
+        LinkIsWaiting = !recvd;
+        if (dat == 0xff)
             LinkFirstTime = true;
     }
     return ((dat << 8) | (recvd ? 1 : 0));

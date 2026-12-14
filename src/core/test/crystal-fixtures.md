@@ -50,14 +50,15 @@ player stands where the save left them. From there:
   battle. Each side checks `wBattleResult` (player 0 lost, player 1 won),
   and both leave the room.
 
-Player 1 talks to the receptionist 40 frames after player 0, as two
-people would. In her "Please wait" each game listens with the external
-clock for three frames, then alternates every frame between clocking a
-byte out and listening; whichever is heard first becomes the slave.
-Started on the same frame both can clock at once, and the link, which
-cannot tell a master's byte from a slave's answer, hands each the
-other's byte: both games then take the slave's part and wait for each
-other. A real cable gives two clock masters nothing.
+Both players talk to the receptionist on the same frame. In her "Please
+wait" each game listens with the external clock for three frames, then
+alternates every frame between clocking a byte out and listening;
+whichever is heard first becomes the slave. Started together both can
+clock at once, and the link has to give two clock masters nothing, as a
+real cable does. Before the link told a request from a reply (each
+transfer is now a frame with its kind and a sequence number), it handed
+each the other's byte: both games then took the slave's part and waited
+for each other, so player 1 used to start 40 frames late.
 
 In the trade, player 1 stalls for 1.5 s in the Trade Center, as a window
 that loses focus with pause-when-inactive would, and the link has to
