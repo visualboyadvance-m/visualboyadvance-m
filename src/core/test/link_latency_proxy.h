@@ -303,9 +303,17 @@ class LatencyProxy {
         return a;
     }
 
-    static void NoDelay(proxy_socket_t s) {
+    // No Nagle delay, as the link itself sets; and a write to a side that
+    // has gone must fail, not raise SIGPIPE, which kills the process
+    // hosting the proxy: a game runner whose session ended and whose other
+    // side closed first (send() below passes MSG_NOSIGNAL where there is no
+    // SO_NOSIGPIPE).
+    static void SetUp(proxy_socket_t s) {
         int one = 1;
         setsockopt(s, IPPROTO_TCP, TCP_NODELAY, (const char*)&one, sizeof(one));
+#if defined(SO_NOSIGPIPE)
+        setsockopt(s, SOL_SOCKET, SO_NOSIGPIPE, (const char*)&one, sizeof(one));
+#endif
     }
 
     // Close with a reset, as a broken path's endpoint sees it.
@@ -343,8 +351,8 @@ class LatencyProxy {
             proxy_close(client);
             return;
         }
-        NoDelay(client);
-        NoDelay(server);
+        SetUp(client);
+        SetUp(server);
         Pipe p;
         p.a = client;
         p.b = server;
@@ -461,8 +469,13 @@ class LatencyProxy {
     static bool SendAll(proxy_socket_t to, const std::vector<char>& bytes) {
         size_t off = 0;
         while (off < bytes.size()) {
+#if defined(MSG_NOSIGNAL)
+            const int flags = MSG_NOSIGNAL;
+#else
+            const int flags = 0;
+#endif
             const int n = (int)send(to, bytes.data() + off,
-                (int)(bytes.size() - off), 0);
+                (int)(bytes.size() - off), flags);
             if (n <= 0)
                 return false;
             off += (size_t)n;
