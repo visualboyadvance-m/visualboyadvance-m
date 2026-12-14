@@ -100,9 +100,11 @@ the other (R), with the byte sent and the byte received, plus the points
 where the players meet. That is the save data the games exchange (the
 parties, the trainer names, the battle's random numbers and moves), and
 no ROM data (the only runs of bytes also found in the ROM are the name
-CHRIS and its padding). The trade has 2827 bytes, the battle 843. Player
-0 was the clock master in both; only the last two bytes, as the games
-close the link on the way out of the room, are clocked by both at once.
+CHRIS and its padding). The trade has 2407 bytes, the battle 829. Which
+player is the clock master is the games' choice: player 1 in the trade,
+player 0 in the battle. Only the last two bytes, as the games close the
+link on the way out of the room, are clocked by both at once, and both
+sides read 0xff for them, as two clocking consoles do on the link.
 
 `--replay <prefix>` plays them back without a ROM: each side clocks its
 recorded bytes out through `gbStartLink` and polls `gbLinkUpdate` for the
