@@ -4153,24 +4153,33 @@ void RFUClient::Recv(void)
         return;
     unspent_frames += frames;
     if (unspent_frames == 0) {
-        fdset.clear();
-        fdset.add(lanlink.tcpsocket);
-        if (fdset.wait(sf::milliseconds(166)) == 0) {
-            // No data within the window. Bail instead of falling through
-            // to receive(): the old code deserialized an unfilled packet,
-            // which wrote zeros over rfu_data and corrupted the RFU state.
-            // Rate-limit the message; on a slow link this fired every
-            // 166 ms.
-            static sf::Clock timeout_message_clock;
-            if (timeout_message_clock.getElapsedTime().asMilliseconds() > 3000) {
-                timeout_message_clock.restart();
-                systemScreenMessage(_("Server timed out."));
+        // Wait for a whole frame, not its first bytes: a frame split across
+        // TCP segments wakes the wait with part of it, and returning then
+        // ran the exchange without the server's data, as if none had come.
+        sf::Clock budget;
+        for (;;) {
+            const int32_t left = 166 - budget.getElapsedTime().asMilliseconds();
+            fdset.clear();
+            fdset.add(lanlink.tcpsocket);
+            if (left <= 0 || fdset.wait(sf::milliseconds(left)) == 0) {
+                // No data within the window. Bail instead of falling
+                // through to receive(): the old code deserialized an
+                // unfilled packet, which wrote zeros over rfu_data and
+                // corrupted the RFU state. Rate-limit the message; on a
+                // slow link this fired every 166 ms.
+                static sf::Clock timeout_message_clock;
+                if (timeout_message_clock.getElapsedTime().asMilliseconds() > 3000) {
+                    timeout_message_clock.restart();
+                    systemScreenMessage(_("Server timed out."));
+                }
+                return;
             }
-            return;
+            frames = RFUClientTakeFrames(*this);
+            if (frames < 0)
+                return;
+            if (frames > 0)
+                break;
         }
-        frames = RFUClientTakeFrames(*this);
-        if (frames <= 0)
-            return;
         unspent_frames += frames;
     }
     unspent_frames--;
