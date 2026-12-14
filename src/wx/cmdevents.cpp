@@ -2874,7 +2874,7 @@ EVT_HANDLER(SuspendScreenSaver, "Suspend screensaver when game is running")
 
 void MainFrame::EnableNetworkMenu()
 {
-    const bool linked = GetLinkMode() != LINK_DISCONNECTED;
+    const bool linked = GetOpenLinkMode() != LINK_DISCONNECTED;
 
     cmd_enable &= ~(CMDEN_LINK_ANY | CMDEN_LINK_OFF);
 
@@ -2946,7 +2946,6 @@ static bool RestartLinkSession()
     if (configured == LINK_GAMECUBE_DOLPHIN || !OPTION(kGBALinkProto))
         return false;
 
-    SetLinkTimeout(gopts.link_timeout);
     EnableSpeedHacks(OPTION(kGBALinkFast));
 
     if (InitLink(configured) != LINK_OK) {
@@ -2969,7 +2968,7 @@ static void RelinkAfterSettingChange()
 {
     MainFrame* mf = wxGetApp().frame;
 
-    if (GetLinkMode() == LINK_DISCONNECTED) {
+    if (GetOpenLinkMode() == LINK_DISCONNECTED) {
         mf->EnableNetworkMenu();
         return;
     }
@@ -3007,7 +3006,7 @@ EVT_HANDLER_MASK(LanLink, "Start link", CMDEN_LINK_ANY)
 #ifndef NO_LINK
     // The menu entry reads "Stop Link" while a session is up, so acting on it
     // is unambiguous and needs no confirmation.
-    if (GetLinkMode() != LINK_DISCONNECTED) {
+    if (GetOpenLinkMode() != LINK_DISCONNECTED) {
         CloseLink();
         systemScreenMessage(_("Link stopped"));
         panel->SetFrameTitle();
@@ -3094,21 +3093,6 @@ EVT_HANDLER(LinkProto, "Local host IPC")
     GetMenuOptionConfig("LinkProto", config::OptionID::kGBALinkProto);
     // Local vs network is the transport, so an open session is rebuilt on it.
     RelinkAfterSettingChange();
-#endif
-}
-
-EVT_HANDLER(LinkConfigure, "Link options...")
-{
-#ifndef NO_LINK
-    // Link type is selected via the Options->Link->Type menu radio group;
-    // this dialog only configures the timeout.
-    wxDialog* dlg = GetXRCDialog("LinkConfig");
-
-    if (ShowModal(dlg) != wxID_OK)
-        return;
-
-    SetLinkTimeout(gopts.link_timeout);
-    update_opts();
 #endif
 }
 

@@ -412,12 +412,6 @@ void load_opts(bool first_time_launch) {
         OPTION(kGenIniVersion) = ini_version;
         switch (ini_version) {
             case 0: { // up to 2.1.5 included.
-#ifndef NO_LINK
-                // Previous default was 1.
-                if (OPTION(kGBALinkTimeout) == 1) {
-                    OPTION(kGBALinkTimeout) = 500;
-                }
-#endif
                 [[fallthrough]];
             }
             case 1: { // up to 2.2.2 included.

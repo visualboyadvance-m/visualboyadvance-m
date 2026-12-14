@@ -6,22 +6,6 @@
     <style>wxDEFAULT_DIALOG_STYLE</style>
     <object class="wxBoxSizer">
       <orient>wxVERTICAL</orient>
-      <object class="sizeritem">
-        <flag>wxALL</flag>
-        <border>5</border>
-        <object class="wxStaticText" name="m_staticText1">
-          <label>WARNING: Link will likely not work over the internet or LAN.</label>
-          <style/>
-          <fg>#DC143C</fg>
-          <font>
-            <sysfont>wxSYS_DEFAULT_GUI_FONT</sysfont>
-            <style>normal</style>
-            <weight>bold</weight>
-            <underlined>0</underlined>
-          </font>
-          <wrap>200</wrap>
-        </object>
-      </object>
       <object class="sizeritem" name="gridSizer131">
         <flag>wxALL|wxEXPAND</flag>
         <border>5</border>

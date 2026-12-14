@@ -73,7 +73,6 @@ enum class OptionID {
     kGBAServerIP,
     kGBALinkPort,
     kGBALinkProto,
-    kGBALinkTimeout,
     kGBALinkType,
     kGBALinkUPnP,
 #endif

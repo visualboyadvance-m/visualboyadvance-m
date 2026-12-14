@@ -1906,7 +1906,6 @@ set(
     xrc/JoyPanelSpecial.xrc
     xrc/JoyPanelStandard.xrc
     xrc/JoypadConfig.xrc
-    xrc/LinkConfig.xrc
     xrc/Logging.xrc
     xrc/MainFrame.xrc
     xrc/MainIcon.xrc

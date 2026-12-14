@@ -1972,7 +1972,7 @@ bool MainFrame::PreloadOneDialog() {
 
     // Populate the queue on first call. LoadDialog() is a no-op for dialogs
     // already in dialogs_initialized_, so we just list every entry point;
-    // sub-dialogs (LinkConfig, CheatEdit, CheatAdd) are brought in by their
+    // sub-dialogs (CheatEdit, CheatAdd) are brought in by their
     // parents' LoadDialog() implementations. Most-likely-opened dialogs go
     // last so they are popped (and parsed) first. ROM-info dialogs are
     // omitted: they cannot be opened without a loaded ROM, and preloading
@@ -2071,7 +2071,7 @@ void MainFrame::OnActivate(wxActivateEvent& event) {
         // one focused window, and a paused peer is indistinguishable from a
         // dead one — the other side's game declares a link error within a
         // few frames.
-        if (GetLinkMode() != LINK_DISCONNECTED)
+        if (GetOpenLinkMode() != LINK_DISCONNECTED)
             return;
 #endif
         // Handle user preferences for pausing the game when the window is inactive.
@@ -2178,7 +2178,7 @@ void MainFrame::OnIconize(wxIconizeEvent& event)
     if (OPTION(kPrefPauseWhenInactive)) {
 #ifndef NO_LINK
         // Keep a live link session running while iconized (see OnActivate).
-        if (GetLinkMode() != LINK_DISCONNECTED)
+        if (GetOpenLinkMode() != LINK_DISCONNECTED)
             return;
 #endif
         panel->Pause();

@@ -457,7 +457,6 @@ std::array<Option, kNbOptions>& Option::All() {
         Option(OptionID::kGBAServerIP, &gopts.server_ip),
         Option(OptionID::kGBALinkPort, &gopts.link_port, 0, 65535),
         Option(OptionID::kGBALinkProto, &g_owned_opts.link_proto),
-        Option(OptionID::kGBALinkTimeout, &gopts.link_timeout, 0, 9999999),
         Option(OptionID::kGBALinkType, &gopts.gba_link_type, 0, 5),
         Option(OptionID::kGBALinkUPnP, &g_owned_opts.link_upnp),
 #endif
@@ -685,7 +684,6 @@ const std::array<OptionData, kNbOptions + 1> kAllOptionsData = {
     OptionData{"GBA/ServerIP", "", _("Default network link server IP to bind")},
     OptionData{"GBA/LinkPort", "", _("Default network link port (server and client)")},
     OptionData{"GBA/LinkProto", "LinkProto", _("Default network protocol")},
-    OptionData{"GBA/LinkTimeout", "LinkTimeout", _("Link timeout (ms)")},
     OptionData{"GBA/LinkType", "LinkType", _("Link cable type")},
     OptionData{"GBA/LinkUPnP", "", _("Forward the link server port on the router with UPnP")},
 #endif

@@ -366,7 +366,6 @@ public:
         CloseLink();
         wxString connmsg;
         wxString title;
-        SetLinkTimeout(gopts.link_timeout);
         EnableSpeedHacks(OPTION(kGBALinkFast));
         EnableLinkServer(server, gopts.link_num_players - 1);
 
@@ -2036,7 +2035,7 @@ bool MainFrame::BindControls()
 #endif
 #ifdef NO_LINK
 
-            if (cmd_item.cmd_id == XRCID("LanLink") || cmd_item.cmd_id == XRCID("LinkType0Nothing") || cmd_item.cmd_id == XRCID("LinkType1Cable") || cmd_item.cmd_id == XRCID("LinkType2Wireless") || cmd_item.cmd_id == XRCID("LinkType3GameCube") || cmd_item.cmd_id == XRCID("LinkType4Gameboy") || cmd_item.cmd_id == XRCID("LinkAuto") || cmd_item.cmd_id == XRCID("SpeedOn") || cmd_item.cmd_id == XRCID("LinkProto") || cmd_item.cmd_id == XRCID("LinkConfigure")) {
+            if (cmd_item.cmd_id == XRCID("LanLink") || cmd_item.cmd_id == XRCID("LinkType0Nothing") || cmd_item.cmd_id == XRCID("LinkType1Cable") || cmd_item.cmd_id == XRCID("LinkType2Wireless") || cmd_item.cmd_id == XRCID("LinkType3GameCube") || cmd_item.cmd_id == XRCID("LinkType4Gameboy") || cmd_item.cmd_id == XRCID("LinkAuto") || cmd_item.cmd_id == XRCID("SpeedOn") || cmd_item.cmd_id == XRCID("LinkProto")) {
                 if (mi)
                     mi->GetMenu()->Remove(mi);
                 cmd_item.mi = NULL;
@@ -2293,7 +2292,6 @@ bool MainFrame::BindControls()
 
     if (GetLinkMode() != LINK_DISCONNECTED) {
         cmd_enable |= CMDEN_LINK_ANY;
-        SetLinkTimeout(gopts.link_timeout);
         EnableSpeedHacks(OPTION(kGBALinkFast));
     }
 
@@ -2465,7 +2463,6 @@ wxDialog* MainFrame::LoadDialog(const wxString& name)
         }
 #ifndef NO_LINK
         else if (name == "NetLink") {
-            // NetLink and LinkConfig share ben/benval state, so initialize both together
             d = LoadXRCDialog("NetLink");
             {
                 net_link_handler.dlg = d;
@@ -2511,26 +2508,6 @@ wxDialog* MainFrame::LoadDialog(const wxString& name)
                 d->Fit();
             }
             dialogs_initialized_.insert("NetLink");
-
-            // Also initialize LinkConfig since it shares ben/benval
-            {
-                wxDialog* d2 = LoadXRCDialog("LinkConfig");
-                // Link type is selected via the Options->Link->Type menu
-                // radio group; the dialog only configures the timeout.
-                lab = SafeXRCCTRL<wxControl>(d2, "LinkTimeoutLab");
-                addbe(lab);
-                sc = SafeXRCCTRL<wxSpinCtrl>(d2, "LinkTimeout");
-                sc->SetValidator(MakeIntValidator(&gopts.link_timeout));
-                addbe(sc);
-                d2->Fit();
-                dialogs_initialized_.insert("LinkConfig");
-            }
-        }
-        else if (name == "LinkConfig") {
-            // LinkConfig requires NetLink to be initialized first (shared ben/benval)
-            // Calling LoadDialog for NetLink will also initialize LinkConfig
-            LoadDialog("NetLink");
-            d = wxStaticCast(FindWindowByName(name), wxDialog);
         }
 #endif
         else if (name == "CheatList") {
