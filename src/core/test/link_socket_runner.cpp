@@ -19,10 +19,14 @@
 //                        must not be taken for byte 4's.
 //   gb_collide           Both sides clock a byte at once: both get 0xff at
 //                        once (two clock masters), then a byte crosses.
-//   disconnect           Client dies with no goodbye mid-session; server
-//                        must reach LINK_DISCONNECTED within the timeout.
+//   disconnect           Client dies with no goodbye mid-session; the
+//                        server must notice and wait for it to reconnect.
 //   disconnect_goodbye   Client closes cleanly (goodbye frame); same
 //                        expectation via the framed-goodbye path.
+//   reconnect            The server's link closes and starts again: the
+//                        client must reconnect by itself; then the client's
+//                        closes and starts again: the server must take it
+//                        back. A cable exchange must cross each time.
 //   bind_conflict        Server bind failures: a busy port must report
 //                        "already in use", and a non-local bind address
 //                        must warn and fall back to all interfaces.
@@ -658,10 +662,10 @@ static int run_disconnect(bool clean_goodbye) {
     expect_child_success(child);
 
     // Drive the master's transfer loop; the drop must surface as a deferred
-    // close and end in LINK_DISCONNECTED well within the retry budget.
+    // close, and the session must wait for the player to come back.
     io_write16(COMM_SIODATA8, 0x1111);
     double deadline = now_seconds() + 10.0;
-    while (GetLinkMode() != LINK_DISCONNECTED) {
+    while (!IsLinkReconnecting()) {
         CHECK(now_seconds() < deadline,
             "server never noticed the %s disconnect",
             clean_goodbye ? "clean" : "hard");
@@ -669,6 +673,126 @@ static int run_disconnect(bool clean_goodbye) {
         LinkUpdate(80000);
         CheckLinkConnection();
     }
+    CHECK(GetLinkMode() == LINK_DISCONNECTED,
+        "the link still reports a session while it reconnects");
+    CHECK(GetOpenLinkMode() == LINK_CABLE_SOCKET,
+        "the reconnecting session reports mode %d", (int)GetOpenLinkMode());
+    CloseLink();
+    CHECK(!IsLinkReconnecting() && GetOpenLinkMode() == LINK_DISCONNECTED,
+        "CloseLink() left the session reconnecting");
+    return 0;
+}
+
+// ---- reconnect --------------------------------------------------------------
+
+// One cable exchange, on each side: the master sends `mine` until the
+// slave's `theirs` comes back, the slave answers with `mine` until the
+// master's `theirs` has come.
+static void exchange_master(uint16_t mine, uint16_t theirs) {
+    io_write16(COMM_SIODATA8, mine);
+    double deadline = now_seconds() + 15.0;
+    while (io_read16(COMM_SIOMULTI1) != theirs) {
+        CHECK(GetLinkMode() == LINK_CABLE_SOCKET,
+            "master: link dropped during exchange");
+        CHECK(now_seconds() < deadline, "master timed out: SIOMULTI1=0x%04x",
+            io_read16(COMM_SIOMULTI1));
+        StartLink(0x2080);
+        LinkUpdate(80000);
+    }
+}
+
+static void exchange_slave(uint16_t mine, uint16_t theirs) {
+    io_write16(COMM_SIODATA8, mine);
+    StartLink(0x2000);
+    double deadline = now_seconds() + 15.0;
+    while (io_read16(COMM_SIOMULTI0) != theirs) {
+        CHECK(GetLinkMode() == LINK_CABLE_SOCKET,
+            "slave: link dropped during exchange");
+        CHECK(now_seconds() < deadline, "slave timed out: SIOMULTI0=0x%04x",
+            io_read16(COMM_SIOMULTI0));
+        CheckLinkConnection();
+        LinkUpdate(80000);
+    }
+}
+
+// Runs the link the way a frontend does (a frame at a time, the per-frame
+// check included) until `message` is on screen and the session is up.
+static void run_until_relinked(const char* who, bool master,
+    const char* message) {
+    double deadline = now_seconds() + 30.0;
+    while (strcmp(g_last_screen_message, message) != 0
+        || GetLinkMode() != LINK_CABLE_SOCKET) {
+        CHECK(GetOpenLinkMode() == LINK_CABLE_SOCKET,
+            "%s: the session closed instead of reconnecting", who);
+        CHECK(now_seconds() < deadline,
+            "%s: never reconnected (last message \"%s\")", who,
+            g_last_screen_message);
+        if (master)
+            StartLink(0x2080);
+        LinkUpdate(80000);
+        CheckLinkConnection();
+        sleep_us(16 * 1000);
+    }
+}
+
+static void reconnect_client(Barrier& b) {
+    establish(b, true, LINK_CABLE_SOCKET, 0);
+    exchange_slave(0xB001, 0xA001);
+    b.sync(); // first exchange done
+
+    // The server's link closes and starts again: this side reconnects.
+    g_last_screen_message[0] = 0;
+    b.sync(); // the server has closed its link
+    run_until_relinked("client", false, "Reconnected to the server.");
+    exchange_slave(0xB002, 0xA002);
+    b.sync(); // second exchange done
+
+    // Now this side's link closes and starts again, as a restarted
+    // client's would: the server takes it back.
+    CloseLink();
+    b.sync(); // the client has closed its link
+    b.sync(); // the server is waiting for it
+    // IP_LINK_PORT still names the proxy's port with --latency-ms / --net.
+    ConnectionState st = InitLink(LINK_CABLE_SOCKET);
+    CHECK(st == LINK_NEEDS_UPDATE, "client InitLink returned %d", (int)st);
+    pump_connect("client again", now_seconds() + 30.0);
+    exchange_slave(0xB003, 0xA003);
+    b.sync(); // third exchange done
+    CloseLink();
+}
+
+static int run_reconnect() {
+    Barrier b;
+    Child child = StartChild(b, "reconnect_client", reconnect_client);
+    establish(b, false, LINK_CABLE_SOCKET, 0);
+    exchange_master(0xA001, 0xB001);
+    b.sync(); // first exchange done
+
+    CloseLink();
+    b.sync(); // the server has closed its link
+    EnableLinkServer(true, 1);
+    ConnectionState st = InitLink(LINK_CABLE_SOCKET);
+    CHECK(st == LINK_NEEDS_UPDATE, "server InitLink returned %d", (int)st);
+    pump_connect("server again", now_seconds() + 30.0);
+    exchange_master(0xA002, 0xB002);
+    b.sync(); // second exchange done
+
+    b.sync(); // the client has closed its link
+    double deadline = now_seconds() + 15.0;
+    while (!IsLinkReconnecting()) {
+        CHECK(now_seconds() < deadline,
+            "server never noticed the client leave");
+        StartLink(0x2080);
+        LinkUpdate(80000);
+        CheckLinkConnection();
+    }
+    g_last_screen_message[0] = 0;
+    b.sync(); // the server is waiting for it
+    run_until_relinked("server", true, "All players reconnected.");
+    exchange_master(0xA003, 0xB003);
+    b.sync(); // third exchange done
+    CloseLink();
+    expect_child_success(child);
     return 0;
 }
 
@@ -976,6 +1100,7 @@ static const ChildEntry kChildren[] = {
     { "gb_collide_slave", gb_collide_slave },
     { "disconnect_child", disconnect_child },
     { "disconnect_goodbye_child", disconnect_goodbye_child },
+    { "reconnect_client", reconnect_client },
     { "gp_client", gp_client },
     { "path_break_cable_slave", path_break_cable_slave },
     { "path_break_gb_slave", path_break_gb_slave },
@@ -1109,6 +1234,8 @@ int main(int argc, char** argv) {
         return run_path_break_gb();
     if (strcmp(test, "disconnect_goodbye") == 0)
         return run_disconnect(true);
+    if (strcmp(test, "reconnect") == 0)
+        return run_reconnect();
     if (strcmp(test, "bind_conflict") == 0)
         return run_bind_conflict();
     if (strcmp(test, "gp") == 0)

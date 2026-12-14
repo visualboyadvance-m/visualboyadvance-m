@@ -1899,6 +1899,23 @@ LinkMode GetLinkMode()
         return LINK_DISCONNECTED;
 }
 
+// A network session whose connection dropped: the client connects to the
+// server again, and the server waits for its players to come back, until the
+// link is closed (CloseLink). Driven by CheckLinkConnection.
+static bool link_reconnecting = false;
+
+bool IsLinkReconnecting()
+{
+    return link_reconnecting && linkDriver != nullptr;
+}
+
+LinkMode GetOpenLinkMode()
+{
+    if (IsLinkReconnecting())
+        return linkDriver->mode;
+    return GetLinkMode();
+}
+
 bool GetLinkServerHost(char* const host, size_t size)
 {
     if (host == NULL || size == 0) {
@@ -2048,7 +2065,7 @@ ConnectionState InitLink(LinkMode mode)
         return LINK_ABORT;
 
     // Do nothing if we are already connected
-    if (GetLinkMode() != LINK_DISCONNECTED) {
+    if (GetOpenLinkMode() != LINK_DISCONNECTED) {
         systemMessage(0, N_("Error, link already connected"));
         return LINK_ERROR;
     }
@@ -2256,11 +2273,24 @@ static bool LinkIsClosing()
     return link_close_pending || GetLinkMode() == LINK_DISCONNECTED;
 }
 
+static void BeginLinkReconnect();
+
+static bool LinkModeReconnects(LinkMode mode)
+{
+    return mode == LINK_CABLE_SOCKET || mode == LINK_RFU_SOCKET
+        || mode == LINK_GAMEBOY_SOCKET;
+}
+
+// A dropped network session reconnects (see link_reconnecting); anything
+// else closes.
 static void ProcessDeferredLinkClose()
 {
     if (link_close_pending) {
         link_close_pending = false;
-        CloseLink();
+        if (LinkModeReconnects(GetLinkMode()))
+            BeginLinkReconnect();
+        else
+            CloseLink();
     }
 }
 
@@ -2327,10 +2357,21 @@ void LinkUpdate(int ticks)
     ProcessDeferredLinkClose();
 }
 
+static void LinkReconnectStep();
+static void LinkServerCheckReturning();
+
 void CheckLinkConnection()
 {
     ProcessDeferredLinkClose();
     link_upnp::DeliverMessages();
+
+    if (IsLinkReconnecting()) {
+        LinkReconnectStep();
+        return;
+    }
+
+    if (lanlink.server && LinkModeReconnects(GetLinkMode()))
+        LinkServerCheckReturning();
 
     if (GetLinkMode() == LINK_CABLE_SOCKET) {
         if (linkid && !lc.transferring) {
@@ -2358,6 +2399,8 @@ void CloseLink(void)
     // it is safe ahead of the driver check below.
     LinkRestoreTimerResolution();
 #endif
+
+    link_reconnecting = false;
 
     if (!linkDriver || !linkDriver->close) {
         return; // Nothing to do
@@ -2998,13 +3041,17 @@ static bool IsAddrNotAvail(int error)
 #endif
 }
 
-static ConnectionState InitSocket()
+// How long one handshake poll waits for a player to connect: the modal
+// connect dialog's poll can afford it, the per-frame poll of a reconnect
+// cannot (sf::Time::Zero would wait forever, hence a microsecond).
+static sf::Time link_handshake_wait = sf::milliseconds(150);
+
+// Start every connection attempt from a clean transfer state so a previous
+// (possibly aborted, or dropped) session can't leak stale flags into the new
+// one.
+static void ResetSocketSession()
 {
     linkid = 0;
-
-    // Start every connection attempt from a clean transfer state so a
-    // previous (possibly aborted) session can't leak stale flags into the
-    // new one.
     link_close_pending = false;
     transfer_direction = 0;
     missed_recv_ms = 0;
@@ -3024,9 +3071,46 @@ static ConnectionState InitSocket()
     }
 
     GBLinkReset();
+    lanlink.connectedSlaves = 0;
+}
+
+// The client's connect to the server, non-blocking: ConnectUpdateSocket and
+// ConnectUpdateRFUSocket poll it to completion. quiet leaves a synchronous
+// failure unreported, for a reconnect that keeps trying.
+static ConnectionState StartSocketClientConnect(bool quiet)
+{
+    lc.serverport = IP_LINK_PORT;
+
+    lanlink.tcpsocket.setBlocking(false);
+    sf::Socket::Status status = lanlink.tcpsocket.connect(lc.serveraddr, lc.serverport);
+
+    connect_clock.restart();
+    client_handshake_connected = false;
+    // A synchronous failure (a refused connect, an unusable address)
+    // latches for the poll loop's paced retry; NotReady means the
+    // attempt is in flight and the poll's classification takes it from
+    // there. Only a synchronous Error is fatal here.
+    connect_attempt_failed = (status == sf::Socket::Status::Disconnected
+        || status == sf::Socket::Status::Error);
+    last_connect_attempt_ms = 0;
+
+    if (status == sf::Socket::Status::Error) {
+        if (!quiet)
+            systemMessage(0, N_("Could not initiate connection to %s port %d: %s"),
+                          lc.serveraddr.toString().c_str(), (int)lc.serverport,
+                          SocketErrorString(LastSocketError()));
+        return LINK_ERROR;
+    }
+    return LINK_NEEDS_UPDATE;
+}
+
+static ConnectionState InitSocket()
+{
+    ResetSocketSession();
+    link_reconnecting = false;
+    link_handshake_wait = sf::milliseconds(150);
 
     if (lanlink.server) {
-        lanlink.connectedSlaves = 0;
         // should probably use GetPublicAddress()
         //sid->ShowServerIP(sf::IpAddress::getLocalAddress());
 
@@ -3080,32 +3164,9 @@ static ConnectionState InitSocket()
             return LINK_NEEDS_UPDATE;
         }
     } else {
-        lc.serverport = IP_LINK_PORT;
-
-        // Non-blocking connect; ConnectUpdateSocket polls it to completion
-        // under a wall-clock deadline, keeping the modal progress dialog
-        // responsive and cancellable throughout.
-        lanlink.tcpsocket.setBlocking(false);
-        sf::Socket::Status status = lanlink.tcpsocket.connect(lc.serveraddr, lc.serverport);
-
-        connect_clock.restart();
-        client_handshake_connected = false;
-        // A synchronous failure (a refused connect, an unusable address)
-        // latches for the poll loop's paced retry; NotReady means the
-        // attempt is in flight and the poll's classification below takes
-        // it from there. Only a synchronous Error is fatal here.
-        connect_attempt_failed = (status == sf::Socket::Status::Disconnected
-            || status == sf::Socket::Status::Error);
-        last_connect_attempt_ms = 0;
-
-        if (status == sf::Socket::Status::Error) {
-            systemMessage(0, N_("Could not initiate connection to %s port %d: %s"),
-                          lc.serveraddr.toString().c_str(), (int)lc.serverport,
-                          SocketErrorString(LastSocketError()));
-            return LINK_ERROR;
-        } else {
-            return LINK_NEEDS_UPDATE;
-        }
+        // Non-blocking connect, polled to completion from the modal
+        // progress dialog, which stays responsive and cancellable.
+        return StartSocketClientConnect(false);
     }
 }
 
@@ -3206,7 +3267,7 @@ static ConnectionState ConnectUpdateSocket(char* const message, size_t size)
         sf::SocketSelector fdset;
         fdset.add(lanlink.tcplistener);
 
-        if (fdset.wait(sf::milliseconds(150))) {
+        if (fdset.wait(link_handshake_wait)) {
             uint16_t nextSlave = (uint16_t)(lanlink.connectedSlaves + 1);
 
             sf::Socket::Status st = lanlink.tcplistener.accept(ls.tcpsocket[nextSlave]);
@@ -3737,6 +3798,155 @@ static void CloseSocket()
     GpResetState();
 }
 
+// Reconnecting a dropped network session.
+//
+// A dropped connection (TCP reset or close, goodbye frame, failed send, a
+// frame that makes no sense) used to close the link, and the players had
+// to start it again by hand on both sides. Now the session stays open: the
+// client connects to the server again, paced like the first connect, and
+// the server keeps listening and takes its players back through the same
+// handshake as at the start. It goes on until the link is closed (Stop
+// Link, another ROM, quitting). The games run unlinked meanwhile, as with
+// the cable pulled out.
+
+// Paces a client's new handshake after one failed.
+static sf::Clock reconnect_clock;
+static bool reconnect_restart_pending = false;
+
+static sf::TcpSocket& LinkSlaveSocket(int i)
+{
+    return linkDriver && linkDriver->mode == LINK_RFU_SOCKET
+        ? rfu_server.tcpsocket[i] : ls.tcpsocket[i];
+}
+
+static void BeginLinkReconnect()
+{
+    const bool server = lanlink.server;
+
+    if (server) {
+        // Every player goes back through the handshake, so the ones still
+        // connected are let go too: they reconnect at once.
+        for (int i = 1; i <= 3; i++)
+            ls.tcpsocket[i].disconnect();
+        for (int i = 1; i <= 4; i++)
+            rfu_server.tcpsocket[i].disconnect();
+    } else {
+        lanlink.tcpsocket.disconnect();
+    }
+
+    ResetSocketSession();
+    GpResetState();
+    link_reconnecting = true;
+    link_handshake_wait = sf::microseconds(1);
+    gba_connection_state = LINK_NEEDS_UPDATE;
+
+    if (server) {
+        systemScreenMessage(_("Link lost; waiting for the players to reconnect..."));
+    } else {
+        systemScreenMessage(_("Link lost; reconnecting to the server..."));
+        reconnect_restart_pending = StartSocketClientConnect(true) == LINK_ERROR;
+        reconnect_clock.restart();
+    }
+    CableTrace("reconnect: link lost (%s)", server ? "server" : "client");
+}
+
+// One poll of the reconnect, from CheckLinkConnection (once a frame).
+static void LinkReconnectStep()
+{
+    if (reconnect_restart_pending) {
+        if (reconnect_clock.getElapsedTime().asMilliseconds() < kConnectRetryMs)
+            return;
+        reconnect_clock.restart();
+        lanlink.tcpsocket.disconnect();
+        ResetSocketSession();
+        reconnect_restart_pending = StartSocketClientConnect(true) == LINK_ERROR;
+        if (reconnect_restart_pending)
+            return;
+    }
+
+    char message[128] = "";
+    const ConnectionState state = linkDriver->connectUpdate(message, sizeof(message));
+    if (message[0]) {
+        static char last[128];
+        if (strcmp(last, message) != 0) {
+            snprintf(last, sizeof(last), "%s", message);
+            CableTrace("reconnect: %s", message);
+        }
+    }
+    if (state == LINK_OK) {
+        link_reconnecting = false;
+        link_handshake_wait = sf::milliseconds(150);
+        gba_connection_state = LINK_OK;
+        systemScreenMessage(lanlink.server ? _("All players reconnected.")
+                                           : _("Reconnected to the server."));
+    } else if (state != LINK_NEEDS_UPDATE) {
+        // The server let us go mid-handshake (it was still noticing the
+        // drop, or it is full): start over, paced.
+        CableTrace("reconnect: handshake failed, starting over");
+        gba_connection_state = LINK_NEEDS_UPDATE;
+        reconnect_restart_pending = true;
+        reconnect_clock.restart();
+    }
+}
+
+// Whether a player's connection is still up, as far as can be told without
+// reading from it: a peer that closed or reset it has left something to
+// read that says so.
+static bool LinkSocketAlive(sf::TcpSocket& sock)
+{
+#if defined(macintosh)
+    (void)sock;
+    return true; // the MacTCP layer cannot peek
+#else
+    const auto handle = sock.getNativeHandle();
+    char probe;
+#if defined(_WIN32)
+    fd_set rset;
+    FD_ZERO(&rset);
+    FD_SET(handle, &rset);
+    struct timeval tv0 = { 0, 0 };
+    if (select(0, &rset, nullptr, nullptr, &tv0) <= 0)
+        return true; // nothing to read
+    return ::recv(handle, &probe, 1, MSG_PEEK) > 0;
+#else
+    const ssize_t n = ::recv(handle, &probe, 1, MSG_PEEK | MSG_DONTWAIT);
+    if (n < 0)
+        return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR;
+    return n > 0;
+#endif
+#endif
+}
+
+// A server whose players are all connected gets a new connection: one of
+// them coming back from a drop the server has not noticed, as it does not
+// while the link is idle (nothing is sent to fail). Checked twice a second;
+// a dead player's connection sends the session into the reconnect, and a
+// connection that is no player's own is turned away.
+static void LinkServerCheckReturning()
+{
+    static sf::Clock check_clock;
+    if (check_clock.getElapsedTime().asMilliseconds() < 500)
+        return;
+    check_clock.restart();
+
+    sf::SocketSelector sel;
+    sel.add(lanlink.tcplistener);
+    if (!sel.wait(sf::microseconds(1)))
+        return;
+    sf::TcpSocket newcomer;
+    if (lanlink.tcplistener.accept(newcomer) != sf::Socket::Status::Done)
+        return;
+    newcomer.disconnect();
+
+    for (int i = 1; i <= lanlink.numslaves; i++) {
+        if (!LinkSocketAlive(LinkSlaveSocket(i))) {
+            RequestLinkClose();
+            ProcessDeferredLinkClose();
+            return;
+        }
+    }
+}
+
 // call this to clean up crashed program's shared state
 // or to use TCP on same machine (for testing)
 // this may be necessary under MSW as well, but I wouldn't know how
@@ -4216,7 +4426,7 @@ static ConnectionState ConnectUpdateRFUSocket(char* const message, size_t size)
         sf::SocketSelector fdset;
         fdset.add(lanlink.tcplistener);
 
-        if (fdset.wait(sf::milliseconds(150))) {
+        if (fdset.wait(link_handshake_wait)) {
             // uint16_t to match the client's `packet >> receivedId`; as an
             // int this serialized 4 bytes where the client read 2, so the
             // client parsed id 0 and never finished the handshake.
@@ -4296,7 +4506,7 @@ static ConnectionState ConnectUpdateRFUSocket(char* const message, size_t size)
 
             sf::SocketSelector fdset;
             fdset.add(lanlink.tcpsocket);
-            (void)fdset.wait(sf::milliseconds(150));
+            (void)fdset.wait(link_handshake_wait);
         }
     }
 

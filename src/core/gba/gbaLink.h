@@ -70,6 +70,20 @@ extern ConnectionState ConnectLinkUpdate(char* const message, size_t size);
 extern LinkMode GetLinkMode();
 
 /**
+ * Is a network session that dropped reconnecting? The client connects to the
+ * server again and the server waits for its players, from
+ * CheckLinkConnection(), until CloseLink(); GetLinkMode() meanwhile says
+ * LINK_DISCONNECTED, as the games run unlinked.
+ */
+extern bool IsLinkReconnecting();
+
+/**
+ * The mode of the open link session: GetLinkMode(), or while the session
+ * reconnects, the mode it reconnects in.
+ */
+extern LinkMode GetOpenLinkMode();
+
+/**
  * Is this instance going to host a LAN link server?
  *
  * @param enabled Server mode
@@ -111,7 +125,9 @@ extern bool GetLinkServerHost(char* const host, size_t size);
 extern void SetLinkTimeout(int value);
 
 /**
- * Verify that the link between the emulators is still active
+ * Verify that the link between the emulators is still active, and drive the
+ * reconnect of a dropped network session (call once a frame while
+ * GetOpenLinkMode() is not LINK_DISCONNECTED)
  */
 extern void CheckLinkConnection();
 

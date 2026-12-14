@@ -224,7 +224,7 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
     endif()
     foreach(_t handshake handshake_retry cable slave_commit pause
             idle_overflow gb gb_late gb_collide disconnect
-            disconnect_goodbye bind_conflict gp)
+            disconnect_goodbye reconnect bind_conflict gp)
         add_test(NAME link.socket.${_t}
             COMMAND ${_link_socket_test} --test ${_t})
         set_tests_properties(link.socket.${_t} PROPERTIES
@@ -241,7 +241,7 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
     set(VBAM_LINK_TEST_NET_ROUGH
         "up=150,down=60,jitter=60,stall=1000/2000,rate=2000,frag,seed=9")
     foreach(_t handshake handshake_retry cable slave_commit pause
-            idle_overflow gb disconnect disconnect_goodbye gp)
+            idle_overflow gb disconnect disconnect_goodbye reconnect gp)
         add_test(NAME link.socket.latency.${_t}
             COMMAND ${_link_socket_test} --test ${_t} --latency-ms 100)
         add_test(NAME link.socket.internet.${_t}

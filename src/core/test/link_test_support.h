@@ -99,7 +99,11 @@ std::unique_ptr<SoundDriver> systemSoundInit() {
 }
 void systemOnWriteDataToSoundBuffer(const uint16_t*, int) {}
 void systemOnSoundShutdown() {}
-void systemScreenMessage(const char*) {}
+// The last on-screen message, for the tests that wait for one.
+static char g_last_screen_message[256];
+void systemScreenMessage(const char* msg) {
+    snprintf(g_last_screen_message, sizeof(g_last_screen_message), "%s", msg);
+}
 void systemUpdateMotionSensor() {}
 int systemGetSensorX() { return 0; }
 int systemGetSensorY() { return 0; }
