@@ -367,8 +367,10 @@ static void dump_png(const char* path) {
     static const uint8_t sig[8] = { 137, 80, 78, 71, 13, 10, 26, 10 };
     fwrite(sig, 1, 8, f);
     uint8_t ihdr[13] = {
-        (uint8_t)(W >> 24), (uint8_t)(W >> 16), (uint8_t)(W >> 8), (uint8_t)W,
-        (uint8_t)(H >> 24), (uint8_t)(H >> 16), (uint8_t)(H >> 8), (uint8_t)H,
+        (uint8_t)((W >> 24) & 0xff), (uint8_t)((W >> 16) & 0xff),
+        (uint8_t)((W >> 8) & 0xff), (uint8_t)(W & 0xff),
+        (uint8_t)((H >> 24) & 0xff), (uint8_t)((H >> 16) & 0xff),
+        (uint8_t)((H >> 8) & 0xff), (uint8_t)(H & 0xff),
         8, 2 /* truecolor */, 0, 0, 0
     };
     png_chunk(f, "IHDR", ihdr, 13);
@@ -490,7 +492,7 @@ static void check_watches() {
 // watchdog; dump the screen first so the post-mortem has evidence. It is
 // not async-signal-safe (fopen/zlib), but the process is about to die
 // anyway and the evidence is the whole point of this tool.
-static void watchdog_body() {
+[[noreturn]] static void watchdog_body() {
     char out[512];
     snprintf(out, sizeof(out), "%s/p%d_%06ld_watchdog.png", g_dump_dir,
         g_player, g_frame);
@@ -509,7 +511,6 @@ static void watchdog_body() {
 static DWORD WINAPI watchdog_thread(LPVOID arg) {
     Sleep((DWORD)(uintptr_t)arg * 1000);
     watchdog_body();
-    return 0;
 }
 
 static void arm_watchdog(unsigned seconds) {
@@ -1969,6 +1970,10 @@ int main(int argc, char** argv) {
         return 1;
     }
     g_dump_dir = a.dump;
+    // The child's arguments are only used on Windows (see below).
+    (void)child_mode;
+    (void)pipe_rd;
+    (void)pipe_wr;
 
 #if defined(_WIN32)
     if (child_mode) {
