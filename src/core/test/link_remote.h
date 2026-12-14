@@ -46,6 +46,7 @@
 #include <string>
 #include <thread>
 
+#include "core/gba/linkUpnp.h"
 #include "link_latency_proxy.h" // the socket headers and proxy_socket_t
 
 #if !defined(_WIN32)
@@ -310,6 +311,9 @@ static inline void RemoteSetUpLinkAddress() {
     RemotePeer& r = RemotePeer::Get();
     if (!r.active())
         return;
+    // A test asks no router for anything: the listener binds a real
+    // address, which the core would otherwise forward with UPnP.
+    link_upnp::SetEnabled(false);
     IP_LINK_PORT = r.link_port();
     if (r.listening())
         IP_LINK_BIND_ADDRESS = r.host();

@@ -2802,6 +2802,22 @@ static bool GBLinkListen(uint8_t b, uint8_t* out)
     }
 }
 
+// A slave's answer to a master's transfer start while this side's game has
+// the port in General-Purpose mode: its SI/SO pins are GPIO then, outside
+// the chain, and on a cable the master's transfer completes all the same
+// and reads it as 0xffff. The two games switch modes at their own pace,
+// and on two machines one is always first: GP mode handling dropped such a
+// start (the drain discarded it, and a start the per-frame probe had taken
+// was cleared by GP servicing), the master waited for a reply that never
+// came and gave this side up as gone. Advance Wars between a Mac and a PC
+// never got past its first transfer: the Mac's game was at its link screen
+// while the PC's still had the port in GP mode at boot.
+static void SendNotTakingPart(sf::TcpSocket& sock)
+{
+    const uint8_t reply[4] = { 4, (uint8_t)(linkid << 2), 0xff, 0xff };
+    CheckSendResult(sock.send(reply, sizeof(reply)));
+}
+
 // Client
 CableClient::CableClient(void)
 {
@@ -2854,6 +2870,10 @@ void CableClient::CheckConn(int budget_ms)
         // GP mode it is the master's keepalive (see kSockKeepaliveTicks).
         gp_peer_rcnt[0] = READ16LE(&uint16_tinbuffer[1]);
         ++sock_master_gp_frames;
+        return;
+    }
+    if ((READ16LE(&g_ioMem[COMM_RCNT]) >> 14) == 2) {
+        SendNotTakingPart(lanlink.tcpsocket);
         return;
     }
     transferring = true;
@@ -3390,7 +3410,9 @@ static bool GpSocketDrainOne(sf::TcpSocket& sock, int peer_index)
         }
         if ((uint8_t)buf[1] == kLinkGpByte)
             gp_peer_rcnt[peer_index] = (uint16_t)((uint8_t)buf[2] | ((uint16_t)(uint8_t)buf[3] << 8));
-        // else: stale multiplayer traffic from a mode transition; discarded
+        else if (linkid && (uint8_t)buf[0] != 4)
+            SendNotTakingPart(sock); // a master's start: see there
+        // else: a slave's late reply from before a mode switch; discarded
     }
 }
 
