@@ -27,9 +27,10 @@
 //                       [--watch NAME=0xADDR[:n]]...
 //                       [--player-obj 0xADDR] [--player-avatar 0xADDR]
 //                       [--link-objs 0xADDR] [--capture <prefix>]
-//                       [--latency-ms <ms>]
+//                       [--latency-ms <ms>] [--net <profile>]
 //   emerald_link_runner --mode ipc|socket --replay <prefix>
 //                       [--session-transfers <n>] [--latency-ms <ms>]
+//                       [--net <profile>]
 //                       [--speed <x>] [--timeout <ms>] [--trace]
 //
 // --player-obj, --player-avatar and --link-objs locate gObjectEvents,
@@ -43,7 +44,9 @@
 // replay is what the link.emerald.*.replay tests run, from the recordings
 // vendored next to this file. --latency-ms puts that many milliseconds of
 // delay each way between the players of a socket session, through a
-// loopback proxy (link_latency_proxy.h): an Internet link, on one machine.
+// loopback proxy (link_latency_proxy.h): an Internet link, on one machine;
+// --net gives the proxy a whole profile (jitter, stalls, a rate limit, split
+// and merged reads, a path slower one way).
 //
 // --link rfu drives the wireless-adapter (RFU) transport instead of the
 // cable (the link.emerald.*.rfu.* tests); combine with VBAM_TRACE_RFU=1
@@ -969,7 +972,7 @@ struct Args {
     unsigned watchdog_s = 900;
     const char* capture = nullptr; // record the link session (see below)
     const char* replay = nullptr;  // play a recorded one back, without a ROM
-    unsigned latency_ms = 0;       // socket mode: one-way delay (see below)
+    NetProfile net;       // socket mode: the path (--latency-ms, --net)
     long session_transfers = 0;    // replay: transfers kept per session
 };
 
@@ -1774,7 +1777,8 @@ static void replay_session(const Args& a, Barrier& b) {
     CloseLink();
 }
 
-// One-way delay for --latency-ms, in the parent; the child connects to it.
+// The path for --latency-ms and --net, in the parent; the child connects
+// to it.
 static LatencyProxy g_latency_proxy;
 
 // The proxy listens 10000 below the link's own port: 10000-19999 is below
@@ -1795,13 +1799,11 @@ static void link_bringup(const Args& a, Barrier& b) {
             ConnectionState st = InitLink(rfu ? LINK_RFU_SOCKET : LINK_CABLE_SOCKET);
             if (st != LINK_NEEDS_UPDATE)
                 die("server InitLink returned %d", (int)st);
-            if (a.latency_ms) {
-                if (!g_latency_proxy.Start(latency_proxy_port(), IP_LINK_PORT,
-                        a.latency_ms))
+            if (a.net.active()) {
+                if (!g_latency_proxy.Start(latency_proxy_port(), IP_LINK_PORT, a.net))
                     die("cannot start the latency proxy on port %u",
                         (unsigned)latency_proxy_port());
-                fprintf(stderr, "[P0] %u ms each way between the players\n",
-                    a.latency_ms);
+                fprintf(stderr, "[P0] net: %s\n", a.net.Describe().c_str());
             }
             b.sync();
             pump_connect("server");
@@ -1809,7 +1811,7 @@ static void link_bringup(const Args& a, Barrier& b) {
             b.sync(); // wait for the server to be listening
             EnableLinkServer(false, 0);
             SetLinkServerHost("127.0.0.1");
-            if (a.latency_ms)
+            if (a.net.active())
                 IP_LINK_PORT = latency_proxy_port();
             ConnectionState st = InitLink(rfu ? LINK_RFU_SOCKET : LINK_CABLE_SOCKET);
             if (st != LINK_NEEDS_UPDATE)
@@ -1943,7 +1945,14 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--session-transfers"))
             a.session_transfers = atol(next());
         else if (!strcmp(argv[i], "--latency-ms"))
-            a.latency_ms = (unsigned)atoi(next());
+            a.net.SetDelay((unsigned)atoi(next()));
+        else if (!strcmp(argv[i], "--net")) {
+            std::string bad;
+            if (!a.net.Parse(next(), &bad)) {
+                fprintf(stderr, "--net: unknown setting %s\n", bad.c_str());
+                return 1;
+            }
+        }
         else if (!strcmp(argv[i], "--child"))
             child_mode = true;
         else if (!strcmp(argv[i], "--pipes") && i + 2 < argc) {
@@ -1965,8 +1974,8 @@ int main(int argc, char** argv) {
         fprintf(stderr, "--replay and --capture do not go together\n");
         return 1;
     }
-    if (a.latency_ms && strcmp(a.mode, "socket") != 0) {
-        fprintf(stderr, "--latency-ms needs --mode socket\n");
+    if (a.net.active() && strcmp(a.mode, "socket") != 0) {
+        fprintf(stderr, "--latency-ms and --net need --mode socket\n");
         return 1;
     }
     g_dump_dir = a.dump;

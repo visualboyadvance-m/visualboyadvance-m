@@ -1,7 +1,7 @@
 // Two-process harness for the Wireless Adapter (RFU) link, without a ROM.
 //
 // Usage: link_rfu_runner --mode ipc|socket [--latency-ms <ms>]
-//                        [--pause-ms <ms>] [--rounds <n>]
+//                        [--net <profile>] [--pause-ms <ms>] [--rounds <n>]
 //
 // Each process plays the part of a game's RFU library, word by word over
 // SIODATA32/SIOCNT as a game clocks them (the sequences of Pokémon
@@ -20,7 +20,15 @@
 // (a window losing focus, a drag): the parent must hold rather than run on
 // without it, and the session must carry on afterwards. --latency-ms puts
 // an Internet link's delay between the two on sockets, as in
-// link_socket_runner (link_latency_proxy.h).
+// link_socket_runner, and --net the conditions of a profile
+// (link_latency_proxy.h: jitter, stalls, a rate limit, split and merged
+// reads, a path slower one way).
+//
+// A --net profile that breaks the path (cut, blackhole, idle) cannot let
+// the session finish; then what is checked is that the break is survived:
+// no LinkUpdate() holds the emulation for more than kMaxFreezeSeconds, the
+// session ends (the link reports the drop, or nothing has come for
+// kGiveUpSeconds), and CloseLink() returns promptly.
 //
 // The adapter's emulation answers by when the partner's data arrived, so
 // the words that come back are not the same from run to run; the packets
@@ -33,10 +41,12 @@
 #include "link_test_support.h"
 #include "link_latency_proxy.h"
 
+#include <algorithm>
+#include <string>
 #include <vector>
 
 static const char* g_mode = "ipc";
-static unsigned g_latency_ms = 0;
+static NetProfile g_net;
 static unsigned g_pause_ms = 0;
 static int g_rounds = 240;
 static char g_namespace[16];
@@ -67,11 +77,46 @@ static uint32_t io_read32(uint32_t addr) {
 
 static double g_deadline = 0;
 
+// A broken path (g_net.breaks()) ends the session early.
+struct SessionBroken {
+    const char* why;
+};
+static const double kMaxFreezeSeconds = 3.0;
+static const double kGiveUpSeconds = 10.0;
+static double g_last_progress = 0; // wall time a packet last came in
+
+// For --net idle: one second into the session both sides stop all link
+// traffic for three of the router's timeouts (both paused), the only way a
+// session's path goes idle.
+static void maybe_go_quiet(double session_start) {
+    static bool went_quiet = false;
+    if (!g_net.idle_ms || went_quiet || now_seconds() - session_start < 1.0)
+        return;
+    went_quiet = true;
+    const unsigned ms = 3 * g_net.idle_ms;
+    fprintf(stderr, "quiet for %u ms\n", ms);
+    sleep_us(ms * 1000);
+    g_deadline += ms / 1000.0;
+    g_last_progress = now_seconds();
+}
+static double g_longest_update = 0;
+
 static void step(int ticks) {
-    CHECK(GetLinkMode() == rfu_mode(), "the link dropped (mode %d)",
-        (int)GetLinkMode());
+    if (g_net.breaks()) {
+        if (GetLinkMode() != rfu_mode())
+            throw SessionBroken{ "the link reported the drop" };
+        if (now_seconds() - g_last_progress > kGiveUpSeconds)
+            throw SessionBroken{ "nothing came for a while" };
+    } else
+        CHECK(GetLinkMode() == rfu_mode(), "the link dropped (mode %d)",
+            (int)GetLinkMode());
     CHECK(now_seconds() < g_deadline, "the session timed out");
+    const double t0 = now_seconds();
     LinkUpdate(ticks);
+    const double took = now_seconds() - t0;
+    g_longest_update = std::max(g_longest_update, took);
+    CHECK(took < kMaxFreezeSeconds, "LinkUpdate held the emulation %.1f s",
+        took);
     g_ticks += (uint64_t)ticks;
 }
 
@@ -157,16 +202,18 @@ static void bring_up(Barrier& b, bool child) {
         EnableLinkServer(true, 1);
         ConnectionState st = InitLink(LINK_RFU_SOCKET);
         CHECK(st == LINK_NEEDS_UPDATE, "server InitLink returned %d", (int)st);
-        if (g_latency_ms)
+        if (g_net.active()) {
             CHECK(g_latency_proxy.Start((uint16_t)(IP_LINK_PORT - 10000),
-                      IP_LINK_PORT, g_latency_ms),
+                      IP_LINK_PORT, g_net),
                 "cannot start the latency proxy");
+            fprintf(stderr, "net: %s\n", g_net.Describe().c_str());
+        }
         b.sync(); // listening: the client may connect
     } else {
         b.sync(); // a forked child is up before the server listens
         EnableLinkServer(false, 0);
         CHECK(SetLinkServerHost("127.0.0.1"), "SetLinkServerHost failed");
-        if (g_latency_ms)
+        if (g_net.active())
             IP_LINK_PORT = (uint16_t)(IP_LINK_PORT - 10000);
         ConnectionState st = InitLink(LINK_RFU_SOCKET);
         CHECK(st == LINK_NEEDS_UPDATE, "client InitLink returned %d", (int)st);
@@ -185,6 +232,7 @@ static void bring_up(Barrier& b, bool child) {
 
 static void parent_session(Barrier& b) {
     g_deadline = now_seconds() + 100.0;
+    g_last_progress = now_seconds();
     login();
     cmd(0x16, { 0x0C020002, 0x0000CEFA, 0, 0x02000184, 0xCECDBFCE, 0xFF });
     cmd(0x19); // open the room
@@ -200,10 +248,13 @@ static void parent_session(Barrier& b) {
 
     int next_answer = 0; // the child's answer we expect next
     int round = 0;
+    g_last_progress = now_seconds();
+    const double session_start = now_seconds();
     while (round < g_rounds || next_answer < g_rounds) {
+        maybe_go_quiet(session_start);
         const uint64_t frame = g_ticks;
         if (round < g_rounds) {
-            CHECK(round - next_answer <= kMaxLeadFrames,
+            CHECK(g_net.breaks() || round - next_answer <= kMaxLeadFrames,
                 "the parent ran %d frames ahead of the child's answers",
                 round - next_answer);
             cmd(0x24, { kParentTag | (uint32_t)round, (uint32_t)round * 7u,
@@ -221,6 +272,7 @@ static void parent_session(Barrier& b) {
                 n < next_answer ? "one came twice" : "one was lost");
             CHECK(r[1] == ~(uint32_t)n * 3u, "answer %d is corrupt", n);
             next_answer++;
+            g_last_progress = now_seconds();
         }
         if ((round & 7) == 0)
             cmd(0x11);
@@ -231,6 +283,7 @@ static void parent_session(Barrier& b) {
 
 static void child_session(Barrier& b) {
     g_deadline = now_seconds() + 100.0;
+    g_last_progress = now_seconds();
     login();
     cmd(0x16, { 0x0C020002, 0x0000CEFA, 0, 0x02000104, 0xCECDBFCE, 0xFF });
     cmd(0x1c);
@@ -257,8 +310,11 @@ static void child_session(Barrier& b) {
 
     int next = 0; // the parent's packet we expect next
     bool paused = false;
+    g_last_progress = now_seconds();
     cmd(0x27);
+    const double session_start = now_seconds();
     while (next < g_rounds) {
+        maybe_go_quiet(session_start);
         const uint64_t frame = g_ticks;
         if (g_pause_ms && !paused && next == g_rounds / 2) {
             // Mid-session, nothing emulated: the parent must hold.
@@ -267,6 +323,7 @@ static void child_session(Barrier& b) {
                 next);
             sleep_us(g_pause_ms * 1000);
             g_deadline += g_pause_ms / 1000.0;
+            g_last_progress = now_seconds();
         }
         std::vector<uint32_t> r = cmd(0x26);
         if (r.empty()) {
@@ -285,17 +342,45 @@ static void child_session(Barrier& b) {
         CHECK(r[1] == (uint32_t)n * 7u && r[2] == ~(uint32_t)n,
             "packet %d is corrupt", n);
         next++;
+        g_last_progress = now_seconds();
         cmd(0x25, { kChildTag | (uint32_t)n, ~(uint32_t)n * 3u });
         end_frame(frame);
     }
     fprintf(stderr, "child: %d packets each way crossed\n", g_rounds);
 }
 
+// Plays a side's session; over a path that breaks, until it breaks.
+static void run_session(void (*session)(Barrier&), Barrier& b, const char* who) {
+    if (!g_net.breaks()) {
+        session(b);
+        return;
+    }
+    try {
+        session(b);
+        // Only a router's idle timeout may never come: the session's
+        // traffic can keep the path alive.
+        CHECK(g_net.idle_ms && !g_net.cut_ms && !g_net.blackhole_ms,
+            "%s: the session finished over a path that breaks", who);
+        fprintf(stderr, "%s: the session finished (the path stayed up)\n", who);
+    } catch (const SessionBroken& e) {
+        fprintf(stderr, "%s: the session ended: %s (longest LinkUpdate %.2f s)\n",
+            who, e.why, g_longest_update);
+    }
+}
+
+// Closes the link, which must not hang on a broken path.
+static void close_link() {
+    const double t0 = now_seconds();
+    CloseLink();
+    CHECK(now_seconds() - t0 < kMaxFreezeSeconds, "CloseLink took %.1f s",
+        now_seconds() - t0);
+}
+
 static void child_main(Barrier& b) {
     bring_up(b, true);
-    child_session(b);
+    run_session(child_session, b, "child");
     b.sync(); // both done; the barrier keeps the link's clock going
-    CloseLink();
+    close_link();
 }
 
 static const ChildEntry kChildren[] = {
@@ -308,15 +393,24 @@ int main(int argc, char** argv) {
         if (strcmp(argv[i], "--mode") == 0 && i + 1 < argc)
             g_mode = argv[++i];
         else if (strcmp(argv[i], "--latency-ms") == 0 && i + 1 < argc)
-            g_latency_ms = (unsigned)atoi(argv[++i]);
+            g_net.SetDelay((unsigned)atoi(argv[++i]));
+        else if (strcmp(argv[i], "--net") == 0 && i + 1 < argc) {
+            std::string bad;
+            CHECK(g_net.Parse(argv[++i], &bad), "--net: unknown setting %s",
+                bad.c_str());
+        }
         else if (strcmp(argv[i], "--pause-ms") == 0 && i + 1 < argc)
             g_pause_ms = (unsigned)atoi(argv[++i]);
         else if (strcmp(argv[i], "--rounds") == 0 && i + 1 < argc)
             g_rounds = atoi(argv[++i]);
     }
-    const char* lat = getenv("VBAM_LINK_TEST_LATENCY_MS");
-    if (lat && *lat)
-        g_latency_ms = (unsigned)atoi(lat);
+    // The child only connects through the proxy; it takes the profile for
+    // what to expect of the path.
+    const char* net_env = getenv("VBAM_LINK_TEST_NET");
+    if (net_env && *net_env) {
+        g_net = NetProfile();
+        CHECK(g_net.Parse(net_env), "bad VBAM_LINK_TEST_NET");
+    }
     const char* port_env = getenv("VBAM_LINK_TEST_PORT");
     if (port_env && *port_env)
         IP_LINK_PORT = (uint16_t)atoi(port_env);
@@ -347,28 +441,35 @@ int main(int argc, char** argv) {
 
     if (strcmp(g_mode, "ipc") != 0 && strcmp(g_mode, "socket") != 0) {
         fprintf(stderr, "usage: %s --mode ipc|socket [--latency-ms <ms>] "
-                        "[--pause-ms <ms>] [--rounds <n>]\n", argv[0]);
+                        "[--net <profile>] [--pause-ms <ms>] [--rounds <n>]\n",
+            argv[0]);
         return 2;
     }
-    CHECK(!g_latency_ms || strcmp(g_mode, "socket") == 0,
-        "--latency-ms needs --mode socket");
+    CHECK(!g_net.active() || strcmp(g_mode, "socket") == 0,
+        "--latency-ms and --net need --mode socket");
     set_env("VBAM_LINK_TEST_RFU_MODE", g_mode);
     char buf[16];
     snprintf(buf, sizeof(buf), "%u", g_pause_ms);
     set_env("VBAM_LINK_TEST_PAUSE_MS", buf);
     snprintf(buf, sizeof(buf), "%d", g_rounds);
     set_env("VBAM_LINK_TEST_ROUNDS", buf);
-    snprintf(buf, sizeof(buf), "%u", g_latency_ms);
-    set_env("VBAM_LINK_TEST_LATENCY_MS", buf);
+    set_env("VBAM_LINK_TEST_NET", g_net.active() ? g_net.Spec().c_str() : "");
     snprintf(g_namespace, sizeof(g_namespace), "r%x", (unsigned)test_pid());
     set_env("VBAM_LINK_NAMESPACE", g_namespace);
 
     Barrier b;
     Child child = StartChild(b, "rfu_child", child_main);
     bring_up(b, false);
-    parent_session(b);
+    const double started = now_seconds();
+    run_session(parent_session, b, "parent");
+    if (g_net.active()) {
+        const double secs = now_seconds() - started;
+        fprintf(stderr, "net: %.1f s, %.1f kbit/s up, %.1f kbit/s down\n", secs,
+            g_latency_proxy.BytesUp() * 8 / 1000.0 / secs,
+            g_latency_proxy.BytesDown() * 8 / 1000.0 / secs);
+    }
     b.sync();
-    CloseLink();
+    close_link();
     expect_child_success(child);
 #if !defined(_WIN32)
     if (strcmp(g_mode, "ipc") == 0)

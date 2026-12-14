@@ -1,6 +1,7 @@
 // Two-process harness for the LAN / TCP socket link.
 //
 // Usage: link_socket_runner --test <name> [--latency-ms <ms>]
+//                           [--net <profile>]
 //   handshake            Server then client on 127.0.0.1; both must reach
 //                        LINK_OK and the client must be player 2.
 //   handshake_retry      Client starts ~400 ms BEFORE the server listens;
@@ -23,6 +24,10 @@
 //                        driven pin levels cross in both directions,
 //                        undriven lines read pull-up 1s, and an SI falling
 //                        edge raises the slave's serial IRQ.
+//   path_break_cable     With --net cut, blackhole or idle: a cable session
+//   path_break_gb        (or a GB one) whose path breaks mid-session must
+//                        end on both sides without the link holding the
+//                        emulation, and close promptly.
 //
 // The port is derived from the parent pid so parallel runs don't collide.
 // The second process must use the same port: on Windows it is this
@@ -39,8 +44,10 @@
 // runs a LatencyProxy (link_latency_proxy.h) that holds every byte for that
 // many milliseconds each way, and the client connects to the proxy instead
 // of the server. The delay is fixed, so the runs are as repeatable as on a
-// bare loopback link. It travels to the Windows child like the port does,
-// in VBAM_LINK_TEST_LATENCY_MS.
+// bare loopback link. --net gives the proxy a whole profile instead
+// (link_latency_proxy.h: jitter, stalls, a rate limit, split and merged
+// reads, a path slower one way, or one that breaks). It travels to the
+// Windows child like the port does, in VBAM_LINK_TEST_NET.
 
 #if defined(_WIN32)
 // Before link_test_support.h, whose windows.h would otherwise pull in the
@@ -50,6 +57,8 @@
 
 #include "link_test_support.h"
 #include "link_latency_proxy.h"
+
+#include <string>
 
 #include "core/gba/linkUpnp.h"
 
@@ -128,8 +137,9 @@ static void pump_connect(const char* what, double deadline_s) {
     }
 }
 
-// --latency-ms; 0 for a direct loopback link.
-static unsigned g_latency_ms = 0;
+// The path between the two (--latency-ms, --net); inactive for a direct
+// loopback link.
+static NetProfile g_net;
 static LatencyProxy g_latency_proxy;
 
 // Where the client connects with --latency-ms: below the test port range
@@ -150,16 +160,18 @@ static void establish(Barrier& b, bool child, LinkMode mode,
         EnableLinkServer(true, 1);
         ConnectionState st = InitLink(mode);
         CHECK(st == LINK_NEEDS_UPDATE, "server InitLink returned %d", (int)st);
-        if (g_latency_ms)
+        if (g_net.active()) {
             CHECK(g_latency_proxy.Start(latency_proxy_port(), IP_LINK_PORT,
-                      g_latency_ms),
+                      g_net),
                 "cannot start the latency proxy on port %u",
                 (unsigned)latency_proxy_port());
+            fprintf(stderr, "net: %s\n", g_net.Describe().c_str());
+        }
         pump_connect("server", now_seconds() + 20.0);
     } else {
         EnableLinkServer(false, 0);
         CHECK(SetLinkServerHost("127.0.0.1"), "SetLinkServerHost failed");
-        if (g_latency_ms)
+        if (g_net.active())
             IP_LINK_PORT = latency_proxy_port();
         ConnectionState st = InitLink(mode);
         CHECK(st == LINK_NEEDS_UPDATE, "client InitLink returned %d", (int)st);
@@ -459,9 +471,21 @@ static int run_idle_overflow() {
 
 // ---- gb ---------------------------------------------------------------------
 
+// The GB exchanges' timeout: 2 s, plus what the path can hold a round trip
+// up (both ways' delay, jitter and a stall). A reply later than the timeout
+// is taken for the next byte's -- the GB protocol has no sequence numbers --
+// and the two sides stay a byte apart for the rest of the session, so it
+// has to cover the path, as a player sets it for a rough connection.
+static int gb_timeout_ms() {
+    if (!g_net.active())
+        return 2000;
+    return (int)(2000 + g_net.up_ms + g_net.down_ms
+        + 2 * (g_net.jitter_ms + g_net.stall_ms));
+}
+
 static void gb_slave(Barrier& b) {
     establish(b, true, LINK_GAMEBOY_SOCKET, 0);
-    SetLinkTimeout(2000);
+    SetLinkTimeout(gb_timeout_ms());
 
     int received = 0;
     double deadline = now_seconds() + 20.0;
@@ -484,11 +508,11 @@ static int run_gb() {
     Barrier b;
     Child child = StartChild(b, "gb_slave", gb_slave);
     establish(b, false, LINK_GAMEBOY_SOCKET, 0);
-    SetLinkTimeout(2000);
+    SetLinkTimeout(gb_timeout_ms());
 
     for (int i = 0; i < 8; i++) {
         // No retry: a re-send would desync the slave's pre-loaded
-        // reply. The 2 s exchange timeout is the whole budget.
+        // reply. The exchange timeout is the whole budget.
         uint8_t dat = gbStartLink((uint8_t)(0x40 + i));
         CHECK(dat == (uint8_t)(0x90 + i),
             "byte %d: master got 0x%02x, want 0x%02x", i, dat, 0x90 + i);
@@ -537,6 +561,152 @@ static int run_disconnect(bool clean_goodbye) {
         LinkUpdate(80000);
         CheckLinkConnection();
     }
+    return 0;
+}
+
+// ---- path_break -------------------------------------------------------------
+
+// A path that breaks mid-session (--net with cut, blackhole or idle): both
+// sides keep the link busy until it breaks, and must come through it. No
+// call into the link may hold the emulation for long (a frozen window),
+// each side must see the session end -- the link reports the drop, or
+// nothing has come through for a while (a vanished peer that nothing tells
+// of) -- and CloseLink() must return promptly.
+static const double kMaxHoldSeconds = 3.0;
+static const double kQuietSeconds = 8.0;
+
+// Times one call into the link.
+struct HoldTimer {
+    double t0 = now_seconds();
+    const char* who;
+    const char* what;
+    HoldTimer(const char* w, const char* c) : who(w), what(c) {}
+    ~HoldTimer() {
+        const double took = now_seconds() - t0;
+        CHECK(took < kMaxHoldSeconds, "%s: %s held the emulation %.1f s", who,
+            what, took);
+    }
+};
+
+// Runs `step` (one round of the link's traffic; true when something came
+// through) until the session ends. True when the link reported the drop.
+template <typename Step>
+static bool run_until_break(const char* who, LinkMode mode, Step step) {
+    CHECK(g_net.breaks(), "path_break needs --net with cut, blackhole or idle");
+    const double start = now_seconds();
+    double give_up = start + 40.0;
+    double last_progress = start;
+    bool went_quiet = false;
+    int rounds = 0;
+    for (;;) {
+        // A router forgets only a path that carries nothing, and a session
+        // keeps its path busy: both sides go quiet a while (paused, a
+        // menu with no link traffic), as long as three of its timeouts.
+        if (g_net.idle_ms && !went_quiet && now_seconds() - start > 1.0) {
+            went_quiet = true;
+            const unsigned ms = 3 * g_net.idle_ms;
+            fprintf(stderr, "%s: quiet for %u ms\n", who, ms);
+            sleep_us(ms * 1000);
+            last_progress = now_seconds();
+            give_up += ms / 1000.0;
+        }
+        if (GetLinkMode() != mode) {
+            fprintf(stderr, "%s: the link reported the drop after %d rounds\n",
+                who, rounds);
+            return true;
+        }
+        if (now_seconds() - last_progress > kQuietSeconds) {
+            fprintf(stderr, "%s: nothing came for %.0f s after %d rounds\n", who,
+                kQuietSeconds, rounds);
+            return false;
+        }
+        CHECK(now_seconds() < give_up, "%s: the path never broke", who);
+        if (step(rounds))
+            last_progress = now_seconds();
+        rounds++;
+    }
+}
+
+static void close_promptly(const char* who) {
+    HoldTimer t(who, "CloseLink");
+    CloseLink();
+}
+
+static void path_break_cable_slave(Barrier& b) {
+    establish(b, true, LINK_CABLE_SOCKET, 0);
+    uint16_t last = 0;
+    run_until_break("slave", LINK_CABLE_SOCKET, [&](int n) {
+        io_write16(COMM_SIODATA8, (uint16_t)(0x5000 + (n & 0xfff)));
+        {
+            HoldTimer t("slave", "StartLink");
+            StartLink(0x2000);
+        }
+        {
+            HoldTimer t("slave", "CheckLinkConnection/LinkUpdate");
+            CheckLinkConnection();
+            LinkUpdate(80000);
+        }
+        const uint16_t got = io_read16(COMM_SIOMULTI0);
+        const bool moved = got != last;
+        last = got;
+        return moved;
+    });
+    b.sync();
+    close_promptly("slave");
+}
+
+static int run_path_break_cable() {
+    Barrier b;
+    Child child = StartChild(b, "path_break_cable_slave", path_break_cable_slave);
+    establish(b, false, LINK_CABLE_SOCKET, 0);
+    uint16_t last = 0;
+    run_until_break("master", LINK_CABLE_SOCKET, [&](int n) {
+        io_write16(COMM_SIODATA8, (uint16_t)(0xA000 + (n & 0xfff)));
+        HoldTimer t("master", "StartLink/LinkUpdate");
+        StartLink(0x2080);
+        LinkUpdate(80000);
+        CheckLinkConnection();
+        const uint16_t got = io_read16(COMM_SIOMULTI1);
+        const bool moved = got != last;
+        last = got;
+        return moved;
+    });
+    b.sync();
+    close_promptly("master");
+    expect_child_success(child);
+    return 0;
+}
+
+static void path_break_gb_slave(Barrier& b) {
+    establish(b, true, LINK_GAMEBOY_SOCKET, 0);
+    run_until_break("slave", LINK_GAMEBOY_SOCKET, [&](int n) {
+        HoldTimer t("slave", "gbLinkUpdate");
+        const uint16_t r = gbLinkUpdate((uint8_t)n, 1);
+        CheckLinkConnection();
+        sleep_us(500);
+        return (r & 1) != 0;
+    });
+    b.sync();
+    close_promptly("slave");
+}
+
+static int run_path_break_gb() {
+    Barrier b;
+    Child child = StartChild(b, "path_break_gb_slave", path_break_gb_slave);
+    establish(b, false, LINK_GAMEBOY_SOCKET, 0);
+    run_until_break("master", LINK_GAMEBOY_SOCKET, [&](int n) {
+        bool answered;
+        {
+            HoldTimer t("master", "gbStartLink");
+            // A slave that is gone leaves the link's 0xff.
+            answered = gbStartLink((uint8_t)(0x40 + (n & 0x3f))) != 0xff;
+        }
+        CheckLinkConnection();
+        return answered;
+    });
+    b.sync();
+    close_promptly("master");
+    expect_child_success(child);
     return 0;
 }
 
@@ -694,6 +864,8 @@ static const ChildEntry kChildren[] = {
     { "disconnect_child", disconnect_child },
     { "disconnect_goodbye_child", disconnect_goodbye_child },
     { "gp_client", gp_client },
+    { "path_break_cable_slave", path_break_cable_slave },
+    { "path_break_gb_slave", path_break_gb_slave },
 };
 
 int main(int argc, char** argv) {
@@ -717,11 +889,22 @@ int main(int argc, char** argv) {
         if (strcmp(argv[i], "--test") == 0 && i + 1 < argc)
             test = argv[++i];
         else if (strcmp(argv[i], "--latency-ms") == 0 && i + 1 < argc) {
-            set_env("VBAM_LINK_TEST_LATENCY_MS", argv[++i]);
+            g_net.SetDelay((unsigned)atoi(argv[++i]));
+            set_env("VBAM_LINK_TEST_NET", g_net.Spec().c_str());
+        } else if (strcmp(argv[i], "--net") == 0 && i + 1 < argc) {
+            std::string bad;
+            CHECK(g_net.Parse(argv[++i], &bad), "--net: unknown setting %s",
+                bad.c_str());
+            set_env("VBAM_LINK_TEST_NET", g_net.Spec().c_str());
         }
     }
-    if (const char* l = getenv("VBAM_LINK_TEST_LATENCY_MS"))
-        g_latency_ms = (unsigned)atoi(l);
+    // The child takes the path from its parent.
+    if (const char* n = getenv("VBAM_LINK_TEST_NET")) {
+        if (*n) {
+            g_net = NetProfile();
+            CHECK(g_net.Parse(n), "bad VBAM_LINK_TEST_NET");
+        }
+    }
 
     // A pid-derived port keeps parallel ctest jobs and real emulator
     // sessions (default port 5738) out of each other's way. The child
@@ -766,7 +949,8 @@ int main(int argc, char** argv) {
         fprintf(stderr,
             "usage: %s --test <handshake|handshake_retry|cable|slave_commit|"
             "pause|idle_overflow|gb|disconnect|disconnect_goodbye|"
-            "bind_conflict|gp> [--latency-ms <ms>]\n",
+            "bind_conflict|gp|path_break_cable|path_break_gb> "
+            "[--latency-ms <ms>] [--net <profile>]\n",
             argv[0]);
         return 2;
     }
@@ -787,6 +971,10 @@ int main(int argc, char** argv) {
         return run_gb();
     if (strcmp(test, "disconnect") == 0)
         return run_disconnect(false);
+    if (strcmp(test, "path_break_cable") == 0)
+        return run_path_break_cable();
+    if (strcmp(test, "path_break_gb") == 0)
+        return run_path_break_gb();
     if (strcmp(test, "disconnect_goodbye") == 0)
         return run_disconnect(true);
     if (strcmp(test, "bind_conflict") == 0)

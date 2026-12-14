@@ -19,10 +19,10 @@
 //                  --script0 <path> --script1 <path>
 //                  [--dump <dir>] [--speed <x>] [--timeout <ms>]
 //                  [--watchdog <s>] [--pos-addr BB:AAAA] [--capture <prefix>]
-//                  [--latency-ms <ms>] [--no-link] [--flee-battles BB:AAAA]
-//                  [--trace]
+//                  [--latency-ms <ms>] [--net <profile>] [--no-link]
+//                  [--flee-battles BB:AAAA] [--trace]
 //   gb_link_runner --mode ipc|socket --replay <prefix>
-//                  [--session-bytes <n>] [--latency-ms <ms>]
+//                  [--session-bytes <n>] [--latency-ms <ms>] [--net <profile>]
 //                  [--speed <x>] [--timeout <ms>] [--trace]
 //
 // "none" for a battery file starts that player with no save (a new game,
@@ -31,7 +31,8 @@
 // steer by (default 01:dcb5, wMapGroup in Pokémon Crystal 1.1). --capture
 // and --replay record and play back the link session ("Link capture and
 // replay" below); --latency-ms puts that many milliseconds of delay each
-// way between the players of a socket session (link_latency_proxy.h).
+// way between the players of a socket session (link_latency_proxy.h), and
+// --net gives that path a whole profile (jitter, stalls, split reads...).
 // --flee-battles names the byte that is nonzero during a battle (01:d22d,
 // wBattleMode, in Crystal): a walk interrupted by a wild battle runs from
 // it (making fixtures).
@@ -872,7 +873,7 @@ struct Args {
     bool no_link = false;
     const char* capture = nullptr;
     const char* replay = nullptr;
-    unsigned latency_ms = 0;
+    NetProfile net; // socket mode: the path (--latency-ms, --net)
     long session_bytes = 0;
 };
 
@@ -1402,13 +1403,11 @@ static void link_bringup(const Args& a, Barrier& b) {
             ConnectionState st = InitLink(LINK_GAMEBOY_SOCKET);
             if (st != LINK_NEEDS_UPDATE)
                 die("server InitLink returned %d", (int)st);
-            if (a.latency_ms) {
-                if (!g_latency_proxy.Start(latency_proxy_port(), IP_LINK_PORT,
-                        a.latency_ms))
+            if (a.net.active()) {
+                if (!g_latency_proxy.Start(latency_proxy_port(), IP_LINK_PORT, a.net))
                     die("cannot start the latency proxy on port %u",
                         (unsigned)latency_proxy_port());
-                fprintf(stderr, "[P0] %u ms each way between the players\n",
-                    a.latency_ms);
+                fprintf(stderr, "[P0] net: %s\n", a.net.Describe().c_str());
             }
             b.sync();
             pump_connect("server");
@@ -1416,7 +1415,7 @@ static void link_bringup(const Args& a, Barrier& b) {
             b.sync();
             EnableLinkServer(false, 0);
             SetLinkServerHost("127.0.0.1");
-            if (a.latency_ms)
+            if (a.net.active())
                 IP_LINK_PORT = latency_proxy_port();
             ConnectionState st = InitLink(LINK_GAMEBOY_SOCKET);
             if (st != LINK_NEEDS_UPDATE)
@@ -1535,7 +1534,14 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--session-bytes"))
             a.session_bytes = atol(next());
         else if (!strcmp(argv[i], "--latency-ms"))
-            a.latency_ms = (unsigned)atoi(next());
+            a.net.SetDelay((unsigned)atoi(next()));
+        else if (!strcmp(argv[i], "--net")) {
+            std::string bad;
+            if (!a.net.Parse(next(), &bad)) {
+                fprintf(stderr, "--net: unknown setting %s\n", bad.c_str());
+                return 1;
+            }
+        }
         else if (!strcmp(argv[i], "--child"))
             child_mode = true;
         else if (!strcmp(argv[i], "--pipes") && i + 2 < argc) {
@@ -1556,8 +1562,8 @@ int main(int argc, char** argv) {
         fprintf(stderr, "--replay and --capture do not go together\n");
         return 1;
     }
-    if (a.latency_ms && strcmp(a.mode, "socket") != 0) {
-        fprintf(stderr, "--latency-ms needs --mode socket\n");
+    if (a.net.active() && strcmp(a.mode, "socket") != 0) {
+        fprintf(stderr, "--latency-ms and --net need --mode socket\n");
         return 1;
     }
     g_dump_dir = a.dump;

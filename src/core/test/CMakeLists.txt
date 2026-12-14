@@ -230,13 +230,43 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
             LABELS "link" TIMEOUT 120)
     endforeach()
     # The same over an Internet path: 100 ms each way (a 200 ms round trip,
-    # across an ocean), through link_latency_proxy.h's fixed-delay proxy.
+    # across an ocean), through link_latency_proxy.h's fixed-delay proxy;
+    # over a typical one (VBAM_LINK_TEST_NET_INTERNET: a slower upload,
+    # jitter, a retransmission's stall every few seconds, a 4 Mbit/s line,
+    # messages split across reads and merged into one); and over a rough
+    # one (VBAM_LINK_TEST_NET_ROUGH: worse on every count).
+    set(VBAM_LINK_TEST_NET_INTERNET
+        "up=60,down=30,jitter=25,stall=300/3000,rate=4000,frag,merge")
+    set(VBAM_LINK_TEST_NET_ROUGH
+        "up=150,down=60,jitter=60,stall=1000/2000,rate=2000,frag,seed=9")
     foreach(_t handshake handshake_retry cable slave_commit pause
             idle_overflow gb disconnect disconnect_goodbye gp)
         add_test(NAME link.socket.latency.${_t}
             COMMAND ${_link_socket_test} --test ${_t} --latency-ms 100)
-        set_tests_properties(link.socket.latency.${_t} PROPERTIES
+        add_test(NAME link.socket.internet.${_t}
+            COMMAND ${_link_socket_test} --test ${_t}
+                --net ${VBAM_LINK_TEST_NET_INTERNET})
+        add_test(NAME link.socket.rough.${_t}
+            COMMAND ${_link_socket_test} --test ${_t}
+                --net ${VBAM_LINK_TEST_NET_ROUGH})
+        set_tests_properties(link.socket.latency.${_t}
+            link.socket.internet.${_t} link.socket.rough.${_t} PROPERTIES
             LABELS "link" TIMEOUT 120)
+    endforeach()
+    # A path that breaks mid-session -- reset, gone silent (a peer that
+    # vanished), or forgotten by a router while both sides were quiet --
+    # must end the session on both sides without the link holding the
+    # emulation, and the link must close promptly.
+    set(_link_breaks "cut=1500" "blackhole=1500" "idle=800")
+    foreach(_b ${_link_breaks})
+        string(REGEX REPLACE "=.*" "" _bn "${_b}")
+        foreach(_t cable gb)
+            add_test(NAME link.socket.path_break.${_t}.${_bn}
+                COMMAND ${_link_socket_test} --test path_break_${_t}
+                    --net delay=20,${_b})
+            set_tests_properties(link.socket.path_break.${_t}.${_bn} PROPERTIES
+                LABELS "link" TIMEOUT 120)
+        endforeach()
     endforeach()
 
     # The Wireless Adapter without a ROM (link_rfu_runner): a parent and a
@@ -264,8 +294,32 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
     add_test(NAME link.rfu.socket.latency.pause
         COMMAND ${_link_rfu_test} --mode socket --latency-ms 100
             --pause-ms 1500)
+    add_test(NAME link.rfu.socket.internet
+        COMMAND ${_link_rfu_test} --mode socket
+            --net ${VBAM_LINK_TEST_NET_INTERNET})
+    add_test(NAME link.rfu.socket.internet.pause
+        COMMAND ${_link_rfu_test} --mode socket
+            --net ${VBAM_LINK_TEST_NET_INTERNET} --pause-ms 1500)
+    # The rough path's stalls slow the session to a few frames a second.
+    add_test(NAME link.rfu.socket.rough
+        COMMAND ${_link_rfu_test} --mode socket
+            --net ${VBAM_LINK_TEST_NET_ROUGH} --rounds 60)
+    # Every message split across reads and nothing else: the client took a
+    # frame's first bytes for none and ran its exchange without the data.
+    add_test(NAME link.rfu.socket.split
+        COMMAND ${_link_rfu_test} --mode socket --net frag=0)
     set_tests_properties(link.rfu.socket.latency link.rfu.socket.latency.pause
+        link.rfu.socket.internet link.rfu.socket.internet.pause
+        link.rfu.socket.rough link.rfu.socket.split
         PROPERTIES LABELS "link" TIMEOUT 180)
+    foreach(_b ${_link_breaks})
+        string(REGEX REPLACE "=.*" "" _bn "${_b}")
+        add_test(NAME link.rfu.socket.path_break.${_bn}
+            COMMAND ${_link_rfu_test} --mode socket --rounds 100000
+                --net delay=20,${_b})
+        set_tests_properties(link.rfu.socket.path_break.${_bn} PROPERTIES
+            LABELS "link" TIMEOUT 120)
+    endforeach()
     message(VERBOSE "vbam-core test: link.* two-process tests enabled")
 endif()
 
@@ -682,7 +736,15 @@ if(TARGET emerald_link_runner)
                      --replay "${CMAKE_CURRENT_SOURCE_DIR}/emerald_${_scenario}"
                      --session-transfers 20 --latency-ms 50
                      --speed 0 --timeout 2000)
+        # And over a typical Internet path (VBAM_LINK_TEST_NET_INTERNET).
+        add_test(NAME link.emerald.${_scenario}.socket.internet
+                 COMMAND emerald_link_runner --mode socket
+                     --replay "${CMAKE_CURRENT_SOURCE_DIR}/emerald_${_scenario}"
+                     --session-transfers 20
+                     --net ${VBAM_LINK_TEST_NET_INTERNET}
+                     --speed 0 --timeout 2000)
         set_tests_properties(link.emerald.${_scenario}.socket.latency
+            link.emerald.${_scenario}.socket.internet
             PROPERTIES LABELS "link;emerald" TIMEOUT 300)
     endforeach()
 endif()
@@ -744,7 +806,14 @@ if(TARGET emerald_link_runner)
                  --replay "${CMAKE_CURRENT_SOURCE_DIR}/advancewars_versus"
                  --session-transfers 400 --latency-ms 50
                  --speed 0 --timeout 2000)
+    add_test(NAME link.advancewars.versus.socket.internet
+             COMMAND emerald_link_runner --mode socket
+                 --replay "${CMAKE_CURRENT_SOURCE_DIR}/advancewars_versus"
+                 --session-transfers 400
+                 --net ${VBAM_LINK_TEST_NET_INTERNET}
+                 --speed 0 --timeout 2000)
     set_tests_properties(link.advancewars.versus.socket.latency
+        link.advancewars.versus.socket.internet
         PROPERTIES LABELS "link;advancewars" TIMEOUT 300)
 endif()
 # Pokémon Crystal two-process Game Boy link sessions over the Game Boy
@@ -831,7 +900,14 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
                      --replay "${CMAKE_CURRENT_SOURCE_DIR}/crystal_${_scenario}"
                      --session-bytes 20 --latency-ms 50
                      --speed 0 --timeout 2000)
+        add_test(NAME link.crystal.${_scenario}.socket.internet
+                 COMMAND gb_link_runner --mode socket
+                     --replay "${CMAKE_CURRENT_SOURCE_DIR}/crystal_${_scenario}"
+                     --session-bytes 20
+                     --net ${VBAM_LINK_TEST_NET_INTERNET}
+                     --speed 0 --timeout 2000)
         set_tests_properties(link.crystal.${_scenario}.socket.latency
+            link.crystal.${_scenario}.socket.internet
             PROPERTIES LABELS "link;crystal" TIMEOUT 300)
     endforeach()
 endif()
