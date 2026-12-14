@@ -1471,9 +1471,19 @@ static void fork_savestate(const char* pidfile) {
         return;
     }
     alarm(0);
+    // A second at a time: take a pending SIGUSR1 (macOS has no
+    // sigtimedwait()), else poll() for the session's standard input closing
+    // (no events asked for, so only a hangup or error wakes it early). The
+    // load that comes as the driver closes its end is still taken.
+    auto take_load = [&set]() {
+        sigset_t pending;
+        sigemptyset(&pending);
+        int sig = 0;
+        return sigpending(&pending) == 0 && sigismember(&pending, SIGUSR1)
+            && sigwait(&set, &sig) == 0 && sig == SIGUSR1;
+    };
     for (;;) {
-        const struct timespec second = { 1, 0 };
-        if (sigtimedwait(&set, nullptr, &second) == SIGUSR1) {
+        if (take_load()) {
             const pid_t c = fork();
             if (c < 0)
                 die("fork failed");
@@ -1482,8 +1492,13 @@ static void fork_savestate(const char* pidfile) {
             continue;
         }
         struct pollfd in = { 0, 0, 0 };
-        if (poll(&in, 1, 0) > 0 && (in.revents & (POLLHUP | POLLERR | POLLNVAL)))
-            _exit(0);
+        if (poll(&in, 1, 1000) > 0 && (in.revents & (POLLHUP | POLLERR | POLLNVAL))) {
+            usleep(100000); // a loadstate racing the close
+            sigset_t pending;
+            sigemptyset(&pending);
+            if (sigpending(&pending) != 0 || !sigismember(&pending, SIGUSR1))
+                _exit(0);
+        }
     }
 }
 
