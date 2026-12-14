@@ -117,8 +117,8 @@ extern bool SetLinkServerHost(const char* host);
 extern bool GetLinkServerHost(char* const host, size_t size);
 
 /**
- * Set the value in milliseconds of the timeout after which a connection is
- * deemed lost.
+ * Set the value in milliseconds of the link's peer waits (500 by default;
+ * for tests).
  *
  * @param value timeout
  */
@@ -268,6 +268,6 @@ extern void gbInitLinkIPC();
 extern uint8_t gbStartLinkIPC(uint8_t b);
 extern uint16_t gbLinkUpdateIPC(uint8_t b, int gbSerialOn);
 
-extern void BootLink(int m_type, const char* host, int timeout, bool m_hacks, int m_numplayers);
+extern void BootLink(int m_type, const char* host, bool m_hacks, int m_numplayers);
 
 #endif // VBAM_CORE_GBA_GBALINK_H_

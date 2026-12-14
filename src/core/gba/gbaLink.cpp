@@ -777,10 +777,9 @@ public:
 };
 
 // Wall-clock budget for peer waits (IPC semaphore waits, socket recv retry
-// accumulation). The wx GUI overrides this via SetLinkTimeout (default 500);
-// 500 here too, so embedders that don't call SetLinkTimeout (the SDL
-// frontend, harnesses) get a survivable wait instead of the old 1 ms, which
-// dropped a healthy peer on nearly every in-game transfer.
+// accumulation). Not user-configurable: the old 1 ms default dropped a
+// healthy peer on nearly every in-game transfer, and nothing the user could
+// set did better than 500. Tests set their own with SetLinkTimeout.
 static int linktimeout = 500;
 static LANLINKDATA lanlink;
 static uint16_t cable_data[4];
@@ -2006,7 +2005,7 @@ void EnableSpeedHacks(bool enable)
     lanlink.speed = enable;
 }
 
-void BootLink(int m_type, const char* hostAddr, int timeout, bool m_hacks, int m_numplayers)
+void BootLink(int m_type, const char* hostAddr, bool m_hacks, int m_numplayers)
 {
     (void)m_numplayers; // unused param
     if (linkDriver) {
@@ -2032,7 +2031,6 @@ void BootLink(int m_type, const char* hostAddr, int timeout, bool m_hacks, int m
         }
     }
 
-    SetLinkTimeout(timeout);
     EnableSpeedHacks(m_hacks);
 
     // Init link

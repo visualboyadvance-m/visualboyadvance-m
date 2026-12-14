@@ -757,7 +757,7 @@ void GameArea::LoadGame(const QString& load_path)
 #ifndef NO_LINK
     if (OPTION(kGBALinkAuto)) {
         BootLink(mf->GetConfiguredLinkMode(), vbam::ToStd(gopts.link_host).c_str(),
-                 gopts.link_timeout, OPTION(kGBALinkFast), gopts.link_num_players);
+                 OPTION(kGBALinkFast), gopts.link_num_players);
     }
 
     // The title and the link menu were set earlier in the load, before either
