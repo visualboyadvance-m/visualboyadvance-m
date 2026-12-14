@@ -374,6 +374,20 @@ if(ENABLE_FFMPEG)
                 list(APPEND FFMPEG_LIBRARIES "${lib}")
             endforeach()
 
+            # Dependencies newer MSYS2 packages pull in, where they are
+            # installed: ffmpeg is built with libcurl (libavformat's curl
+            # protocol), which brings its own static dependencies, and
+            # lame's decoder uses mpg123.
+            foreach(lib curl ssh2 nghttp2 nghttp3 ngtcp2_crypto_ossl ngtcp2 psl ssl mpg123)
+                set(_static_a "$ENV{MSYSTEM_PREFIX}/lib/lib${lib}.a")
+                if(EXISTS "${_static_a}")
+                    cygpath(_static_a "${_static_a}")
+                    list(APPEND FFMPEG_LIBRARIES "${_static_a}")
+                endif()
+            endforeach()
+            unset(_static_a)
+            list(APPEND FFMPEG_LIBRARIES wldap32 iphlpapi)
+
             # UCRT64's ffmpeg static archives were compiled with
             # __declspec(dllimport) for transitive deps like cairo/glib/hwy.
             # The __imp_* references can only be resolved by DLL import libs.
