@@ -3,7 +3,8 @@
 
 #if defined(_WIN32)
 
-#include <windows.h>
+// wx's wrapper defines UNICODE before <windows.h>, as wx's headers expect.
+#include <wx/msw/wrapwin.h>
 #include <wx/string.h>
 #include <cstdint>
 #include <vector>
