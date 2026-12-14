@@ -750,15 +750,16 @@ fedora_installdeps() {
     # available.  libstdc++-devel carries the libstdc++.so the linker resolves
     # -lstdc++ against, and libstdc++-static the libstdc++.a the libretro core
     # needs for its -static-libstdc++; nothing else pulls either one in.
-    if [ -n "$amd64" ]; then
-        for pkg in "$pkgconfig" libgcc libstdc++-devel libstdc++-static glibc-devel; do
-            if [ "$target" = m32 ]; then
-                fedora_dnf_install "$pkg".i686
-            else
-                fedora_dnf_install "$pkg".x86_64
-            fi
-        done
-    fi
+    # Other hosts (aarch64) need them too, only without the multiarch suffix.
+    for pkg in "$pkgconfig" libgcc libstdc++-devel libstdc++-static glibc-devel; do
+        if [ -z "$amd64" ]; then
+            fedora_dnf_install "$pkg"
+        elif [ "$target" = m32 ]; then
+            fedora_dnf_install "$pkg".i686
+        else
+            fedora_dnf_install "$pkg".x86_64
+        fi
+    done
 
     set --
     if [ -z "$target" -o "$target" = m32 ]; then
