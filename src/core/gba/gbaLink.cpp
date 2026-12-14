@@ -2405,6 +2405,30 @@ static void LinkSetNoDelay(sf::TcpSocket& sock)
         (const char*)&one, sizeof(one));
 }
 
+void GetLinkSocketNoDelay(int* sockets, int* nodelay)
+{
+    *sockets = *nodelay = 0;
+    auto check = [&](sf::TcpSocket& sock) {
+        if (sock.getRemotePort() == 0) // not connected
+            return;
+        (*sockets)++;
+        int on = 0;
+#if defined(_WIN32)
+        int len = sizeof(on);
+#else
+        socklen_t len = sizeof(on);
+#endif
+        if (getsockopt(sock.getNativeHandle(), IPPROTO_TCP, TCP_NODELAY,
+                (char*)&on, &len) == 0 && on)
+            (*nodelay)++;
+    };
+    check(lanlink.tcpsocket);
+    for (int i = 1; i <= 4; i++) {
+        check(ls.tcpsocket[i]);
+        check(rfu_server.tcpsocket[i]);
+    }
+}
+
 // The canonical goodbye frame: 4 bytes, length + marker, zero padding. Sent
 // in both directions with no reply round-trip -- a dying or dead peer can't
 // be counted on to answer, and waiting for one used to block the emulator.

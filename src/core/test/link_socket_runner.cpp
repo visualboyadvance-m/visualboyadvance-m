@@ -184,6 +184,13 @@ static void establish(Barrier& b, bool child, LinkMode mode,
             GetLinkPlayerId());
     }
     CHECK(GetLinkMode() == mode, "mode dropped after connect");
+    // Nagle's algorithm would hold each of the link's tiny frames until the
+    // one before is acknowledged: tens of milliseconds an exchange.
+    int sockets = 0, nodelay = 0;
+    GetLinkSocketNoDelay(&sockets, &nodelay);
+    CHECK(sockets > 0 && nodelay == sockets,
+        "%d of %d link sockets send with Nagle's delay", sockets - nodelay,
+        sockets);
     b.sync(); // both sides connected
 }
 

@@ -193,6 +193,13 @@ extern uint64_t GetLinkObserverClock();
 extern void LinkObserveWrite(uint16_t addr, uint16_t value);
 
 /**
+ * For the link tests: how many of the socket link's connected sockets there
+ * are, and how many of them send without Nagle's delay (TCP_NODELAY), which
+ * every one must: the link's frames are tiny and a reply waits on each.
+ */
+extern void GetLinkSocketNoDelay(int* sockets, int* nodelay);
+
+/**
  * Append the current VBA ID to a filemane
  *
  * @param Input filename to complete

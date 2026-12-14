@@ -227,6 +227,11 @@ static void bring_up(Barrier& b, bool child) {
         CHECK(now_seconds() < deadline, "connect timed out (%s)", msg);
         sleep_us(20 * 1000);
     }
+    int sockets = 0, nodelay = 0;
+    GetLinkSocketNoDelay(&sockets, &nodelay);
+    CHECK(sockets > 0 && nodelay == sockets,
+        "%d of %d link sockets send with Nagle's delay", sockets - nodelay,
+        sockets);
     b.sync();
 }
 
