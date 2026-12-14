@@ -711,9 +711,39 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID
                      --script1 "${_emerald_scripts}/emerald_rfu_${_scenario}_p1.script"
                      --dump "${_dump}" --latency-ms 50
                      --speed 0 --timeout 2000)
+        # And over a typical Internet path (VBAM_LINK_TEST_NET_INTERNET):
+        # jitter, stalls, split and merged reads.
+        set(_dump "${CMAKE_CURRENT_BINARY_DIR}/emerald-${_scenario}-rfu-internet")
+        file(MAKE_DIRECTORY "${_dump}")
+        add_test(NAME link.emerald.${_scenario}.rfu.socket.internet
+                 COMMAND emerald_link_runner --mode socket --link rfu
+                     --rom "${VBAM_TEST_EMERALD_ROM}"
+                     --sav0 "${_emerald_sav0}"
+                     --sav1 "${_emerald_sav1}"
+                     --script0 "${_emerald_scripts}/emerald_rfu_${_scenario}_p0.script"
+                     --script1 "${_emerald_scripts}/emerald_rfu_${_scenario}_p1.script"
+                     --dump "${_dump}"
+                     --net ${VBAM_LINK_TEST_NET_INTERNET}
+                     --speed 0 --timeout 4000)
         set_tests_properties(link.emerald.${_scenario}.rfu.socket.latency
+            link.emerald.${_scenario}.rfu.socket.internet
             PROPERTIES LABELS "link;emerald" TIMEOUT 900)
     endforeach()
+    # The battle 100 ms each way, a 200 ms round trip, where it used to
+    # fail.
+    set(_dump "${CMAKE_CURRENT_BINARY_DIR}/emerald-battle-rfu-latency100")
+    file(MAKE_DIRECTORY "${_dump}")
+    add_test(NAME link.emerald.battle.rfu.socket.latency100
+             COMMAND emerald_link_runner --mode socket --link rfu
+                 --rom "${VBAM_TEST_EMERALD_ROM}"
+                 --sav0 "${_emerald_sav0}"
+                 --sav1 "${_emerald_sav1}"
+                 --script0 "${_emerald_scripts}/emerald_rfu_battle_p0.script"
+                 --script1 "${_emerald_scripts}/emerald_rfu_battle_p1.script"
+                 --dump "${_dump}" --latency-ms 100
+                 --speed 0 --timeout 4000)
+    set_tests_properties(link.emerald.battle.rfu.socket.latency100
+        PROPERTIES LABELS "link;emerald" TIMEOUT 900)
     message(STATUS "vbam-core test: link.emerald.* enabled")
 elseif(TARGET emerald_link_runner)
     foreach(_scenario trade battle)
