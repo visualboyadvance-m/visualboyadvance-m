@@ -37,7 +37,7 @@ msgstr "Standardenhet"
 
 #: audio/internal/coreaudio.cpp:381
 msgid "Could not get CoreAudio device"
-msgstr "Kunde inte hitta CoreAudio-enheten"
+msgstr "Kunde inte hämta CoreAudio-enheten"
 
 #: audio/internal/coreaudio.cpp:449
 #, c-format
@@ -83,7 +83,7 @@ msgstr "Game Boy Color-filer (*.dmg;*.gb;*.gbc;*.cgb;*.sgb;*.zip;*.7z;*.rar)|*.d
 
 #: cmdevents.cpp:331
 msgid "Open GBC ROM file"
-msgstr "Öppna GBC ROM-fil"
+msgstr "Öppna GBC-ROM-fil"
 
 #: cmdevents.cpp:500 cmdevents.cpp:525
 msgid "Select Dot Code file"
@@ -375,11 +375,11 @@ msgstr "Game Boy BIOS kan inte användas när Colorizer Hack är aktiverat."
 
 #: cmdevents.cpp:2926
 msgid "Stop &Link"
-msgstr "Stoppa &länk"
+msgstr "Stoppa &länken"
 
 #: cmdevents.cpp:2926 xrc/MainMenu.xrc:272
 msgid "Start &Link..."
-msgstr "Starta &länk…"
+msgstr "Starta &länken…"
 
 #: cmdevents.cpp:2961
 #, c-format
@@ -978,7 +978,7 @@ msgstr "Windows-palett (*.pal)|*.pal|PaintShop-palett (*.pal)|*.pal|Adobe-färgt
 
 #: guiinit.cpp:116
 msgid "Start!"
-msgstr "Start!"
+msgstr "Starta!"
 
 #: guiinit.cpp:135
 msgid "Connect"
@@ -986,18 +986,18 @@ msgstr "Anslut"
 
 #: guiinit.cpp:201
 msgid "Looking up..."
-msgstr ""
+msgstr "Söker …"
 
 #: guiinit.cpp:294
 msgid "Unavailable"
-msgstr ""
+msgstr "Inte tillgänglig"
 
 #: guiinit.cpp:304
 #, c-format
 msgid ""
 "Your router's internet address, %s, is carrier-grade NAT: players on the "
 "internet cannot connect to this computer, even with the port forwarded."
-msgstr ""
+msgstr "Din routers internetadress, %s, ligger bakom operatörs-NAT (CGNAT): spelare på internet kan därför inte ansluta till den här datorn, även om porten har vidarebefordrats."
 
 #: guiinit.cpp:307
 #, c-format
@@ -1005,7 +1005,7 @@ msgid ""
 "Your router's internet address, %s, is private (it is behind another "
 "router): players on the internet cannot connect unless that router forwards "
 "the port too."
-msgstr ""
+msgstr "Din routers internetadress, %s, är privat (routern är ansluten bakom en annan router): spelare på internet kan inte ansluta om inte även den andra routern vidarebefordrar porten."
 
 #: guiinit.cpp:349 guiinit.cpp:375
 msgid "You must enter a valid host name"
@@ -1246,17 +1246,17 @@ msgstr "Det gick inte att skapa katalogen för emulatorsparfiler:\n%s\n\nKontrol
 #: panel.cpp:1528
 #, c-format
 msgid "Loaded state %s"
-msgstr "Laddade tillstånd %s"
+msgstr "Läste in tillståndet %s"
 
 #: panel.cpp:1528
 #, c-format
 msgid "Error loading state %s"
-msgstr "Fel vid laddning av tillstånd %s"
+msgstr "Fel vid inläsning av tillståndet %s"
 
 #: panel.cpp:1552
 #, c-format
 msgid "Saved state %s"
-msgstr "Sparade tillstånd %s"
+msgstr "Sparade tillståndet %s"
 
 #: panel.cpp:1989
 msgid "Done"
@@ -1284,7 +1284,7 @@ msgstr "Giltigt läge: %d x %d - %d @ %d"
 #: panel.cpp:2230
 #, c-format
 msgid "Chose mode %d x %d - %d @ %d"
-msgstr "Välj läge %d x %d - %d @ %d"
+msgstr "Valde läget %d x %d - %d @ %d"
 
 #: panel.cpp:2234
 #, c-format
@@ -1293,7 +1293,7 @@ msgstr "Det gick inte att ändra läge till %d x %d - %d @ %d"
 
 #: panel.cpp:2338
 msgid "Not a valid Game Boy Advance cartridge"
-msgstr "Ingen giltig Game Boy Advance-kassett"
+msgstr "Ogiltig Game Boy Advance-kassett"
 
 #: panel.cpp:2634
 msgid "No memory for rewinding"
@@ -1301,19 +1301,19 @@ msgstr "Inget minne för återspolning"
 
 #: panel.cpp:2644
 msgid "Error writing rewind state"
-msgstr "Fel vid skrivande av återspolningstillstånd"
+msgstr "Fel när återspolningsläget skrevs"
 
 #: panel.cpp:2862
 msgid "Open GBA..."
-msgstr "Öppna GBA ..."
+msgstr "Öppna GBA…"
 
 #: panel.cpp:2863
 msgid "Open Game Boy..."
-msgstr "Öppna Game Boy ..."
+msgstr "Öppna Game Boy…"
 
 #: panel.cpp:2864
 msgid "Open Game Boy Color..."
-msgstr "Öppna Game Boy Color ..."
+msgstr "Öppna Game Boy Color…"
 
 #: panel.cpp:2866
 msgid "Pause"
@@ -1325,11 +1325,11 @@ msgstr "Återställ"
 
 #: panel.cpp:2868
 msgid "Save state"
-msgstr "Spara läge"
+msgstr "Spara tillstånd"
 
 #: panel.cpp:2869
 msgid "Load state"
-msgstr "Läs in läge"
+msgstr "Läs in tillstånd"
 
 #: panel.cpp:2871
 msgid "Full screen"
@@ -1341,7 +1341,7 @@ msgstr "Dölj menyrad"
 
 #: panel.cpp:2891
 msgid "Settings..."
-msgstr "Inställningar ..."
+msgstr "Inställningar…"
 
 #: panel.cpp:2893
 msgid "Quit"
@@ -1349,28 +1349,28 @@ msgstr "Avsluta"
 
 #: panel.cpp:3056
 msgid "DLSS NR is not available in this build; turning it off."
-msgstr "DLSS NR är inte tillgängligt i denna version; stängs av."
+msgstr "DLSS-NR är inte tillgängligt i den här versionen och stängs därför av."
 
 #: panel.cpp:4695
 msgid "DLSS NR: loading model..."
-msgstr "DLSS NR: läser in modell..."
+msgstr "DLSS-NR: läser in modellen …"
 
 #: panel.cpp:4717
 #, c-format
 msgid "DLSS NR filter failed: %s"
-msgstr "DLSS NR-filter misslyckades: %s"
+msgstr "DLSS-NR-filtret misslyckades: %s"
 
 #: panel.cpp:4718
 msgid "DLSS NR unavailable, filter disabled"
-msgstr "DLSS NR är inte tillgängligt, filtret har inaktiverats"
+msgstr "DLSS-NR är inte tillgängligt och filtret har inaktiverats"
 
 #: panel.cpp:4728
 msgid "DLSS NR ready"
-msgstr "DLSS NR är klart"
+msgstr "DLSS-NR är klart"
 
 #: panel.cpp:5085
 msgid "Failed to set wayland display"
-msgstr "Misslyckades med att ställa in wayland display"
+msgstr "Det gick inte att ställa in Wayland-skärmen"
 
 #: panel.cpp:5127
 msgid "Failed to create Android video surface"
@@ -1386,23 +1386,23 @@ msgstr "Det gick inte att initialisera SDL-video"
 
 #: panel.cpp:5179
 msgid "Failed to set wayland surface"
-msgstr "Misslyckades med att ställa in wayland surface"
+msgstr "Det gick inte att ställa in Wayland-ytan"
 
 #: panel.cpp:5227
 msgid "Failed to set parent window"
-msgstr "Misslyckades med att ställa in överordnat fönster"
+msgstr "Det gick inte att ställa in det överordnade fönstret"
 
 #: panel.cpp:5241
 msgid "Failed to set OpenGL properties"
-msgstr "Misslyckades med att ställa in OpenGL-egenskaper"
+msgstr "Det gick inte att ställa in OpenGL-egenskaperna"
 
 #: panel.cpp:5263 panel.cpp:5456
 msgid "Failed to create SDL window"
-msgstr "Misslyckades med att skapa SDL-fönster"
+msgstr "Det gick inte att skapa SDL-fönstret"
 
 #: panel.cpp:5374 panel.cpp:5485
 msgid "Renderer creating failed, using default renderer"
-msgstr "Det gick inte att skapa renderare, använder standardrenderaren"
+msgstr "Det gick inte att skapa renderaren, så standardrenderaren används"
 
 #: panel.cpp:5375
 #, c-format
@@ -1411,7 +1411,7 @@ msgstr "SDL-fel: %s"
 
 #: panel.cpp:5382 panel.cpp:5491
 msgid "Failed to create SDL renderer"
-msgstr "Misslyckades med att skapa SDL-renderare"
+msgstr "Det gick inte att skapa SDL-renderaren"
 
 #: panel.cpp:5441
 msgid "Failed to set vsync for SDL renderer"
@@ -2078,7 +2078,7 @@ msgstr "Utskrivet"
 #: sys.cpp:1515
 #, c-format
 msgid "Error opening pseudo tty: %s"
-msgstr "Fel vid öppning av pseudo-terminal: %s"
+msgstr "Fel vid öppning av pseudoterminal: %s"
 
 #: sys.cpp:1610
 #, c-format
@@ -2088,7 +2088,7 @@ msgstr "Ogiltig GDB-serverport %d"
 #: sys.cpp:1623
 #, c-format
 msgid "Error setting up GDB server socket on port %d"
-msgstr "Fel vid konfigurering av GDB-serverns nätverksuttag på port %d"
+msgstr "Fel vid konfigurering av GDB-serverns nätverkssocket på port %d"
 
 #: viewers.cpp:610
 msgid "Text files (*.txt;*.log)|*.txt;*.log|"
@@ -2100,7 +2100,7 @@ msgstr "Minnesdumpar (*.dmp;*.bin)|*.dmp;*.bin|"
 
 #: viewers.cpp:758
 msgid "Select memory dump file"
-msgstr "Välj minnesdumpsfil"
+msgstr "Välj minnesdumpfil"
 
 #: viewsupt.cpp:911
 msgid "Red:"
@@ -2142,11 +2142,11 @@ msgstr "Starta i helskärmsläge"
 
 #: wxvbam.cpp:1629
 msgid "Mute the audio for this session, without saving to the config"
-msgstr "Stäng av ljudet för denna session utan att spara i konfigurationen"
+msgstr "Stäng av ljudet under den här sessionen utan att spara ändringen i konfigurationen"
 
 #: wxvbam.cpp:1632
 msgid "Set a configuration file"
-msgstr "Välj en konfigurationsfil"
+msgstr "Ange en konfigurationsfil"
 
 #: wxvbam.cpp:1636
 msgid "Delete shared link state first, if it exists"
@@ -2173,18 +2173,18 @@ msgstr "Konfigurations-/byggfel: kan inte hitta inbyggd xrc"
 msgid ""
 "Wrote built-in configuration to %s.\n"
 "To override, remove all but changed root node(s). First found root node of correct name in any .xrc or .xrs files in following search path overrides built-in:"
-msgstr "Konfigurationen skrevs till den inbyggda filen %s.\nFör att åsidosätta den tar du bort alla noder utom de ändrade rotnoderna. Den första rotnoden med rätt namn i en .xrc- eller .xrs-fil i följande sökväg åsidosätter den inbyggda konfigurationen:"
+msgstr "Skrev den inbyggda konfigurationen till %s.\nOm du vill åsidosätta den tar du bort alla rotnoder utom de ändrade. Den första rotnoden med rätt namn i en .xrc- eller .xrs-fil i följande sökväg åsidosätter den inbyggda konfigurationen:"
 
 #: wxvbam.cpp:1701
 msgid "Configuration is read from, in order:"
-msgstr "Konfiguration läses från, i ordning:"
+msgstr "Konfigurationen läses in från följande platser, i angiven ordning:"
 
 #: wxvbam.cpp:1715
 #, c-format
 msgid ""
 "Wrote built-in override file to %s\n"
 "To override, delete all but changed section. First found section is used from search path:"
-msgstr "Skrev inbyggd åsidosättningsfil till %s\nFör att åsidosätta, ta bort allt utom den ändrade sektionen. Den första sektionen som hittas används från sökvägen:"
+msgstr "Skrev den inbyggda åsidosättningsfilen till %s.\nOm du vill åsidosätta en sektion tar du bort alla andra sektioner. Den första sektionen som hittas i sökvägen används:"
 
 #: wxvbam.cpp:1721
 msgid ""
@@ -2204,7 +2204,7 @@ msgstr "Alternativ som anges på kommandoraden sparas om konfigurationen ändras
 msgid ""
 "The commands available for the Keyboard/* option are:\n"
 "\n"
-msgstr "Tillgängliga kommandon för alternativet Tangentbord/* är:\n\n"
+msgstr "Tillgängliga kommandon för alternativet Keyboard/* är:\n\n"
 
 #: wxvbam.cpp:1779
 msgid "Configuration file not found."
@@ -2330,7 +2330,7 @@ msgstr "Joypad %zu %s"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:569
 msgid "Use bilinear filter with 3d renderer"
-msgstr "Använd bilinjärt filter med 3D-renderare"
+msgstr "Använd bilinjärt filter med en 3D-renderare"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:570
 msgid "Use the SDL pixel art filter with an SDL renderer"
@@ -2342,7 +2342,7 @@ msgstr "Helskärmsfilter att tillämpa"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:572
 msgid "Filter plugin library"
-msgstr "Bibliotek för filterinsticksmodul"
+msgstr "Bibliotek med filterinsticksmoduler"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:574
 msgid "Run the DLSS NR neural filter alongside the display filter"
@@ -2351,89 +2351,89 @@ msgstr "Kör det neurala DLSS NR-filtret tillsammans med visningsfiltret"
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:576
 msgid ""
 "Whether DLSS NR runs before or after the display filter, or at display size"
-msgstr "Om DLSS NR körs före eller efter visningsfiltret, eller vid visningsstorlek"
+msgstr "Om DLSS-NR körs före eller efter visningsfiltret eller i visningsstorlek"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:578
 msgid ""
 "Blend of the DLSS NR picture against the source, in percent; above 100 "
 "extrapolates"
-msgstr "Blandning av DLSS NR-bilden och källbilden i procent; värden över 100 innebär extrapolering"
+msgstr "Blandning av DLSS-NR-bilden med källbilden, i procent; värden över 100 innebär extrapolering"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:580
 msgid ""
 "DLSS NR profile: 0 standard, 1 natural, 2 cinematic, 3 neutral, 4 vendor"
-msgstr "DLSS NR-profil: 0 standard, 1 naturlig, 2 filmisk, 3 neutral, 4 leverantör"
+msgstr "DLSS-NR-profil: 0 standard, 1 naturlig, 2 filmisk, 3 neutral, 4 leverantör"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:582
 msgid ""
 "Frames taller than this are scaled down before DLSS NR runs, and back up "
 "after"
-msgstr "Bildrutor som är högre än det här värdet skalas ned innan DLSS NR körs och upp igen efteråt"
+msgstr "Bildrutor som är högre än det här värdet skalas ned innan DLSS-NR körs och upp igen efteråt"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:584
 msgid "Feed the previous DLSS NR output back into the model"
-msgstr "Mata tillbaka föregående DLSS NR-utdata till modellen"
+msgstr "Mata tillbaka föregående DLSS-NR-utdata till modellen"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:586
 msgid ""
 "Run DLSS NR less often while the frame rate falls short of the throttle's"
-msgstr "Kör DLSS NR mer sällan när bildfrekvensen understiger begränsningen"
+msgstr "Kör DLSS-NR mer sällan när bildfrekvensen understiger hastighetsbegränsningen"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:588
 msgid ""
 "Lay DLSS NR's correction down at the scaled height rather than the frame's"
-msgstr "Lägg DLSS NR:s korrigering vid den skalade höjden i stället för bildrutans"
+msgstr "Lägg DLSS-NR-korrigeringen vid den skalade höjden i stället för bildrutans"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:590
 msgid "DLSS NR style index; -1 keeps the profile's"
-msgstr "DLSS NR-stilindex; -1 behåller profilens värde"
+msgstr "DLSS-NR-stilindex; -1 behåller profilens värde"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:592
 msgid "DLSS NR local tone; negative keeps the profile's"
-msgstr "DLSS NR-ton; ett negativt värde behåller profilens ton"
+msgstr "DLSS-NR:s lokala ton; ett negativt värde behåller profilens"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:594
 msgid "DLSS NR local structure; negative keeps the profile's"
-msgstr "DLSS NR-struktur; ett negativt värde behåller profilens struktur"
+msgstr "DLSS-NR:s lokala struktur; ett negativt värde behåller profilens"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:596
 msgid "DLSS NR structure on skin through the automatic mask; negative is off"
-msgstr "DLSS NR-struktur på hud med den automatiska masken; ett negativt värde stänger av funktionen"
+msgstr "DLSS-NR-struktur på huden via den automatiska masken; ett negativt värde inaktiverar funktionen"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:598
 msgid ""
 "DLSS NR structure through the automatic mask outside skin; negative is off"
-msgstr "DLSS NR-struktur utanför huden med den automatiska masken; ett negativt värde stänger av funktionen"
+msgstr "DLSS-NR-struktur utanför huden via den automatiska masken; ett negativt värde inaktiverar funktionen"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:600
 msgid "High-frequency weight of the DLSS NR change"
-msgstr "Högfrekvensvikt för DLSS NR-ändringen"
+msgstr "Vikt för högfrekventa detaljer i DLSS-NR-ändringen"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:602
 msgid "Low-frequency weight of the DLSS NR change"
-msgstr "Lågfrekvensvikt för DLSS NR-ändringen"
+msgstr "Vikt för lågfrekventa färger i DLSS-NR-ändringen"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:604
 msgid "Radius of the DLSS NR split between detail and colour, in pixels"
-msgstr "Radie för gränsen mellan DLSS NR-detalj och färg, i pixlar"
+msgstr "Radie i pixlar för DLSS-NR-gränsen mellan detaljer och färg"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:606
 msgid "Seeds the DLSS NR model's noise channels"
-msgstr "Initierar modellens bruskanaler i DLSS NR"
+msgstr "Anger startvärden för DLSS-NR-modellens bruskanaler"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:608
 msgid ""
 "PNG control mask for DLSS NR: red scales the blend, green the tone, blue the"
 " structure"
-msgstr "PNG-styrmask för DLSS NR: rött skalar blandningen, grönt tonen, blått strukturen"
+msgstr "PNG-styrmask för DLSS-NR: den röda kanalen styr blandningen, den gröna tonen och den blå strukturen"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:609
 msgid "Directory containing RPI filter plugins"
-msgstr "Katalog som innehåller RPI-filterinsticksmoduler"
+msgstr "Katalog med RPi-filterinsticksmoduler"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:610
 msgid "Interframe blending function"
-msgstr "Mellanbildsblandningsfunktion"
+msgstr "Funktion för blandning mellan bildrutor"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:611
 msgid "Bit depth"
@@ -2445,11 +2445,11 @@ msgstr "Behåll fönstret överst"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:614
 msgid "Maximum number of threads to run filters in"
-msgstr "Maximalt antal trådar för att köra filter i"
+msgstr "Maximalt antal trådar som filtren körs i"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:616
 msgid "Render method; if unsupported, simple method will be used"
-msgstr "Renderingsmetod; om den inte stöds används en enkel metod"
+msgstr "Renderingsmetod; om den inte stöds används den enkla metoden"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:617
 msgid "Default scale factor"
@@ -2508,7 +2508,7 @@ msgstr "Aktivera DX Colorization Hacks"
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:639
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:667
 msgid "Apply LCD filter, if enabled"
-msgstr "Tillämpa LCD-filter, om aktiverad"
+msgstr "Tillämpa LCD-filtret om det är aktiverat"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:641
 msgid "LCD panel the GBC color correction emulates (0 = GBC, 1 = NSO)"
@@ -2521,21 +2521,21 @@ msgstr "BIOS-fil som ska användas för Game Boy Color, om aktiverad"
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:645
 msgid ""
 "The default palette, as 8 comma-separated 4-digit hex integers (rgb555)."
-msgstr "Standardpaletten, som 8 kommateckenavskilda 4-siffriga hexadecimala heltal (rgb555)."
+msgstr "Standardpaletten, som åtta kommaseparerade hexadecimala heltal med fyra siffror (RGB555)."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:648
 msgid ""
 "The first user palette, as 8 comma-separated 4-digit hex integers (rgb555)."
-msgstr "Den första användarpaletten, som 8 kommateckenavskilda 4-siffriga hexadecimala heltal (rgb555)."
+msgstr "Den första användarpaletten, som åtta kommaseparerade hexadecimala heltal med fyra siffror (RGB555)."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:651
 msgid ""
 "The second user palette, as 8 comma-separated 4-digit hex integers (rgb555)."
-msgstr "Den andra användarpaletten, som 8 kommateckenavskilda 4-siffriga hexadecimala heltal (rgb555)."
+msgstr "Den andra användarpaletten, som åtta kommaseparerade hexadecimala heltal med fyra siffror (RGB555)."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:654
 msgid "Automatically gather a full page before printing"
-msgstr "Samla automatiskt en hel sida innan utskrift"
+msgstr "Samla automatiskt ihop en hel sida innan den skrivs ut"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:656
 msgid "Automatically save printouts as screen captures with -print suffix"
@@ -2544,11 +2544,11 @@ msgstr "Spara automatiskt utskrifter som skärmbilder med suffixet -print"
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:658
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:690
 msgid "Directory to look for ROM files"
-msgstr "Katalog att leta i efter ROM-filer"
+msgstr "Katalog där ROM-filer söks"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:659
 msgid "Directory to look for Game Boy Color ROM files"
-msgstr "Katalog att leta i efter Game Boy Color ROM-filer"
+msgstr "Katalog där Game Boy Color-ROM-filer söks"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:660
 msgid "Color lightness factor"
@@ -2556,17 +2556,17 @@ msgstr "Faktor för färgljusstyrka"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:663
 msgid "BIOS file to use, if enabled"
-msgstr "BIOS-fil att använda, om aktiverad"
+msgstr "BIOS-fil som används när funktionen är aktiverad"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:670
 msgid ""
 "LCD panel the GBA color correction emulates (0 = GBA, 1 = GBASP Backlit, 2 ="
 " Micro, 3 = DS, 4 = DS-Lite, 5 = NSO)"
-msgstr "LCD-panel som GBA-färgkorrigeringen efterliknar (0 = GBA, 1 = GBASP bakgrundsbelyst, 2 = Micro, 3 = DS, 4 = DS Lite, 5 = NSO)"
+msgstr "LCD-panel som GBA-färgkorrigeringen efterliknar (0 = GBA, 1 = GBASP med bakgrundsbelysning, 2 = Micro, 3 = DS, 4 = DS Lite, 5 = NSO)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:676
 msgid "Enable link at boot"
-msgstr "Aktivera länk vid uppstart"
+msgstr "Aktivera länken vid start"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:681
 msgid "Enable faster network protocol by default"
@@ -2594,7 +2594,7 @@ msgstr "Länkens kabeltyp"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:688
 msgid "Forward the link server port on the router with UPnP"
-msgstr ""
+msgstr "Vidarebefordra länkserverns port på routern med UPnP"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:691
 msgid "Color darkness factor"
@@ -2602,7 +2602,7 @@ msgstr "Faktor för färgmörkhet"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:694
 msgid "Automatically load last saved state"
-msgstr "Läs automatiskt in senaste sparade tillstånd"
+msgstr "Läs automatiskt in det senast sparade tillståndet"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:696
 msgid ""
@@ -2650,11 +2650,11 @@ msgid ""
 "names which map to joypad #<n> button <button>. Button is one of Up, Down, "
 "Left, Right, A, B, L, R, Select, Start, MotionUp, MotionDown, MotionLeft, "
 "MotionRight, AutoA, AutoB, Speed, Capture, GS"
-msgstr "Parametern Joypad/<n>/<button> innehåller en kommaseparerad lista med tangentnamn som kopplas till knapp <button> på handkontroll nr <n>. Knappen kan vara Upp, Ned, Vänster, Höger, A, B, L, R, Select, Start, MotionUp, MotionDown, MotionLeft, MotionRight, AutoA, AutoB, Speed, Capture eller GS"
+msgstr "Parametern Joypad/<n>/<button> innehåller en kommaseparerad lista med tangentnamn som kopplas till knapp <button> på handkontroll nr <n>. Knappnamnet är ett av följande: Up, Down, Left, Right, A, B, L, R, Select, Start, MotionUp, MotionDown, MotionLeft, MotionRight, AutoA, AutoB, Speed, Capture eller GS"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:720
 msgid "The autofire toggle period, in frames (1/60 s)"
-msgstr "Växlingsperiod för autofire, i bildrutor (1/60 s)"
+msgstr "Växlingsperiod för automatisk avfyrning, i bildrutor (1/60 s)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:721
 msgid "The number of the stick to use in single-player mode"
@@ -2729,7 +2729,7 @@ msgstr "Aktivera skrivaremulering"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:755
 msgid "Break into GDB after loading the game."
-msgstr "Gå in i GDB efter att spelet har lästs in."
+msgstr "Pausa körningen i GDB efter att spelet har lästs in."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:756
 msgid "Port to connect GDB to"
@@ -2753,7 +2753,7 @@ msgstr "Aktivera RTC (åsidosättning av vba-over.ini är rtcEnabled"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:765
 msgid "Native save (\"battery\") hardware type"
-msgstr "Inbyggd sparfil (maskinvarutypen ”batteri”)"
+msgstr "Typ av inbyggt sparminne (”batteri”)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:766
 msgid "Show speed indicator"
@@ -2769,7 +2769,7 @@ msgstr "Skriv inte över fusklistan när tillståndet läses in"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:771
 msgid "Do not overwrite native (battery) save when loading state"
-msgstr "Skriv inte över inbyggd sparning (batteri) vid inläsning av tillstånd"
+msgstr "Skriv inte över det inbyggda sparminnet (”batteriet”) när tillståndet läses in"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:773
 msgid "Throttle game speed, even when accelerated (0-450 %, 0 = no throttle)"
@@ -3463,19 +3463,19 @@ msgstr "Alla spelare har gått med."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3842
 msgid "Link lost; waiting for the players to reconnect..."
-msgstr ""
+msgstr "Förbindelsen bröts. Väntar på att spelarna ska återansluta …"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3844
 msgid "Link lost; reconnecting to the server..."
-msgstr ""
+msgstr "Förbindelsen bröts. Ansluter till servern igen …"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3878
 msgid "All players reconnected."
-msgstr ""
+msgstr "Alla spelare har återanslutit."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3879
 msgid "Reconnected to the server."
-msgstr ""
+msgstr "Återansluten till servern."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4404
 msgid "Server timed out."
@@ -5366,15 +5366,15 @@ msgstr "Port:"
 
 #: xrc/NetLink.xrc:126
 msgid "Forward the port on the router (UPnP)"
-msgstr ""
+msgstr "Vidarebefordra porten på routern (UPnP)"
 
 #: xrc/NetLink.xrc:137
 msgid "Public IP:"
-msgstr ""
+msgstr "Offentlig IP-adress:"
 
 #: xrc/NetLink.xrc:152
 msgid "Copy"
-msgstr ""
+msgstr "Kopiera"
 
 #: xrc/OAMViewer.xrc:4
 msgid "OAM Viewer"
