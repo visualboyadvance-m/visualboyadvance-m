@@ -21,6 +21,13 @@ if(X86_64 OR ARM64)
         ${CMAKE_SOURCE_DIR}/src
     )
 
+    # RpiProxyClient.h includes wx headers, so its users need them too.
+    # vcpkg puts them on the global include path, MinGW does not.
+    target_include_directories(vbam-rpi-proxy BEFORE PUBLIC
+        ${wxWidgets_INCLUDE_DIRS}
+    )
+    target_compile_options(vbam-rpi-proxy PUBLIC ${wxWidgets_CXX_FLAGS})
+
     target_link_libraries(vbam-rpi-proxy
         ${wxWidgets_LIBRARIES}
         shlwapi
