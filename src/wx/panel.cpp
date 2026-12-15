@@ -1129,9 +1129,9 @@ void GameArea::LoadGame(const wxString& load_path)
     // re-attach in the right one; never tear down an established network
     // session behind the user's back.
     //
-    // A network session that dropped and is reconnecting was for the game
-    // that was loaded before: stop it.
-    if (IsLinkReconnecting()) {
+    // A network session that dropped and is reconnecting or being resumed
+    // was for the game that was loaded before: stop it.
+    if (IsLinkReconnecting() || IsLinkResuming()) {
         CloseLink();
         systemScreenMessage(_("Link stopped"));
         mf->EnableNetworkMenu();
@@ -2593,6 +2593,17 @@ void GameArea::OnIdle(wxIdleEvent& event)
             return;
         }
 #endif  // defined(VBAM_ENABLE_DEBUGGER)
+
+#ifndef NO_LINK
+        // A network session's dropped connection is being resumed: the
+        // games wait for it, as on a paused emulator, and nothing they sent
+        // is lost (IsLinkResuming).
+        if (IsLinkResuming()) {
+            CheckLinkConnection();
+            wxMilliSleep(5);
+            return;
+        }
+#endif
 
         emusys->emuMain(emusys->emuCount);
 
