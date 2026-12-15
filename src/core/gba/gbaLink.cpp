@@ -1004,8 +1004,9 @@ static HANDLE linksync[4];
 [[maybe_unused]] static link_sem_t* linksync[4];
 #endif
 static int transfer_start_time_from_master = 0;
-// The socket slave's lead on the master's transfer stream kept at its last
-// transfer (see UpdateCableSocket): linktime started from it.
+// The socket slave's lead on the master's transfer stream, kept from one
+// transfer to the next (see UpdateCableSocket); linktime counts from the
+// last transfer.
 static int sock_slave_lead = 0;
 #if (defined __WIN32__ || defined _WIN32)
 static HANDLE mmf = NULL;
@@ -2371,8 +2372,9 @@ static bool AnyLinkStreamSuspended();
 
 // How long a transfer whose connection dropped waits for it to be resumed,
 // holding the emulation, before it lets the game run on (the frontends then
-// hold it between frames).
-static const int kLinkResumeWaitMs = 10000;
+// hold it between frames). A resume takes a few round trips; much longer and
+// the window would freeze.
+static const int kLinkResumeWaitMs = 2500;
 
 void CheckLinkConnection()
 {
@@ -3945,7 +3947,7 @@ static void UpdateCableSocket(int ticks)
                 // stays frozen with it. Against a master too old to send
                 // keepalives the hold lets go after kSockHoldDryMs of
                 // silence instead, as it cannot tell.
-                if (linktime > kMaxLinkClockAheadTicks
+                if (linktime + sock_slave_lead > kMaxLinkClockAheadTicks
                     && sock_session_live && !sock_hold_released
                     && (READ16LE(&g_ioMem[COMM_SIOCNT]) & 0x4000)) {
                     int dry = 0;
@@ -3997,19 +3999,13 @@ static void UpdateCableSocket(int ticks)
         // Pace our reply to the master's inter-transfer gap, but never
         // wait out a clock desync bigger than the cap: past it the master
         // is only serving dead air waiting for our reply.
+        // The whole gap, always: the game loads its reply some time into
+        // it, as late as two thirds of the way (Advance Wars), and a reply
+        // taken sooner is the word before. The lead kept below is never
+        // made up by answering early.
         if (transfer_start_time_from_master - linktime > kMaxLinkClockLagTicks)
             linktime = transfer_start_time_from_master;
         if (linktime < transfer_start_time_from_master)
-            return;
-        // The lead kept from earlier transfers (below) is made up by
-        // answering this transfer early, but never before half its gap has
-        // run on this side: the game loads its reply some time into the
-        // gap, and a lead of up to the cap (three frames) could take a gap
-        // whole -- Advance Wars, which loads its reply 23000 cycles into a
-        // 105000-cycle gap after a pause, sent its last word again.
-        if (sock_slave_lead > linktime)
-            sock_slave_lead = 0; // linktime started over since
-        if (linktime - sock_slave_lead < transfer_start_time_from_master / 2)
             return;
         cable_data[linkid] = READ16LE(&g_ioMem[COMM_SIODATA8]);
 
@@ -4028,12 +4024,17 @@ static void UpdateCableSocket(int ticks)
         // three frames a transfer, and Pokémon's block exchange, some
         // twenty transfers a frame, put the slave's game a block ahead of
         // the master's (each sent its block while the other sent zeros).
-        linktime -= transfer_start_time_from_master;
-        if (linktime < 0)
-            linktime = 0;
-        if (linktime > kMaxLinkClockAheadTicks)
-            linktime = kMaxLinkClockAheadTicks;
-        sock_slave_lead = linktime;
+        // It is kept apart from linktime, which counts this transfer's
+        // time from 0 (the 2-player completion below). A slave at the cap
+        // is held after every transfer until the master's next start, and
+        // then runs the master's gap and answers: the gaps its game sees
+        // are the master's.
+        sock_slave_lead += linktime - transfer_start_time_from_master;
+        if (sock_slave_lead < 0)
+            sock_slave_lead = 0;
+        if (sock_slave_lead > kMaxLinkClockAheadTicks)
+            sock_slave_lead = kMaxLinkClockAheadTicks;
+        linktime = 0;
     }
 
     if (linkid && lanlink.numslaves == 1 && transfer_direction == RECEIVING
