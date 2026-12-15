@@ -1017,18 +1017,18 @@ msgstr "Conectar"
 
 #: guiinit.cpp:201
 msgid "Looking up..."
-msgstr ""
+msgstr "Olhando pra cima..."
 
 #: guiinit.cpp:294
 msgid "Unavailable"
-msgstr ""
+msgstr "Indisponível"
 
 #: guiinit.cpp:304
 #, c-format
 msgid ""
 "Your router's internet address, %s, is carrier-grade NAT: players on the "
 "internet cannot connect to this computer, even with the port forwarded."
-msgstr ""
+msgstr "O endereço de internet do seu roteador, %s, é NAT de grau operador: os jogadores na internet não podem se conectar a este computador, mesmo com a porta aberta."
 
 #: guiinit.cpp:307
 #, c-format
@@ -1036,7 +1036,7 @@ msgid ""
 "Your router's internet address, %s, is private (it is behind another "
 "router): players on the internet cannot connect unless that router forwards "
 "the port too."
-msgstr ""
+msgstr "O endereço de internet do seu roteador, %s, é privado (está atrás de outro roteador): os jogadores na internet não podem se conectar a menos que o roteador abra a porta também."
 
 #: guiinit.cpp:349 guiinit.cpp:375
 msgid "You must enter a valid host name"
@@ -2625,7 +2625,7 @@ msgstr "Tipo de cabo do link"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:688
 msgid "Forward the link server port on the router with UPnP"
-msgstr ""
+msgstr "Abrir a porta do servidor do link no roteador com o UPnP"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:691
 msgid "Color darkness factor"
@@ -3494,19 +3494,19 @@ msgstr "Todos os jogadores entraram."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3842
 msgid "Link lost; waiting for the players to reconnect..."
-msgstr ""
+msgstr "Link perdido; esperando os jogadores se reconectarem..."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3844
 msgid "Link lost; reconnecting to the server..."
-msgstr ""
+msgstr "Link perdido; reconectando ao servidor..."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3878
 msgid "All players reconnected."
-msgstr ""
+msgstr "Todos os jogadores reconectados."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3879
 msgid "Reconnected to the server."
-msgstr ""
+msgstr "Reconectou com o servidor."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4404
 msgid "Server timed out."
@@ -5397,15 +5397,15 @@ msgstr "Porta:"
 
 #: xrc/NetLink.xrc:126
 msgid "Forward the port on the router (UPnP)"
-msgstr ""
+msgstr "Abrir a porta no roteador (UPnP)"
 
 #: xrc/NetLink.xrc:137
 msgid "Public IP:"
-msgstr ""
+msgstr "IP Público:"
 
 #: xrc/NetLink.xrc:152
 msgid "Copy"
-msgstr ""
+msgstr "Copiar"
 
 #: xrc/OAMViewer.xrc:4
 msgid "OAM Viewer"
