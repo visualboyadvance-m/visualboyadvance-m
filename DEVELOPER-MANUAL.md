@@ -281,8 +281,8 @@ answers will do, nothing checks them.
 The store password, the key password and the alias have to be the ones the
 build signs with. Those default to `android`, `android` and `androiddebugkey`,
 which is what the command above uses. To sign with something else, set
-`VBAM_ANDROID_KEYSTORE_PASS` and `VBAM_ANDROID_KEY_ALIAS` to match it, or point
-`VBAM_ANDROID_KEYSTORE` at an entirely different keystore.
+`ANDROID_KEYSTORE_PASS` and `ANDROID_KEY_ALIAS` to match it, or point
+`ANDROID_KEYSTORE` at an entirely different keystore.
 
 Keep this keystore. Android will not upgrade an installed app with a package
 signed by a different key, so a lost keystore means everyone has to uninstall

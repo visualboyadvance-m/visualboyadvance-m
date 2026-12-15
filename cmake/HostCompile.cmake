@@ -27,9 +27,9 @@ function(host_compile src dst_cmd)
             # NDK's clang, say -- reaches here and has no `cc`, so go looking
             # for a compiler that is actually installed. The target toolchain
             # is no use for this: it emits binaries for the target.
-            if(NOT VBAM_HOST_CC)
+            if(NOT HOST_CC)
                 if(APPLE AND EXISTS /usr/bin/clang)
-                    set(VBAM_HOST_CC /usr/bin/clang CACHE FILEPATH
+                    set(HOST_CC /usr/bin/clang CACHE FILEPATH
                         "C compiler that builds executables for the build host")
                 else()
                     if(CMAKE_HOST_WIN32)
@@ -46,32 +46,32 @@ function(host_compile src dst_cmd)
                     # program search -- the NDK's does -- and a plain
                     # find_program() picks that clang up and quietly builds
                     # for the target.
-                    find_program(VBAM_HOST_CC NAMES ${host_cc_names}
+                    find_program(HOST_CC NAMES ${host_cc_names}
                         PATHS ENV PATH NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH
                         DOC "C compiler that builds executables for the build host")
                 endif()
             endif()
 
-            if(NOT VBAM_HOST_CC)
+            if(NOT HOST_CC)
                 message(FATAL_ERROR
                     "No C compiler found that can build ${src} for this machine. "
                     "One is needed to build a tool the cross build runs during "
-                    "the build. Pass -DVBAM_HOST_CC=<path to a host cc>.")
+                    "the build. Pass -DHOST_CC=<path to a host cc>.")
             endif()
 
             # Guard against picking the cross toolchain back up: an NDK bin
             # directory on PATH would hand us a compiler for the target.
-            get_filename_component(host_cc_dir   "${VBAM_HOST_CC}"     DIRECTORY)
+            get_filename_component(host_cc_dir   "${HOST_CC}"     DIRECTORY)
             get_filename_component(target_cc_dir "${CMAKE_C_COMPILER}" DIRECTORY)
 
             if(host_cc_dir STREQUAL target_cc_dir)
                 message(FATAL_ERROR
-                    "The only C compiler found for this machine, ${VBAM_HOST_CC}, is the "
+                    "The only C compiler found for this machine, ${HOST_CC}, is the "
                     "cross toolchain's own and builds for the target. "
-                    "Pass -DVBAM_HOST_CC=<path to a host cc>.")
+                    "Pass -DHOST_CC=<path to a host cc>.")
             endif()
 
-            get_filename_component(host_cc_name "${VBAM_HOST_CC}" NAME_WE)
+            get_filename_component(host_cc_name "${HOST_CC}" NAME_WE)
 
             if(host_cc_name STREQUAL "cl")
                 # The MSVC driver spells its output option differently, and
@@ -81,14 +81,14 @@ function(host_compile src dst_cmd)
                 add_custom_command(
                     OUTPUT ${dst}
                     DEPENDS ${src}
-                    COMMAND ${VBAM_HOST_CC} /nologo ${src} /Fo:${dst}.obj /Fe:${dst}
+                    COMMAND ${HOST_CC} /nologo ${src} /Fo:${dst}.obj /Fe:${dst}
                     WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
                 )
             else()
                 add_custom_command(
                     OUTPUT ${dst}
                     DEPENDS ${src}
-                    COMMAND ${VBAM_HOST_CC} ${src} -o ${dst} ${link_flags}
+                    COMMAND ${HOST_CC} ${src} -o ${dst} ${link_flags}
                     WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
                 )
             endif()

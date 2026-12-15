@@ -165,7 +165,7 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
     # emerald_link_runner is a two-process debugging harness that drives a
     # real commercial ROM (Pokémon Emerald) through a link session with
     # scripted input and PNG frame dumps. The target always builds here;
-    # ctest registration is gated on the VBAM_TEST_EMERALD_* cache vars
+    # ctest registration is gated on the TEST_EMERALD_* cache vars
     # further down since the ROM cannot be bundled; without it the tests
     # replay recordings of the sessions. The battery save, the input scripts
     # and the recordings are vendored (emerald-fixtures.md).
@@ -359,7 +359,7 @@ endif()
 #
 # 1. Auto-fetch from upstream:
 #
-#       cmake -DVBAM_FETCH_TEST_ROMS=ON ...
+#       cmake -DFETCH_TEST_ROMS=ON ...
 #
 #    clones Blargg's gb-test-roms (`github.com/retrio/gb-test-roms`)
 #    into the build tree at configure time and points the per-suite
@@ -367,24 +367,24 @@ endif()
 #
 # 2. Point at a pre-installed local copy:
 #
-#       VBAM_TEST_GB_ROMS     — directory containing Blargg's
+#       TEST_GB_ROMS     — directory containing Blargg's
 #                               gb-test-roms (https://github.com/retrio/
 #                               gb-test-roms). Run with gb_suite_runner.
 #
-#       VBAM_TEST_GB_MTS_ROMS — extracted mts-*/acceptance directory of
+#       TEST_GB_MTS_ROMS — extracted mts-*/acceptance directory of
 #                               gekkio's mooneye-test-suite, instead of
 #                               the vendored mooneye/acceptance. Run
 #                               with gb_suite_runner.
 #
-#       VBAM_TEST_GBA_ROM     — full path to a different mGBA suite.gba
+#       TEST_GBA_ROM     — full path to a different mGBA suite.gba
 #                               than the vendored one. Run with
 #                               suite_runner.
 #
-#       VBAM_TEST_GBA_BIOS    — optional GBA BIOS for suite_runner. If
+#       TEST_GBA_BIOS    — optional GBA BIOS for suite_runner. If
 #                               unset, `--hle` is used instead.
 #
-#       VBAM_TEST_GB_CGB_BIOS — optional CGB boot ROM for gb_suite_runner.
-#       VBAM_TEST_GB_DMG_BIOS — optional DMG boot ROM for gb_suite_runner.
+#       TEST_GB_CGB_BIOS — optional CGB boot ROM for gb_suite_runner.
+#       TEST_GB_DMG_BIOS — optional DMG boot ROM for gb_suite_runner.
 #
 # Each test is registered only if its required ROM(s) exist. If they
 # don't, the test is logged as skipped at configure time and CTest
@@ -401,7 +401,7 @@ endif()
 # iteration.
 # -----------------------------------------------------------------------------
 
-option(VBAM_FETCH_TEST_ROMS
+option(FETCH_TEST_ROMS
        "Download GB accuracy test ROMs from their upstream repos at configure time and point the test infrastructure at them"
        OFF)
 
@@ -431,8 +431,8 @@ if(EXISTS "${_vbam_vendored_gba}")
         configure_file("${_vbam_vendored_sav}"
                        "${CMAKE_CURRENT_BINARY_DIR}/suite.sav" COPYONLY)
     endif()
-    if(NOT DEFINED VBAM_TEST_GBA_ROM)
-        set(VBAM_TEST_GBA_ROM "${CMAKE_CURRENT_BINARY_DIR}/suite.gba"
+    if(NOT DEFINED TEST_GBA_ROM)
+        set(TEST_GBA_ROM "${CMAKE_CURRENT_BINARY_DIR}/suite.gba"
             CACHE FILEPATH "mGBA suite.gba for the suite_runner test" FORCE)
     endif()
 
@@ -453,7 +453,7 @@ if(EXISTS "${_vbam_vendored_gba}")
     endif()
 endif()
 
-if(VBAM_FETCH_TEST_ROMS)
+if(FETCH_TEST_ROMS)
     set(_vbam_roms_dir "${CMAKE_BINARY_DIR}/_test_roms")
     file(MAKE_DIRECTORY "${_vbam_roms_dir}")
 
@@ -469,8 +469,8 @@ if(VBAM_FETCH_TEST_ROMS)
         SOURCE_DIR     "${_vbam_roms_dir}/gb-test-roms"
     )
     FetchContent_MakeAvailable(vbam_blargg_gb_test_roms)
-    if(NOT DEFINED VBAM_TEST_GB_ROMS)
-        set(VBAM_TEST_GB_ROMS "${_vbam_roms_dir}/gb-test-roms" CACHE PATH
+    if(NOT DEFINED TEST_GB_ROMS)
+        set(TEST_GB_ROMS "${_vbam_roms_dir}/gb-test-roms" CACHE PATH
             "Auto-fetched Blargg gb-test-roms")
     endif()
 endif()
@@ -485,41 +485,41 @@ function(_vbam_resolve_test_path var_name env_name doc)
     endif()
 endfunction()
 
-_vbam_resolve_test_path(VBAM_TEST_GB_ROMS    VBAM_TEST_GB_ROMS
+_vbam_resolve_test_path(TEST_GB_ROMS    TEST_GB_ROMS
     "Directory holding Blargg gb-test-roms for the gb_suite_runner test")
-_vbam_resolve_test_path(VBAM_TEST_GBA_ROM    VBAM_TEST_GBA_ROM
+_vbam_resolve_test_path(TEST_GBA_ROM    TEST_GBA_ROM
     "Path to mGBA suite.gba for the suite_runner test")
-_vbam_resolve_test_path(VBAM_TEST_GBA_BIOS   VBAM_TEST_GBA_BIOS
+_vbam_resolve_test_path(TEST_GBA_BIOS   TEST_GBA_BIOS
     "Optional GBA BIOS for suite_runner (otherwise HLE)")
-_vbam_resolve_test_path(VBAM_TEST_GB_CGB_BIOS VBAM_TEST_GB_CGB_BIOS
+_vbam_resolve_test_path(TEST_GB_CGB_BIOS TEST_GB_CGB_BIOS
     "Optional CGB boot ROM (2304 bytes) for gb_suite_runner")
-_vbam_resolve_test_path(VBAM_TEST_GB_DMG_BIOS VBAM_TEST_GB_DMG_BIOS
+_vbam_resolve_test_path(TEST_GB_DMG_BIOS TEST_GB_DMG_BIOS
     "Optional DMG boot ROM (256 bytes) for gb_suite_runner")
 
 # Pass-count baselines for CI. The runners exit 0 if the actual PASS
 # count is >= the floor below, else exit 2 (regression). These floors
 # are the empirically-stable PASS counts in the current tree; bump
 # them in lockstep with any improvement so a regression actually fails
-# CI. They can be overridden with -DVBAM_TEST_GBA_MIN_PASS=… etc.
-if(NOT DEFINED VBAM_TEST_GBA_MIN_PASS)
+# CI. They can be overridden with -DTEST_GBA_MIN_PASS=… etc.
+if(NOT DEFINED TEST_GBA_MIN_PASS)
     # 6760 of 7017 after the timer prescaler-phase / IRQ-latency-split /
     # GamePak-prefetch work (see the test-suite-accuracy commits).
     # Remaining known-failing groups: timer count-up value freezes and
     # part of the sums (~219), Timing C-loop/CpuSet (32), misc-edge
     # DMA-prefetch + H-blank flips (8), one period-1 Timer IRQ boundary.
-    set(VBAM_TEST_GBA_MIN_PASS 6760 CACHE STRING
+    set(TEST_GBA_MIN_PASS 6760 CACHE STRING
         "Floor PASS count for the GBA accuracy suite")
 endif()
-if(NOT DEFINED VBAM_TEST_GB_MIN_PASS)
+if(NOT DEFINED TEST_GB_MIN_PASS)
     # 58 of 58. oam_bug 7-timing_effect's single-ROM print buffer is
     # unbounded and self-corrupts under correct OAM-bug emulation; the
     # runner repairs that ROM defect at load time (see
     # patch_blargg_text_out_overflow in gb_suite_runner.cpp), letting
     # the ROM's own CRC check verify the emulation and report Passed.
-    set(VBAM_TEST_GB_MIN_PASS 58 CACHE STRING
+    set(TEST_GB_MIN_PASS 58 CACHE STRING
         "Floor PASS count for the Blargg gb-test-roms suite")
 endif()
-if(NOT DEFINED VBAM_TEST_GB_MTS_MIN_PASS)
+if(NOT DEFINED TEST_GB_MTS_MIN_PASS)
     # 75 of 75 mooneye-test-suite acceptance ROMs (mts-20240926-1737)
     # as of 2026-08-22: interrupt dispatch, boot state (DIV phase, IO
     # values, the DMG boot-ding channel state), IO read masks, the
@@ -527,7 +527,7 @@ if(NOT DEFINED VBAM_TEST_GB_MTS_MIN_PASS)
     # cycles, SCX/sprite mode-3 penalties, LCD-on glitch line, STAT
     # line persistence across LCD off/on, the vblank-entry OAM STAT
     # pulse and the boot-aligned serial clock.
-    set(VBAM_TEST_GB_MTS_MIN_PASS 75 CACHE STRING
+    set(TEST_GB_MTS_MIN_PASS 75 CACHE STRING
         "Floor PASS count for the mooneye-test-suite acceptance ROMs")
 endif()
 
@@ -543,15 +543,15 @@ endif()
 
 # GBA accuracy suite (mGBA suite.gba). The vendored pair is copied into the
 # build tree at configure time, so this exists by default; a user-supplied
-# VBAM_TEST_GBA_ROM overrides it.
-if(VBAM_TEST_GBA_ROM AND EXISTS "${VBAM_TEST_GBA_ROM}")
-    set(_gba_args "--min-pass" "${VBAM_TEST_GBA_MIN_PASS}")
-    if(VBAM_TEST_GBA_BIOS AND EXISTS "${VBAM_TEST_GBA_BIOS}")
-        list(APPEND _gba_args "--bios" "${VBAM_TEST_GBA_BIOS}")
+# TEST_GBA_ROM overrides it.
+if(TEST_GBA_ROM AND EXISTS "${TEST_GBA_ROM}")
+    set(_gba_args "--min-pass" "${TEST_GBA_MIN_PASS}")
+    if(TEST_GBA_BIOS AND EXISTS "${TEST_GBA_BIOS}")
+        list(APPEND _gba_args "--bios" "${TEST_GBA_BIOS}")
     else()
         list(APPEND _gba_args "--hle")
     endif()
-    list(APPEND _gba_args "${VBAM_TEST_GBA_ROM}")
+    list(APPEND _gba_args "${TEST_GBA_ROM}")
     add_test(NAME gba.suite
              COMMAND suite_runner ${_gba_args})
     # 1800s (30 min) accommodates Ubuntu/clang/debug CI runners with
@@ -562,54 +562,54 @@ if(VBAM_TEST_GBA_ROM AND EXISTS "${VBAM_TEST_GBA_ROM}")
         LABELS "gba;accuracy"
         TIMEOUT 1800)
     message(STATUS "vbam-core test: gba.suite enabled "
-        "(rom=${VBAM_TEST_GBA_ROM} floor=${VBAM_TEST_GBA_MIN_PASS})")
+        "(rom=${TEST_GBA_ROM} floor=${TEST_GBA_MIN_PASS})")
 else()
     message(VERBOSE
-        "vbam-core test: gba.suite SKIPPED — set VBAM_TEST_GBA_ROM to enable")
+        "vbam-core test: gba.suite SKIPPED — set TEST_GBA_ROM to enable")
 endif()
 
 # GB / GBC / SGB suite (Blargg's gb-test-roms)
-if(VBAM_TEST_GB_ROMS AND IS_DIRECTORY "${VBAM_TEST_GB_ROMS}")
-    set(_gb_args "--min-pass" "${VBAM_TEST_GB_MIN_PASS}")
-    if(VBAM_TEST_GB_CGB_BIOS AND EXISTS "${VBAM_TEST_GB_CGB_BIOS}")
-        list(APPEND _gb_args "--cgb-bios" "${VBAM_TEST_GB_CGB_BIOS}")
+if(TEST_GB_ROMS AND IS_DIRECTORY "${TEST_GB_ROMS}")
+    set(_gb_args "--min-pass" "${TEST_GB_MIN_PASS}")
+    if(TEST_GB_CGB_BIOS AND EXISTS "${TEST_GB_CGB_BIOS}")
+        list(APPEND _gb_args "--cgb-bios" "${TEST_GB_CGB_BIOS}")
     endif()
-    if(VBAM_TEST_GB_DMG_BIOS AND EXISTS "${VBAM_TEST_GB_DMG_BIOS}")
-        list(APPEND _gb_args "--dmg-bios" "${VBAM_TEST_GB_DMG_BIOS}")
+    if(TEST_GB_DMG_BIOS AND EXISTS "${TEST_GB_DMG_BIOS}")
+        list(APPEND _gb_args "--dmg-bios" "${TEST_GB_DMG_BIOS}")
     endif()
-    list(APPEND _gb_args "${VBAM_TEST_GB_ROMS}")
+    list(APPEND _gb_args "${TEST_GB_ROMS}")
     add_test(NAME gb.blargg
              COMMAND gb_suite_runner ${_gb_args})
     set_tests_properties(gb.blargg PROPERTIES
         LABELS "gb;accuracy"
         TIMEOUT 1200)
     message(STATUS "vbam-core test: gb.blargg enabled "
-        "(roms=${VBAM_TEST_GB_ROMS} floor=${VBAM_TEST_GB_MIN_PASS})")
+        "(roms=${TEST_GB_ROMS} floor=${TEST_GB_MIN_PASS})")
 else()
     message(VERBOSE
-        "vbam-core test: gb.blargg SKIPPED — set VBAM_TEST_GB_ROMS to enable")
+        "vbam-core test: gb.blargg SKIPPED — set TEST_GB_ROMS to enable")
 endif()
 
 # GB accuracy suite (gekkio's mooneye-test-suite acceptance ROMs). The
 # acceptance set is vendored in mooneye/acceptance (MIT, see
-# mooneye/README.md), so this runs by default; VBAM_TEST_GB_MTS_ROMS
+# mooneye/README.md), so this runs by default; TEST_GB_MTS_ROMS
 # points it at another extracted mts-*/acceptance directory instead. The
 # runner's mooneye detection keys off the "mooneye" / "mts-" path
 # component and the Fibonacci serial-byte protocol.
-if(NOT VBAM_TEST_GB_MTS_ROMS
+if(NOT TEST_GB_MTS_ROMS
         AND IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/mooneye/acceptance")
-    set(VBAM_TEST_GB_MTS_ROMS "${CMAKE_CURRENT_SOURCE_DIR}/mooneye/acceptance")
+    set(TEST_GB_MTS_ROMS "${CMAKE_CURRENT_SOURCE_DIR}/mooneye/acceptance")
 endif()
-if(VBAM_TEST_GB_MTS_ROMS AND IS_DIRECTORY "${VBAM_TEST_GB_MTS_ROMS}")
+if(TEST_GB_MTS_ROMS AND IS_DIRECTORY "${TEST_GB_MTS_ROMS}")
     add_test(NAME gb.mooneye
              COMMAND gb_suite_runner
-                     "--min-pass" "${VBAM_TEST_GB_MTS_MIN_PASS}"
-                     "${VBAM_TEST_GB_MTS_ROMS}")
+                     "--min-pass" "${TEST_GB_MTS_MIN_PASS}"
+                     "${TEST_GB_MTS_ROMS}")
     set_tests_properties(gb.mooneye PROPERTIES
         LABELS "gb;accuracy"
         TIMEOUT 1200)
     message(STATUS "vbam-core test: gb.mooneye enabled "
-        "(roms=${VBAM_TEST_GB_MTS_ROMS} floor=${VBAM_TEST_GB_MTS_MIN_PASS})")
+        "(roms=${TEST_GB_MTS_ROMS} floor=${TEST_GB_MTS_MIN_PASS})")
 
     # The same ROMs with a Game Boy link up, over IPC and over TCP on
     # 127.0.0.1, to a second gb_suite_runner process running an echo
@@ -620,9 +620,9 @@ if(VBAM_TEST_GB_MTS_ROMS AND IS_DIRECTORY "${VBAM_TEST_GB_MTS_ROMS}")
         foreach(_mode ipc socket)
             add_test(NAME gb.mooneye.link.${_mode}
                      COMMAND gb_suite_runner
-                             "--min-pass" "${VBAM_TEST_GB_MTS_MIN_PASS}"
+                             "--min-pass" "${TEST_GB_MTS_MIN_PASS}"
                              "--link" "${_mode}"
-                             "${VBAM_TEST_GB_MTS_ROMS}")
+                             "${TEST_GB_MTS_ROMS}")
             set_tests_properties(gb.mooneye.link.${_mode} PROPERTIES
                 LABELS "gb;accuracy;link"
                 TIMEOUT 600)
@@ -630,13 +630,13 @@ if(VBAM_TEST_GB_MTS_ROMS AND IS_DIRECTORY "${VBAM_TEST_GB_MTS_ROMS}")
     endif()
 else()
     message(VERBOSE
-        "vbam-core test: gb.mooneye SKIPPED — set VBAM_TEST_GB_MTS_ROMS to enable")
+        "vbam-core test: gb.mooneye SKIPPED — set TEST_GB_MTS_ROMS to enable")
 endif()
 
 # Pokémon Emerald two-process link sessions over IPC and sockets: a trade
 # in the Trade Center and a single battle in the Colosseum
 # (link.emerald.{trade,battle}.{ipc,socket}). Played for real they need the
-# commercial ROM, which cannot be bundled: set VBAM_TEST_EMERALD_ROM. Without
+# commercial ROM, which cannot be bundled: set TEST_EMERALD_ROM. Without
 # it the same tests replay recordings of those sessions
 # (emerald_{trade,battle}_p{0,1}.linktrace.gz): each side makes the game's
 # register writes at the recorded times, and every transfer must deliver
@@ -653,29 +653,29 @@ endif()
 # the runner loads read-only. The cache vars override the vendored
 # defaults:
 #
-#   VBAM_TEST_EMERALD_ROM      — path to the Emerald ROM (required)
-#   VBAM_TEST_EMERALD_SAV0/1   — per-player battery saves
+#   TEST_EMERALD_ROM      — path to the Emerald ROM (required)
+#   TEST_EMERALD_SAV0/1   — per-player battery saves
 #                                (default: emerald.sav)
-#   VBAM_TEST_EMERALD_SCRIPTS  — directory containing the
+#   TEST_EMERALD_SCRIPTS  — directory containing the
 #                                emerald_{trade,battle}_p{0,1}.script and
 #                                emerald_rfu_{trade,battle}_p{0,1}.script
 #                                scenarios and the scripts they include
 #                                (default: this directory)
-set(_emerald_sav0 "${VBAM_TEST_EMERALD_SAV0}")
+set(_emerald_sav0 "${TEST_EMERALD_SAV0}")
 if(NOT _emerald_sav0)
     set(_emerald_sav0 "${CMAKE_CURRENT_SOURCE_DIR}/emerald.sav")
 endif()
-set(_emerald_sav1 "${VBAM_TEST_EMERALD_SAV1}")
+set(_emerald_sav1 "${TEST_EMERALD_SAV1}")
 if(NOT _emerald_sav1)
     set(_emerald_sav1 "${CMAKE_CURRENT_SOURCE_DIR}/emerald.sav")
 endif()
-set(_emerald_scripts "${VBAM_TEST_EMERALD_SCRIPTS}")
+set(_emerald_scripts "${TEST_EMERALD_SCRIPTS}")
 if(NOT _emerald_scripts)
     set(_emerald_scripts "${CMAKE_CURRENT_SOURCE_DIR}")
 endif()
 if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID
         AND NOT CMAKE_CROSSCOMPILING
-        AND VBAM_TEST_EMERALD_ROM AND EXISTS "${VBAM_TEST_EMERALD_ROM}"
+        AND TEST_EMERALD_ROM AND EXISTS "${TEST_EMERALD_ROM}"
         AND EXISTS "${_emerald_sav0}" AND EXISTS "${_emerald_sav1}"
         AND EXISTS "${_emerald_scripts}/emerald_club.script")
     foreach(_scenario trade battle)
@@ -686,7 +686,7 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID
             file(MAKE_DIRECTORY "${_dump}")
             add_test(NAME link.emerald.${_scenario}.${_mode}
                      COMMAND emerald_link_runner --mode ${_mode}
-                         --rom "${VBAM_TEST_EMERALD_ROM}"
+                         --rom "${TEST_EMERALD_ROM}"
                          --sav0 "${_emerald_sav0}"
                          --sav1 "${_emerald_sav1}"
                          --script0 "${_emerald_scripts}/emerald_${_scenario}_p0.script"
@@ -703,7 +703,7 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID
             file(MAKE_DIRECTORY "${_dump}")
             add_test(NAME link.emerald.${_scenario}.rfu.${_mode}
                      COMMAND emerald_link_runner --mode ${_mode} --link rfu
-                         --rom "${VBAM_TEST_EMERALD_ROM}"
+                         --rom "${TEST_EMERALD_ROM}"
                          --sav0 "${_emerald_sav0}"
                          --sav1 "${_emerald_sav1}"
                          --script0 "${_emerald_scripts}/emerald_rfu_${_scenario}_p0.script"
@@ -720,7 +720,7 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID
         file(MAKE_DIRECTORY "${_dump}")
         add_test(NAME link.emerald.${_scenario}.rfu.socket.latency
                  COMMAND emerald_link_runner --mode socket --link rfu
-                     --rom "${VBAM_TEST_EMERALD_ROM}"
+                     --rom "${TEST_EMERALD_ROM}"
                      --sav0 "${_emerald_sav0}"
                      --sav1 "${_emerald_sav1}"
                      --script0 "${_emerald_scripts}/emerald_rfu_${_scenario}_p0.script"
@@ -733,7 +733,7 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID
         file(MAKE_DIRECTORY "${_dump}")
         add_test(NAME link.emerald.${_scenario}.rfu.socket.internet
                  COMMAND emerald_link_runner --mode socket --link rfu
-                     --rom "${VBAM_TEST_EMERALD_ROM}"
+                     --rom "${TEST_EMERALD_ROM}"
                      --sav0 "${_emerald_sav0}"
                      --sav1 "${_emerald_sav1}"
                      --script0 "${_emerald_scripts}/emerald_rfu_${_scenario}_p0.script"
@@ -751,7 +751,7 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID
     file(MAKE_DIRECTORY "${_dump}")
     add_test(NAME link.emerald.battle.rfu.socket.latency100
              COMMAND emerald_link_runner --mode socket --link rfu
-                 --rom "${VBAM_TEST_EMERALD_ROM}"
+                 --rom "${TEST_EMERALD_ROM}"
                  --sav0 "${_emerald_sav0}"
                  --sav1 "${_emerald_sav1}"
                  --script0 "${_emerald_scripts}/emerald_rfu_battle_p0.script"
@@ -773,7 +773,7 @@ elseif(TARGET emerald_link_runner)
         endforeach()
     endforeach()
     message(VERBOSE "vbam-core test: link.emerald.* replay recordings; set "
-        "VBAM_TEST_EMERALD_ROM to play them")
+        "TEST_EMERALD_ROM to play them")
 endif()
 if(TARGET emerald_link_runner)
     foreach(_scenario trade battle)
@@ -801,7 +801,7 @@ endif()
 # exchange names in the lobby, and each moves a unit and ends its turn;
 # each side checks the partner's name and move as they arrived over the
 # link, and that both reach day 2 (advancewars-fixtures.md). Played for
-# real it needs the commercial ROM: set VBAM_TEST_ADVANCE_WARS_ROM to a US
+# real it needs the commercial ROM: set TEST_ADVANCE_WARS_ROM to a US
 # Advance Wars (AWRE). Without it the same tests replay the recording of
 # that session (advancewars_versus_p{0,1}.linktrace.gz).
 # link.advancewars.versus.socket.latency replays it over a link 50 ms each
@@ -810,22 +810,22 @@ endif()
 # support, and its Single-Pak (download) play needs a BIOS-booted second
 # GBA with no cartridge, which the runner does not emulate.
 #
-#   VBAM_TEST_ADVANCE_WARS_ROM     — path to the Advance Wars ROM
-#   VBAM_TEST_ADVANCE_WARS_SCRIPTS — directory with the scripts and saves
+#   TEST_ADVANCE_WARS_ROM     — path to the Advance Wars ROM
+#   TEST_ADVANCE_WARS_SCRIPTS — directory with the scripts and saves
 #                                    (default: this directory)
-set(_advancewars_dir "${VBAM_TEST_ADVANCE_WARS_SCRIPTS}")
+set(_advancewars_dir "${TEST_ADVANCE_WARS_SCRIPTS}")
 if(NOT _advancewars_dir)
     set(_advancewars_dir "${CMAKE_CURRENT_SOURCE_DIR}")
 endif()
 if(TARGET emerald_link_runner
-        AND VBAM_TEST_ADVANCE_WARS_ROM AND EXISTS "${VBAM_TEST_ADVANCE_WARS_ROM}"
+        AND TEST_ADVANCE_WARS_ROM AND EXISTS "${TEST_ADVANCE_WARS_ROM}"
         AND EXISTS "${_advancewars_dir}/advancewars_link.script")
     foreach(_mode ipc socket)
         set(_dump "${CMAKE_CURRENT_BINARY_DIR}/advancewars-versus-${_mode}")
         file(MAKE_DIRECTORY "${_dump}")
         add_test(NAME link.advancewars.versus.${_mode}
                  COMMAND emerald_link_runner --mode ${_mode}
-                     --rom "${VBAM_TEST_ADVANCE_WARS_ROM}" --no-rtc
+                     --rom "${TEST_ADVANCE_WARS_ROM}" --no-rtc
                      --sav0 "${_advancewars_dir}/advancewars_p0.sav"
                      --sav1 "${_advancewars_dir}/advancewars_p1.sav"
                      --script0 "${_advancewars_dir}/advancewars_versus_p0.script"
@@ -865,17 +865,17 @@ endif()
 # Pokémon Crystal two-process Game Boy link sessions over the Game Boy
 # link (link.crystal.{trade,battle}.{ipc,socket}), with gb_link_runner, the
 # Game Boy counterpart of emerald_link_runner. Played for real they need the
-# commercial ROM, which cannot be bundled: set VBAM_TEST_CRYSTAL_ROM to a US
+# commercial ROM, which cannot be bundled: set TEST_CRYSTAL_ROM to a US
 # Pokémon Crystal 1.1. Without it the same tests replay vendored recordings
 # of the sessions (crystal_{trade,battle}_p{0,1}.linktrace.gz) through the
 # link, no ROM involved; link.crystal.{trade,battle}.socket.latency replays
 # them over a socket link 50 ms each way. The saves, scripts and recordings
 # are described in crystal-fixtures.md.
 #
-#   VBAM_TEST_CRYSTAL_ROM      — path to the Crystal ROM (required)
-#   VBAM_TEST_CRYSTAL_SAV0/1   — per-player battery saves (default:
+#   TEST_CRYSTAL_ROM      — path to the Crystal ROM (required)
+#   TEST_CRYSTAL_SAV0/1   — per-player battery saves (default:
 #                                crystal_cyndaquil.sav, crystal_totodile.sav)
-#   VBAM_TEST_CRYSTAL_SCRIPTS  — directory containing the
+#   TEST_CRYSTAL_SCRIPTS  — directory containing the
 #                                crystal_{trade,battle}_p{0,1}.script
 #                                (default: this directory)
 if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
@@ -889,20 +889,20 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
             "-framework CoreFoundation" ${LIBICONV_LIB})
     endif()
 
-    set(_crystal_sav0 "${VBAM_TEST_CRYSTAL_SAV0}")
+    set(_crystal_sav0 "${TEST_CRYSTAL_SAV0}")
     if(NOT _crystal_sav0)
         set(_crystal_sav0 "${CMAKE_CURRENT_SOURCE_DIR}/crystal_cyndaquil.sav")
     endif()
-    set(_crystal_sav1 "${VBAM_TEST_CRYSTAL_SAV1}")
+    set(_crystal_sav1 "${TEST_CRYSTAL_SAV1}")
     if(NOT _crystal_sav1)
         set(_crystal_sav1 "${CMAKE_CURRENT_SOURCE_DIR}/crystal_totodile.sav")
     endif()
-    set(_crystal_scripts "${VBAM_TEST_CRYSTAL_SCRIPTS}")
+    set(_crystal_scripts "${TEST_CRYSTAL_SCRIPTS}")
     if(NOT _crystal_scripts)
         set(_crystal_scripts "${CMAKE_CURRENT_SOURCE_DIR}")
     endif()
 
-    if(VBAM_TEST_CRYSTAL_ROM AND EXISTS "${VBAM_TEST_CRYSTAL_ROM}"
+    if(TEST_CRYSTAL_ROM AND EXISTS "${TEST_CRYSTAL_ROM}"
             AND EXISTS "${_crystal_sav0}" AND EXISTS "${_crystal_sav1}"
             AND EXISTS "${_crystal_scripts}/crystal_club.script")
         foreach(_scenario trade battle)
@@ -914,7 +914,7 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
                 # step, the wall clock does it, as for two GUI instances.
                 add_test(NAME link.crystal.${_scenario}.${_mode}
                          COMMAND gb_link_runner --mode ${_mode}
-                             --rom "${VBAM_TEST_CRYSTAL_ROM}"
+                             --rom "${TEST_CRYSTAL_ROM}"
                              --sav0 "${_crystal_sav0}"
                              --sav1 "${_crystal_sav1}"
                              --script0 "${_crystal_scripts}/crystal_${_scenario}_p0.script"
@@ -938,7 +938,7 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
             endforeach()
         endforeach()
         message(VERBOSE "vbam-core test: link.crystal.* replay recordings; set "
-            "VBAM_TEST_CRYSTAL_ROM to play them")
+            "TEST_CRYSTAL_ROM to play them")
     endif()
     foreach(_scenario trade battle)
         add_test(NAME link.crystal.${_scenario}.socket.latency

@@ -169,7 +169,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
 endif()
 
 # Retro68 has only static libraries and no libpthread.
-if(VBAM_STATIC AND NOT RETRO68)
+if(ENABLE_STATIC AND NOT RETRO68)
     if(APPLE)
         add_link_options($<$<COMPILE_LANGUAGE:CXX>:-static-libstdc++>)
     else()

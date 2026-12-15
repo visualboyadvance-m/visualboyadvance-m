@@ -161,13 +161,13 @@ if(VBAM_NEED_SDL)
     endif()
 
     if(ENABLE_SDL3)
-        if(VBAM_STATIC)
+        if(ENABLE_STATIC)
             set(VBAM_SDL_LIBS SDL3::SDL3-static ${SDL_LIBRARY_TEMP})
         else()
             set(VBAM_SDL_LIBS SDL3::SDL3        ${SDL_LIBRARY_TEMP})
         endif()
     else()
-        if(VBAM_STATIC)
+        if(ENABLE_STATIC)
             set(VBAM_SDL_LIBS SDL2::SDL2-static ${SDL_LIBRARY_TEMP})
         else()
             set(VBAM_SDL_LIBS SDL2::SDL2        ${SDL_LIBRARY_TEMP})
@@ -268,7 +268,7 @@ if(ENABLE_FFMPEG)
     # Toolchain-gcc-clang.cmake has already told to link both halves
     # statically. Drop the names, from the list and from the interfaces of the
     # imported targets that carry them.
-    if(VBAM_STATIC AND NOT RETRO68
+    if(ENABLE_STATIC AND NOT RETRO68
             AND (CMAKE_CXX_COMPILER_ID STREQUAL "GNU"
                  OR CMAKE_CXX_COMPILER_ID STREQUAL "Clang"))
         macro(vbam_strip_cxx_runtime list_var context)
@@ -356,7 +356,7 @@ if(ENABLE_FFMPEG)
         set(WIN32_MEDIA_FOUNDATION_LIBS dxva2 evr mf mfplat mfplay mfreadwrite mfuuid amstrmid strmiids)
         list(APPEND FFMPEG_LIBRARIES secur32 bcrypt ncrypt ${WIN32_MEDIA_FOUNDATION_LIBS} dwrite msimg32 ntdll crypt32 ole32)
 
-        if(MSYS2 AND VBAM_STATIC AND NOT CMAKE_TOOLCHAIN_FILE MATCHES "vcpkg")
+        if(MSYS2 AND ENABLE_STATIC AND NOT CMAKE_TOOLCHAIN_FILE MATCHES "vcpkg")
             # Use --start-group/--end-group to handle circular dependencies
             # between the many transitive static libraries.
             list(APPEND FFMPEG_LIBRARIES "-Wl,--start-group")

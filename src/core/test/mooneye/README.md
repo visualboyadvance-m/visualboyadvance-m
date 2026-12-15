@@ -11,7 +11,7 @@ the release, without the `.sym` debug symbols that come with them.
 - License: MIT, see `LICENSE` (copied from the archive)
 
 `gb.mooneye` runs `gb_suite_runner` over this directory by default
-(`VBAM_TEST_GB_MTS_ROMS` points it at another copy), and
+(`TEST_GB_MTS_ROMS` points it at another copy), and
 `gb.mooneye.link.ipc` and `gb.mooneye.link.socket` run it again with a
 Game Boy link up to a second emulator process. The runner recognizes
 the ROMs as Mooneye tests by the `mooneye` in their path, so keep that in
@@ -22,5 +22,5 @@ Each test reports through the serial port: Fibonacci bytes
 
 To update, download a newer release from the page above, replace
 `acceptance/` with its `acceptance/*.gb` files, update `LICENSE` and the
-version, URL and checksum here, and set `VBAM_TEST_GB_MTS_MIN_PASS` in
+version, URL and checksum here, and set `TEST_GB_MTS_MIN_PASS` in
 `src/core/test/CMakeLists.txt` to the new pass count.

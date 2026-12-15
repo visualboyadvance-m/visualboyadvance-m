@@ -1,3 +1,60 @@
+# Settings that had a VBAM_ prefix: one given the old way (on the command
+# line, or in the cache of an older build directory) carries over to its new
+# name, with a warning.
+foreach(_vbam_renamed
+        STATIC:ENABLE_STATIC
+        FETCH_TEST_ROMS:FETCH_TEST_ROMS
+        HOST_CC:HOST_CC
+        ANDROID_SDL3_PREFIX:ANDROID_SDL3_PREFIX
+        ANDROID_KEYSTORE:ANDROID_KEYSTORE
+        ANDROID_KEY_ALIAS:ANDROID_KEY_ALIAS
+        ANDROID_KEYSTORE_PASS:ANDROID_KEYSTORE_PASS
+        APKSIGNER:APKSIGNER
+        APKSIGNER_JVM_OPTS:APKSIGNER_JVM_OPTS
+        UPDATER_CHANNEL:UPDATER_CHANNEL
+        UPDATER_NIGHTLY_GRACE_HOURS:UPDATER_NIGHTLY_GRACE_HOURS
+        UPDATER_EDDSA_PUBLIC_KEY:UPDATER_EDDSA_PUBLIC_KEY
+        TEST_GBA_ROM:TEST_GBA_ROM
+        TEST_GBA_BIOS:TEST_GBA_BIOS
+        TEST_GBA_MIN_PASS:TEST_GBA_MIN_PASS
+        TEST_GB_ROMS:TEST_GB_ROMS
+        TEST_GB_CGB_BIOS:TEST_GB_CGB_BIOS
+        TEST_GB_DMG_BIOS:TEST_GB_DMG_BIOS
+        TEST_GB_MIN_PASS:TEST_GB_MIN_PASS
+        TEST_GB_MTS_ROMS:TEST_GB_MTS_ROMS
+        TEST_GB_MTS_MIN_PASS:TEST_GB_MTS_MIN_PASS
+        TEST_EMERALD_ROM:TEST_EMERALD_ROM
+        TEST_EMERALD_SAV0:TEST_EMERALD_SAV0
+        TEST_EMERALD_SAV1:TEST_EMERALD_SAV1
+        TEST_EMERALD_SCRIPTS:TEST_EMERALD_SCRIPTS
+        TEST_CRYSTAL_ROM:TEST_CRYSTAL_ROM
+        TEST_CRYSTAL_SAV0:TEST_CRYSTAL_SAV0
+        TEST_CRYSTAL_SAV1:TEST_CRYSTAL_SAV1
+        TEST_CRYSTAL_SCRIPTS:TEST_CRYSTAL_SCRIPTS
+        TEST_ADVANCE_WARS_ROM:TEST_ADVANCE_WARS_ROM
+        TEST_ADVANCE_WARS_SCRIPTS:TEST_ADVANCE_WARS_SCRIPTS)
+    string(REPLACE ":" ";" _vbam_renamed "${_vbam_renamed}")
+    list(GET _vbam_renamed 0 _vbam_old)
+    list(GET _vbam_renamed 1 _vbam_new)
+    if(DEFINED VBAM_${_vbam_old})
+        if(NOT DEFINED ${_vbam_new})
+            get_property(_vbam_type CACHE VBAM_${_vbam_old} PROPERTY TYPE)
+            if(NOT _vbam_type OR _vbam_type STREQUAL "UNINITIALIZED")
+                set(_vbam_type STRING)
+            endif()
+            set(${_vbam_new} "${VBAM_${_vbam_old}}" CACHE ${_vbam_type} "")
+        endif()
+        message(DEPRECATION
+            "VBAM_${_vbam_old} is now ${_vbam_new}; set that instead.")
+        unset(VBAM_${_vbam_old} CACHE)
+        unset(VBAM_${_vbam_old})
+    endif()
+endforeach()
+unset(_vbam_renamed)
+unset(_vbam_old)
+unset(_vbam_new)
+unset(_vbam_type)
+
 option(BUILD_TESTING "Build testing" ON)
 option(BUILD_SHARED_LIBS "Build dynamic libraries" OFF)
 option(COMPILE_ONLY "Compile source files only, skip linking executables" OFF)
@@ -118,27 +175,27 @@ if(ENABLE_WX AND NOT WIN32 AND NOT APPLE AND NOT ANDROID AND NOT VBAM_TARGET_RET
 endif()
 
 # Static linking
-set(VBAM_STATIC_DEFAULT OFF)
+set(ENABLE_STATIC_DEFAULT OFF)
 if(VCPKG_TARGET_TRIPLET MATCHES -static OR CMAKE_TOOLCHAIN_FILE MATCHES "mxe|-static")
-    set(VBAM_STATIC_DEFAULT ON)
+    set(ENABLE_STATIC_DEFAULT ON)
 elseif(MINGW OR MSYS2 OR VBAM_TARGET_RETRO68)
     # Default to static builds on MinGW and all MSYS2 envs, and on Retro68,
     # which only makes static libraries.
-    set(VBAM_STATIC_DEFAULT ON)
+    set(ENABLE_STATIC_DEFAULT ON)
 endif()
 
-option(VBAM_STATIC "Try to link all libraries statically" ${VBAM_STATIC_DEFAULT})
+option(ENABLE_STATIC "Try to link all libraries statically" ${ENABLE_STATIC_DEFAULT})
 
 # This is a commonly used CMake option.
 if(DEFINED ENABLE_SHARED)
    if(NOT ENABLE_SHARED)
-      set(VBAM_STATIC ON)
+      set(ENABLE_STATIC ON)
    else()
-      set(VBAM_STATIC OFF)
+      set(ENABLE_STATIC OFF)
    endif()
 endif()
 
-if(VBAM_STATIC)
+if(ENABLE_STATIC)
     set(SDL2_STATIC ON)
     set(SDL3_STATIC ON)
     set(SFML_STATIC_LIBRARIES ON)
@@ -232,7 +289,7 @@ if(NOT VBAM_NEED_SDL)
 elseif(ANDROID)
     # SDL3 for Android is resolved from, in order of precedence:
     #
-    #   1. VBAM_ANDROID_SDL3_PREFIX, a custom/patched SDL3 install -- this is
+    #   1. ANDROID_SDL3_PREFIX, a custom/patched SDL3 install -- this is
     #      how external-native-window video support is supplied (see
     #      SDL_SetAndroidExternalWindow).
     #   2. A working CMake package config, which is what the vcpkg sdl3 port
@@ -242,26 +299,26 @@ elseif(ANDROID)
     #      "<prefix>/lib/libSDL3.so" and so fails find_package()'s import check;
     #      the target has to be built by hand from the real per-ABI paths.
     #      Later NDKs ship no SDL3 at all, so this step usually finds nothing.
-    set(VBAM_ANDROID_SDL3_PREFIX "" CACHE PATH
+    set(ANDROID_SDL3_PREFIX "" CACHE PATH
         "Prefix of a custom/patched SDL3 install for Android (lib/libSDL3.so + include)")
 
     unset(_vbam_sdl3_lib)
     unset(_vbam_sdl3_inc)
 
-    if(VBAM_ANDROID_SDL3_PREFIX AND NOT TARGET SDL3::SDL3)
+    if(ANDROID_SDL3_PREFIX AND NOT TARGET SDL3::SDL3)
         foreach(_vbam_sdl3_suffix .so .a)
-            if(EXISTS "${VBAM_ANDROID_SDL3_PREFIX}/lib/libSDL3${_vbam_sdl3_suffix}")
-                set(_vbam_sdl3_lib "${VBAM_ANDROID_SDL3_PREFIX}/lib/libSDL3${_vbam_sdl3_suffix}")
-                set(_vbam_sdl3_inc "${VBAM_ANDROID_SDL3_PREFIX}/include")
+            if(EXISTS "${ANDROID_SDL3_PREFIX}/lib/libSDL3${_vbam_sdl3_suffix}")
+                set(_vbam_sdl3_lib "${ANDROID_SDL3_PREFIX}/lib/libSDL3${_vbam_sdl3_suffix}")
+                set(_vbam_sdl3_inc "${ANDROID_SDL3_PREFIX}/include")
                 break()
             endif()
         endforeach()
 
         if(_vbam_sdl3_lib)
-            message(STATUS "Using custom Android SDL3 from ${VBAM_ANDROID_SDL3_PREFIX}")
+            message(STATUS "Using custom Android SDL3 from ${ANDROID_SDL3_PREFIX}")
         else()
             message(FATAL_ERROR
-                "VBAM_ANDROID_SDL3_PREFIX is set to ${VBAM_ANDROID_SDL3_PREFIX}, which "
+                "ANDROID_SDL3_PREFIX is set to ${ANDROID_SDL3_PREFIX}, which "
                 "has neither lib/libSDL3.so nor lib/libSDL3.a")
         endif()
     endif()
@@ -312,7 +369,7 @@ elseif(ANDROID)
     if(NOT TARGET SDL3::SDL3)
         message(FATAL_ERROR
             "SDL3 not found for Android ABI ${CMAKE_ANDROID_ARCH_ABI}. Install the "
-            "vcpkg sdl3 port for this triplet, or set VBAM_ANDROID_SDL3_PREFIX to an "
+            "vcpkg sdl3 port for this triplet, or set ANDROID_SDL3_PREFIX to an "
             "SDL3 install providing lib/libSDL3.so (or .a) and include/SDL3.")
     endif()
 
@@ -727,7 +784,7 @@ if(ENABLE_ONLINEUPDATES AND NOT ENABLE_WXSPARKLE AND NOT (WIN32 OR APPLE))
 endif()
 option(HTTPS "Use https URL for the update feed" ON)
 # Set by the nightly builders: the online updater then checks the nightly
-# server instead of appcast.xml (see VBAM_UPDATER_CHANNEL in src/wx).
+# server instead of appcast.xml (see UPDATER_CHANNEL in src/wx).
 option(NIGHTLY_BUILD "This is a nightly build: update from the nightly server" OFF)
 
 # We generally don't want LTO when debugging because it makes linking slow.
@@ -847,7 +904,7 @@ if(FAudio_FOUND)
     endforeach()
 
     # For static libraries without INTERFACE_LINK_LIBRARIES, check symbols.
-    if(NOT WIN32 AND NOT _faudio_sdl_mismatch AND VBAM_STATIC)
+    if(NOT WIN32 AND NOT _faudio_sdl_mismatch AND ENABLE_STATIC)
         foreach(_faudio_target FAudio::FAudio-static FAudio::FAudio)
             if(TARGET ${_faudio_target})
                 get_target_property(_faudio_location ${_faudio_target} IMPORTED_LOCATION)
@@ -885,7 +942,7 @@ if(FAudio_FOUND)
     endif()
 
     # For dynamic libraries, also check with ldd/otool if target properties didn't help.
-    if(NOT WIN32 AND NOT _faudio_sdl_mismatch AND NOT VBAM_STATIC)
+    if(NOT WIN32 AND NOT _faudio_sdl_mismatch AND NOT ENABLE_STATIC)
         foreach(_faudio_target FAudio::FAudio-shared FAudio::FAudio)
             if(TARGET ${_faudio_target})
                 get_target_property(_faudio_location ${_faudio_target} IMPORTED_LOCATION)

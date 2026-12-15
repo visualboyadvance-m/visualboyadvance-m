@@ -3,7 +3,7 @@
 // macOS, Linux and classic Mac OS. It is linked statically and its UI runs in
 // this application's main thread.
 //
-// A stable build (VBAM_UPDATER_CHANNEL, see src/wx/CMakeLists.txt) checks
+// A stable build (UPDATER_CHANNEL, see src/wx/CMakeLists.txt) checks
 // appcast.xml; a nightly build (VBAM_UPDATER_NIGHTLY) checks for this
 // platform's file on the nightly server, whose directory listing has no feed:
 // wxSparkle takes the file's date there as its version, verifies it against

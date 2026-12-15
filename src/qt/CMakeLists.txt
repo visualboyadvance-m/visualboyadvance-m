@@ -380,7 +380,7 @@ function(configure_qt_target target)
         target_compile_definitions(${target} PRIVATE VBAM_ENABLE_FAUDIO)
         if(APPLE AND NOT CMAKE_TOOLCHAIN_FILE MATCHES "vcpkg")
             target_link_libraries(${target} PRIVATE FAudio)
-        elseif(VBAM_STATIC AND TARGET FAudio::FAudio-static)
+        elseif(ENABLE_STATIC AND TARGET FAudio::FAudio-static)
             target_link_libraries(${target} PRIVATE FAudio::FAudio-static)
         else()
             target_link_libraries(${target} PRIVATE FAudio::FAudio)
@@ -599,27 +599,27 @@ if(ANDROID AND NOT COMPILE_ONLY)
         set(vbam_home "$ENV{HOME}")
     endif()
 
-    set(VBAM_ANDROID_KEYSTORE "${vbam_home}/.codesign/android_debug.keystore"
+    set(ANDROID_KEYSTORE "${vbam_home}/.codesign/android_debug.keystore"
         CACHE FILEPATH "Keystore the Android APK is signed with")
-    set(VBAM_ANDROID_KEY_ALIAS "androiddebugkey"
-        CACHE STRING "Key in VBAM_ANDROID_KEYSTORE the APK is signed with")
-    set(VBAM_ANDROID_KEYSTORE_PASS "android"
-        CACHE STRING "Password for VBAM_ANDROID_KEYSTORE and its key")
+    set(ANDROID_KEY_ALIAS "androiddebugkey"
+        CACHE STRING "Key in ANDROID_KEYSTORE the APK is signed with")
+    set(ANDROID_KEYSTORE_PASS "android"
+        CACHE STRING "Password for ANDROID_KEYSTORE and its key")
 
     file(GLOB vbam_build_tools LIST_DIRECTORIES true "${ANDROID_SDK_ROOT}/build-tools/*")
     list(SORT vbam_build_tools COMPARE NATURAL ORDER DESCENDING)
 
-    find_program(VBAM_APKSIGNER
+    find_program(APKSIGNER
         NAMES apksigner apksigner.bat
         HINTS ${vbam_build_tools}
     )
 
-    if(VBAM_APKSIGNER AND NOT DEFINED VBAM_APKSIGNER_JVM_OPTS)
+    if(APKSIGNER AND NOT DEFINED APKSIGNER_JVM_OPTS)
         # Silences a recent JDK's conscrypt native-access warnings; only used
         # when this JDK accepts the flag.
         set(vbam_native_access -J-enable-native-access=ALL-UNNAMED)
         execute_process(
-            COMMAND "${VBAM_APKSIGNER}" ${vbam_native_access} version
+            COMMAND "${APKSIGNER}" ${vbam_native_access} version
             RESULT_VARIABLE vbam_native_access_status
             OUTPUT_QUIET
             ERROR_QUIET
@@ -627,17 +627,17 @@ if(ANDROID AND NOT COMPILE_ONLY)
         if(NOT vbam_native_access_status EQUAL 0)
             set(vbam_native_access "")
         endif()
-        set(VBAM_APKSIGNER_JVM_OPTS "${vbam_native_access}" CACHE INTERNAL
+        set(APKSIGNER_JVM_OPTS "${vbam_native_access}" CACHE INTERNAL
             "JVM options apksigner is invoked with")
     endif()
 
     set(vbam_qt_sign_apk FALSE)
     if(UPSTREAM_RELEASE)
-        if(NOT VBAM_APKSIGNER)
+        if(NOT APKSIGNER)
             message(WARNING "No apksigner in ${ANDROID_SDK_ROOT}/build-tools or on the PATH; "
                             "the Qt APK will be left unsigned.")
-        elseif(NOT EXISTS "${VBAM_ANDROID_KEYSTORE}")
-            message(WARNING "No keystore at ${VBAM_ANDROID_KEYSTORE}; the Qt APK will be left "
+        elseif(NOT EXISTS "${ANDROID_KEYSTORE}")
+            message(WARNING "No keystore at ${ANDROID_KEYSTORE}; the Qt APK will be left "
                             "unsigned. See src/wx/CMakeLists.txt for how to make one.")
         else()
             set(vbam_qt_sign_apk TRUE)
@@ -646,11 +646,11 @@ if(ANDROID AND NOT COMPILE_ONLY)
 
     if(vbam_qt_sign_apk)
         set(vbam_qt_apk_commands
-            COMMAND "${VBAM_APKSIGNER}" ${VBAM_APKSIGNER_JVM_OPTS} sign
-                    --ks       "${VBAM_ANDROID_KEYSTORE}"
-                    --ks-pass  "pass:${VBAM_ANDROID_KEYSTORE_PASS}"
-                    --key-pass "pass:${VBAM_ANDROID_KEYSTORE_PASS}"
-                    --ks-key-alias "${VBAM_ANDROID_KEY_ALIAS}"
+            COMMAND "${APKSIGNER}" ${APKSIGNER_JVM_OPTS} sign
+                    --ks       "${ANDROID_KEYSTORE}"
+                    --ks-pass  "pass:${ANDROID_KEYSTORE_PASS}"
+                    --key-pass "pass:${ANDROID_KEYSTORE_PASS}"
+                    --ks-key-alias "${ANDROID_KEY_ALIAS}"
                     --v4-signing-enabled false
                     --out "${vbam_qt_apk_named}"
                     "${vbam_qt_apk_built}"
@@ -663,7 +663,7 @@ if(ANDROID AND NOT COMPILE_ONLY)
             COMMAND "${CMAKE_COMMAND}" -E echo
                     "  ${vbam_qt_apk_named} is unsigned and Android will not install it."
             COMMAND "${CMAKE_COMMAND}" -E echo
-                    "  Sign it with: apksigner ${VBAM_APKSIGNER_JVM_OPTS} sign --ks ${VBAM_ANDROID_KEYSTORE} --ks-key-alias ${VBAM_ANDROID_KEY_ALIAS} ${vbam_qt_apk_named}"
+                    "  Sign it with: apksigner ${APKSIGNER_JVM_OPTS} sign --ks ${ANDROID_KEYSTORE} --ks-key-alias ${ANDROID_KEY_ALIAS} ${vbam_qt_apk_named}"
             COMMAND "${CMAKE_COMMAND}" -E echo
                     "  or configure with -DUPSTREAM_RELEASE=TRUE to have the build sign it."
         )

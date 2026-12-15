@@ -4,7 +4,7 @@
 `emerald_link_runner` boots the two players from in the
 `link.advancewars.*` tests. The ROM itself is commercial and is never
 bundled: the tests take the path of a US Advance Wars (AWRE, rev 0) from
-the `VBAM_TEST_ADVANCE_WARS_ROM` cache variable.
+the `TEST_ADVANCE_WARS_ROM` cache variable.
 
 ## Provenance
 

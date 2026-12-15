@@ -4,7 +4,7 @@
 `gb_link_runner` boots players 0 and 1 from in the `link.crystal.*` tests.
 The ROM itself is commercial and is never bundled: the tests take the path
 of a US Pokémon Crystal 1.1 (SHA-1 f2f52230b536214ef7c9924f483392993e226cfb)
-from the `VBAM_TEST_CRYSTAL_ROM` cache variable. The RAM addresses in the
+from the `TEST_CRYSTAL_ROM` cache variable. The RAM addresses in the
 scripts are that version's, as the pokecrystal disassembly's
 `pokecrystal11.sym` names them.
 

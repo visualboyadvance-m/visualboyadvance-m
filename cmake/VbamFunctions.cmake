@@ -122,7 +122,7 @@ function(find_wx_util var util)
         #
         # This makes a one element of empty string list.
 
-        if(VBAM_STATIC)
+        if(ENABLE_STATIC)
             set(conf_suffixes "static;")
         else()
             set(conf_suffixes  ";")

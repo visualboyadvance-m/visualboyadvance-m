@@ -256,7 +256,7 @@ jobs:
 
 
       # CMake build. The default-options matrix turns on
-      # VBAM_FETCH_TEST_ROMS — CMake clones Blargg gb-test-roms from
+      # FETCH_TEST_ROMS — CMake clones Blargg gb-test-roms from
       # upstream for gb.blargg (its ROMs ship prebuilt). gba.suite needs
       # no fetching: mGBA's suite.gba/suite.sav pair is vendored in
       # src/core/test and copied into the build tree at configure time.
@@ -267,7 +267,7 @@ jobs:
           ${{ matrix.cmake_compiler }}
           ${{ matrix.cmake_build }}
           ${{ matrix.cmake_options }}
-          ${{ matrix.build_options == 'default' && '-DVBAM_FETCH_TEST_ROMS=ON' || '' }}
+          ${{ matrix.build_options == 'default' && '-DFETCH_TEST_ROMS=ON' || '' }}
       -
         name: Build
         run: ninja -C build

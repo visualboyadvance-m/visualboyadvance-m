@@ -3,7 +3,7 @@
 `emerald.sav` is the battery save `emerald_link_runner` boots both players
 from in the `link.emerald.*` tests. The ROM itself is commercial and is
 never bundled: the tests take the path of a US Pokémon Emerald (BPEE,
-rev 0) from the `VBAM_TEST_EMERALD_ROM` cache variable.
+rev 0) from the `TEST_EMERALD_ROM` cache variable.
 
 ## Provenance
 

@@ -12,7 +12,7 @@
 // that clocks nine transfers per frame.
 //
 // It needs a commercial ROM, so the game itself is only run as a test (the
-// link.emerald.* trade and battle scenarios) when VBAM_TEST_EMERALD_ROM
+// link.emerald.* trade and battle scenarios) when TEST_EMERALD_ROM
 // points at one (see CMakeLists.txt and emerald-fixtures.md); the
 // recordings of those sessions replay without it.
 //

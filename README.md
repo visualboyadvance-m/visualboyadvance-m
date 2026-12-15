@@ -195,7 +195,7 @@ Here is the list:
 | `VCPKG_SOURCE_PACKAGES`          | Build vcpkg deps from source when binary packages are not available                | ON                                                |
 | `NO_VCPKG_UPDATES`               | Use the vcpkg checkout and installed ports as they are: no updates or installs     | OFF                                               |
 | `VCPKG_OVERLAY_PORTS`            | vcpkg overlay ports directory or git URL, empty for none                           | VBA-M's vcpkg-overlay                             |
-| `VBAM_STATIC`                    | Try to link as many libraries statically as possible                               | ON - MinGW/MSYS2, `*-static` triplets, OFF - rest |
+| `ENABLE_STATIC`                  | Try to link as many libraries statically as possible                               | ON - MinGW/MSYS2, `*-static` triplets, OFF - rest |
 | `DISABLE_MACOS_PACKAGE_MANAGERS` | Do not use the detected Nix/Homebrew/MacPorts/Fink on macOS (without vcpkg)        | OFF                                               |
 | `ENABLE_SDL3`                    | Use SDL3 not SDL2                                                                  | ON if detected (required on Android)              |
 | `ENABLE_GENERIC_FILE_DIALOGS`    | Use wxWidgets' generic file dialogs, not the native ones                           | OFF                                               |
@@ -231,6 +231,11 @@ Here is the list:
 | `BUNDLE_DYLIBS`                  | Bundle dylibs into the .app on macOS                                               | OFF (ON - `UPSTREAM_RELEASE`)                     |
 | `ENABLE_RETRO68_PTHREADS`        | Use pthreads-retro68 on classic Mac OS (Retro68)                                   | ON - Retro68                                      |
 | `ZIP_SUFFIX`                     | Suffix for the release zip names, e.g. `-somebranch`                               | empty                                             |
+
+Settings that used to start with `VBAM_` no longer do: `VBAM_STATIC` is now
+`ENABLE_STATIC`, and the others (`VBAM_FETCH_TEST_ROMS`, `VBAM_TEST_GBA_ROM`,
+`VBAM_UPDATER_CHANNEL`, `VBAM_ANDROID_KEYSTORE` and so on) just drop the
+prefix. An old name still works, with a deprecation warning.
 
 Note for distro packagers, we use the CMake module
 [GNUInstallDirs](https://cmake.org/cmake/help/latest/module/GNUInstallDirs.html)

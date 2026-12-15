@@ -10,7 +10,7 @@
 // dumped as PNGs for inspection.
 //
 // The game itself needs a commercial ROM, so it only runs as a test when
-// VBAM_TEST_CRYSTAL_ROM points at one (see CMakeLists.txt and
+// TEST_CRYSTAL_ROM points at one (see CMakeLists.txt and
 // crystal-fixtures.md); recordings of the sessions replay without it.
 //
 // Usage:

@@ -547,11 +547,11 @@ endif()
 #
 # Registered from this directory rather than src/core/test because src/core
 # is processed before src/libretro, so the vbam_libretro target does not
-# exist yet there. VBAM_TEST_GBA_ROM / VBAM_TEST_GBA_MIN_PASS are resolved
+# exist yet there. TEST_GBA_ROM / TEST_GBA_MIN_PASS are resolved
 # by src/core/test/CMakeLists.txt (see the test-ROM integration notes
 # there); the harness always runs with the HLE BIOS.
 if(BUILD_TESTING AND NOT WIN32
-   AND VBAM_TEST_GBA_ROM AND EXISTS "${VBAM_TEST_GBA_ROM}")
+   AND TEST_GBA_ROM AND EXISTS "${TEST_GBA_ROM}")
     add_executable(libretro_suite_runner
         ${VBAM_SRC_DIR}/core/test/libretro_suite_runner.cpp)
     target_include_directories(libretro_suite_runner PRIVATE
@@ -561,19 +561,19 @@ if(BUILD_TESTING AND NOT WIN32
 
     add_test(NAME gba.suite.libretro
              COMMAND libretro_suite_runner
-                     --min-pass ${VBAM_TEST_GBA_MIN_PASS}
+                     --min-pass ${TEST_GBA_MIN_PASS}
                      $<TARGET_FILE:vbam_libretro>
-                     "${VBAM_TEST_GBA_ROM}")
+                     "${TEST_GBA_ROM}")
     # Same generous timeout as gba.suite: sanitizer-enabled CI runners are
     # dramatically slower than a local release build.
     set_tests_properties(gba.suite.libretro PROPERTIES
         LABELS "gba;accuracy;libretro"
         TIMEOUT 1800)
     message(STATUS "vbam-core test: gba.suite.libretro enabled "
-        "(rom=${VBAM_TEST_GBA_ROM} floor=${VBAM_TEST_GBA_MIN_PASS})")
+        "(rom=${TEST_GBA_ROM} floor=${TEST_GBA_MIN_PASS})")
 elseif(BUILD_TESTING AND NOT WIN32)
     message(VERBOSE
-        "vbam-core test: gba.suite.libretro SKIPPED — set VBAM_TEST_GBA_ROM \
+        "vbam-core test: gba.suite.libretro SKIPPED — set TEST_GBA_ROM \
 to enable")
 endif()
 

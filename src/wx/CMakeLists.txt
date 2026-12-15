@@ -180,7 +180,7 @@ set(wxWidgets_USE_UNICODE ON)
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     set(wxWidgets_USE_DEBUG ON) # noop if wx is compiled with --disable-debug, like in Mac Homebrew atm
 endif()
-if(VBAM_STATIC)
+if(ENABLE_STATIC)
     set(wxWidgets_USE_STATIC ON)
 endif()
 
@@ -582,7 +582,7 @@ endif()
 # Also extract -L flags into link_directories() to avoid Windows path
 # colon mangling when arguments are passed on the command line (test
 # targets don't use response files).
-if(VBAM_STATIC AND MSYS2)
+if(ENABLE_STATIC AND MSYS2)
     unset(cleaned_up_wx_libs)
     foreach(lib ${wxWidgets_LIBRARIES})
         if(lib MATCHES "lzma")
@@ -727,7 +727,7 @@ function(configure_wx_target target)
         if(APPLE AND NOT CMAKE_TOOLCHAIN_FILE MATCHES "vcpkg")
             _add_link_libraries(FAudio)
         else()
-            if(VBAM_STATIC)
+            if(ENABLE_STATIC)
                 _add_link_libraries(FAudio::FAudio-static)
             else()
                 _add_link_libraries(FAudio::FAudio)
@@ -1032,12 +1032,12 @@ if(ANDROID)
         set(vbam_home "$ENV{HOME}")
     endif()
 
-    set(VBAM_ANDROID_KEYSTORE "${vbam_home}/.codesign/android_debug.keystore"
+    set(ANDROID_KEYSTORE "${vbam_home}/.codesign/android_debug.keystore"
         CACHE FILEPATH "Keystore the Android APK is signed with")
-    set(VBAM_ANDROID_KEY_ALIAS "androiddebugkey"
-        CACHE STRING "Key in VBAM_ANDROID_KEYSTORE the APK is signed with")
-    set(VBAM_ANDROID_KEYSTORE_PASS "android"
-        CACHE STRING "Password for VBAM_ANDROID_KEYSTORE and its key")
+    set(ANDROID_KEY_ALIAS "androiddebugkey"
+        CACHE STRING "Key in ANDROID_KEYSTORE the APK is signed with")
+    set(ANDROID_KEYSTORE_PASS "android"
+        CACHE STRING "Password for ANDROID_KEYSTORE and its key")
 
     # apksigner ships per build-tools release, so take the newest installed
     # rather than whichever the glob happens to list first. NATURAL so 37.0.0
@@ -1045,7 +1045,7 @@ if(ANDROID)
     file(GLOB vbam_build_tools LIST_DIRECTORIES true "${ANDROID_SDK_ROOT}/build-tools/*")
     list(SORT vbam_build_tools COMPARE NATURAL ORDER DESCENDING)
 
-    find_program(VBAM_APKSIGNER
+    find_program(APKSIGNER
         NAMES apksigner apksigner.bat
         HINTS ${vbam_build_tools}
     )
@@ -1060,11 +1060,11 @@ if(ANDROID)
     # into a failure. The wrapper reads -J options as JVM options only while
     # they come ahead of the subcommand, and `version` is the cheapest one to
     # put behind them.
-    if(VBAM_APKSIGNER AND NOT DEFINED VBAM_APKSIGNER_JVM_OPTS)
+    if(APKSIGNER AND NOT DEFINED APKSIGNER_JVM_OPTS)
         set(vbam_native_access -J-enable-native-access=ALL-UNNAMED)
 
         execute_process(
-            COMMAND "${VBAM_APKSIGNER}" ${vbam_native_access} version
+            COMMAND "${APKSIGNER}" ${vbam_native_access} version
             RESULT_VARIABLE vbam_native_access_status
             OUTPUT_QUIET
             ERROR_QUIET
@@ -1074,28 +1074,28 @@ if(ANDROID)
             set(vbam_native_access "")
         endif()
 
-        set(VBAM_APKSIGNER_JVM_OPTS "${vbam_native_access}" CACHE INTERNAL
+        set(APKSIGNER_JVM_OPTS "${vbam_native_access}" CACHE INTERNAL
             "JVM options apksigner is invoked with")
     endif()
 
     set(vbam_sign_apk FALSE)
 
     if(UPSTREAM_RELEASE)
-        if(NOT VBAM_APKSIGNER)
+        if(NOT APKSIGNER)
             message(WARNING
                 "No apksigner in ${ANDROID_SDK_ROOT}/build-tools or on the PATH; "
                 "the APK will be left unsigned.")
-        elseif(NOT EXISTS "${VBAM_ANDROID_KEYSTORE}")
+        elseif(NOT EXISTS "${ANDROID_KEYSTORE}")
             message(WARNING
-                "No keystore at ${VBAM_ANDROID_KEYSTORE}; the APK will be left "
-                "unsigned. Point VBAM_ANDROID_KEYSTORE at one, or make this one "
-                "with: keytool -genkeypair -keystore ${VBAM_ANDROID_KEYSTORE} "
-                "-storetype PKCS12 -storepass ${VBAM_ANDROID_KEYSTORE_PASS} "
-                "-keypass ${VBAM_ANDROID_KEYSTORE_PASS} "
-                "-alias ${VBAM_ANDROID_KEY_ALIAS} -keyalg RSA -keysize 4096 "
+                "No keystore at ${ANDROID_KEYSTORE}; the APK will be left "
+                "unsigned. Point ANDROID_KEYSTORE at one, or make this one "
+                "with: keytool -genkeypair -keystore ${ANDROID_KEYSTORE} "
+                "-storetype PKCS12 -storepass ${ANDROID_KEYSTORE_PASS} "
+                "-keypass ${ANDROID_KEYSTORE_PASS} "
+                "-alias ${ANDROID_KEY_ALIAS} -keyalg RSA -keysize 4096 "
                 "-validity 10950 -- the password has to be "
-                "'${VBAM_ANDROID_KEYSTORE_PASS}', which is what "
-                "VBAM_ANDROID_KEYSTORE_PASS says to sign with, or set that to "
+                "'${ANDROID_KEYSTORE_PASS}', which is what "
+                "ANDROID_KEYSTORE_PASS says to sign with, or set that to "
                 "whatever the keystore was made with instead.")
         else()
             set(vbam_sign_apk TRUE)
@@ -1107,11 +1107,11 @@ if(ANDROID)
         # in place: a signing that fails then leaves no package at all, instead
         # of an unsigned one carrying the name of a signed one.
         set(vbam_apk_commands
-            COMMAND "${VBAM_APKSIGNER}" ${VBAM_APKSIGNER_JVM_OPTS} sign
-                    --ks       "${VBAM_ANDROID_KEYSTORE}"
-                    --ks-pass  "pass:${VBAM_ANDROID_KEYSTORE_PASS}"
-                    --key-pass "pass:${VBAM_ANDROID_KEYSTORE_PASS}"
-                    --ks-key-alias "${VBAM_ANDROID_KEY_ALIAS}"
+            COMMAND "${APKSIGNER}" ${APKSIGNER_JVM_OPTS} sign
+                    --ks       "${ANDROID_KEYSTORE}"
+                    --ks-pass  "pass:${ANDROID_KEYSTORE_PASS}"
+                    --key-pass "pass:${ANDROID_KEYSTORE_PASS}"
+                    --ks-key-alias "${ANDROID_KEY_ALIAS}"
                     # v4 is a detached signature in a .idsig beside the package,
                     # read by adb for incremental installs and by nothing else.
                     # Only the .apk is ever published, so the file left next to
@@ -1128,7 +1128,7 @@ if(ANDROID)
             COMMAND "${CMAKE_COMMAND}" -E echo
                     "  ${vbam_apk_named} is unsigned and Android will not install it."
             COMMAND "${CMAKE_COMMAND}" -E echo
-                    "  Sign it with: apksigner ${VBAM_APKSIGNER_JVM_OPTS} sign --ks ${VBAM_ANDROID_KEYSTORE} --ks-key-alias ${VBAM_ANDROID_KEY_ALIAS} ${vbam_apk_named}"
+                    "  Sign it with: apksigner ${APKSIGNER_JVM_OPTS} sign --ks ${ANDROID_KEYSTORE} --ks-key-alias ${ANDROID_KEY_ALIAS} ${vbam_apk_named}"
             COMMAND "${CMAKE_COMMAND}" -E echo
                     "  or configure with -DUPSTREAM_RELEASE=TRUE to have the build sign it."
         )
@@ -1280,7 +1280,7 @@ endif()
 
 # adjust link command when making a static binary for gcc
 # (Retro68 links nothing but static libraries, and has no libpthread.)
-if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND VBAM_STATIC AND NOT RETRO68)
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND ENABLE_STATIC AND NOT RETRO68)
     if(MSYS2)
         add_custom_command(
             TARGET visualboyadvance-m PRE_LINK
@@ -1516,7 +1516,7 @@ endif()
 
 # link libgcc/libstdc++ statically on mingw
 # and adjust link command when making a static binary
-if(CMAKE_COMPILER_IS_GNUCXX AND VBAM_STATIC AND NOT RETRO68)
+if(CMAKE_COMPILER_IS_GNUCXX AND ENABLE_STATIC AND NOT RETRO68)
     # some dists don't have a static libpthread
     set(CMAKE_CXX_LINK_EXECUTABLE "${CMAKE_CXX_LINK_EXECUTABLE} -static-libgcc -static-libstdc++ -Wl,-Bstatic -lstdc++ -lpthread")
 
@@ -2136,10 +2136,10 @@ if(ENABLE_ONLINEUPDATES AND ENABLE_WXSPARKLE)
     # (this platform's newest file on nightly.visualboyadvance-m.org, where
     # there is one: Windows, macOS, Android). Empty: nightly for a nightly
     # build (NIGHTLY_BUILD, which the nightly builders pass), stable otherwise.
-    set(VBAM_UPDATER_CHANNEL "" CACHE STRING "Online update channel: stable, nightly or empty (by NIGHTLY_BUILD)")
-    set(VBAM_UPDATER_NIGHTLY_GRACE_HOURS 12 CACHE STRING
+    set(UPDATER_CHANNEL "" CACHE STRING "Online update channel: stable, nightly or empty (by NIGHTLY_BUILD)")
+    set(UPDATER_NIGHTLY_GRACE_HOURS 12 CACHE STRING
         "Hours after its build time a nightly's own file may appear on the nightly server")
-    set(_updater_channel "${VBAM_UPDATER_CHANNEL}")
+    set(_updater_channel "${UPDATER_CHANNEL}")
     if(NOT _updater_channel)
         if(NIGHTLY_BUILD)
             set(_updater_channel nightly)
@@ -2154,7 +2154,7 @@ if(ENABLE_ONLINEUPDATES AND ENABLE_WXSPARKLE)
         # which a new commit triggers, and only this file is rebuilt when it
         # changes.
         string(TIMESTAMP _updater_build_time "%s" UTC)
-        math(EXPR _updater_grace "${VBAM_UPDATER_NIGHTLY_GRACE_HOURS} * 3600")
+        math(EXPR _updater_grace "${UPDATER_NIGHTLY_GRACE_HOURS} * 3600")
         set_property(SOURCE autoupdater/wxsparkle/autoupdater.cpp APPEND PROPERTY COMPILE_DEFINITIONS
             VBAM_UPDATER_NIGHTLY
             VBAM_UPDATER_BUILD_TIME=${_updater_build_time}
@@ -2162,17 +2162,17 @@ if(ENABLE_ONLINEUPDATES AND ENABLE_WXSPARKLE)
         unset(_updater_build_time)
         unset(_updater_grace)
     elseif(NOT _updater_channel STREQUAL "stable")
-        message(FATAL_ERROR "VBAM_UPDATER_CHANNEL must be stable, nightly or empty, not '${VBAM_UPDATER_CHANNEL}'")
+        message(FATAL_ERROR "UPDATER_CHANNEL must be stable, nightly or empty, not '${UPDATER_CHANNEL}'")
     endif()
     message(STATUS "Online updater channel: ${_updater_channel}")
     unset(_updater_channel)
 
     # Base64 EdDSA public key (winsparkle-tool generate-key) that the update
     # files must be signed with; empty accepts unsigned feeds, as before.
-    set(VBAM_UPDATER_EDDSA_PUBLIC_KEY "" CACHE STRING "EdDSA public key for verifying online updates")
-    if(VBAM_UPDATER_EDDSA_PUBLIC_KEY)
+    set(UPDATER_EDDSA_PUBLIC_KEY "" CACHE STRING "EdDSA public key for verifying online updates")
+    if(UPDATER_EDDSA_PUBLIC_KEY)
         target_compile_definitions(visualboyadvance-m PRIVATE
-            "VBAM_UPDATER_EDDSA_PUBLIC_KEY=\"${VBAM_UPDATER_EDDSA_PUBLIC_KEY}\"")
+            "VBAM_UPDATER_EDDSA_PUBLIC_KEY=\"${UPDATER_EDDSA_PUBLIC_KEY}\"")
     endif()
 endif()
 
