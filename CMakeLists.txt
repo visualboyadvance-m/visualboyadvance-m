@@ -456,6 +456,28 @@ if(MSVC AND DEFINED VBAM_VS_TOOL_PATHS)
 endif()
 
 if(APPLE)
+    # ENABLE_METAL: build the Metal shaders (the wx port's Metal renderer).
+    # Left to its default, a Metal compiler that is missing or does not run
+    # only turns it off, with a warning; set ON on the command line, either
+    # stops the configure (the nightly builds, which must ship it).
+    if(DEFINED ENABLE_METAL)
+        if(NOT DEFINED VBAM_ENABLE_METAL_DEFAULTED OR NOT ENABLE_METAL)
+            set(VBAM_ENABLE_METAL_DEFAULTED FALSE CACHE INTERNAL "")
+        endif()
+    else()
+        set(VBAM_ENABLE_METAL_DEFAULTED TRUE CACHE INTERNAL "")
+    endif()
+    option(ENABLE_METAL "Build the Metal shaders for the Metal renderer" ON)
+
+    # Turned off after a configure that found the compiler: the ports go by
+    # CMAKE_Metal_COMPILER.
+    if(NOT ENABLE_METAL)
+        unset(CMAKE_Metal_COMPILER)
+        unset(CMAKE_Metal_COMPILER CACHE)
+    endif()
+endif()
+
+if(APPLE AND ENABLE_METAL)
     include(CheckLanguage)
     include(MetalShaderSupport)
 
@@ -478,9 +500,12 @@ if(APPLE)
 
     # Since Xcode 26 the Metal compiler is a separate download (the Metal
     # Toolchain component) and xcrun finds a stub without it, which fails
-    # every command: enable_language() would then stop the configure. Build
-    # without the Metal shaders instead.
-    if(CMAKE_Metal_COMPILER)
+    # every command: enable_language() would then stop the configure with
+    # an error that does not say why.
+    set(_metal_problem "")
+    if(NOT CMAKE_Metal_COMPILER)
+        set(_metal_problem "No Metal compiler was found")
+    else()
         execute_process(
             COMMAND ${CMAKE_COMMAND} -E env --unset=DEVELOPER_DIR
                     "${CMAKE_Metal_COMPILER}" --version
@@ -489,14 +514,24 @@ if(APPLE)
             ERROR_QUIET
         )
         if(NOT _metal_version_result EQUAL 0)
-            message(WARNING "The Metal compiler at ${CMAKE_Metal_COMPILER} "
-                "does not run; building without the Metal shaders. Install "
-                "it with: xcodebuild -downloadComponent MetalToolchain")
-            unset(CMAKE_Metal_COMPILER)
-            unset(CMAKE_Metal_COMPILER CACHE)
+            set(_metal_problem
+                "The Metal compiler at ${CMAKE_Metal_COMPILER} does not run")
         endif()
         unset(_metal_version_result)
     endif()
+
+    if(_metal_problem)
+        if(NOT VBAM_ENABLE_METAL_DEFAULTED)
+            message(FATAL_ERROR "ENABLE_METAL is ON, but: ${_metal_problem}. "
+                "Install it with: xcodebuild -downloadComponent MetalToolchain")
+        endif()
+        message(WARNING "${_metal_problem}; building without the Metal "
+            "shaders. Install it with: xcodebuild -downloadComponent "
+            "MetalToolchain")
+        unset(CMAKE_Metal_COMPILER)
+        unset(CMAKE_Metal_COMPILER CACHE)
+    endif()
+    unset(_metal_problem)
 
     if(CMAKE_Metal_COMPILER)
         enable_language(Metal)

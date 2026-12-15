@@ -203,6 +203,7 @@ Here is the list:
 | `ENABLE_GLES`                    | Enable the OpenGL ES 2 renderer (wx: Android, Linux/BSD; Qt port)                  | ON - Android, ARM Linux                           |
 | `ENABLE_VULKAN`                  | Enable Vulkan video output                                                         | ON if detected (not 32-bit Windows)               |
 | `ENABLE_MOLTENVK`                | Use MoltenVK for Vulkan on macOS                                                   | ON if detected                                    |
+| `ENABLE_METAL`                   | Build the Metal shaders (macOS); set ON, a missing Metal compiler is an error      | ON (off with a warning if no Metal compiler)      |
 | `ENABLE_DIRECT3D`                | Enable Direct3D 9 video output (Windows only)                                      | ON - Win                                          |
 | `ENABLE_DIRECT3D11`              | Enable the Direct3D 11 HDR path of the Simple renderer (wx, Windows only)          | ON - Win (OFF - XP)                               |
 | `ENABLE_DIRECT3D12`              | Enable Direct3D 12 video output (Windows only)                                     | ON - Win (OFF - XP)                               |

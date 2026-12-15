@@ -50,6 +50,11 @@ make -j$(nproc)
   Start Network Link dialogs show the
   public IP (UPnP, else `https://api.ipify.org`)
 - `ENABLE_FFMPEG`: Enable ffmpeg A/V recording (default: AUTO)
+- `ENABLE_METAL`: Build the Metal shaders on macOS (default: ON). Left at
+  the default, a missing Metal compiler, or the stub xcrun finds without
+  Xcode 26's separate Metal Toolchain download, only turns it off with a
+  warning; set ON on the command line (the Mac nightly, in
+  `tools/macOS/builder`), it stops the configure
 - `ENABLE_ONLINEUPDATES`: "Check for updates" in the wx port (default: ON;
   Linux and Android have only wxSparkle, and the Android APK then asks for
   `REQUEST_INSTALL_PACKAGES`)

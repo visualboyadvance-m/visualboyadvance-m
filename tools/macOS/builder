@@ -256,6 +256,11 @@ if [ -n "$cross_build" ]; then
     done
 fi
 
+# The nightly must ship the Metal renderer: stop if the Metal compiler is
+# missing (since Xcode 26 it is the separate Metal Toolchain download)
+# rather than build without it.
+PROJECT_ARGS="$PROJECT_ARGS -DENABLE_METAL=ON"
+
 # curl and openssl: the updater downloads through NSURLSession here
 # (wxWebRequest or its own), and nothing else links them.
 for dist in XML-Parser c2man cmake cmake ccache flex getopt glib graphviz libffi libgcrypt libgpg-error libsecret m4 ninja python2 shared-mime-info swig xorg-macros flac curl openssl; do
