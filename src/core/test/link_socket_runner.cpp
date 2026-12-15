@@ -930,7 +930,12 @@ static bool run_until_break(Barrier& b, const char* who, LinkMode mode,
                 kQuietSeconds, rounds);
             return false;
         }
-        CHECK(now_seconds() < give_up, "%s: the path never broke", who);
+        if (now_seconds() >= give_up) {
+            // The time ran out since the check at the top (a coarse clock
+            // can tick between the two): a resuming path is checked there.
+            CHECK(resumes, "%s: the path never broke", who);
+            continue;
+        }
         if (step(rounds))
             last_progress = now_seconds();
         rounds++;

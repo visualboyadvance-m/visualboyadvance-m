@@ -2372,9 +2372,8 @@ static bool AnyLinkStreamSuspended();
 
 // How long a transfer whose connection dropped waits for it to be resumed,
 // holding the emulation, before it lets the game run on (the frontends then
-// hold it between frames). A resume takes a few round trips; much longer and
-// the window would freeze.
-static const int kLinkResumeWaitMs = 2500;
+// hold it between frames). A resume takes a few round trips.
+static const int kLinkResumeWaitMs = 10000;
 
 void CheckLinkConnection()
 {
