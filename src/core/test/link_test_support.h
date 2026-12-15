@@ -101,8 +101,15 @@ void systemOnWriteDataToSoundBuffer(const uint16_t*, int) {}
 void systemOnSoundShutdown() {}
 // The last on-screen message, for the tests that wait for one.
 static char g_last_screen_message[256];
+// How many times a dropped connection was resumed: the link says so on
+// screen, also when it was resumed inside a call into it (a transfer that
+// met the break waits for it), where IsLinkResuming() is never seen.
+static int g_resumes_seen = 0;
 void systemScreenMessage(const char* msg) {
     snprintf(g_last_screen_message, sizeof(g_last_screen_message), "%s", msg);
+    if (strcmp(msg, "Reconnected to the server.") == 0
+        || strcmp(msg, "All players reconnected.") == 0)
+        g_resumes_seen++;
 }
 void systemUpdateMotionSensor() {}
 int systemGetSensorX() { return 0; }

@@ -861,6 +861,7 @@ static bool run_until_break(Barrier& b, const char* who, LinkMode mode,
     bool went_quiet = false;
     bool resuming = false;
     int resumed = 0;
+    const int resumes_before = g_resumes_seen;
     int rounds = 0;
     for (;;) {
         if (resumes) {
@@ -880,10 +881,13 @@ static bool run_until_break(Barrier& b, const char* who, LinkMode mode,
             }
             resuming = false;
             if (now_seconds() >= give_up) {
-                // The Game Boy link resumes inside the exchange that met the
-                // break, so a side may never see it resuming between two;
-                // the proxy (on this side, if any) counts the breaks.
-                CHECK(resumed > 0 || g_latency_proxy.Broken() > 0,
+                // A transfer that met the break resumes it inside the call
+                // (the Game Boy link's exchange, the cable's waiting
+                // transfer), so a side may never see it resuming between
+                // two: the link's message counts too, and the proxy (on
+                // this side, if any) counts the breaks.
+                CHECK(resumed > 0 || g_resumes_seen > resumes_before
+                        || g_latency_proxy.Broken() > 0,
                     "%s: the path never broke", who);
                 CHECK(now_seconds() - last_progress < kQuietSeconds,
                     "%s: nothing came through after the resume", who);
