@@ -476,6 +476,28 @@ if(APPLE)
         check_language(Metal)
     endif()
 
+    # Since Xcode 26 the Metal compiler is a separate download (the Metal
+    # Toolchain component) and xcrun finds a stub without it, which fails
+    # every command: enable_language() would then stop the configure. Build
+    # without the Metal shaders instead.
+    if(CMAKE_Metal_COMPILER)
+        execute_process(
+            COMMAND ${CMAKE_COMMAND} -E env --unset=DEVELOPER_DIR
+                    "${CMAKE_Metal_COMPILER}" --version
+            RESULT_VARIABLE _metal_version_result
+            OUTPUT_QUIET
+            ERROR_QUIET
+        )
+        if(NOT _metal_version_result EQUAL 0)
+            message(WARNING "The Metal compiler at ${CMAKE_Metal_COMPILER} "
+                "does not run; building without the Metal shaders. Install "
+                "it with: xcodebuild -downloadComponent MetalToolchain")
+            unset(CMAKE_Metal_COMPILER)
+            unset(CMAKE_Metal_COMPILER CACHE)
+        endif()
+        unset(_metal_version_result)
+    endif()
+
     if(CMAKE_Metal_COMPILER)
         enable_language(Metal)
     endif()
