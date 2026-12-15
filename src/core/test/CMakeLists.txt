@@ -254,10 +254,11 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
             link.socket.internet.${_t} link.socket.rough.${_t} PROPERTIES
             LABELS "link" TIMEOUT 120)
     endforeach()
-    # A path that breaks mid-session -- reset, gone silent (a peer that
-    # vanished), or forgotten by a router while both sides were quiet --
-    # must end the session on both sides without the link holding the
-    # emulation, and the link must close promptly.
+    # A path that breaks mid-session, without the link holding the
+    # emulation, and the link must close promptly afterwards: one gone
+    # silent (a peer that vanished) must end the session on both sides; one
+    # reset, or forgotten by a router while both sides were quiet, is
+    # resumed, and the session must go on.
     set(_link_breaks "cut=1500" "blackhole=1500" "idle=800")
     foreach(_b ${_link_breaks})
         string(REGEX REPLACE "=.*" "" _bn "${_b}")
@@ -268,6 +269,20 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
             set_tests_properties(link.socket.path_break.${_t}.${_bn} PROPERTIES
                 LABELS "link" TIMEOUT 120)
         endforeach()
+    endforeach()
+
+    # A path reset again and again: the session is resumed each time, and
+    # nothing sent is lost or repeated (resume_cable, resume_gb).
+    foreach(_t cable gb)
+        add_test(NAME link.socket.resume.${_t}
+            COMMAND ${_link_socket_test} --test resume_${_t}
+                --net delay=20,cut=1500)
+        add_test(NAME link.socket.resume.${_t}.internet
+            COMMAND ${_link_socket_test} --test resume_${_t}
+                --net ${VBAM_LINK_TEST_NET_INTERNET},cut=2500)
+        set_tests_properties(link.socket.resume.${_t}
+            link.socket.resume.${_t}.internet PROPERTIES
+            LABELS "link" TIMEOUT 360)
     endforeach()
 
     # The Wireless Adapter without a ROM (link_rfu_runner): a parent and a

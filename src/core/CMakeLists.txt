@@ -131,6 +131,8 @@ if(ENABLE_LINK)
     target_sources(vbam-core
         PRIVATE
         gba/gbaLink.cpp
+        gba/internal/gbaLinkStream.cpp
+        gba/internal/gbaLinkStream.h
         gba/internal/gbaSockClient.cpp
         gba/internal/gbaSockClient.h
         gba/linkUpnp.cpp

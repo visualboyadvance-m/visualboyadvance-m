@@ -2000,6 +2000,17 @@ void gbWriteMemory(uint16_t address, uint8_t value)
                     gbSerialOn = 0;
                     gbMemory[0xff0f] = register_IF |= 8;
                 }
+            } else if (GetLinkMode() == LINK_GAMEBOY_SOCKET) {
+                // Armed to listen with the other side's transfer already
+                // waiting: its clock is on the cable, and the byte goes now.
+                uint8_t dat;
+                if (gbLinkListenNow(gbMemory[0xff01], &dat)) {
+                    gbMemory[0xff01] = dat;
+                    gbMemory[0xff02] &= 0x7f;
+                    gbSerialOn = 0;
+                    LinkIsWaiting = false;
+                    gbMemory[0xff0f] = register_IF |= 8;
+                }
             }
 #ifdef OLD_GB_LINK
             if (linkConnected) {
@@ -5999,6 +6010,9 @@ void gbEmulate(int ticksToStop)
 #ifndef NO_LINK
         // serial emulation
         gbSerialOn = (gbMemory[0xff02] & 0x80);
+        // The socket link's lockstep keeps time in half machine cycles.
+        gbLinkTick(gbSpeed ? clockTicks : clockTicks * 2,
+            (gbMemory[0xff02] & 0x81) == 0x80);
         if (gbSerialMasterWait) {
             gbSerialTicks -= clockTicks;
             while (gbSerialMasterWait && gbSerialTicks <= 0) {

@@ -597,8 +597,19 @@ static void pace_frame() {
     }
 }
 
+// What the frontends do while a dropped connection is being resumed: run no
+// frames, and drive the resume (IsLinkResuming).
+static void hold_for_resume() {
+    while (IsLinkResuming()) {
+        CheckLinkConnection();
+        sleep_us(5000);
+        g_next_frame_at = 0;
+    }
+}
+
 static void run_frames(long n) {
     for (long i = 0; i < n; ++i) {
+        hold_for_resume();
         pace_frame();
         GBASystem.emuMain(TICKS_PER_FRAME);
         ++g_frame;

@@ -78,6 +78,15 @@ extern LinkMode GetLinkMode();
 extern bool IsLinkReconnecting();
 
 /**
+ * Is a network session's dropped connection being resumed? The session
+ * stays open (GetLinkMode() keeps its mode) and nothing the games sent is
+ * lost, but the emulation must hold meanwhile: run no frames, and call
+ * CheckLinkConnection() once a frame, which drives the resume. If the
+ * session cannot be resumed, it reconnects (IsLinkReconnecting()).
+ */
+extern bool IsLinkResuming();
+
+/**
  * The mode of the open link session: GetLinkMode(), or while the session
  * reconnects, the mode it reconnects in.
  */
@@ -264,6 +273,19 @@ extern bool EmuReseted;
 extern void gbInitLink();
 extern uint8_t gbStartLink(uint8_t b);
 extern uint16_t gbLinkUpdate(uint8_t b, int gbSerialOn);
+// The Game Boy core's time for the socket link's lockstep: half machine
+// cycles emulated (the same at either CPU speed), and whether the serial
+// port is listening (a transfer armed on the external clock).
+extern void gbLinkTick(int half_cycles, bool listening);
+
+/**
+ * The Game Boy socket link, as the game arms a transfer on the external
+ * clock: takes the other side's transfer if one is waiting.
+ * @param b The byte this game sends
+ * @param out The byte it receives
+ * @return True if a transfer was taken
+ */
+extern bool gbLinkListenNow(uint8_t b, uint8_t* out);
 extern void gbInitLinkIPC();
 extern uint8_t gbStartLinkIPC(uint8_t b);
 extern uint16_t gbLinkUpdateIPC(uint8_t b, int gbSerialOn);

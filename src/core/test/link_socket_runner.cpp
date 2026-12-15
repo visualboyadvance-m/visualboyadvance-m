@@ -17,8 +17,9 @@
 //   gb_late              The same, with the slave answering byte 3 after
 //                        the master has timed out on it: the late reply
 //                        must not be taken for byte 4's.
-//   gb_collide           Both sides clock a byte at once: both get 0xff at
-//                        once (two clock masters), then a byte crosses.
+//   gb_collide           Both sides clock a byte at once: the server's
+//                        wins (the client gets 0xff at once and answers
+//                        it), then a byte crosses.
 //   disconnect           Client dies with no goodbye mid-session; the
 //                        server must notice and wait for it to reconnect.
 //   disconnect_goodbye   Client closes cleanly (goodbye frame); same
@@ -34,6 +35,10 @@
 //                        driven pin levels cross in both directions,
 //                        undriven lines read pull-up 1s, and an SI falling
 //                        edge raises the slave's serial IRQ.
+//   resume_cable         With --net cut: hundreds of cable exchanges (or GB
+//   resume_gb            bytes) over a path reset again and again: every
+//                        one crosses once and in order, the session resumed
+//                        each time, never dropped.
 //   path_break_cable     With --net cut, blackhole or idle: a cable session
 //   path_break_gb        (or a GB one) whose path breaks mid-session must
 //                        end on both sides without the link holding the
@@ -576,40 +581,41 @@ static int run_gb(const char* slave_name, void (*slave)(Barrier&),
     return 0;
 }
 
-// Both games clock a transfer at the same moment: on a cable neither shifts
-// in the other's byte, so both get nothing (0xff), at once rather than
-// after the timeout. Then one byte the usual way, to show the link carries
-// on in step.
+// Both games clock a transfer at the same moment. On a cable neither shifts
+// in the other's byte; over the network two emulators can stay in phase and
+// collide forever (see GBLinkExchange), so the server's transfer wins: the
+// client gets 0xff at once, and its game answers the server's transfer when
+// it next listens. Then one byte the usual way, to show the link carries on
+// in step.
 static const int kGbCollideTimeoutMs = 3000;
-static void gb_collide_both(Barrier& b, bool slave) {
-    const char* who = slave ? "slave" : "master";
-    b.sync(); // together
-    const double t0 = now_seconds();
-    const uint8_t dat = gbStartLink(slave ? 0x5a : 0xa5);
-    const double took = now_seconds() - t0;
-    CHECK(!g_gb_answered && dat == 0xff,
-        "%s: both clocking, got 0x%02x (answered %d)", who, dat,
-        (int)g_gb_answered);
-    CHECK(took < kGbCollideTimeoutMs / 2000.0,
-        "%s: the collision took %.2f s, as long as the timeout", who, took);
-    b.sync();
-}
 
 static void gb_collide_slave(Barrier& b) {
     establish(b, true, LINK_GAMEBOY_SOCKET, 0);
     SetLinkTimeout(kGbCollideTimeoutMs);
     SetLinkObserver(observe_gb);
-    gb_collide_both(b, true);
-    // Then listen for one byte.
-    const double deadline = now_seconds() + 10.0;
-    for (;;) {
-        CHECK(now_seconds() < deadline, "slave: no byte after the collision");
-        const uint16_t r = gbLinkUpdate(0x77, 1);
-        if (r & 1) {
-            CHECK((r >> 8) == 0x33, "slave: got 0x%02x, want 0x33", r >> 8);
-            break;
+    b.sync(); // together
+    const double t0 = now_seconds();
+    const uint8_t dat = gbStartLink(0x5a);
+    const double took = now_seconds() - t0;
+    CHECK(!g_gb_answered && dat == 0xff,
+        "slave: both clocking, got 0x%02x (answered %d)", dat,
+        (int)g_gb_answered);
+    CHECK(took < kGbCollideTimeoutMs / 2000.0,
+        "slave: the collision took %.2f s, as long as the timeout", took);
+    // Then listen: the master's colliding byte, then the next one.
+    const uint8_t want[2] = { 0xa5, 0x33 };
+    for (int i = 0; i < 2; i++) {
+        const double deadline = now_seconds() + 10.0;
+        for (;;) {
+            CHECK(now_seconds() < deadline, "slave: no byte %d after the collision", i);
+            const uint16_t r = gbLinkUpdate((uint8_t)(0x77 + i), 1);
+            if (r & 1) {
+                CHECK((r >> 8) == want[i], "slave: byte %d is 0x%02x, want 0x%02x", i,
+                    r >> 8, want[i]);
+                break;
+            }
+            sleep_us(1000);
         }
-        sleep_us(1000);
     }
     SetLinkObserver(nullptr);
     b.sync();
@@ -622,10 +628,14 @@ static int run_gb_collide() {
     establish(b, false, LINK_GAMEBOY_SOCKET, 0);
     SetLinkTimeout(kGbCollideTimeoutMs);
     SetLinkObserver(observe_gb);
-    gb_collide_both(b, false);
-    const uint8_t dat = gbStartLink(0x33);
+    b.sync(); // together
+    uint8_t dat = gbStartLink(0xa5);
     CHECK(g_gb_answered && dat == 0x77,
-        "master: after the collision got 0x%02x (answered %d), want 0x77", dat,
+        "master: the collision got 0x%02x (answered %d), want 0x77", dat,
+        (int)g_gb_answered);
+    dat = gbStartLink(0x33);
+    CHECK(g_gb_answered && dat == 0x78,
+        "master: after the collision got 0x%02x (answered %d), want 0x78", dat,
         (int)g_gb_answered);
     SetLinkObserver(nullptr);
     b.sync();
@@ -661,25 +671,40 @@ static int run_disconnect(bool clean_goodbye) {
 
     expect_child_success(child);
 
-    // Drive the master's transfer loop; the drop must surface as a deferred
-    // close, and the session must wait for the player to come back.
+    // Drive the master's transfer loop. A player that said goodbye ended
+    // the session: it waits for the player to come back, the games
+    // unlinked (IsLinkReconnecting). One that just vanished may be back on
+    // a new connection with the session where it was: the session is held
+    // for that (IsLinkResuming).
     io_write16(COMM_SIODATA8, 0x1111);
     double deadline = now_seconds() + 10.0;
-    while (!IsLinkReconnecting()) {
+    while (clean_goodbye ? !IsLinkReconnecting() : !IsLinkResuming()) {
         CHECK(now_seconds() < deadline,
             "server never noticed the %s disconnect",
             clean_goodbye ? "clean" : "hard");
-        StartLink(0x2080);
-        LinkUpdate(80000);
+        CHECK(clean_goodbye || !IsLinkReconnecting(),
+            "the hard disconnect ended the session instead of holding it");
+        CHECK(!clean_goodbye || !IsLinkResuming(),
+            "the clean disconnect is held for a resume");
+        if (!IsLinkResuming()) {
+            StartLink(0x2080);
+            LinkUpdate(80000);
+        }
         CheckLinkConnection();
     }
-    CHECK(GetLinkMode() == LINK_DISCONNECTED,
-        "the link still reports a session while it reconnects");
+    if (clean_goodbye) {
+        CHECK(GetLinkMode() == LINK_DISCONNECTED,
+            "the link still reports a session while it reconnects");
+    } else {
+        CHECK(GetLinkMode() == LINK_CABLE_SOCKET,
+            "the held session reports mode %d", (int)GetLinkMode());
+    }
     CHECK(GetOpenLinkMode() == LINK_CABLE_SOCKET,
-        "the reconnecting session reports mode %d", (int)GetOpenLinkMode());
+        "the session reports mode %d", (int)GetOpenLinkMode());
     CloseLink();
-    CHECK(!IsLinkReconnecting() && GetOpenLinkMode() == LINK_DISCONNECTED,
-        "CloseLink() left the session reconnecting");
+    CHECK(!IsLinkReconnecting() && !IsLinkResuming()
+            && GetOpenLinkMode() == LINK_DISCONNECTED,
+        "CloseLink() left the session open");
     return 0;
 }
 
@@ -801,9 +826,12 @@ static int run_reconnect() {
 // A path that breaks mid-session (--net with cut, blackhole or idle): both
 // sides keep the link busy until it breaks, and must come through it. No
 // call into the link may hold the emulation for long (a frozen window),
-// each side must see the session end -- the link reports the drop, or
-// nothing has come through for a while (a vanished peer that nothing tells
-// of) -- and CloseLink() must return promptly.
+// and CloseLink() must return promptly. A path that went silent for good
+// (blackhole) must end the session on each side -- the link reports the
+// drop, or nothing has come through for a while (a vanished peer that
+// nothing tells of). One that was reset, or forgotten by a router (cut,
+// idle), is resumed: the session must never drop, be resumed at least
+// once, and carry traffic again afterwards.
 static const double kMaxHoldSeconds = 3.0;
 static const double kQuietSeconds = 8.0;
 
@@ -826,12 +854,53 @@ template <typename Step>
 static bool run_until_break(Barrier& b, const char* who, LinkMode mode,
     Step step) {
     CHECK(g_net.breaks(), "path_break needs --net with cut, blackhole or idle");
+    const bool resumes = !g_net.blackhole_ms;
     const double start = now_seconds();
-    double give_up = start + 40.0;
+    double give_up = start + (resumes ? 10.0 : 40.0);
     double last_progress = start;
     bool went_quiet = false;
+    bool resuming = false;
+    int resumed = 0;
     int rounds = 0;
     for (;;) {
+        if (resumes) {
+            CHECK(GetLinkMode() == mode, "%s: the session dropped after %d rounds",
+                who, rounds);
+            CHECK(!IsLinkReconnecting(), "%s: the session ended instead of resuming",
+                who);
+            if (IsLinkResuming()) {
+                if (!resuming)
+                    resumed++;
+                resuming = true;
+                CheckLinkConnection();
+                sleep_us(2000);
+                last_progress = now_seconds();
+                CHECK(now_seconds() < give_up + 30.0, "%s: never resumed", who);
+                continue;
+            }
+            resuming = false;
+            if (now_seconds() >= give_up) {
+                // The Game Boy link resumes inside the exchange that met the
+                // break, so a side may never see it resuming between two;
+                // the proxy (on this side, if any) counts the breaks.
+                CHECK(resumed > 0 || g_latency_proxy.Broken() > 0,
+                    "%s: the path never broke", who);
+                CHECK(now_seconds() - last_progress < kQuietSeconds,
+                    "%s: nothing came through after the resume", who);
+                fprintf(stderr, "%s: %d rounds, resumed %d times\n", who, rounds,
+                    resumed);
+                // The other side may still be in a transfer a break cut
+                // off, which needs this side to resume: keep the link
+                // serviced a while.
+                const double done = now_seconds();
+                while (now_seconds() - done < 3.0 || IsLinkResuming()) {
+                    CHECK(now_seconds() - done < 30.0, "%s: never resumed", who);
+                    CheckLinkConnection();
+                    sleep_us(1000);
+                }
+                return false;
+            }
+        }
         // A router forgets only a path that carries nothing, and a session
         // keeps its path busy: both sides go quiet a while (paused, a
         // menu with no link traffic), as long as three of its timeouts.
@@ -851,6 +920,8 @@ static bool run_until_break(Barrier& b, const char* who, LinkMode mode,
             return true;
         }
         if (now_seconds() - last_progress > kQuietSeconds) {
+            CHECK(!resumes, "%s: nothing came for %.0f s after %d rounds", who,
+                kQuietSeconds, rounds);
             fprintf(stderr, "%s: nothing came for %.0f s after %d rounds\n", who,
                 kQuietSeconds, rounds);
             return false;
@@ -941,6 +1012,177 @@ static int run_path_break_gb() {
     });
     b.sync();
     close_promptly("master");
+    expect_child_success(child);
+    return 0;
+}
+
+// ---- resume -----------------------------------------------------------------
+
+// With --net cut=MS: every connection is reset MS after it opens, again and
+// again. The session must survive each: the connection is resumed, nothing
+// sent is lost or repeated, and the link never reports a drop. Both sides
+// hold while it resumes, as the frontends do (IsLinkResuming).
+static const int kResumeCableRounds = 400;
+// The time the resume tests may take on top of the others': over a typical
+// Internet path each of the values is two round trips (the master's and the
+// one that brings the slave's answer back), and the path is reset every few
+// seconds.
+static const int kResumeSeconds = 210;
+static const int kResumeGbBytes = 300;
+
+// Counts the resumes one side has been through.
+struct ResumeCounter {
+    bool resuming = false;
+    int count = 0;
+    // True while the link is being resumed (the caller holds).
+    bool Hold(const char* who) {
+        CHECK(!IsLinkReconnecting(), "%s: the session ended instead of resuming", who);
+        const bool now = IsLinkResuming();
+        if (now && !resuming)
+            count++;
+        resuming = now;
+        if (now) {
+            CheckLinkConnection();
+            sleep_us(2000);
+        }
+        return now;
+    }
+};
+
+// The slave answers each of the master's values with its own, numbered the
+// same: the master sends A000+k until B000+k comes back.
+static void resume_cable_slave(Barrier& b) {
+    establish(b, true, LINK_CABLE_SOCKET, 0);
+    SetLinkTimeout(2000);
+    ResumeCounter rc;
+    int last = -1;
+    io_write16(COMM_SIODATA8, 0xBFFF);
+    StartLink(0x2000);
+    const double deadline = now_seconds() + 90.0 + kResumeSeconds;
+    while (last < kResumeCableRounds) {
+        CHECK(now_seconds() < deadline, "slave stuck after value %d", last);
+        CHECK(GetLinkMode() == LINK_CABLE_SOCKET, "slave: link dropped after value %d",
+            last);
+        if (rc.Hold("slave"))
+            continue;
+        CheckLinkConnection();
+        LinkUpdate(80000);
+        const uint16_t v = io_read16(COMM_SIOMULTI0);
+        if ((v & 0xf000) != 0xA000)
+            continue;
+        const int k = v & 0xfff;
+        if (k == last)
+            continue;
+        CHECK(k == last + 1, "slave: value %d after %d (lost or repeated)", k, last);
+        last = k;
+        io_write16(COMM_SIODATA8, (uint16_t)(0xB000 + k));
+        StartLink(0x2000);
+    }
+    fprintf(stderr, "slave: %d values, %d resumes\n", last, rc.count);
+    CHECK(rc.count >= 2, "slave: resumed %d times, want 2 or more", rc.count);
+    b.sync();
+    CloseLink();
+}
+
+static int run_resume_cable() {
+    CHECK(g_net.cut_ms, "resume_cable needs --net with cut");
+    Barrier b;
+    Child child = StartChild(b, "resume_cable_slave", resume_cable_slave);
+    establish(b, false, LINK_CABLE_SOCKET, 0);
+    SetLinkTimeout(2000);
+    ResumeCounter rc;
+    for (int k = 0; k <= kResumeCableRounds; k++) {
+        io_write16(COMM_SIODATA8, (uint16_t)(0xA000 + k));
+        const double deadline = now_seconds() + 30.0;
+        // The last value only tells the slave to stop: it never answers.
+        const double stop_at = now_seconds() + 0.5;
+        while (k == kResumeCableRounds ? now_seconds() < stop_at
+                                       : io_read16(COMM_SIOMULTI1) != 0xB000 + k) {
+            CHECK(now_seconds() < deadline, "master: value %d not answered: 0x%04x", k,
+                io_read16(COMM_SIOMULTI1));
+            CHECK(GetLinkMode() == LINK_CABLE_SOCKET,
+                "master: link dropped at value %d", k);
+            if (rc.Hold("master"))
+                continue;
+            StartLink(0x2080);
+            LinkUpdate(80000);
+            CheckLinkConnection();
+        }
+    }
+    fprintf(stderr, "master: %d values, %d resumes\n", kResumeCableRounds, rc.count);
+    // The master resumes inside the transfer the break cut off, so it may
+    // never be seen resuming between two; the proxy counts the breaks.
+    CHECK(rc.count + g_latency_proxy.Broken() >= 2,
+        "master: resumed %d times (%d breaks), want 2 or more", rc.count,
+        g_latency_proxy.Broken());
+    b.sync();
+    CloseLink();
+    expect_child_success(child);
+    return 0;
+}
+
+static void resume_gb_slave(Barrier& b) {
+    establish(b, true, LINK_GAMEBOY_SOCKET, 0);
+    SetLinkTimeout(2000);
+    ResumeCounter rc;
+    int received = 0;
+    const double deadline = now_seconds() + 90.0 + kResumeSeconds;
+    while (received < kResumeGbBytes) {
+        CHECK(now_seconds() < deadline, "slave stuck after %d bytes", received);
+        CHECK(GetLinkMode() == LINK_GAMEBOY_SOCKET, "slave: link dropped after %d bytes",
+            received);
+        if (rc.Hold("slave"))
+            continue;
+        const uint16_t r = gbLinkUpdate((uint8_t)(0x90 + received), 1);
+        CheckLinkConnection();
+        if (r & 1) {
+            const uint8_t dat = (uint8_t)(r >> 8);
+            CHECK(dat == (uint8_t)(0x40 + received),
+                "slave: byte %d is 0x%02x, want 0x%02x", received, dat,
+                (uint8_t)(0x40 + received));
+            received++;
+        }
+        sleep_us(1000);
+    }
+    fprintf(stderr, "slave: %d bytes, %d resumes\n", received, rc.count);
+    // The master may still be waiting for the last answer: a break that
+    // takes it needs this side to resume, so keep the link serviced a while.
+    const double done = now_seconds();
+    while (now_seconds() - done < 3.0 || IsLinkResuming()) {
+        CHECK(now_seconds() < deadline, "slave stuck after the last byte");
+        rc.Hold("slave");
+        CheckLinkConnection();
+        sleep_us(1000);
+    }
+    b.sync();
+    CloseLink();
+}
+
+static int run_resume_gb() {
+    CHECK(g_net.cut_ms, "resume_gb needs --net with cut");
+    Barrier b;
+    Child child = StartChild(b, "resume_gb_slave", resume_gb_slave);
+    establish(b, false, LINK_GAMEBOY_SOCKET, 0);
+    SetLinkTimeout(2000);
+    SetLinkObserver(observe_gb);
+    ResumeCounter rc;
+    for (int i = 0; i < kResumeGbBytes; i++) {
+        while (rc.Hold("master")) {
+        }
+        CHECK(GetLinkMode() == LINK_GAMEBOY_SOCKET, "master: link dropped at byte %d",
+            i);
+        // An exchange that meets a dropped connection waits for the resume
+        // (GBLinkExchange), so every byte is answered.
+        const uint8_t dat = gbStartLink((uint8_t)(0x40 + i));
+        CHECK(g_gb_answered, "byte %d: not answered", i);
+        CHECK(dat == (uint8_t)(0x90 + i), "byte %d: master got 0x%02x, want 0x%02x", i,
+            dat, (uint8_t)(0x90 + i));
+        CheckLinkConnection();
+    }
+    SetLinkObserver(nullptr);
+    fprintf(stderr, "master: %d bytes, %d resumes\n", kResumeGbBytes, rc.count);
+    b.sync();
+    CloseLink();
     expect_child_success(child);
     return 0;
 }
@@ -1104,6 +1346,8 @@ static const ChildEntry kChildren[] = {
     { "gp_client", gp_client },
     { "path_break_cable_slave", path_break_cable_slave },
     { "path_break_gb_slave", path_break_gb_slave },
+    { "resume_cable_slave", resume_cable_slave },
+    { "resume_gb_slave", resume_gb_slave },
 };
 
 int main(int argc, char** argv) {
@@ -1181,7 +1425,21 @@ int main(int argc, char** argv) {
 
     RemotePeer& remote = RemotePeer::Get();
     // Across hosts, either may wait a while for the other to start.
-    arm_watchdog(remote.active() ? kRemoteWaitSeconds + 120 : 90);
+    // The resume tests make hundreds of round trips through resets.
+    // A child re-run on Windows has no --test, so it takes its parent's
+    // time from the environment, as it does the port.
+    const bool long_test = test && strncmp(test, "resume_", 7) == 0;
+    unsigned watchdog = (remote.active() ? kRemoteWaitSeconds + 120 : 90)
+        + (long_test ? kResumeSeconds : 0);
+    const char* watchdog_env = getenv("VBAM_LINK_TEST_WATCHDOG");
+    if (watchdog_env && *watchdog_env)
+        watchdog = (unsigned)atoi(watchdog_env);
+    else {
+        char buf[12];
+        snprintf(buf, sizeof(buf), "%u", watchdog);
+        set_env("VBAM_LINK_TEST_WATCHDOG", buf);
+    }
+    arm_watchdog(watchdog);
     if (remote.active()) {
         CHECK(test, "--remote-listen and --remote-connect need --test");
         CHECK(strcmp(test, "bind_conflict") != 0,
@@ -1200,7 +1458,7 @@ int main(int argc, char** argv) {
             "usage: %s --test <handshake|handshake_retry|cable|slave_commit|"
             "pause|idle_overflow|gb|gb_late|gb_collide|disconnect|"
             "disconnect_goodbye|"
-            "bind_conflict|gp|path_break_cable|path_break_gb> "
+            "bind_conflict|gp|path_break_cable|path_break_gb|resume_cable|resume_gb> "
             "[--latency-ms <ms>] [--net <profile>] "
             "[--remote-listen ADDR[:PORT] | --remote-connect HOST[:PORT]]\n",
             argv[0]);
@@ -1232,6 +1490,10 @@ int main(int argc, char** argv) {
         return run_path_break_cable();
     if (strcmp(test, "path_break_gb") == 0)
         return run_path_break_gb();
+    if (strcmp(test, "resume_cable") == 0)
+        return run_resume_cable();
+    if (strcmp(test, "resume_gb") == 0)
+        return run_resume_gb();
     if (strcmp(test, "disconnect_goodbye") == 0)
         return run_disconnect(true);
     if (strcmp(test, "reconnect") == 0)

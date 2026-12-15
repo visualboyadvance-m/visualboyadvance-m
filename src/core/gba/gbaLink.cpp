@@ -196,9 +196,11 @@ typedef sem_t link_sem_t;
 #endif  // defined(_WIN32)
 
 #include <cctype>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <random>
 #include <string>
 
 #include "../../../third_party/sfml/include/SFML/Network.hpp"
@@ -223,6 +225,7 @@ typedef sem_t link_sem_t;
 #include "core/base/port.h"
 #include "core/gba/gba.h"
 #include "core/gba/gbaCpu.h"
+#include "core/gba/internal/gbaLinkStream.h"
 #include "core/gba/internal/gbaSockClient.h"
 #include "core/gba/linkUpnp.h"
 
@@ -595,7 +598,7 @@ class RFUServer {
     int lead[5] = {};
 
 public:
-    sf::TcpSocket tcpsocket[5];
+    LinkStream tcpsocket[5];
     sf::IpAddress udpaddr[5] = { sf::IpAddress{0}, sf::IpAddress{0}, sf::IpAddress{0}, sf::IpAddress{0}, sf::IpAddress{0} };
     RFUServer(void);
     void ResetPacing(void)
@@ -718,7 +721,7 @@ enum {
 };
 
 typedef struct {
-    sf::TcpSocket tcpsocket;
+    LinkStream tcpsocket;
     sf::TcpListener tcplistener;
     uint16_t numslaves;
     int connectedSlaves;
@@ -739,8 +742,11 @@ class CableServer {
     [[maybe_unused]] int done;
 
 public:
-    sf::TcpSocket tcpsocket[4];
+    LinkStream tcpsocket[4];
     sf::IpAddress udpaddr[4] = { sf::IpAddress{0}, sf::IpAddress{0}, sf::IpAddress{0}, sf::IpAddress{0} };
+    // The slaves whose frame for the transfer under way is in (Recv): a
+    // transfer whose frames come in over several calls takes each once.
+    bool got[4] = {};
     CableServer(void);
     void Send(void);
     bool Recv(void);
@@ -773,7 +779,7 @@ public:
     void CheckConn(int budget_ms = 50);
     // Wait up to timeout_ms for data from the master -- the socket-mode
     // doorbell (see the ahead-throttle hold in UpdateCableSocket).
-    bool WaitData(int timeout_ms) { return fdset.wait(sf::milliseconds(timeout_ms)); }
+    bool WaitData(int timeout_ms);
 };
 
 // Wall-clock budget for peer waits (IPC semaphore waits, socket recv retry
@@ -998,6 +1004,9 @@ static HANDLE linksync[4];
 [[maybe_unused]] static link_sem_t* linksync[4];
 #endif
 static int transfer_start_time_from_master = 0;
+// The socket slave's lead on the master's transfer stream kept at its last
+// transfer (see UpdateCableSocket): linktime started from it.
+static int sock_slave_lead = 0;
 #if (defined __WIN32__ || defined _WIN32)
 static HANDLE mmf = NULL;
 #else
@@ -2356,7 +2365,14 @@ void LinkUpdate(int ticks)
 }
 
 static void LinkReconnectStep();
-static void LinkServerCheckReturning();
+static void LinkResumePoll();
+static bool LinkWaitForResume();
+static bool AnyLinkStreamSuspended();
+
+// How long a transfer whose connection dropped waits for it to be resumed,
+// holding the emulation, before it lets the game run on (the frontends then
+// hold it between frames).
+static const int kLinkResumeWaitMs = 10000;
 
 void CheckLinkConnection()
 {
@@ -2368,8 +2384,10 @@ void CheckLinkConnection()
         return;
     }
 
-    if (lanlink.server && LinkModeReconnects(GetLinkMode()))
-        LinkServerCheckReturning();
+    LinkResumePoll();
+    ProcessDeferredLinkClose(); // a resume given up: the session starts over
+    if (IsLinkReconnecting() || IsLinkResuming())
+        return;
 
     if (GetLinkMode() == LINK_CABLE_SOCKET) {
         if (linkid && !lc.transferring) {
@@ -2452,83 +2470,84 @@ void GetLinkSocketNoDelay(int* sockets, int* nodelay)
                 (char*)&on, &len) == 0 && on)
             (*nodelay)++;
     };
-    check(lanlink.tcpsocket);
+    check(lanlink.tcpsocket.socket());
     // The cable server's slaves are [1..3], the wireless server's [1..4].
     for (int i = 1; i <= 3; i++)
-        check(ls.tcpsocket[i]);
+        check(ls.tcpsocket[i].socket());
     for (int i = 1; i <= 4; i++)
-        check(rfu_server.tcpsocket[i]);
+        check(rfu_server.tcpsocket[i].socket());
 }
 
 // The canonical goodbye frame: 4 bytes, length + marker, zero padding. Sent
 // in both directions with no reply round-trip -- a dying or dead peer can't
 // be counted on to answer, and waiting for one used to block the emulator.
-static void SendGoodbye(sf::TcpSocket& sock)
+static void SendGoodbye(LinkStream& sock)
 {
     char goodbye[4] = { 4, (char)kLinkGoodbyeByte, 0, 0 };
-    (void)sock.send(goodbye, sizeof(goodbye));
+    (void)sock.Send(goodbye, sizeof(goodbye));
 }
 
 // A failed send is the only way an idle endpoint notices a vanished peer
 // (there may be nothing to receive for a long time); flag the close here.
-static bool CheckSendResult(sf::Socket::Status st)
+// A connection that can be resumed is not failed by a drop: what is sent
+// meanwhile waits for the resume (see LinkStream).
+static void LinkSend(LinkStream& sock, const void* data, size_t size)
 {
-    if (st == sf::Socket::Status::Disconnected || st == sf::Socket::Status::Error) {
+    if (!sock.Send(data, size))
         RequestLinkClose();
-        return false;
-    }
-    return true;
 }
 
-enum class RecvResult { Ok, Timeout, Dropped };
+enum class RecvResult { Ok, Timeout, Dropped, Suspended };
 
-// Read exactly len bytes, spending at most budget_ms measured from the
-// caller's budget clock (shared across several reads of one frame set).
-static RecvResult ReceiveExact(sf::TcpSocket& sock, sf::SocketSelector& sel,
-    char* buf, size_t len, sf::Clock& budget, int budget_ms)
+static RecvResult ToRecvResult(LinkStream::Result r)
 {
-    size_t got = 0;
-    while (got < len) {
-        const int remaining = budget_ms - (int)budget.getElapsedTime().asMilliseconds();
-        if (remaining <= 0)
-            return RecvResult::Timeout;
-        sel.clear();
-        sel.add(sock);
-        if (!sel.wait(sf::milliseconds(remaining)))
-            continue; // re-checks the budget above
-        size_t nr = 0;
-        sf::Socket::Status st = sock.receive(buf + got, len - got, nr);
-        if (st == sf::Socket::Status::Disconnected || st == sf::Socket::Status::Error)
-            return RecvResult::Dropped;
-        // NotReady is only defensive here: established sockets are blocking.
-        got += nr;
+    switch (r) {
+    case LinkStream::Result::Ok:
+        return RecvResult::Ok;
+    case LinkStream::Result::Timeout:
+        return RecvResult::Timeout;
+    case LinkStream::Result::Suspended:
+        return RecvResult::Suspended;
+    case LinkStream::Result::Dropped:
+    default:
+        return RecvResult::Dropped;
     }
-    return RecvResult::Ok;
 }
 
 // How long the rest of a frame may take once its length byte is in.
 static const int kLinkFrameRestMs = 1000;
 
-// The rest of a frame whose length byte has arrived, on a budget of its own.
-// It used to share what was left of the budget the wait for the frame
-// started with, so a frame that arrived near the end of it -- common on a
-// link whose round trip is longer than that budget, where the replies land
-// at any point in it -- found its remaining bytes, already received, past
-// the budget whenever the process was descheduled between the two reads. A
-// timeout mid-frame leaves the stream misaligned, so that was a dropped
-// player ("Player 2 disconnected.").
-static RecvResult ReceiveFrameRest(sf::TcpSocket& sock,
-    sf::SocketSelector& sel, char* buf, size_t len)
+// One frame of the cable protocol, length byte first: a slave's (always 4
+// bytes) or the master's (4, 8, 10 or 12; any_length). The length byte may
+// take up to first_ms, the rest up to rest_ms. A frame is taken whole or not
+// at all: one that is not all in yet stays in the stream for the next call
+// (a timeout mid-frame used to leave the stream misaligned, and counted as
+// a dropped player). Dropped also covers a length byte that is no frame's:
+// the stream is out of step.
+static RecvResult ReceiveCableFrame(LinkStream& sock, char* buf, bool any_length,
+    int first_ms, int rest_ms)
 {
-    sf::Clock rest;
-    return ReceiveExact(sock, sel, buf, len, rest, kLinkFrameRestMs);
+    LinkStream::Result r = sock.Fill(1, first_ms);
+    if (r != LinkStream::Result::Ok)
+        return ToRecvResult(r);
+    const uint8_t len = sock.Data()[0];
+    const bool valid = len == 4
+        || (any_length && (len == 8 || len == 10 || len == 12));
+    if (!valid)
+        return RecvResult::Dropped;
+    r = sock.Fill(len, rest_ms);
+    if (r != LinkStream::Result::Ok)
+        return ToRecvResult(r);
+    memcpy(buf, sock.Data(), len);
+    sock.Consume(len);
+    return RecvResult::Ok;
 }
 
 // A General-Purpose-mode state frame (see kLinkGpByte).
-static void SendGpFrame(sf::TcpSocket& sock, uint16_t rcnt)
+static void SendGpFrame(LinkStream& sock, uint16_t rcnt)
 {
     char frame[4] = { 4, (char)kLinkGpByte, (char)(rcnt & 0xff), (char)(rcnt >> 8) };
-    CheckSendResult(sock.send(frame, sizeof(frame)));
+    LinkSend(sock, frame, sizeof(frame));
 }
 
 // A CPU write to RCNT was committed; publish it to the socket session.
@@ -2593,24 +2612,27 @@ void CableServer::Send(void)
     WRITE16LE(&uint16_toutbuffer[1], cable_data[0]);
     WRITE32LE(&intoutbuffer[1], transfer_start_time_from_master);
 
+    for (bool& g : got)
+        g = false;
+
     if (lanlink.numslaves == 1) {
         outbuffer[0] = 8;
-        CheckSendResult(tcpsocket[1].send(outbuffer, 8));
+        LinkSend(tcpsocket[1], outbuffer, 8);
     } else if (lanlink.numslaves == 2) {
         outbuffer[0] = 10;
         WRITE16LE(&uint16_toutbuffer[4], cable_data[2]);
-        CheckSendResult(tcpsocket[1].send(outbuffer, 10));
+        LinkSend(tcpsocket[1], outbuffer, 10);
         WRITE16LE(&uint16_toutbuffer[4], cable_data[1]);
-        CheckSendResult(tcpsocket[2].send(outbuffer, 10));
+        LinkSend(tcpsocket[2], outbuffer, 10);
     } else {
         outbuffer[0] = 12;
         WRITE16LE(&uint16_toutbuffer[4], cable_data[2]);
         WRITE16LE(&uint16_toutbuffer[5], cable_data[3]);
-        CheckSendResult(tcpsocket[1].send(outbuffer, 12));
+        LinkSend(tcpsocket[1], outbuffer, 12);
         WRITE16LE(&uint16_toutbuffer[4], cable_data[1]);
-        CheckSendResult(tcpsocket[2].send(outbuffer, 12));
+        LinkSend(tcpsocket[2], outbuffer, 12);
         WRITE16LE(&uint16_toutbuffer[5], cable_data[2]);
-        CheckSendResult(tcpsocket[3].send(outbuffer, 12));
+        LinkSend(tcpsocket[3], outbuffer, 12);
     }
 }
 
@@ -2619,51 +2641,45 @@ void CableServer::Send(void)
 // on its next update tick (the stream is still frame-aligned then).
 bool CableServer::Recv(void)
 {
-    fdset.clear();
-
-    for (int i = 0; i < lanlink.numslaves; i++)
-        fdset.add(tcpsocket[i + 1]);
-
     sf::Clock budget;
-    if (fdset.wait(sf::milliseconds(50)) == 0)
-        return false;
-
-    for (int i = 0; i < lanlink.numslaves; i++) {
-        RecvResult r = ReceiveExact(tcpsocket[i + 1], fdset, inbuffer, 1, budget, 50);
-        if (r == RecvResult::Timeout)
-            return false; // clean frame boundary; safe to retry
-        bool dropped = (r == RecvResult::Dropped);
-        if (!dropped) {
-            // A slave frame is always 4 bytes (CableClient::Send), as is
-            // the goodbye frame; any other length byte is a protocol
-            // desync. A timeout mid-frame would leave the stream
-            // misaligned, so it counts as a drop too.
-            dropped = inbuffer[0] != 4
-                || ReceiveFrameRest(tcpsocket[i + 1], fdset, inbuffer + 1, 3) != RecvResult::Ok;
+    for (int i = 1; i <= lanlink.numslaves; i++) {
+        if (got[i])
+            continue;
+        RecvResult r;
+        for (;;) {
+            int left = 50 - (int)budget.getElapsedTime().asMilliseconds();
+            if (left < 0)
+                left = 0;
+            r = ReceiveCableFrame(tcpsocket[i], inbuffer, false, left, kLinkFrameRestMs);
+            if (r == RecvResult::Ok && (uint8_t)inbuffer[1] == kLinkGpByte) {
+                // A GP state frame racing the transfer start; cache it and
+                // read this slave's actual data frame.
+                gp_peer_rcnt[i] = READ16LE(&uint16_tinbuffer[1]);
+                continue;
+            }
+            break;
         }
-        if (dropped || (uint8_t)inbuffer[1] == kLinkGoodbyeByte) {
+        // Not in yet (or the connection is being resumed): the caller
+        // retries on its next update tick.
+        if (r == RecvResult::Timeout || r == RecvResult::Suspended)
+            return false;
+        if (r == RecvResult::Dropped || (uint8_t)inbuffer[1] == kLinkGoodbyeByte) {
             char message[30];
-            snprintf(message, sizeof(message), _("Player %d disconnected."), i + 2);
+            snprintf(message, sizeof(message), _("Player %d disconnected."), i + 1);
             systemScreenMessage(message);
             // Tell the remaining slaves and shut the session down. No
             // reply round-trip: a dead peer never answers, and the old
             // blocking wait for one could hang the emulator here.
             for (int j = 1; j <= lanlink.numslaves; j++) {
-                if (j != i + 1)
+                if (j != i)
                     SendGoodbye(tcpsocket[j]);
-                tcpsocket[j].disconnect();
+                tcpsocket[j].socket().disconnect();
             }
             RequestLinkClose();
             return false;
         }
-        if ((uint8_t)inbuffer[1] == kLinkGpByte) {
-            // A GP state frame racing the transfer start; cache it and
-            // re-read this slave's actual data frame (same 50 ms budget).
-            gp_peer_rcnt[i + 1] = READ16LE(&uint16_tinbuffer[1]);
-            i--;
-            continue;
-        }
-        cable_data[i + 1] = READ16LE(&uint16_tinbuffer[1]);
+        cable_data[i] = READ16LE(&uint16_tinbuffer[1]);
+        got[i] = true;
     }
     return true;
 }
@@ -2690,21 +2706,114 @@ enum : uint8_t {
     kGBFrameRequest = 0x01,
     kGBFrameReply = 0x02,
     kGBFrameBusy = 0x03,
+    // Sessions both ends of which speak the resumable protocol (see
+    // LinkStream) have two more: the peer stopping the link (goodbye; a
+    // drop is resumed now, so the end of a session has to be said), and
+    // the sender's link time (see the lockstep below), five bytes: the
+    // kind and the time, little-endian.
+    kGBFrameGoodbye = 0x04,
+    kGBFrameTime = 0x05,
 };
 
+// The Game Boy link's lockstep (sessions on the resumable protocol). Each
+// transfer costs the clocking side a round trip, during which its emulation
+// waits (GBLinkExchange) while the other side's ran on: over a few
+// milliseconds of latency that put one game seconds ahead of the other
+// within a block transfer, and Pokémon Crystal gave the session up (the
+// Cable Club check-in, the trade) -- the listening game timed out, or went
+// back to trying to clock itself. On a cable both run on one clock. So
+// each side tells the other its emulated time every quarter frame, and
+// neither runs more than a window past the other's: a frame while the link
+// is in use, half a second otherwise (so the games keep their speed over a
+// long round trip when nothing goes over the link). The time is counted in
+// half machine cycles, the same at either CPU speed: a frame is 35112.
+//
+// Over the lockstep a request is answered by its time: a side that has not
+// been listening for two frames since the other's request was made answers
+// busy (on a cable that transfer shifted in nothing), so a clocking side
+// never waits long for an answer. A cable would want it listening at the
+// very moment; two frames let a game that listens every other frame
+// (Pokémon Crystal, finding who drives the link) take a request made in
+// its clocking frame. Longer slack let the listening side run that far
+// past the clocking one at each of its transfers, which it waits out
+// frozen: eight frames put Crystal's two games seven apart, where every
+// request came while the other game was clocking. A side whose
+// peer says nothing for a quarter of a second (paused, stalled, its
+// connection being resumed) stops waiting for it; once it speaks again,
+// the time it ran on is skipped (see skipped), and the two are in step
+// from there.
+static const int32_t kGBFrameTicks = 35112;
+static const int32_t kGBTimeQuantum = kGBFrameTicks / 4;
+static const int32_t kGBWindowActive = kGBFrameTicks;
+static const int32_t kGBWindowIdle = 30 * kGBFrameTicks;
+static const int32_t kGBActiveSpan = 120 * kGBFrameTicks;
+static const int32_t kGBNotListening = 2 * kGBFrameTicks;
+static const int kGBDryMs = 250;
+
 static struct {
-    uint8_t rx[3];   // a frame read in part
-    size_t rx_len;
-    uint8_t seq;     // our last request's number
+    uint8_t seq;            // our last request's number
+    // The peer's requests for this game to answer when it listens, oldest
+    // first: each is answered, in turn (one the peer has given up on gets
+    // a reply it drops by its number).
+    struct Request {
+        uint8_t seq, data;
+        uint32_t time;      // when it was made, on our clock
+    } requests[16];
+    unsigned req_head, req_count;
+    // The latest answer (reply or busy) to one of our requests.
+    bool answered;
+    uint8_t answer_kind, answer_seq, answer_data;
+    // The lockstep.
+    bool lockstep;
+    uint32_t time;          // our link time
+    uint32_t sent_time;     // the last time we told the peer
+    uint32_t active_until;  // the link is in use until this time
+    bool peer_known;        // the peer has told us its time
+    bool rebase;            // a quiet peer let us run on (see gbLinkTick)
+    // What this side has run on past the peer in the times it let it go
+    // (a quiet peer): the time told the peer leaves it out, so the two
+    // compare the same pair of times. Only the side that ran ahead takes
+    // a skip; each used to keep its own offset to the other, and after a
+    // stall the two disagreed by seconds -- each thought itself behind,
+    // and neither held for the other.
+    uint32_t skipped;
+    uint32_t peer_time;     // the peer's time as it tells it
+    sf::Clock peer_heard;   // since the peer last said anything
 } gb_link;
 
 static void GBLinkReset()
 {
-    gb_link.rx_len = 0;
     gb_link.seq = 0;
+    gb_link.req_head = 0;
+    gb_link.req_count = 0;
+    gb_link.answered = false;
+    gb_link.lockstep = false;
+    gb_link.time = 0;
+    gb_link.sent_time = 0;
+    gb_link.active_until = 0;
+    gb_link.peer_known = false;
+    gb_link.rebase = false;
+    gb_link.skipped = 0;
+    gb_link.peer_time = 0;
 }
 
-static sf::TcpSocket& GBLinkSocket()
+static bool GBLinkHasRequest()
+{
+    return gb_link.req_count > 0;
+}
+
+static const decltype(gb_link)::Request& GBLinkRequest()
+{
+    return gb_link.requests[gb_link.req_head];
+}
+
+static void GBLinkPopRequest()
+{
+    gb_link.req_head = (gb_link.req_head + 1) % 16;
+    gb_link.req_count--;
+}
+
+static LinkStream& GBLinkSocket()
 {
     return lanlink.server ? ls.tcpsocket[1] : lanlink.tcpsocket;
 }
@@ -2713,7 +2822,7 @@ static void GBLinkDropped()
 {
     if (lanlink.server) {
         systemScreenMessage(_("Player 2 disconnected."));
-        ls.tcpsocket[1].disconnect();
+        ls.tcpsocket[1].socket().disconnect();
     } else
         systemScreenMessage(_("Server disconnected."));
     RequestLinkClose();
@@ -2722,125 +2831,275 @@ static void GBLinkDropped()
 static void GBLinkSend(uint8_t kind, uint8_t seq, uint8_t data)
 {
     const uint8_t frame[3] = { kind, seq, data };
-    CheckSendResult(GBLinkSocket().send(frame, sizeof(frame)));
+    LinkSend(GBLinkSocket(), frame, sizeof(frame));
 }
 
-// One look for a frame, without waiting: 1 when one was read into frame,
-// 0 when none (or only part of one) has arrived, -1 when the peer is gone or
-// sent something that is not a frame. The listening side polls with this at
-// every serial tick while it has a transfer armed -- some 55 times a frame.
-// It used to go through the selector with its minimal 1 ms wait, which
-// Windows rounds up to its timer tick; even a 1 us select() costs a few
-// hundred microseconds there, and a waiting slave ran at a fraction of full
-// speed (Pokémon Crystal's Cable Club check-in timed out on the master's
-// side). A non-blocking receive costs microseconds.
-static int GBLinkPoll(uint8_t frame[3])
+// Our time as the peer is told it.
+static uint32_t GBLinkNow()
+{
+    return gb_link.time - gb_link.skipped;
+}
+
+static void GBLinkSendTime()
+{
+    const uint32_t t = GBLinkNow();
+    const uint8_t frame[5] = { kGBFrameTime, (uint8_t)t, (uint8_t)(t >> 8),
+                               (uint8_t)(t >> 16), (uint8_t)(t >> 24) };
+    LinkSend(GBLinkSocket(), frame, sizeof(frame));
+    gb_link.sent_time = gb_link.time;
+}
+
+// How far our time is past the peer's (negative: behind).
+static int32_t GBLinkAhead()
+{
+    return (int32_t)(GBLinkNow() - gb_link.peer_time);
+}
+
+static int LastSocketError();
+
+// Takes in every frame that has arrived: the peer's time, its request (for
+// this game to answer when it listens), an answer to one of ours. False
+// once the peer is gone, has stopped the link, or sent something that is no
+// frame (a peer speaking another protocol, an older build). The listening
+// side runs this at every serial tick while it has a transfer armed --
+// some 55 times a frame -- so it costs a non-blocking receive: it used to
+// go through the selector with its minimal 1 ms wait, which Windows rounds
+// up to its timer tick, and a waiting slave ran at a fraction of full speed
+// (Pokémon Crystal's Cable Club check-in timed out on the master's side).
+static bool GBLinkPump()
 {
     if (LinkIsClosing())
-        return 0;
-    sf::TcpSocket& sock = GBLinkSocket();
-    while (gb_link.rx_len < sizeof(gb_link.rx)) {
-        size_t nr = 0;
-        sock.setBlocking(false);
-        const sf::Socket::Status status = sock.receive(gb_link.rx + gb_link.rx_len,
-            sizeof(gb_link.rx) - gb_link.rx_len, nr);
-        sock.setBlocking(true);
-        if (status == sf::Socket::Status::Done && nr > 0) {
-            gb_link.rx_len += nr;
-            continue;
-        }
-        if (status == sf::Socket::Status::Disconnected || status == sf::Socket::Status::Error)
-            return -1;
-        return 0;
+        return true;
+    LinkStream& sock = GBLinkSocket();
+    if (!sock.Pump()) {
+        CableTrace("gb pump: connection lost, error %d", LastSocketError());
+        return false;
     }
-    gb_link.rx_len = 0;
-    memcpy(frame, gb_link.rx, sizeof(gb_link.rx));
-    if (frame[0] < kGBFrameRequest || frame[0] > kGBFrameBusy)
-        return -1; // a peer speaking another protocol (an older build)
-    return 1;
+    bool time_seen = false;
+    while (sock.Buffered() > 0) {
+        const uint8_t* d = sock.Data();
+        const uint8_t kind = d[0];
+        if (kind < kGBFrameRequest || kind > kGBFrameTime
+            || (!gb_link.lockstep && kind > kGBFrameBusy)) {
+            CableTrace("gb pump: bad frame %02x", kind);
+            return false;
+        }
+        const size_t len = kind == kGBFrameTime ? 5 : 3;
+        if (sock.Buffered() < len)
+            break;
+        uint8_t f[5];
+        memcpy(f, d, len);
+        sock.Consume(len);
+        gb_link.peer_heard.restart();
+        switch (kind) {
+        case kGBFrameTime:
+            gb_link.peer_time = (uint32_t)f[1] | ((uint32_t)f[2] << 8)
+                | ((uint32_t)f[3] << 16) | ((uint32_t)f[4] << 24);
+            // Both clocks start with the session, so they are in step as
+            // they are.
+            gb_link.peer_known = true;
+            time_seen = true;
+            break;
+        case kGBFrameRequest: {
+            if (gb_link.req_count == 16)
+                GBLinkPopRequest(); // the oldest, long given up
+            auto& r = gb_link.requests[(gb_link.req_head + gb_link.req_count) % 16];
+            gb_link.req_count++;
+            r.seq = f[1];
+            r.data = f[2];
+            r.time = gb_link.peer_known ? gb_link.peer_time : GBLinkNow();
+            gb_link.active_until = gb_link.time + kGBActiveSpan;
+            break;
+        }
+        case kGBFrameReply:
+        case kGBFrameBusy:
+            gb_link.answered = true;
+            gb_link.answer_kind = kind;
+            gb_link.answer_seq = f[1];
+            gb_link.answer_data = f[2];
+            break;
+        case kGBFrameGoodbye:
+            CableTrace("gb pump: the peer stopped the link");
+            return false;
+        }
+    }
+    if (time_seen && gb_link.rebase) {
+        // Back from a quiet spell, during which this side ran on: what it
+        // ran past the peer is skipped (from the newest time the peer
+        // told; an older one may have waited in the connection), and the
+        // two are in step from here. A side that is behind takes nothing:
+        // the one ahead waits for it, or skips in turn.
+        const int32_t ahead = GBLinkAhead();
+        if (ahead > 0)
+            gb_link.skipped += (uint32_t)ahead;
+        gb_link.rebase = false;
+    }
+    return true;
 }
 
-// Waits up to timeout_ms for a frame, in <= 50 ms slices so a deferred close
-// request is honored promptly even with a long user-configured timeout.
-static int GBLinkWait(int timeout_ms, uint8_t frame[3])
-{
-    sf::Clock budget;
-    sf::SocketSelector fdset;
-    for (;;) {
-        const int r = GBLinkPoll(frame);
-        if (r != 0 || LinkIsClosing())
-            return r;
-        const int left = timeout_ms - (int)budget.getElapsedTime().asMilliseconds();
-        if (left <= 0)
-            return 0;
-        fdset.clear();
-        fdset.add(GBLinkSocket());
-        (void)fdset.wait(sf::milliseconds(left < 50 ? left : 50));
-    }
-}
+static void LinkResumePoll();
 
 // The clocking side's transfer: send our byte and wait for its reply. False
 // (the game gets 0xff) when none comes in time, or the peer is clocking too.
 static bool GBLinkExchange(uint8_t b, int timeout_ms, uint8_t* out)
 {
     const uint8_t seq = ++gb_link.seq;
+    gb_link.answered = false;
+    gb_link.active_until = gb_link.time + kGBActiveSpan;
+    if (gb_link.lockstep)
+        GBLinkSendTime(); // the request's time
     GBLinkSend(kGBFrameRequest, seq, b);
 
     sf::Clock budget;
     for (;;) {
         if (LinkIsClosing())
             return false;
-        const int left = timeout_ms - (int)budget.getElapsedTime().asMilliseconds();
-        uint8_t frame[3];
-        const int r = left > 0 ? GBLinkWait(left, frame) : GBLinkPoll(frame);
-        if (r < 0) {
+        if (!GBLinkPump()) {
             GBLinkDropped();
             return false;
         }
-        if (r == 0)
-            return false; // no listener: the transfer shifts in nothing
-        switch (frame[0]) {
-        case kGBFrameReply:
-            if (frame[1] == seq) {
-                *out = frame[2];
+        if (gb_link.answered) {
+            gb_link.answered = false;
+            if (gb_link.answer_seq == seq) {
+                if (gb_link.answer_kind != kGBFrameReply)
+                    return false; // the peer was clocking too, or not listening
+                *out = gb_link.answer_data;
                 return true;
             }
-            break; // an earlier exchange's, too late: not ours
-        case kGBFrameBusy:
-            if (frame[1] == seq)
-                return false; // the peer was clocking too
-            break;
-        case kGBFrameRequest:
-            // The peer clocked a transfer of its own: at the same time as
-            // ours, or earlier, while this game was not listening. Either
-            // way this side is clocking, not listening, so it gets nothing
-            // (busy). Keep waiting for ours: a peer that has gone on to
-            // listen still answers it.
-            GBLinkSend(kGBFrameBusy, frame[1], 0xff);
-            break;
+            // An earlier exchange's, too late: not ours.
+            CableTrace("gb exchange %u: late answer to %u dropped", seq, gb_link.answer_seq);
         }
+        while (GBLinkHasRequest() && (lanlink.server || !gb_link.lockstep)) {
+            // The peer clocked a transfer of its own while this game was
+            // clocking: two clock masters on a cable shift in nothing from
+            // each other. Over the lockstep the two games can clock in
+            // exactly the same moments every time (Pokémon Crystal tries
+            // every frame, both from the same point of the frame, and two
+            // emulators started together stay in phase where two Game Boys
+            // would drift apart), and neither would ever get through: the
+            // server's transfer wins, and the client keeps it for its game
+            // to answer when it next listens (GBLinkListen).
+            GBLinkSend(kGBFrameBusy, GBLinkRequest().seq, 0xff);
+            GBLinkPopRequest();
+        }
+        if (GBLinkSocket().suspended()) {
+            // The connection dropped: the request goes again with the
+            // resume, and the answer comes after it. Wait for it here --
+            // the game is in the middle of the transfer -- for a while.
+            sf::Clock waited;
+            while (GBLinkSocket().suspended() && !LinkIsClosing()
+                && waited.getElapsedTime().asMilliseconds() < kLinkResumeWaitMs) {
+                LinkResumePoll();
+                sf::sleep(sf::milliseconds(2));
+            }
+            if (GBLinkSocket().suspended())
+                return false;
+            budget.restart();
+            continue;
+        }
+        const int left = timeout_ms - (int)budget.getElapsedTime().asMilliseconds();
+        if (left <= 0) {
+            CableTrace("gb exchange %u: no answer after %d ms", seq, timeout_ms);
+            return false; // no listener: the transfer shifts in nothing
+        }
+        GBLinkSocket().Wait(left < 50 ? left : 50);
     }
 }
 
 // The listening side, at a serial tick with a transfer armed: answer the
-// peer's request with our byte, if one has come. Replies and busy answers
-// to our own earlier requests that come now are too late: dropped.
+// peer's request with our byte, if one has come.
 static bool GBLinkListen(uint8_t b, uint8_t* out)
 {
-    for (;;) {
-        uint8_t frame[3];
-        const int r = GBLinkPoll(frame);
-        if (r < 0) {
+    gb_link.active_until = gb_link.time + kGBActiveSpan;
+    if (!GBLinkPump()) {
+        GBLinkDropped();
+        return false;
+    }
+    if (!GBLinkHasRequest())
+        return false;
+    const auto r = GBLinkRequest();
+    GBLinkPopRequest();
+    GBLinkSend(kGBFrameReply, r.seq, b);
+    *out = r.data;
+    return true;
+}
+
+// The game arms a transfer on the external clock: a request already waiting
+// is taken now. Pokémon Crystal's Cable Club desk arms one for a few dozen
+// instructions a frame before it clocks one itself, and two games meet only
+// where one's clock falls in the other's window, which the serial ticks, a
+// byte's time apart, all but never saw. Two Game Boys drift into it; two
+// games that came to the desk in the same frame (two emulators in step, the
+// same moves) clocked in the same instants every frame and never met. Now
+// the request one side keeps from such a collision (the server's, see
+// GBLinkExchange) is taken in its next frame's window.
+bool gbLinkListenNow(uint8_t b, uint8_t* out)
+{
+    if (GetLinkMode() != LINK_GAMEBOY_SOCKET || lanlink.numslaves != 1)
+        return false;
+    if (!GBLinkListen(b, out))
+        return false;
+    LinkObserveGB(LINK_OBSERVED_GB_RECEIVE, b, *out, true);
+    return true;
+}
+
+// A request this game has not been listening for since it was made answers
+// busy (see the lockstep).
+static void GBLinkAnswerNotListening(bool listening)
+{
+    while (GBLinkHasRequest() && !listening
+           && (int32_t)(GBLinkNow() - GBLinkRequest().time) > kGBNotListening) {
+        GBLinkSend(kGBFrameBusy, GBLinkRequest().seq, 0xff);
+        GBLinkPopRequest();
+    }
+}
+
+void gbLinkTick(int half_cycles, bool listening)
+{
+    if (!gb_link.lockstep || GetLinkMode() != LINK_GAMEBOY_SOCKET)
+        return;
+    gb_link.time += (uint32_t)half_cycles;
+    if ((int32_t)(gb_link.time - gb_link.sent_time) >= kGBTimeQuantum) {
+        GBLinkSendTime();
+        // And take in the peer's, so its time is never one that waited.
+        if (!GBLinkPump()) {
             GBLinkDropped();
-            return false;
+            return;
         }
-        if (r == 0)
-            return false;
-        if (frame[0] == kGBFrameRequest) {
-            GBLinkSend(kGBFrameReply, frame[1], b);
-            *out = frame[2];
-            return true;
+    }
+    GBLinkAnswerNotListening(listening);
+    if (!gb_link.peer_known || GBLinkHasRequest())
+        return; // a request: the peer waits for this game (see above)
+    const int32_t window = (int32_t)(gb_link.active_until - gb_link.time) > 0
+        ? kGBWindowActive : kGBWindowIdle;
+    if (GBLinkAhead() <= window)
+        return;
+    if (gb_link.sent_time != gb_link.time)
+        GBLinkSendTime(); // where we wait
+    while (GBLinkAhead() > window) {
+        if (LinkIsClosing() || GBLinkSocket().suspended())
+            return; // the hold for the resume takes over
+        if (!GBLinkPump()) {
+            GBLinkDropped();
+            return;
         }
+        // A request from the peer, which waits for its answer and tells
+        // no time meanwhile: run on, as when one is pending on entry, for
+        // this game to answer it when it listens or to turn it down once
+        // it has not (GBLinkAnswerNotListening, by this side's clock).
+        // Held on, neither side moved until the peer counted as quiet --
+        // a quarter of a second for every try at Pokémon Crystal's Cable
+        // Club desk, where both games take turns to clock.
+        if (GBLinkHasRequest())
+            return;
+        const int quiet = (int)gb_link.peer_heard.getElapsedTime().asMilliseconds();
+        if (quiet >= kGBDryMs) {
+            // The peer has stopped (paused, stalled): run on, and skip
+            // what we ran past it once it speaks again.
+            gb_link.rebase = true;
+            return;
+        }
+        GBLinkSocket().Wait(kGBDryMs - quiet);
     }
 }
 
@@ -2854,10 +3113,10 @@ static bool GBLinkListen(uint8_t b, uint8_t* out)
 // came and gave this side up as gone. Advance Wars between a Mac and a PC
 // never got past its first transfer: the Mac's game was at its link screen
 // while the PC's still had the port in GP mode at boot.
-static void SendNotTakingPart(sf::TcpSocket& sock)
+static void SendNotTakingPart(LinkStream& sock)
 {
     const uint8_t reply[4] = { 4, (uint8_t)(linkid << 2), 0xff, 0xff };
-    CheckSendResult(sock.send(reply, sizeof(reply)));
+    LinkSend(sock, reply, sizeof(reply));
 }
 
 // Client
@@ -2874,35 +3133,20 @@ CableClient::CableClient(void)
     return;
 }
 
-// Idle-time poll for the master starting a transfer (or leaving). The
-// socket is blocking, so probe with a short selector wait first; an idle
-// frame costs ~1 ms rather than parking the emulator thread in recv().
+// Idle-time poll for the master starting a transfer (or leaving). It runs
+// both from the frontend's per-frame CheckLinkConnection and from the
+// tick-throttled idle poll in UpdateCableSocket, so it must cost
+// microseconds when nothing is pending: a look, no wait, for the length
+// byte. Windows' select() could report an idle socket ready, so a frame
+// begun takes its budget from the caller: the per-frame probe asks for
+// milliseconds, the transfer paths for the full amount.
 void CableClient::CheckConn(int budget_ms)
 {
-    fdset.clear();
-    fdset.add(lanlink.tcpsocket);
-    // Minimal-timeout probe (sf::Time::Zero would wait forever). This runs
-    // both from the frontend's per-frame CheckLinkConnection and from the
-    // tick-throttled idle poll in UpdateCableSocket, so it must cost
-    // microseconds, not milliseconds, when nothing is pending. Windows'
-    // select() can still report an idle socket ready, so the frame receive
-    // below takes its budget from the caller: the per-frame probe asks for
-    // milliseconds, the transfer paths for the full amount.
-    if (fdset.wait(sf::microseconds(1)) == 0)
+    RecvResult r = ReceiveCableFrame(lanlink.tcpsocket, inbuffer, true, 0,
+        budget_ms < kLinkFrameRestMs ? budget_ms : kLinkFrameRestMs);
+    if (r == RecvResult::Timeout || r == RecvResult::Suspended)
         return;
-
-    sf::Clock budget;
-    RecvResult r = ReceiveExact(lanlink.tcpsocket, fdset, inbuffer, 1, budget, budget_ms);
-    if (r == RecvResult::Timeout)
-        return;
-    bool dropped = (r == RecvResult::Dropped);
-    if (!dropped) {
-        // Master frames are 8/10/12 bytes for 1/2/3 slaves; goodbye is 4.
-        uint8_t len = (uint8_t)inbuffer[0];
-        dropped = (len != 4 && len != 8 && len != 10 && len != 12)
-            || ReceiveFrameRest(lanlink.tcpsocket, fdset, inbuffer + 1, len - 1) != RecvResult::Ok;
-    }
-    if (dropped || (uint8_t)inbuffer[1] == kLinkGoodbyeByte) {
+    if (r == RecvResult::Dropped || (uint8_t)inbuffer[1] == kLinkGoodbyeByte) {
         systemScreenMessage(_("Server disconnected."));
         RequestLinkClose();
         return;
@@ -2937,6 +3181,15 @@ void CableClient::CheckConn(int budget_ms)
     return;
 }
 
+bool CableClient::WaitData(int timeout_ms)
+{
+    // A whole frame in already (two came at once) needs no wait.
+    LinkStream& sock = lanlink.tcpsocket;
+    if (sock.Buffered() > 0 && sock.Buffered() >= sock.Data()[0])
+        return true;
+    return sock.Wait(timeout_ms);
+}
+
 // Receive the master's frame. Returns true only when a full frame arrived;
 // on a timeout the caller retries next tick (the stream is frame-aligned),
 // and `transferring` is deliberately left alone -- clearing it re-armed
@@ -2944,25 +3197,11 @@ void CableClient::CheckConn(int budget_ms)
 // forced to zero.
 bool CableClient::Recv(void)
 {
-    fdset.clear();
-    fdset.add(lanlink.tcpsocket);
-    sf::Clock budget;
-    if (fdset.wait(sf::milliseconds(50)) == 0)
-        return false;
-
-    RecvResult r = ReceiveExact(lanlink.tcpsocket, fdset, inbuffer, 1, budget, 50);
-    if (r == RecvResult::Timeout)
-        return false; // clean frame boundary; safe to retry
-    bool dropped = (r == RecvResult::Dropped);
-    if (!dropped) {
-        // Master frames are 8/10/12 bytes for 1/2/3 slaves; goodbye is 4.
-        // A timeout mid-frame would leave the stream misaligned, so it
-        // counts as a drop too.
-        uint8_t len = (uint8_t)inbuffer[0];
-        dropped = (len != 4 && len != 8 && len != 10 && len != 12)
-            || ReceiveFrameRest(lanlink.tcpsocket, fdset, inbuffer + 1, len - 1) != RecvResult::Ok;
-    }
-    if (dropped || (uint8_t)inbuffer[1] == kLinkGoodbyeByte) {
+    // Master frames are 8/10/12 bytes for 1/2/3 slaves; goodbye is 4.
+    RecvResult r = ReceiveCableFrame(lanlink.tcpsocket, inbuffer, true, 50, kLinkFrameRestMs);
+    if (r == RecvResult::Timeout || r == RecvResult::Suspended)
+        return false; // not in yet; retried next tick
+    if (r == RecvResult::Dropped || (uint8_t)inbuffer[1] == kLinkGoodbyeByte) {
         systemScreenMessage(_("Server disconnected."));
         RequestLinkClose();
         return false;
@@ -2990,7 +3229,7 @@ void CableClient::Send()
     outbuffer[0] = 4;
     outbuffer[1] = (char)(linkid << 2);
     WRITE16LE(&uint16_toutbuffer[1], cable_data[linkid]);
-    CheckSendResult(lanlink.tcpsocket.send(outbuffer, 4));
+    LinkSend(lanlink.tcpsocket, outbuffer, 4);
     return;
 }
 
@@ -3044,6 +3283,41 @@ static bool IsAddrNotAvail(int error)
 // cannot (sf::Time::Zero would wait forever, hence a microsecond).
 static sf::Time link_handshake_wait = sf::milliseconds(150);
 
+// The connect handshake. The server sends each player, once it has accepted
+// its connection, the player's number and how many players there are; once
+// all are in, a ready packet. A server that can resume a dropped connection
+// (see LinkStream) adds a marker, its protocol version and the session's id
+// to the first packet; a client that sees them answers with the same
+// (hello), and the connection is resumable when both ends can. Older
+// clients ignore what follows the numbers and say nothing: the server
+// gives them kLegacyHelloMs, and then takes them for what they are. A hello
+// that came later would be read as the session's first frames, so the wait
+// is long. A returning player (see the resume below) says hello with the
+// session's id, its number and how much of the session it has received.
+static const uint32_t kLinkHelloMagic = 0x56424d32; // "VBM2"
+static const uint32_t kLinkProtocolVersion = 1;
+static const int kLegacyHelloMs = 5000;
+static uint64_t link_session_id = 0;
+static bool link_server_resumable = false; // client: the server can resume
+static int8_t slave_hello[5];              // server: 0 not yet, 1 resumable, -1 not
+static sf::Clock slave_hello_clock[5];
+
+static uint64_t NewLinkSessionId()
+{
+    uint64_t x = (uint64_t)std::chrono::high_resolution_clock::now().time_since_epoch().count();
+    x ^= (uint64_t)(uintptr_t)&x;
+#if !defined(__WXRETRO68__) && !defined(macintosh)
+    std::random_device rd;
+    x ^= ((uint64_t)rd() << 32) ^ (uint64_t)rd();
+#endif
+    // splitmix64
+    x += 0x9e3779b97f4a7c15ULL;
+    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
+    x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
+    x ^= x >> 31;
+    return x ? x : 1;
+}
+
 // Start every connection attempt from a clean transfer state so a previous
 // (possibly aborted, or dropped) session can't leak stale flags into the new
 // one.
@@ -3056,6 +3330,7 @@ static void ResetSocketSession()
     lc.transferring = false;
     sock_session_live = false;
     sock_hold_released = false;
+    sock_slave_lead = 0;
     sock_master_gp_frames = 0;
     sock_master_quiet_ticks = 0;
     sock_master_streamed = false;
@@ -3070,17 +3345,19 @@ static void ResetSocketSession()
 
     GBLinkReset();
     lanlink.connectedSlaves = 0;
+    for (int8_t& h : slave_hello)
+        h = 0;
 }
 
 // The client's connect to the server, non-blocking: ConnectUpdateSocket and
 // ConnectUpdateRFUSocket poll it to completion. quiet leaves a synchronous
 // failure unreported, for a reconnect that keeps trying.
-static ConnectionState StartSocketClientConnect(bool quiet)
+static ConnectionState StartSocketClientConnect(sf::TcpSocket& sock, bool quiet)
 {
     lc.serverport = IP_LINK_PORT;
 
-    lanlink.tcpsocket.setBlocking(false);
-    sf::Socket::Status status = lanlink.tcpsocket.connect(lc.serveraddr, lc.serverport);
+    sock.setBlocking(false);
+    sf::Socket::Status status = sock.connect(lc.serveraddr, lc.serverport);
 
     connect_clock.restart();
     client_handshake_connected = false;
@@ -3107,6 +3384,8 @@ static ConnectionState InitSocket()
     ResetSocketSession();
     link_reconnecting = false;
     link_handshake_wait = sf::milliseconds(150);
+    link_session_id = lanlink.server ? NewLinkSessionId() : 0;
+    link_server_resumable = false;
 
     if (lanlink.server) {
         // should probably use GetPublicAddress()
@@ -3164,7 +3443,7 @@ static ConnectionState InitSocket()
     } else {
         // Non-blocking connect, polled to completion from the modal
         // progress dialog, which stays responsive and cancellable.
-        return StartSocketClientConnect(false);
+        return StartSocketClientConnect(lanlink.tcpsocket.socket(), false);
     }
 }
 
@@ -3174,7 +3453,7 @@ static ConnectionState InitSocket()
 // connect still in flight fails (WSAENOTCONN on Windows), which read as the
 // server dropping the client whenever the connect took longer than a
 // loopback one, as it does across any real network.
-static bool ClientConnectPending(char* const message, size_t size)
+static bool ClientConnectPending(sf::TcpSocket& sock, char* const message, size_t size)
 {
     if (client_handshake_connected)
         return false;
@@ -3194,7 +3473,7 @@ static bool ClientConnectPending(char* const message, size_t size)
     // the server's handshake packet stays intact for the receive
     // below -- from failure (WSAENOTCONN), which the paced retry
     // restarts.
-    SOCKET handle = (SOCKET)lanlink.tcpsocket.getNativeHandle();
+    SOCKET handle = (SOCKET)sock.getNativeHandle();
     fd_set wset;
     FD_ZERO(&wset);
     FD_SET(handle, &wset);
@@ -3207,7 +3486,7 @@ static bool ClientConnectPending(char* const message, size_t size)
                 || (pr == SOCKET_ERROR
                     && WSAGetLastError() == WSAEWOULDBLOCK)) {
             client_handshake_connected = true;
-            LinkSetNoDelay(lanlink.tcpsocket);
+            LinkSetNoDelay(sock);
         } else {
             // Resolved and failed (or closed by the peer): latch
             // the failure so the paced retry restarts it.
@@ -3219,9 +3498,9 @@ static bool ClientConnectPending(char* const message, size_t size)
     // ESTABLISHED -- the one platform where it is trustworthy;
     // the Windows branch above works around it reporting success
     // for a connect still in flight.
-    if (lanlink.tcpsocket.getRemoteAddress().has_value()) {
+    if (sock.getRemoteAddress().has_value()) {
         client_handshake_connected = true;
-        LinkSetNoDelay(lanlink.tcpsocket);
+        LinkSetNoDelay(sock);
     }
 #endif
     if (!client_handshake_connected) {
@@ -3242,13 +3521,13 @@ static bool ClientConnectPending(char* const message, size_t size)
 #if !defined(_WIN32)
         char probe;
         size_t nr = 0;
-        if (lanlink.tcpsocket.receive(&probe, 1, nr) == sf::Socket::Status::Error)
+        if (sock.receive(&probe, 1, nr) == sf::Socket::Status::Error)
             connect_attempt_failed = true;
 #endif
         if (connect_attempt_failed && elapsed - last_connect_attempt_ms >= kConnectRetryMs) {
             last_connect_attempt_ms = elapsed;
             connect_attempt_failed = false;
-            (void)lanlink.tcpsocket.connect(lc.serveraddr, lc.serverport);
+            (void)sock.connect(lc.serveraddr, lc.serverport);
         }
 
         snprintf(message, size, N_("Connecting to server..."));
@@ -3257,92 +3536,154 @@ static bool ClientConnectPending(char* const message, size_t size)
     return false;
 }
 
-static ConnectionState ConnectUpdateSocket(char* const message, size_t size)
+// One poll of the server's handshake: takes a player in, and once all are
+// in and have said hello (or are older clients), tells them all to start.
+static ConnectionState ServerHandshake(LinkStream* slaves, char* const message, size_t size)
 {
-    ConnectionState newState = LINK_NEEDS_UPDATE;
-
-    if (lanlink.server) {
+    if (lanlink.connectedSlaves < lanlink.numslaves) {
         sf::SocketSelector fdset;
         fdset.add(lanlink.tcplistener);
 
         if (fdset.wait(link_handshake_wait)) {
+            // uint16_t to match the client's `packet >> receivedId`.
             uint16_t nextSlave = (uint16_t)(lanlink.connectedSlaves + 1);
+            LinkStream& slave = slaves[nextSlave];
 
-            sf::Socket::Status st = lanlink.tcplistener.accept(ls.tcpsocket[nextSlave]);
+            sf::Socket::Status st = lanlink.tcplistener.accept(slave.socket());
 
             // Anything but a completed accept just means "no new client
             // this tick"; treating it as fatal (or counting a dead socket
             // as a connected slave) broke the whole session.
             if (st == sf::Socket::Status::Done) {
-                LinkSetNoDelay(ls.tcpsocket[nextSlave]);
+                LinkSetNoDelay(slave.socket());
                 sf::Packet packet;
-                packet << nextSlave << lanlink.numslaves;
+                packet << nextSlave << lanlink.numslaves << kLinkHelloMagic
+                       << kLinkProtocolVersion << link_session_id;
 
-                if (ls.tcpsocket[nextSlave].send(packet) == sf::Socket::Status::Done) {
+                slave.socket().setBlocking(true);
+                if (slave.socket().send(packet) == sf::Socket::Status::Done) {
                     snprintf(message, size, N_("Player %d connected"), nextSlave);
                     lanlink.connectedSlaves++;
+                    slave_hello[nextSlave] = 0;
+                    slave_hello_clock[nextSlave].restart();
                 } else {
-                    ls.tcpsocket[nextSlave].disconnect();
+                    slave.socket().disconnect();
                 }
             }
         }
-
-        if (lanlink.numslaves == lanlink.connectedSlaves) {
-            for (int i = 1; i <= lanlink.numslaves; i++) {
-                sf::Packet packet;
-                packet << true;
-
-                (void)ls.tcpsocket[i].send(packet);
-            }
-
-            snprintf(message, size, N_("All players connected"));
-            newState = LINK_OK;
-        }
-    } else {
-        if (ClientConnectPending(message, size))
+        if (lanlink.connectedSlaves < lanlink.numslaves)
             return LINK_NEEDS_UPDATE;
-
-        sf::Packet packet;
-        sf::Socket::Status status = lanlink.tcpsocket.receive(packet);
-
-        if (status == sf::Socket::Status::Error || status == sf::Socket::Status::Disconnected) {
-            snprintf(message, size, N_("Network error."));
-            newState = LINK_ERROR;
-        } else if (status == sf::Socket::Status::Done) {
-
-            if (linkid == 0) {
-                uint16_t receivedId, receivedSlaves;
-                packet >> receivedId >> receivedSlaves;
-
-                if (!packet || !IsValidClientTopology(receivedId, receivedSlaves)) {
-                    snprintf(message, size, N_("Invalid link server response."));
-                    lanlink.tcpsocket.disconnect();
-                    return LINK_ERROR;
-                }
-
-                linkid = receivedId;
-                lanlink.numslaves = receivedSlaves;
-
-                snprintf(message, size, N_("Connected as #%d, Waiting for %d players to join"),
-                    linkid + 1, lanlink.numslaves - linkid);
-            } else {
-                bool gameReady;
-                packet >> gameReady;
-
-                if (packet && gameReady) {
-                    // Established sockets run blocking from here on: every
-                    // receive is selector-guarded (see ReceiveExact), and a
-                    // blocking send can't return Partial. Left non-blocking,
-                    // the transfer loops spun on NotReady at 100% CPU.
-                    lanlink.tcpsocket.setBlocking(true);
-                    newState = LINK_OK;
-                    snprintf(message, size, N_("All players joined."));
-                }
-            }
-        }
     }
 
-    return newState;
+    bool waiting = false;
+    for (int i = 1; i <= lanlink.numslaves; i++) {
+        if (slave_hello[i] != 0)
+            continue;
+        sf::TcpSocket& sock = slaves[i].socket();
+        sock.setBlocking(false);
+        sf::Packet hello;
+        const sf::Socket::Status st = sock.receive(hello);
+        if (st == sf::Socket::Status::Done) {
+            uint32_t magic = 0, version = 0;
+            uint64_t sid = 0, rx = 0;
+            uint16_t id = 0;
+            hello >> magic >> version >> sid >> id >> rx;
+            slave_hello[i] = (hello && magic == kLinkHelloMagic) ? 1 : -1;
+        } else if (st == sf::Socket::Status::Disconnected || st == sf::Socket::Status::Error
+                   || slave_hello_clock[i].getElapsedTime().asMilliseconds() >= kLegacyHelloMs) {
+            slave_hello[i] = -1;
+        } else {
+            waiting = true;
+        }
+    }
+    if (waiting)
+        return LINK_NEEDS_UPDATE;
+
+    for (int i = 1; i <= lanlink.numslaves; i++) {
+        sf::Packet packet;
+        packet << true;
+        slaves[i].socket().setBlocking(true);
+        (void)slaves[i].socket().send(packet);
+        slaves[i].Begin(slave_hello[i] > 0);
+        CableTrace("handshake: player %d %s", i + 1,
+            slave_hello[i] > 0 ? "can resume" : "cannot resume");
+    }
+    snprintf(message, size, N_("All players connected"));
+    return LINK_OK;
+}
+
+// One poll of a client's handshake.
+static ConnectionState ClientHandshake(char* const message, size_t size)
+{
+    sf::TcpSocket& sock = lanlink.tcpsocket.socket();
+    if (ClientConnectPending(sock, message, size))
+        return LINK_NEEDS_UPDATE;
+
+    sf::Packet packet;
+    sock.setBlocking(false);
+    const sf::Socket::Status status = sock.receive(packet);
+
+    if (status == sf::Socket::Status::Error || status == sf::Socket::Status::Disconnected) {
+        snprintf(message, size, N_("Network error."));
+        return LINK_ERROR;
+    }
+    if (status != sf::Socket::Status::Done)
+        return LINK_NEEDS_UPDATE;
+
+    if (linkid == 0) {
+        uint16_t receivedId, receivedSlaves;
+        packet >> receivedId >> receivedSlaves;
+
+        if (!packet || !IsValidClientTopology(receivedId, receivedSlaves)) {
+            snprintf(message, size, N_("Invalid link server response."));
+            sock.disconnect();
+            return LINK_ERROR;
+        }
+
+        linkid = receivedId;
+        lanlink.numslaves = receivedSlaves;
+
+        uint32_t magic = 0, version = 0;
+        uint64_t sid = 0;
+        packet >> magic >> version >> sid;
+        link_server_resumable = packet && magic == kLinkHelloMagic;
+        if (link_server_resumable) {
+            link_session_id = sid;
+            sf::Packet hello;
+            hello << kLinkHelloMagic << kLinkProtocolVersion << (uint64_t)0
+                  << (uint16_t)0 << (uint64_t)0;
+            sock.setBlocking(true);
+            const sf::Socket::Status st = sock.send(hello);
+            sock.setBlocking(false);
+            if (st != sf::Socket::Status::Done) {
+                snprintf(message, size, N_("Network error."));
+                return LINK_ERROR;
+            }
+        }
+
+        snprintf(message, size, N_("Connected as #%d, Waiting for %d players to join"),
+            linkid + 1, lanlink.numslaves - linkid);
+        return LINK_NEEDS_UPDATE;
+    }
+
+    bool gameReady = false;
+    packet >> gameReady;
+    if (packet && gameReady) {
+        // The session runs non-blocking from here on (see LinkStream).
+        lanlink.tcpsocket.Begin(link_server_resumable);
+        snprintf(message, size, N_("All players joined."));
+        return LINK_OK;
+    }
+    return LINK_NEEDS_UPDATE;
+}
+
+static ConnectionState ConnectUpdateSocket(char* const message, size_t size)
+{
+    const ConnectionState state = lanlink.server ? ServerHandshake(ls.tcpsocket, message, size)
+                                                 : ClientHandshake(message, size);
+    if (state == LINK_OK && linkDriver && linkDriver->mode == LINK_GAMEBOY_SOCKET)
+        gb_link.lockstep = GBLinkSocket().resumable();
+    return state;
 }
 
 void StartCableSocket(uint16_t value)
@@ -3431,28 +3772,14 @@ void StartCableSocket(uint16_t value)
 // length and discarded so the stream stays frame-aligned. peer_index is the
 // peer's player id (server caches slave i at [i], the client caches the
 // server at [0]). Returns false when the link is going down.
-static bool GpSocketDrainOne(sf::TcpSocket& sock, int peer_index)
+static bool GpSocketDrainOne(LinkStream& sock, int peer_index)
 {
-    sf::SocketSelector sel;
     for (;;) {
-        sel.clear();
-        sel.add(sock);
-        // A real (minimal) timeout: sf::Time::Zero means wait forever.
-        if (!sel.wait(sf::microseconds(1)))
-            return true;
-
-        sf::Clock budget;
         char buf[16];
-        RecvResult r = ReceiveExact(sock, sel, buf, 1, budget, 50);
-        if (r == RecvResult::Timeout)
-            return true; // clean frame boundary; drained again next poll
-        bool dropped = (r == RecvResult::Dropped);
-        if (!dropped) {
-            const uint8_t len = (uint8_t)buf[0];
-            dropped = (len != 4 && len != 8 && len != 10 && len != 12)
-                || ReceiveFrameRest(sock, sel, buf + 1, len - 1) != RecvResult::Ok;
-        }
-        if (dropped || (uint8_t)buf[1] == kLinkGoodbyeByte) {
+        RecvResult r = ReceiveCableFrame(sock, buf, true, 0, 50);
+        if (r == RecvResult::Timeout || r == RecvResult::Suspended)
+            return true; // nothing (whole) yet; drained again next poll
+        if (r == RecvResult::Dropped || (uint8_t)buf[1] == kLinkGoodbyeByte) {
             if (linkid) {
                 systemScreenMessage(_("Server disconnected."));
             } else {
@@ -3462,7 +3789,7 @@ static bool GpSocketDrainOne(sf::TcpSocket& sock, int peer_index)
                 for (int j = 1; j <= lanlink.numslaves; j++) {
                     if (j != peer_index)
                         SendGoodbye(ls.tcpsocket[j]);
-                    ls.tcpsocket[j].disconnect();
+                    ls.tcpsocket[j].socket().disconnect();
                 }
             }
             RequestLinkClose();
@@ -3625,6 +3952,14 @@ static void UpdateCableSocket(int ticks)
                     sf::Clock quiet;
                     while (!LinkIsClosing() && !lc.transferring
                            && GetLinkMode() == LINK_CABLE_SOCKET) {
+                        // Held through a resume, too: let go, this side
+                        // ran on for as long as it took.
+                        if (lanlink.tcpsocket.suspended()) {
+                            if (!LinkWaitForResume())
+                                break;
+                            quiet.restart();
+                            continue;
+                        }
                         bool woke_by_data = false;
                         if (!LinkAheadThrottleStepSocket(&woke_by_data))
                             break;
@@ -3666,6 +4001,16 @@ static void UpdateCableSocket(int ticks)
             linktime = transfer_start_time_from_master;
         if (linktime < transfer_start_time_from_master)
             return;
+        // The lead kept from earlier transfers (below) is made up by
+        // answering this transfer early, but never before half its gap has
+        // run on this side: the game loads its reply some time into the
+        // gap, and a lead of up to the cap (three frames) could take a gap
+        // whole -- Advance Wars, which loads its reply 23000 cycles into a
+        // 105000-cycle gap after a pause, sent its last word again.
+        if (sock_slave_lead > linktime)
+            sock_slave_lead = 0; // linktime started over since
+        if (linktime - sock_slave_lead < transfer_start_time_from_master / 2)
+            return;
         cable_data[linkid] = READ16LE(&g_ioMem[COMM_SIODATA8]);
 
         CableTrace("sock[%d] slave latch data=%04x linktime=%d start_time=%d",
@@ -3674,7 +4019,21 @@ static void UpdateCableSocket(int ticks)
         UPDATE_REG(COMM_SIODATA32_L, cable_data[0]);
         UPDATE_REG(COMM_SIOCNT, READ16LE(&g_ioMem[COMM_SIOCNT]) | 0x80);
         transfer_direction = RECEIVING;
-        linktime = 0;
+        // What this side ran past the master's gap is its lead on the
+        // master, and it is kept: the ahead hold above goes by the lead
+        // over the whole stream, not since the last transfer. This used to
+        // start over from 0 at every transfer, so a slave could run the
+        // whole cap ahead again between each two: with a round trip of
+        // latency, during which the master waits for every word, that was
+        // three frames a transfer, and Pokémon's block exchange, some
+        // twenty transfers a frame, put the slave's game a block ahead of
+        // the master's (each sent its block while the other sent zeros).
+        linktime -= transfer_start_time_from_master;
+        if (linktime < 0)
+            linktime = 0;
+        if (linktime > kMaxLinkClockAheadTicks)
+            linktime = kMaxLinkClockAheadTicks;
+        sock_slave_lead = linktime;
     }
 
     if (linkid && lanlink.numslaves == 1 && transfer_direction == RECEIVING
@@ -3737,6 +4096,8 @@ static void UpdateCableSocket(int ticks)
         } else {
             received = ls.Recv(); // Receive data from all of the slaves
         }
+        if (!received && AnyLinkStreamSuspended() && LinkWaitForResume())
+            received = linkid ? lc.Recv() : ls.Recv();
 
         if (!received) {
             if (LinkIsClosing())
@@ -3766,70 +4127,117 @@ static void UpdateCableSocket(int ticks)
     }
 }
 
+static LinkStream& LinkSlaveStream(int i)
+{
+    return linkDriver && linkDriver->mode == LINK_RFU_SOCKET
+        ? rfu_server.tcpsocket[i] : ls.tcpsocket[i];
+}
+
+static void CloseResume();
+
+// The session's streams, suspended or resumed, as the players were last told
+// (LinkResumeMessages).
+static bool link_resuming = false;
+
+// How long closing a connection waits for the peer to take the goodbye.
+static const int kGoodbyeLingerMs = 250;
+
+// Tells the peers the session is over, in its own terms: the cable's goodbye
+// frame, an empty packet for the wireless adapter's (every packet of a
+// session has data), the Game Boy's goodbye frame for a peer that knows it
+// (one that does not, an older build, sees the connection close), and lets
+// the connections go. A drop is resumed now, so the end of a session has to
+// be said.
+static void CloseSessionStreams()
+{
+    const LinkMode mode = linkDriver ? linkDriver->mode : LINK_DISCONNECTED;
+    auto goodbye = [mode](LinkStream& sock) {
+        if (!sock.active() || sock.suspended() || sock.dropped())
+            return;
+        if (mode == LINK_GAMEBOY_SOCKET) {
+            if (sock.resumable()) {
+                const uint8_t frame[3] = { kGBFrameGoodbye, 0, 0 };
+                (void)sock.Send(frame, sizeof(frame));
+            }
+        } else if (mode == LINK_RFU_SOCKET) {
+            (void)sock.SendPacket(sf::Packet());
+        } else {
+            SendGoodbye(sock);
+        }
+    };
+
+    if (lanlink.server) {
+        for (int i = 1; i <= lanlink.numslaves; i++)
+            goodbye(LinkSlaveStream(i));
+    } else {
+        goodbye(lanlink.tcpsocket);
+    }
+    lanlink.tcpsocket.Close(kGoodbyeLingerMs);
+    for (int i = 1; i <= 3; i++)
+        ls.tcpsocket[i].Close(kGoodbyeLingerMs);
+    for (int i = 1; i <= 4; i++)
+        rfu_server.tcpsocket[i].Close(kGoodbyeLingerMs);
+}
+
 static void CloseSocket()
 {
-    // The GB byte stream has no framing, so the -32 goodbye marker used by
-    // the GBA protocol would be read back as transfer data; GB peers detect
-    // the plain TCP disconnect instead.
-    bool send_goodbye = GetLinkMode() != LINK_GAMEBOY_SOCKET;
+    CloseSessionStreams();
+    CloseResume();
+    link_resuming = false;
 
-    if (linkid) {
-        if (send_goodbye)
-            SendGoodbye(lanlink.tcpsocket);
-    } else {
-        for (int i = 1; i <= lanlink.numslaves; i++) {
-            if (send_goodbye)
-                SendGoodbye(ls.tcpsocket[i]);
-            ls.tcpsocket[i].disconnect();
-        }
-    }
-    lanlink.tcpsocket.disconnect();
-
-    // Free the listening port and any RFU per-slave sockets. These used to
-    // leak: the listener kept the link port bound for the whole process
-    // lifetime, and RFU server sessions leaked their slave sockets.
+    // Free the listening port. It used to leak: the listener kept the link
+    // port bound for the whole process lifetime.
     lanlink.tcplistener.close();
     link_upnp::OnServerClosed();
-    for (int i = 1; i <= 4; i++)
-        rfu_server.tcpsocket[i].disconnect();
     lanlink.connectedSlaves = 0;
     GpResetState();
 }
 
 // Reconnecting a dropped network session.
 //
-// A dropped connection (TCP reset or close, goodbye frame, failed send, a
-// frame that makes no sense) used to close the link, and the players had
-// to start it again by hand on both sides. Now the session stays open: the
+// A dropped connection used to close the link, and the players had to start
+// it again by hand on both sides. Now the session stays open, two ways:
+//
+// Resuming (both ends of the connection on the resumable protocol, see
+// LinkStream). The connection's stream is suspended, the emulation is held
+// (IsLinkResuming: the frontends stop running frames, as when paused), and
+// the client connects to the server again and says hello with the session's
+// id, its number and how much of the session it has received; the server
+// answers with how much it has, and both send what the other missed. The
+// games never see the drop. The server takes the returning player at its
+// listening port at any time: it may not have noticed the drop (nothing it
+// sent failed). If the session cannot be resumed (the server was restarted,
+// a player's emulator was, the bytes missed are gone), the link starts
+// over as below.
+//
+// Starting over (older peers, or a session that cannot be resumed). The
 // client connects to the server again, paced like the first connect, and
 // the server keeps listening and takes its players back through the same
-// handshake as at the start. It goes on until the link is closed (Stop
-// Link, another ROM, quitting). The games run unlinked meanwhile, as with
-// the cable pulled out.
+// handshake as at the start. The games run unlinked meanwhile, as with the
+// cable pulled out, and see the link come back.
+//
+// Either goes on until the link is closed (Stop Link, another ROM,
+// quitting).
 
 // Paces a client's new handshake after one failed.
 static sf::Clock reconnect_clock;
 static bool reconnect_restart_pending = false;
 
-static sf::TcpSocket& LinkSlaveSocket(int i)
-{
-    return linkDriver && linkDriver->mode == LINK_RFU_SOCKET
-        ? rfu_server.tcpsocket[i] : ls.tcpsocket[i];
-}
-
 static void BeginLinkReconnect()
 {
     const bool server = lanlink.server;
 
+    CloseResume();
+    link_resuming = false;
+    // Every player goes back through the handshake, so the ones still
+    // connected are let go too (with the goodbye, so they do not try to
+    // resume): they reconnect at once.
+    CloseSessionStreams();
     if (server) {
-        // Every player goes back through the handshake, so the ones still
-        // connected are let go too: they reconnect at once.
-        for (int i = 1; i <= 3; i++)
-            ls.tcpsocket[i].disconnect();
-        for (int i = 1; i <= 4; i++)
-            rfu_server.tcpsocket[i].disconnect();
+        link_session_id = NewLinkSessionId();
     } else {
-        lanlink.tcpsocket.disconnect();
+        link_session_id = 0;
+        link_server_resumable = false;
     }
 
     ResetSocketSession();
@@ -3842,7 +4250,8 @@ static void BeginLinkReconnect()
         systemScreenMessage(_("Link lost; waiting for the players to reconnect..."));
     } else {
         systemScreenMessage(_("Link lost; reconnecting to the server..."));
-        reconnect_restart_pending = StartSocketClientConnect(true) == LINK_ERROR;
+        reconnect_restart_pending =
+            StartSocketClientConnect(lanlink.tcpsocket.socket(), true) == LINK_ERROR;
         reconnect_clock.restart();
     }
     CableTrace("reconnect: link lost (%s)", server ? "server" : "client");
@@ -3855,9 +4264,10 @@ static void LinkReconnectStep()
         if (reconnect_clock.getElapsedTime().asMilliseconds() < kConnectRetryMs)
             return;
         reconnect_clock.restart();
-        lanlink.tcpsocket.disconnect();
+        lanlink.tcpsocket.Close();
         ResetSocketSession();
-        reconnect_restart_pending = StartSocketClientConnect(true) == LINK_ERROR;
+        reconnect_restart_pending =
+            StartSocketClientConnect(lanlink.tcpsocket.socket(), true) == LINK_ERROR;
         if (reconnect_restart_pending)
             return;
     }
@@ -3915,34 +4325,319 @@ static bool LinkSocketAlive(sf::TcpSocket& sock)
 #endif
 }
 
-// A server whose players are all connected gets a new connection: one of
-// them coming back from a drop the server has not noticed, as it does not
-// while the link is idle (nothing is sent to fail). Checked twice a second;
-// a dead player's connection sends the session into the reconnect, and a
-// connection that is no player's own is turned away.
-static void LinkServerCheckReturning()
+// The session's streams that are suspended, waiting to be resumed.
+static bool AnyLinkStreamSuspended()
 {
-    static sf::Clock check_clock;
-    if (check_clock.getElapsedTime().asMilliseconds() < 500)
-        return;
-    check_clock.restart();
+    if (!linkDriver || !LinkModeReconnects(linkDriver->mode) || IsLinkReconnecting())
+        return false;
+    if (!lanlink.server)
+        return lanlink.tcpsocket.suspended();
+    for (int i = 1; i <= lanlink.numslaves; i++)
+        if (LinkSlaveStream(i).suspended())
+            return true;
+    return false;
+}
 
-    sf::SocketSelector sel;
-    sel.add(lanlink.tcplistener);
-    if (!sel.wait(sf::microseconds(1)))
-        return;
-    sf::TcpSocket newcomer;
-    if (lanlink.tcplistener.accept(newcomer) != sf::Socket::Status::Done)
-        return;
-    newcomer.disconnect();
+bool IsLinkResuming()
+{
+    return AnyLinkStreamSuspended();
+}
 
+// A transfer the connection dropped in the middle of waits here for it to be
+// resumed. Were the game let run on, the transfer would end late by as long
+// as the resume took -- the frontends hold only between frames -- and
+// Pokémon Emerald takes a frame without its transfers for a broken link.
+// True when the connections are back.
+static bool LinkWaitForResume()
+{
+    sf::Clock waited;
+    while (AnyLinkStreamSuspended() && !LinkIsClosing()
+        && waited.getElapsedTime().asMilliseconds() < kLinkResumeWaitMs) {
+        LinkResumePoll();
+        sf::sleep(sf::milliseconds(2));
+    }
+    return !AnyLinkStreamSuspended() && !LinkIsClosing();
+}
+
+// A resume that cannot be: start the session over (see above).
+static void LinkStartOver(const char* why)
+{
+    CableTrace("resume: %s; starting over", why);
+    // Deferred: this may run in the middle of a transfer, which bails out
+    // (LinkIsClosing); CheckLinkConnection starts the session over.
+    RequestLinkClose();
+}
+
+// How long one step of a resume handshake may take.
+static const int kResumeStepMs = 5000;
+// How long the emulation is held for a resume. A peer that has not come back
+// by then may never (its emulator was closed): the session starts over, and
+// the games run on unlinked until the players are back.
+static const int kResumeGiveUpMs = 60000;
+static sf::Clock resume_clock;
+
+// The client's resume.
+static struct {
+    int state = 0; // 0 connect (paced), 1 connecting, 2 hello sent, 3 waiting for the answer
+    bool started = false;
+    sf::TcpSocket sock;
+    sf::Clock clock;
+} client_resume;
+
+// The server's newcomer: a connection taken while the session runs, which
+// may be a player returning.
+static struct {
+    bool pending = false;
+    sf::TcpSocket sock;
+    sf::Clock clock;
+} returner;
+
+static void CloseResume()
+{
+    client_resume.sock.disconnect();
+    client_resume.state = 0;
+    client_resume.started = false;
+    returner.sock.disconnect();
+    returner.pending = false;
+}
+
+static void LinkClientResumeStep()
+{
+    LinkStream& stream = lanlink.tcpsocket;
+    switch (client_resume.state) {
+    case 0: {
+        if (client_resume.started
+            && client_resume.clock.getElapsedTime().asMilliseconds() < kConnectRetryMs)
+            return;
+        client_resume.started = true;
+        client_resume.clock.restart();
+        client_resume.sock.disconnect();
+        if (StartSocketClientConnect(client_resume.sock, true) == LINK_ERROR)
+            return; // tried again, paced
+        client_resume.state = 1;
+        return;
+    }
+    case 1: {
+        char message[128];
+        if (ClientConnectPending(client_resume.sock, message, sizeof(message)))
+            return;
+        client_resume.state = 2;
+        client_resume.clock.restart();
+        return;
+    }
+    case 2:
+    case 3: {
+        sf::Packet packet;
+        const sf::Socket::Status st = client_resume.sock.receive(packet);
+        if (st == sf::Socket::Status::Disconnected || st == sf::Socket::Status::Error
+            || (st != sf::Socket::Status::Done
+                && client_resume.clock.getElapsedTime().asMilliseconds() >= kResumeStepMs)) {
+            // Try again, paced.
+            client_resume.sock.disconnect();
+            client_resume.state = 0;
+            client_resume.clock.restart();
+            return;
+        }
+        if (st != sf::Socket::Status::Done)
+            return;
+        if (client_resume.state == 2) {
+            // The server's first packet: the session must be the same one.
+            uint16_t id = 0, slaves = 0;
+            uint32_t magic = 0, version = 0;
+            uint64_t sid = 0;
+            packet >> id >> slaves >> magic >> version >> sid;
+            if (!packet || magic != kLinkHelloMagic || sid != link_session_id) {
+                client_resume.sock.disconnect();
+                client_resume.state = 0;
+                LinkStartOver("the server has another session");
+                return;
+            }
+            sf::Packet hello;
+            hello << kLinkHelloMagic << kLinkProtocolVersion << link_session_id
+                  << (uint16_t)linkid << stream.rx_total();
+            client_resume.sock.setBlocking(true);
+            const sf::Socket::Status sent = client_resume.sock.send(hello);
+            client_resume.sock.setBlocking(false);
+            if (sent != sf::Socket::Status::Done) {
+                client_resume.sock.disconnect();
+                client_resume.state = 0;
+                return;
+            }
+            client_resume.state = 3;
+            client_resume.clock.restart();
+            return;
+        }
+        uint32_t magic = 0;
+        bool ok = false;
+        uint64_t server_rx = 0;
+        packet >> magic >> ok >> server_rx;
+        if (!packet || magic != kLinkHelloMagic || !ok
+            || !stream.Resume(std::move(client_resume.sock), server_rx)) {
+            client_resume.sock.disconnect();
+            client_resume.state = 0;
+            LinkStartOver("the server cannot resume the session");
+            return;
+        }
+        LinkSetNoDelay(stream.socket());
+        client_resume.state = 0;
+        client_resume.started = false;
+        CableTrace("resume: resumed at %llu bytes sent, %llu received",
+            (unsigned long long)server_rx, (unsigned long long)stream.rx_total());
+        return;
+    }
+    }
+}
+
+// A server's look for a newcomer at its listening port, and the newcomer's
+// hello. A player resuming the session gets its connection back; anyone
+// else is turned away, and if one of the players is gone (its connection
+// dropped or dead), the session starts over for it to join again.
+static void LinkServerPollReturner()
+{
+    if (!returner.pending) {
+        sf::SocketSelector sel;
+        sel.add(lanlink.tcplistener);
+        if (!sel.wait(sf::microseconds(1)))
+            return;
+        if (lanlink.tcplistener.accept(returner.sock) != sf::Socket::Status::Done)
+            return;
+        LinkSetNoDelay(returner.sock);
+        // Number 0: not a place in the session. An older client takes the
+        // packet for an invalid answer and stops.
+        sf::Packet packet;
+        packet << (uint16_t)0 << lanlink.numslaves << kLinkHelloMagic
+               << kLinkProtocolVersion << link_session_id;
+        returner.sock.setBlocking(true);
+        const sf::Socket::Status st = returner.sock.send(packet);
+        returner.sock.setBlocking(false);
+        if (st != sf::Socket::Status::Done) {
+            returner.sock.disconnect();
+            return;
+        }
+        returner.pending = true;
+        returner.clock.restart();
+        return;
+    }
+
+    sf::Packet hello;
+    const sf::Socket::Status st = returner.sock.receive(hello);
+    if (st == sf::Socket::Status::Done) {
+        uint32_t magic = 0, version = 0;
+        uint64_t sid = 0, rx = 0;
+        uint16_t id = 0;
+        hello >> magic >> version >> sid >> id >> rx;
+        const bool ours = hello && magic == kLinkHelloMagic && sid != 0
+            && sid == link_session_id && id >= 1 && id <= lanlink.numslaves;
+        CableTrace("resume: newcomer says hello: %s, player %u, %llu bytes received", ours
+                ? "this session" : "not this session", (unsigned)id + 1, (unsigned long long)rx);
+        if (ours && LinkSlaveStream(id).CanResumeFrom(rx)) {
+            LinkStream& stream = LinkSlaveStream(id);
+            sf::Packet answer;
+            answer << kLinkHelloMagic << true << stream.rx_total();
+            returner.sock.setBlocking(true);
+            const sf::Socket::Status sent = returner.sock.send(answer);
+            if (sent == sf::Socket::Status::Done) {
+                stream.Resume(std::move(returner.sock), rx);
+                LinkSetNoDelay(stream.socket());
+                CableTrace("resume: player %d resumed at %llu bytes sent, %llu received",
+                    id + 1, (unsigned long long)rx, (unsigned long long)stream.rx_total());
+            }
+            returner.sock.disconnect();
+            returner.pending = false;
+            return;
+        }
+        if (hello && magic == kLinkHelloMagic && sid != 0) {
+            sf::Packet answer;
+            answer << kLinkHelloMagic << false << (uint64_t)0;
+            returner.sock.setBlocking(true);
+            (void)returner.sock.send(answer);
+        }
+    } else if (st != sf::Socket::Status::Disconnected && st != sf::Socket::Status::Error
+               && returner.clock.getElapsedTime().asMilliseconds() < kLegacyHelloMs) {
+        return; // its hello is not in yet
+    } else {
+        CableTrace("resume: newcomer left or said nothing (status %d)", (int)st);
+    }
+    returner.sock.disconnect();
+    returner.pending = false;
     for (int i = 1; i <= lanlink.numslaves; i++) {
-        if (!LinkSocketAlive(LinkSlaveSocket(i))) {
-            RequestLinkClose();
-            ProcessDeferredLinkClose();
+        LinkStream& stream = LinkSlaveStream(i);
+        if (stream.suspended() || !LinkSocketAlive(stream.socket())) {
+            LinkStartOver("a player came back without the session");
             return;
         }
     }
+}
+
+static void LinkResumeMessages()
+{
+    const bool now = AnyLinkStreamSuspended();
+    if (now == link_resuming)
+        return;
+    link_resuming = now;
+    if (now) {
+        resume_clock.restart();
+        systemScreenMessage(lanlink.server
+                ? _("Link lost; waiting for the players to reconnect...")
+                : _("Link lost; reconnecting to the server..."));
+        CableTrace("resume: connection lost (%s)", lanlink.server ? "server" : "client");
+    } else {
+        systemScreenMessage(lanlink.server ? _("All players reconnected.")
+                                           : _("Reconnected to the server."));
+        CableTrace("resume: connection resumed (%s)", lanlink.server ? "server" : "client");
+    }
+}
+
+// One poll of the resume: the server's look for returning players (twice a
+// second while all is well, every poll while one is gone or on its way
+// back), the client's reconnect while its connection is suspended.
+static void LinkResumePoll()
+{
+    if (!linkDriver || !LinkModeReconnects(linkDriver->mode) || IsLinkReconnecting()
+        || gba_connection_state != LINK_OK)
+        return;
+    if (lanlink.server) {
+        static sf::Clock check_clock;
+        if (returner.pending || AnyLinkStreamSuspended()
+            || check_clock.getElapsedTime().asMilliseconds() >= 500) {
+            check_clock.restart();
+            LinkServerPollReturner();
+        }
+    } else {
+        // A connection reset while nothing is sent or awaited -- a game
+        // between transfers, one that has stopped clocking the link -- is
+        // noticed only by reading it, and the peer cannot resume it without
+        // us: the server may be holding its game inside a transfer for it.
+        if (!lanlink.tcpsocket.suspended())
+            lanlink.tcpsocket.Pump();
+        // What came before the connection closed is read first: a server
+        // that ended the session said so (its goodbye) and closed, and that
+        // session is over, not to be resumed.
+        if (lanlink.tcpsocket.suspended() && lanlink.tcpsocket.Buffered() > 0) {
+            if (linkDriver->mode == LINK_CABLE_SOCKET) {
+                // Whole frames only: the rest of one the connection cut
+                // off comes with the resume.
+                size_t left = lanlink.tcpsocket.Buffered();
+                while (left > 0 && !LinkIsClosing() && !lc.transferring) {
+                    lc.CheckConn(0);
+                    const size_t now = lanlink.tcpsocket.Buffered();
+                    if (now >= left)
+                        break;
+                    left = now;
+                }
+            } else if (linkDriver->mode == LINK_GAMEBOY_SOCKET) {
+                if (!GBLinkPump())
+                    GBLinkDropped();
+            }
+            if (LinkIsClosing())
+                return;
+        }
+        if (lanlink.tcpsocket.suspended())
+            LinkClientResumeStep();
+    }
+    LinkResumeMessages();
+    if (link_resuming && resume_clock.getElapsedTime().asMilliseconds() >= kResumeGiveUpMs)
+        LinkStartOver("not resumed in time");
 }
 
 // call this to clean up crashed program's shared state
@@ -4214,7 +4909,7 @@ void RFUServer::Send(void)
     // followed by its own (and slave 3 all three).
     for (int i = 1; i <= lanlink.numslaves && i <= 3; i++) {
         sf::Packet packet;
-        if (tcpsocket[i].send(Serialize(packet, i)) == sf::Socket::Status::Done)
+        if (tcpsocket[i].SendPacket(Serialize(packet, i)))
             lead[i]++;
     }
 }
@@ -4227,7 +4922,6 @@ static const int RFU_SOCKET_MAX_LEAD = 4 * 280896 / 3000;
 void RFUServer::Recv(void)
 {
     for (int i = 1; i <= lanlink.numslaves && i <= 3; i++) {
-        tcpsocket[i].setBlocking(false);
         // Every frame that has arrived (see RFUClient::Recv). A client runs
         // an exchange, and sends a frame, for each of the server's, so the
         // frames the server is owed say how far ahead it is. Nothing held
@@ -4238,12 +4932,15 @@ void RFUServer::Recv(void)
         // it (RFUClient::Recv), which leaves room for an Internet link's
         // round trip of up to about 60 ms before the game slows.
         bool waited = false;
+        sf::Clock wait_clock;
         for (;;) {
             sf::Packet packet;
-            sf::Socket::Status status = tcpsocket[i].receive(packet);
-            if (status == sf::Socket::Status::Disconnected || status == sf::Socket::Status::Error) {
+            const LinkStream::Result r = tcpsocket[i].ReceivePacket(packet);
+            // A goodbye is a packet with no data (see CloseSocket).
+            if (r == LinkStream::Result::Dropped
+                || (r == LinkStream::Result::Ok && packet.getDataSize() == 0)) {
                 char message[30];
-                snprintf(message, sizeof(message), _("Player %d disconnected."), i);
+                snprintf(message, sizeof(message), _("Player %d disconnected."), i + 1);
                 systemScreenMessage(message);
                 RequestLinkClose();
                 return;
@@ -4251,17 +4948,16 @@ void RFUServer::Recv(void)
             // Only deserialize a fully-received packet. The old code ran
             // DeSerialize even on a partial/failed receive, writing
             // garbage over rfu_data for that slave.
-            if (status == sf::Socket::Status::Done) {
+            if (r == LinkStream::Result::Ok) {
                 DeSerialize(packet, i);
                 if (lead[i] > 0)
                     lead[i]--;
                 continue;
             }
-            if (lead[i] <= RFU_SOCKET_MAX_LEAD || waited)
+            if (r == LinkStream::Result::Suspended || lead[i] <= RFU_SOCKET_MAX_LEAD || waited)
                 break;
-            fdset.clear();
-            fdset.add(tcpsocket[i]);
-            if (fdset.wait(sf::milliseconds(166)) == 0)
+            const int left = 166 - (int)wait_clock.getElapsedTime().asMilliseconds();
+            if (left <= 0 || !tcpsocket[i].Wait(left))
                 waited = true; // a stalled client: the game goes on
         }
     }
@@ -4342,7 +5038,7 @@ void RFUClient::DeSerialize(sf::Packet& packet)
 void RFUClient::Send()
 {
     sf::Packet packet;
-    (void)lanlink.tcpsocket.send(Serialize(packet));
+    (void)lanlink.tcpsocket.SendPacket(Serialize(packet));
 }
 
 // Deserializes every server frame that has arrived; returns how many, or
@@ -4352,14 +5048,16 @@ static int RFUClientTakeFrames(RFUClient& client)
     int frames = 0;
     for (;;) {
         sf::Packet packet;
-        sf::Socket::Status status = lanlink.tcpsocket.receive(packet);
-        if (status == sf::Socket::Status::Disconnected || status == sf::Socket::Status::Error) {
+        const LinkStream::Result r = lanlink.tcpsocket.ReceivePacket(packet);
+        // A goodbye is a packet with no data (see CloseSocket).
+        if (r == LinkStream::Result::Dropped
+            || (r == LinkStream::Result::Ok && packet.getDataSize() == 0)) {
             systemScreenMessage(_("Server disconnected."));
             RequestLinkClose();
             return -1;
         }
-        if (status != sf::Socket::Status::Done)
-            return frames; // partial / not ready: nothing more yet
+        if (r != LinkStream::Result::Ok)
+            return frames; // partial / not ready / suspended: nothing more yet
         client.DeSerialize(packet);
         frames++;
     }
@@ -4378,7 +5076,6 @@ void RFUClient::Recv(void)
     if (rfu_data.numgbas < 2)
         return;
 
-    lanlink.tcpsocket.setBlocking(false);
     int frames = RFUClientTakeFrames(*this);
     if (frames < 0)
         return;
@@ -4389,10 +5086,10 @@ void RFUClient::Recv(void)
         // ran the exchange without the server's data, as if none had come.
         sf::Clock budget;
         for (;;) {
+            if (lanlink.tcpsocket.suspended())
+                return; // held until the connection is resumed
             const int32_t left = 166 - budget.getElapsedTime().asMilliseconds();
-            fdset.clear();
-            fdset.add(lanlink.tcpsocket);
-            if (left <= 0 || fdset.wait(sf::milliseconds(left)) == 0) {
+            if (left <= 0 || !lanlink.tcpsocket.Wait(left)) {
                 // No data within the window. Bail instead of falling
                 // through to receive(): the old code deserialized an
                 // unfilled packet, which wrote zeros over rfu_data and
@@ -4418,100 +5115,14 @@ void RFUClient::Recv(void)
 
 static ConnectionState ConnectUpdateRFUSocket(char* const message, size_t size)
 {
-    ConnectionState newState = LINK_NEEDS_UPDATE;
-
-    if (lanlink.server) {
-        sf::SocketSelector fdset;
-        fdset.add(lanlink.tcplistener);
-
-        if (fdset.wait(link_handshake_wait)) {
-            // uint16_t to match the client's `packet >> receivedId`; as an
-            // int this serialized 4 bytes where the client read 2, so the
-            // client parsed id 0 and never finished the handshake.
-            uint16_t nextSlave = (uint16_t)(lanlink.connectedSlaves + 1);
-
-            sf::Socket::Status st = lanlink.tcplistener.accept(rfu_server.tcpsocket[nextSlave]);
-
-            // Anything but a completed accept just means "no new client
-            // this tick".
-            if (st == sf::Socket::Status::Done) {
-                LinkSetNoDelay(rfu_server.tcpsocket[nextSlave]);
-                sf::Packet packet;
-                packet << nextSlave << lanlink.numslaves;
-
-                if (rfu_server.tcpsocket[nextSlave].send(packet) == sf::Socket::Status::Done) {
-                    snprintf(message, size, N_("Player %d connected"), nextSlave);
-                    lanlink.connectedSlaves++;
-                } else {
-                    rfu_server.tcpsocket[nextSlave].disconnect();
-                }
-            }
-        }
-
-        if (lanlink.numslaves == lanlink.connectedSlaves) {
-            for (int i = 1; i <= lanlink.numslaves; i++) {
-                sf::Packet packet;
-                packet << true;
-
-                (void)rfu_server.tcpsocket[i].send(packet);
-                rfu_server.tcpsocket[i].setBlocking(false);
-            }
-
-            snprintf(message, size, N_("All players connected"));
-            newState = LINK_OK;
-        }
-    } else {
-        if (ClientConnectPending(message, size))
-            return LINK_NEEDS_UPDATE;
-
-        sf::Packet packet;
-        lanlink.tcpsocket.setBlocking(false);
-        sf::Socket::Status status = lanlink.tcpsocket.receive(packet);
-
-        if (status == sf::Socket::Status::Error || status == sf::Socket::Status::Disconnected) {
-            snprintf(message, size, N_("Network error."));
-            newState = LINK_ERROR;
-        } else if (status == sf::Socket::Status::Done) {
-            // First completed receive proves the connection is established
-            // (and survives any connect retry, which swaps the underlying
-            // socket handle).
-            LinkSetNoDelay(lanlink.tcpsocket);
-
-            if (linkid == 0) {
-                uint16_t receivedId, receivedSlaves;
-                packet >> receivedId >> receivedSlaves;
-
-                if (!packet || !IsValidClientTopology(receivedId, receivedSlaves)) {
-                    snprintf(message, size, N_("Invalid link server response."));
-                    lanlink.tcpsocket.disconnect();
-                    return LINK_ERROR;
-                }
-
-                linkid = receivedId;
-                lanlink.numslaves = receivedSlaves;
-
-                snprintf(message, size, N_("Connected as #%d, Waiting for %d players to join"),
-                    linkid + 1, lanlink.numslaves - linkid);
-            } else {
-                bool gameReady;
-                packet >> gameReady;
-
-                if (packet && gameReady) {
-                    newState = LINK_OK;
-                    snprintf(message, size, N_("All players joined."));
-                }
-            }
-
-            sf::SocketSelector fdset;
-            fdset.add(lanlink.tcpsocket);
-            (void)fdset.wait(link_handshake_wait);
-        }
-    }
+    const ConnectionState state = lanlink.server
+        ? ServerHandshake(rfu_server.tcpsocket, message, size)
+        : ClientHandshake(message, size);
 
     rfu_data.numgbas = (uint8_t)(lanlink.numslaves + 1);
     log("num gbas: %d\n", rfu_data.numgbas);
 
-    return newState;
+    return state;
 }
 
 // The GBA wireless RFU (see adapter3.txt)
