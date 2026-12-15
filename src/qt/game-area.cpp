@@ -634,9 +634,9 @@ void GameArea::LoadGame(const QString& load_path)
     // cable). If a local (IPC) link is attached in the wrong mode, re-attach in
     // the right one; never tear down an established network session.
     //
-    // A network session that dropped and is reconnecting was for the game
-    // that was loaded before: stop it.
-    if (IsLinkReconnecting()) {
+    // A network session that dropped and is reconnecting or being resumed
+    // was for the game that was loaded before: stop it.
+    if (IsLinkReconnecting() || IsLinkResuming()) {
         CloseLink();
         systemScreenMessage(TR("Link stopped"));
         mf->EnableNetworkMenu();
@@ -1403,8 +1403,10 @@ void GameArea::Resume()
 
 void GameArea::RequestMore()
 {
+    // At once: a hold (a menu open, a link being resumed) restarts the
+    // timer with an interval, which start() with none would keep.
     if (!idle_timer_.isActive())
-        idle_timer_.start();
+        idle_timer_.start(0);
 }
 
 QWidget* GameArea::PanelWidget() const
@@ -1577,6 +1579,17 @@ void GameArea::OnIdle()
             return;
         }
 #endif  // defined(VBAM_ENABLE_DEBUGGER)
+
+#ifndef NO_LINK
+        // A network session's dropped connection is being resumed: the
+        // games wait for it, as on a paused emulator, and nothing they sent
+        // is lost (IsLinkResuming).
+        if (IsLinkResuming()) {
+            CheckLinkConnection();
+            idle_timer_.start(5);
+            return;
+        }
+#endif
 
         // Drain joystick events so the joypad state is current for this frame.
         if (vbamApp().sdl_poller())
