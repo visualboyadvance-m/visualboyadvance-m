@@ -42,19 +42,21 @@ namespace sf
 [[nodiscard]] SFML_SYSTEM_API std::string toLower(std::string str);
 [[nodiscard]] SFML_SYSTEM_API std::string formatDebugPathInfo(const ghc::filesystem::path& path);
 
-// Convert byte sequence into integer
-// toInteger<int>(0x12, 0x34, 0x56) == 0x563412
+// Convert 8 bytes in network byte order (big endian, as Packet writes a
+// 64-bit integer) into an integer. Upstream's variadic toInteger() takes the
+// bytes least significant first, and Packet passes them reversed; this
+// version takes the array as it was written, so it reads it big endian.
 template <typename IntegerType>
 [[nodiscard]] constexpr IntegerType toInteger(std::array<unsigned char,8> bytes)
 {
-    return (((IntegerType)bytes[0] <<  0)+
-            ((IntegerType)bytes[1] <<  8)+
-            ((IntegerType)bytes[2] << 16)+
-            ((IntegerType)bytes[3] << 24)+
-            ((IntegerType)bytes[4] << 32)+
-            ((IntegerType)bytes[5] << 40)+
-            ((IntegerType)bytes[6] << 48)+
-            ((IntegerType)bytes[7] << 56));
+    return (((IntegerType)bytes[0] << 56)+
+            ((IntegerType)bytes[1] << 48)+
+            ((IntegerType)bytes[2] << 40)+
+            ((IntegerType)bytes[3] << 32)+
+            ((IntegerType)bytes[4] << 24)+
+            ((IntegerType)bytes[5] << 16)+
+            ((IntegerType)bytes[6] <<  8)+
+            ((IntegerType)bytes[7] <<  0));
 }
 
 [[nodiscard]] SFML_SYSTEM_API std::FILE* openFile(const ghc::filesystem::path& filename, std::string mode);
