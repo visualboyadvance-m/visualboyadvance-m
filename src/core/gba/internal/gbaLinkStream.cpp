@@ -1,12 +1,14 @@
-#include "core/gba/internal/gbaLinkStream.h"
-
-#include <cstring>
-
+// Before the stream's header: SFML's headers bring in windows.h, which must
+// come after winsock2.h (MinGW warns, and the build treats it as an error).
 #if defined(_WIN32)
 #include <winsock2.h>
 #else
 #include <sys/socket.h>
 #endif
+
+#include "core/gba/internal/gbaLinkStream.h"
+
+#include <cstring>
 
 namespace {
 
