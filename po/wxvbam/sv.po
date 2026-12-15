@@ -161,7 +161,7 @@ msgstr "Fel vid inläsning av kodfilen %s"
 
 #: cmdevents.cpp:704 cmdevents.cpp:786
 msgid "Select snapshot file"
-msgstr "Välj ögonblicksfil"
+msgstr "Välj fil med ögonblicksbild"
 
 #: cmdevents.cpp:705
 msgid ""
@@ -177,17 +177,17 @@ msgstr "Game Boy-ögonblicksbild (*.gbs)|*.gbs"
 msgid ""
 "Importing a snapshot file will erase any saved games (permanently after the "
 "next write). Do you want to continue?"
-msgstr "Import av en ögonblicksbildfil raderar alla sparade spel (permanent vid nästa skrivning). Vill du fortsätta?"
+msgstr "Import av en ögonblicksbild raderar alla sparade spel (permanent vid nästa skrivning). Vill du fortsätta?"
 
 #: cmdevents.cpp:742
 #, c-format
 msgid "Loaded snapshot file %s"
-msgstr "Ögonblicksbildsfilen %s lästes in"
+msgstr "Ögonblicksbilden %s lästes in"
 
 #: cmdevents.cpp:744
 #, c-format
 msgid "Error loading snapshot file %s"
-msgstr "Fel vid inläsning av ögonblicksbildsfilen %s"
+msgstr "Fel vid inläsning av ögonblicksbilden %s"
 
 #: cmdevents.cpp:770
 #, c-format
@@ -219,7 +219,7 @@ msgstr "Ögonblicksbildsfilen %s sparades"
 #: cmdevents.cpp:818 cmdevents.cpp:878
 #, c-format
 msgid "Error saving snapshot file %s"
-msgstr "Fel vid sparande av ögonblicksbildsfilen %s"
+msgstr "Fel när ögonblicksbilden %s skulle sparas"
 
 #: cmdevents.cpp:834 cmdevents.cpp:932 cmdevents.cpp:1005 cmdevents.cpp:1077
 #: gfxviewers.cpp:1699 gfxviewers.cpp:1866 viewers.cpp:612 viewers.cpp:837
@@ -260,7 +260,7 @@ msgstr "Fel vid sparande av tillståndet %s"
 #: cmdevents.cpp:1604 cmdevents.cpp:1614 cmdevents.cpp:1625
 #, c-format
 msgid "Current state slot #%d"
-msgstr "Aktuell sparplats #%d"
+msgstr "Aktuell sparplats nr %d"
 
 #: cmdevents.cpp:1688
 msgid "Cannot use Colorizer Hack when Game Boy BIOS File is enabled."
@@ -777,7 +777,7 @@ msgstr "Ogiltig"
 
 #: dialogs/gb-rom-info.cpp:22
 msgid "No mapper"
-msgstr "Ingen mapper"
+msgstr "Ingen minnesmappare"
 
 #: dialogs/gb-rom-info.cpp:43
 msgid "Pocket Camera"
@@ -964,7 +964,7 @@ msgstr "Licens"
 
 #: extra-translations.cpp:19
 msgid "OK"
-msgstr "Okej"
+msgstr "OK"
 
 #: gfxviewers.cpp:1232
 msgid "Select output file and type"
@@ -986,7 +986,7 @@ msgstr "Anslut"
 
 #: guiinit.cpp:201
 msgid "Looking up..."
-msgstr "Söker …"
+msgstr "Söker…"
 
 #: guiinit.cpp:294
 msgid "Unavailable"
@@ -1036,7 +1036,7 @@ msgstr "Ansluter till %s\n"
 #: guiinit.cpp:419
 #, c-format
 msgid "Link connection failed: %s"
-msgstr "Länkanslutningen misslyckades: %s"
+msgstr "Länken kunde inte upprättas: %s"
 
 #: guiinit.cpp:486 guiinit.cpp:542
 msgid "Select cheat file"
@@ -1325,11 +1325,11 @@ msgstr "Återställ"
 
 #: panel.cpp:2868
 msgid "Save state"
-msgstr "Spara tillstånd"
+msgstr "Spara speltillstånd"
 
 #: panel.cpp:2869
 msgid "Load state"
-msgstr "Läs in tillstånd"
+msgstr "Läs in speltillstånd"
 
 #: panel.cpp:2871
 msgid "Full screen"
@@ -3873,7 +3873,7 @@ msgstr "Enkel 4x"
 
 #: xrc/DisplayConfigBasic.xrc:194
 msgid "Filter plugin:"
-msgstr "Filterinsticksmodul:"
+msgstr "Insticksmodul för filter:"
 
 #: xrc/DisplayConfigBasic.xrc:204
 msgid "Interframe blending:"
@@ -4106,11 +4106,11 @@ msgstr "Återställ"
 
 #: xrc/GBMapViewer.xrc:23 xrc/GBTileViewer.xrc:42 xrc/TileViewer.xrc:58
 msgid "Char Base"
-msgstr "Char-bas"
+msgstr "Teckenbas:"
 
 #: xrc/GBMapViewer.xrc:42
 msgid "Map Base"
-msgstr "Map-bas"
+msgstr "Kartbas:"
 
 #: xrc/GBMapViewer.xrc:54 xrc/GBOAMViewer.xrc:88 xrc/GBTileViewer.xrc:68
 #: xrc/MapViewer.xrc:62 xrc/OAMViewer.xrc:104 xrc/TileViewer.xrc:84
@@ -4622,7 +4622,7 @@ msgstr "Ändra inte &fusklistan"
 
 #: xrc/MainMenu.xrc:100
 msgid "&Load state"
-msgstr "&Läs in sparat tillstånd"
+msgstr "&Läs in speltillstånd"
 
 #: xrc/MainMenu.xrc:104
 msgid "&Oldest slot"
@@ -4678,7 +4678,7 @@ msgstr "Till &fil…"
 
 #: xrc/MainMenu.xrc:147
 msgid "&Save state"
-msgstr "&Spara tillstånd"
+msgstr "&Spara speltillstånd"
 
 #: xrc/MainMenu.xrc:150
 msgid "Increase state slot number"
