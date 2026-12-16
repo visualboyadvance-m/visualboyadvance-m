@@ -3290,7 +3290,8 @@ static sf::Time link_handshake_wait = sf::milliseconds(150);
 // players there are; the client answers with a hello (a marker, its
 // protocol version and the rest zero), and once all are in the server sends
 // a ready packet. A connection is resumable (see LinkStream) when both ends
-// said so. A client that says nothing within kLegacyHelloMs is taken for
+// said so; the ready packet tells the client whether the server took its
+// hello. A client that says nothing within kLegacyHelloMs is taken for
 // one that cannot resume; a hello that came later would be read as the
 // session's first frames, so the wait is long. A returning player (see the
 // resume below) says hello with the session's id, its number and how much
@@ -3713,8 +3714,10 @@ static ConnectionState ServerHandshake(LinkStream* slaves, char* const message, 
         return LINK_NEEDS_UPDATE;
 
     for (int i = 1; i <= lanlink.numslaves; i++) {
+        // Ready, and whether this connection can resume: the server's call,
+        // from the hello, so that the two ends agree.
         sf::Packet packet;
-        packet << true;
+        packet << true << (slave_hello[i] > 0);
         slaves[i].socket().setBlocking(true);
         (void)slaves[i].socket().send(packet);
         slaves[i].Begin(slave_hello[i] > 0);
@@ -3760,7 +3763,7 @@ static ConnectionState ClientHandshake(char* const message, size_t size)
         linkid = banner.id;
         lanlink.numslaves = banner.numslaves;
 
-        // Every server with a banner can resume a dropped connection.
+        // The ready packet says whether the server took the hello.
         link_server_resumable = true;
         link_session_id = banner.session;
         sf::Packet hello;
@@ -3779,9 +3782,10 @@ static ConnectionState ClientHandshake(char* const message, size_t size)
         return LINK_NEEDS_UPDATE;
     }
 
-    bool gameReady = false;
-    packet >> gameReady;
+    bool gameReady = false, resumable = false;
+    packet >> gameReady >> resumable;
     if (packet && gameReady) {
+        link_server_resumable = resumable;
         // The session runs non-blocking from here on (see LinkStream).
         lanlink.tcpsocket.Begin(link_server_resumable);
         snprintf(message, size, N_("All players joined."));
