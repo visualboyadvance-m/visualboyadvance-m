@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <vector>
 
 #ifndef _MSC_VER
 #include <strings.h>
@@ -938,6 +939,143 @@ variable_desc saveGameStruct[] = {
     { NULL, 0 }
 };
 
+// The timing state a state from version 13 on also holds: the event
+// scheduler, the absolute cycle counter and what is stamped from it, the
+// prefetch, the DMA, timer and IRQ bookkeeping, and the renderer's latched
+// affine and window state. Without it a loaded state ran a few cycles
+// differently from the same game played straight through, which a link
+// that rolls back to correct a guess cannot have: the replay must be the
+// same game.
+extern uint32_t g_line0[240];
+extern uint32_t g_line1[240];
+extern uint32_t g_line2[240];
+extern uint32_t g_line3[240];
+
+static variable_desc saveGameTimingStruct[] = {
+    { &cpuNextEvent, sizeof(int) },
+    { &cpuTotalTicks, sizeof(int) },
+    { &cpuAbsCycle, sizeof(int64_t) },
+    { &cpuDmaTicksToUpdate, sizeof(int) },
+    { &cpuPrefetch[0], sizeof(uint32_t) * 2 },
+    { &intState, sizeof(bool) },
+    { &irqDelayMatured, sizeof(bool) },
+    { &cpuModeSwitching, sizeof(bool) },
+    { &IRQRecentTicks, sizeof(int) },
+    { &SWITicks, sizeof(int) },
+    { &pendingWakeCharge, sizeof(int) },
+    { &busPrefetch, sizeof(bool) },
+    { &busPrefetchEnable, sizeof(bool) },
+    { &busPrefetchCount, sizeof(uint32_t) },
+    { &busPrefetchHalfwords, sizeof(int) },
+    { &busPrefetchAccum, sizeof(int) },
+    { &busPrefetchFrac, sizeof(int) },
+    { &layerEnableDelay, sizeof(int) },
+    { &bgFetchMask, sizeof(unsigned) },
+    { &vramContentionCycles, sizeof(int) },
+    { &g_dmaRegisterArmed, sizeof(bool) },
+    { &g_dmaBreakSkipOne, sizeof(bool) },
+    { &g_dmaBrokeBurst, sizeof(bool) },
+    { &g_dmaEventTriggered, sizeof(bool) },
+    { &g_dmaEventAttrib, sizeof(int) },
+    { &g_dmaOpenBusPC, sizeof(uint32_t) },
+    { &g_eventBatchOvershoot, sizeof(int) },
+    { &g_dmaFireBatchId, sizeof(uint64_t) },
+    { &g_eventBatchId, sizeof(uint64_t) },
+    { &g_hdmaActAbs, sizeof(int64_t) },
+    { &dma0Count, sizeof(uint32_t) },
+    { &dma1Count, sizeof(uint32_t) },
+    { &dma2Count, sizeof(uint32_t) },
+    { &dma3Count, sizeof(uint32_t) },
+    { &g_haveLastDispstatPoll, sizeof(bool) },
+    { &g_lastDispstatPollCycle, sizeof(int64_t) },
+    { &hblankIrqRaiseVCount, sizeof(int) },
+    { &hblankIrqRaiseAbsCycle, sizeof(int64_t) },
+    { &lastHblankPollCycle, sizeof(int64_t) },
+    { &lcdNextEventAbsCycle, sizeof(int64_t) },
+    { &lastBgDisableVCount, sizeof(int) },
+    { &pendingBgGlitchBits, sizeof(int) },
+    { &pendingBgGlitchVCount, sizeof(int) },
+    { &pendingBgGlitchSpliceCol, sizeof(int) },
+    { &timerOnOffDelay, sizeof(uint8_t) },
+    { &timerPeriod1Armed, sizeof(uint8_t) },
+    { &timer0Value, sizeof(uint16_t) },
+    { &timer1Value, sizeof(uint16_t) },
+    { &timer2Value, sizeof(uint16_t) },
+    { &timer3Value, sizeof(uint16_t) },
+    { &timerReloadAtEnable[0], sizeof(uint16_t) * 4 },
+    { &timerEnableAbsCycle[0], sizeof(int64_t) * 4 },
+    { &timerDisableAbsCycle[0], sizeof(int64_t) * 4 },
+    { &winYActive0, sizeof(bool) },
+    { &winYActive1, sizeof(bool) },
+    { &gfxBG2X, sizeof(int) },
+    { &gfxBG2Y, sizeof(int) },
+    { &gfxBG3X, sizeof(int) },
+    { &gfxBG3Y, sizeof(int) },
+    { &frameCount, sizeof(int) },
+    // The renderer's line buffers: a layer turned off keeps its last line,
+    // which a load would otherwise clear.
+    { &g_line0[0], sizeof(uint32_t) * 240 },
+    { &g_line1[0], sizeof(uint32_t) * 240 },
+    { &g_line2[0], sizeof(uint32_t) * 240 },
+    { &g_line3[0], sizeof(uint32_t) * 240 },
+    { &g_lineOBJ[0], sizeof(uint32_t) * 240 },
+    { &g_lineOBJWin[0], sizeof(uint32_t) * 240 },
+    { &g_lineMix[0], sizeof(uint32_t) * 240 },
+    { &gfxInWin0[0], sizeof(bool) * 240 },
+    { &gfxInWin1[0], sizeof(bool) * 240 },
+    { &lineOBJpixleft[0], sizeof(int) * 128 },
+    { NULL, 0 }
+};
+
+// The version 13 block: the variables above, the scheduler, the shadow OAM
+// and the sound timing, as one length-prefixed run of bytes.
+static std::vector<uint8_t> CPUTimingState()
+{
+    std::vector<uint8_t> out;
+    for (const variable_desc* d = saveGameTimingStruct; d->address; d++) {
+        const uint8_t* p = (const uint8_t*)d->address;
+        out.insert(out.end(), p, p + d->size);
+    }
+    const size_t at = out.size();
+    out.resize(at + gbaScheduler::SaveStateSize());
+    gbaScheduler::SaveState(out.data() + at);
+    if (g_oamShadow)
+        out.insert(out.end(), g_oamShadow, g_oamShadow + SIZE_OAM);
+    else
+        out.insert(out.end(), (size_t)SIZE_OAM, (uint8_t)0);
+    const size_t snd = out.size();
+    out.resize(snd + soundTimingStateSize());
+    soundTimingStateSave(out.data() + snd);
+    return out;
+}
+
+static size_t CPUTimingStateSize()
+{
+    size_t n = 0;
+    for (const variable_desc* d = saveGameTimingStruct; d->address; d++)
+        n += d->size;
+    return n + gbaScheduler::SaveStateSize() + SIZE_OAM + soundTimingStateSize();
+}
+
+// Applied last, after the load's own fix-ups (the prefetch refill among
+// them), which would otherwise overwrite what was saved.
+static void CPUApplyTimingState(const std::vector<uint8_t>& in)
+{
+    if (in.size() != CPUTimingStateSize())
+        return;
+    const uint8_t* p = in.data();
+    for (const variable_desc* d = saveGameTimingStruct; d->address; d++) {
+        memcpy(d->address, p, d->size);
+        p += d->size;
+    }
+    gbaScheduler::LoadState(p);
+    p += gbaScheduler::SaveStateSize();
+    if (g_oamShadow)
+        memcpy(g_oamShadow, p, SIZE_OAM);
+    p += SIZE_OAM;
+    soundTimingStateLoad(p);
+}
+
 static int romSize = SIZE_ROM;
 static int pristineRomSize = 0;
 
@@ -1377,6 +1515,10 @@ unsigned int CPUWriteState(uint8_t* data)
         }
     }
 
+    const std::vector<uint8_t> timing = CPUTimingState();
+    utilWriteIntMem(data, (int)timing.size());
+    utilWriteMem(data, timing.data(), (unsigned)timing.size());
+
     return static_cast<unsigned int>(data - orig);
 }
 
@@ -1443,6 +1585,15 @@ bool CPUReadState(const uint8_t* data)
         }
     }
 
+    std::vector<uint8_t> timing;
+    if (version >= SAVE_GAME_VERSION_13) {
+        const int n = utilReadIntMem(data);
+        if (n < 0 || n > (1 << 20))
+            return false;
+        timing.resize((size_t)n);
+        utilReadMem(timing.data(), data, (size_t)n);
+    }
+
     //// Copypasta stuff ...
     // set pointers!
     coreOptions.layerEnable = coreOptions.layerSettings & DISPCNT;
@@ -1490,6 +1641,8 @@ bool CPUReadState(const uint8_t* data)
             GBAMatrix.size = stateMatrix.size;
         }
     }
+
+    CPUApplyTimingState(timing);
 
     return true;
 }
@@ -1546,6 +1699,11 @@ static bool CPUWriteState(gzFile gzFile)
             utilGzWrite(gzFile, &GBAMatrix, sizeof(GBAMatrix));
         }
     }
+
+    // version 13
+    const std::vector<uint8_t> timing = CPUTimingState();
+    utilWriteInt(gzFile, (int)timing.size());
+    utilGzWrite(gzFile, (voidp)timing.data(), (unsigned)timing.size());
 
     return true;
 }
@@ -1699,6 +1857,15 @@ static bool CPUReadState(gzFile gzFile)
         }
     }
 
+    std::vector<uint8_t> timing;
+    if (version >= SAVE_GAME_VERSION_13) {
+        const int n = utilReadInt(gzFile);
+        if (n < 0 || n > (1 << 20))
+            return false;
+        timing.resize((size_t)n);
+        utilGzRead(gzFile, timing.data(), (unsigned)n);
+    }
+
     if (version <= SAVE_GAME_VERSION_7) {
         uint32_t temp;
 #define SWAP(a, b, c)      \
@@ -1769,6 +1936,8 @@ static bool CPUReadState(gzFile gzFile)
             GBAMatrix.size = stateMatrix.size;
         }
     }
+
+    CPUApplyTimingState(timing);
 
     return true;
 }

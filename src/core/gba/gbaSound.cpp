@@ -1005,6 +1005,29 @@ void remake_stereo_buffer()
     apply_volume();
 }
 
+size_t soundTimingStateSize()
+{
+    return 5 * sizeof(int);
+}
+
+void soundTimingStateSave(uint8_t* out)
+{
+    const int v[5] = { pcm[0].main_words, pcm[0].playing_samples, pcm[1].main_words,
+        pcm[1].playing_samples, soundTicks };
+    memcpy(out, v, sizeof(v));
+}
+
+void soundTimingStateLoad(const uint8_t* in)
+{
+    int v[5];
+    memcpy(v, in, sizeof(v));
+    pcm[0].main_words = v[0];
+    pcm[0].playing_samples = v[1];
+    pcm[1].main_words = v[2];
+    pcm[1].playing_samples = v[3];
+    soundTicks = v[4];
+}
+
 #ifndef __LIBRETRO__
 void soundSaveGame(gzFile out)
 {

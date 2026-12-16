@@ -1,6 +1,7 @@
 #ifndef VBAM_CORE_GBA_GBASOUND_H_
 #define VBAM_CORE_GBA_GBASOUND_H_
 
+#include <cstddef>
 #include <cstdint>
 
 #if !defined(__LIBRETRO__)
@@ -86,6 +87,14 @@ extern int SOUND_CLOCK_TICKS; // Number of 16.8 MHz clocks between calls to soun
 
 // 2018-12-10 - counts up from 0 since last psoundTickfn() was called
 extern int soundTicks;
+
+// The sound timing a state from version 13 on also holds (see
+// CPUTimingState() in gba.cpp): each FIFO's split between its ring and the
+// word playing, which decides when the refill DMA is asked for, and the
+// sound clock. Written as soundTimingStateSize() bytes.
+size_t soundTimingStateSize();
+void soundTimingStateSave(uint8_t* out);
+void soundTimingStateLoad(const uint8_t* in);
 
 // Saves/loads emulator state
 #ifdef __LIBRETRO__
