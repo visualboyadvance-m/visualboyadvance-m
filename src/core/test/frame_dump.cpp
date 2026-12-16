@@ -13,7 +13,21 @@
 // Usage: frame_dump <rom> [--frames N] [--skip N] [--out FILE]
 //                   [--png DIR] [--lcd [--dccp N] [--darken F] [--variant N]]
 //                   [--bios FILE [--no-skip-bios]] [--save-type N]
+//                   [--state-check K [--input-seed N]]
+//
+// --state-check K checks that a save state holds the whole emulator: from
+// the frame --skip leaves it at, over --frames frames, it saves a state to
+// memory, runs K frames, loads the state back and runs the same K frames
+// again, and the two runs must give the same picture and the same state
+// after every frame; the second run is the one that goes on. That is what a
+// link that rolls back to correct a guess does. Buttons are pressed in a
+// fixed pseudo-random pattern keyed to the frame number (--input-seed), so
+// both runs get the same input and the game does something. A difference
+// fails with the frame and what differed: the first differing byte of the
+// state, or the rows of the picture (with FRAME_DUMP_CHECK_RAW=FILE set,
+// both pictures are written there, raw RGBA, the first run's first).
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -138,7 +152,26 @@ static void copy_framebuffer(uint8_t* dst) {
 // ticks per call; the Game Boy core stops early at a frame boundary, so it is
 // called until the core reports one through systemFrame(), with a cap in case
 // the LCD is off.
+static int g_input_seed = 0;
+static int g_frame_no = 0;
+
+// --state-check's buttons for frame g_frame_no: a few frames of one key held
+// at a time, chosen by a hash of the frame number, sometimes nothing.
+static uint32_t pattern_keys(int frame) {
+    if (g_input_seed < 0)
+        return 0;
+    uint32_t x = (uint32_t)(frame / 6) * 2654435761u + (uint32_t)g_input_seed * 40503u;
+    x ^= x >> 15;
+    x *= 2246822519u;
+    x ^= x >> 13;
+    // A, B, RIGHT, LEFT, UP, DOWN; START and SELECT rarely.
+    static const uint32_t keys[] = { 1, 2, 16, 32, 64, 128, 0, 0, 1, 16, 128, 64 };
+    const uint32_t k = keys[x % 12];
+    return (x >> 8) % 97 == 0 ? 8 : k;
+}
+
 static void emulate_frame() {
+    g_joy_mask = pattern_keys(g_frame_no++);
     if (!g_is_gb) {
         GBASystem.emuMain(kGbaTicksPerFrame);
         return;
@@ -219,7 +252,157 @@ static void usage() {
         "  --bios FILE     use a real BIOS instead of the built-in HLE one\n"
         "  --no-skip-bios  run the BIOS intro; only has an effect with --bios\n"
         "  --save-type N   0 auto, 1 EEPROM, 2 SRAM, 3 flash (default 0)\n"
-        "The last four are GBA only; a Game Boy ROM runs without a boot ROM.\n");
+        "  --state-check K check that a state loaded after K frames replays\n"
+        "                  them the same (see the top of frame_dump.cpp);\n"
+        "                  --input-seed N picks the buttons it presses\n"
+        "--lcd, --bios, --no-skip-bios and --save-type are GBA only; a Game\n"
+        "Boy ROM runs without a boot ROM.\n");
+}
+
+// One state the size of the emulator's, written by the core.
+static std::vector<char> write_state() {
+    std::vector<char> buf(4 * 1024 * 1024);
+    long size = 0;
+    const EmulatedSystem& sys = g_is_gb ? GBSystem : GBASystem;
+    if (!sys.emuWriteMemState(buf.data(), (int)buf.size(), size)) {
+        fprintf(stderr, "frame_dump: cannot write a state\n");
+        exit(2);
+    }
+    // The state is "VBA ", its length, then a gzip stream: compare what it
+    // holds, not how zlib packed it.
+    std::vector<char> raw(16 * 1024 * 1024);
+    z_stream z;
+    std::memset(&z, 0, sizeof(z));
+    if (inflateInit2(&z, 16 + MAX_WBITS) != Z_OK)
+        return buf;
+    z.next_in = (Bytef*)buf.data() + 8;
+    z.avail_in = (uInt)(size - 8);
+    z.next_out = (Bytef*)raw.data();
+    z.avail_out = (uInt)raw.size();
+    const int rc = inflate(&z, Z_FINISH);
+    raw.resize(z.total_out);
+    inflateEnd(&z);
+    if (rc != Z_STREAM_END && rc != Z_BUF_ERROR) {
+        buf.resize((size_t)size);
+        return buf;
+    }
+    return raw;
+}
+
+static void read_state(std::vector<char>& packed) {
+    const EmulatedSystem& sys = g_is_gb ? GBSystem : GBASystem;
+    if (!sys.emuReadMemState(packed.data(), (int)packed.size())) {
+        fprintf(stderr, "frame_dump: cannot read a state back\n");
+        exit(2);
+    }
+}
+
+static uint64_t hash_bytes(const void* p, size_t n) {
+    uint64_t h = 1469598103934665603ull;
+    const uint8_t* b = (const uint8_t*)p;
+    for (size_t i = 0; i < n; ++i)
+        h = (h ^ b[i]) * 1099511628211ull;
+    return h;
+}
+
+static int run_state_check(int frames, int k) {
+    // A load keeps the battery save as it is by default (the user's game
+    // must not lose progress to an old state). The replay has to start from
+    // the battery as it was, as a link rollback will.
+    coreOptions.skipSaveGameBattery = 0;
+    std::vector<uint8_t> frame(kFrameBytes);
+    int checked = 0;
+    while (checked < frames) {
+        std::vector<char> saved(4 * 1024 * 1024);
+        long size = 0;
+        const EmulatedSystem& sys = g_is_gb ? GBSystem : GBASystem;
+        if (!sys.emuWriteMemState(saved.data(), (int)saved.size(), size)) {
+            fprintf(stderr, "frame_dump: cannot write a state\n");
+            return 2;
+        }
+        saved.resize((size_t)size + 8);
+        const int start = g_frame_no;
+        std::vector<uint64_t> pix_a, st_a;
+        std::vector<std::vector<char>> states_a;
+        std::vector<std::vector<uint8_t>> frames_a;
+        for (int i = 0; i < k; ++i) {
+            emulate_frame();
+            copy_framebuffer(frame.data());
+            frames_a.push_back(frame);
+            pix_a.push_back(hash_bytes(frame.data(), kFrameBytes));
+            states_a.push_back(write_state());
+        }
+        read_state(saved);
+        g_frame_no = start;
+        for (int i = 0; i < k; ++i) {
+            emulate_frame();
+            copy_framebuffer(frame.data());
+            const std::vector<char> st = write_state();
+            const bool pix_same = hash_bytes(frame.data(), kFrameBytes) == pix_a[i];
+            const std::vector<char>& a = states_a[i];
+            size_t diff = 0;
+            const bool st_same = a.size() == st.size()
+                && (diff = std::mismatch(a.begin(), a.end(), st.begin()).first - a.begin()) == a.size();
+            if (!pix_same || !st_same) {
+                fprintf(stderr,
+                    "frame_dump: state check failed at frame %d (%d after the state): %s%s",
+                    start + i, i + 1, pix_same ? "" : "the picture differs; ",
+                    st_same ? "" : "the state differs");
+                if (!st_same) {
+                    if (a.size() != st.size())
+                        fprintf(stderr, " (size %zu, then %zu)", a.size(), st.size());
+                    else
+                        fprintf(stderr, " from byte %zu of %zu", diff, a.size());
+                }
+                fprintf(stderr, "\n");
+                if (!pix_same) {
+                    // The rows that differ.
+                    const size_t row = kFrameBytes / kH;
+                    int first = -1, last = -1, rows = 0;
+                    for (int y = 0; y < kH; ++y) {
+                        if (memcmp(&frame[y * row], &frames_a[i][y * row], row)) {
+                            if (first < 0)
+                                first = y;
+                            last = y;
+                            ++rows;
+                        }
+                    }
+                    fprintf(stderr, "  %d rows differ, %d to %d\n", rows, first, last);
+                    if (const char* raw = getenv("FRAME_DUMP_CHECK_RAW")) {
+                        // Both pictures, raw RGBA, the first run's then the
+                        // replay's.
+                        if (FILE* out = fopen(raw, "wb")) {
+                            fwrite(frames_a[i].data(), 1, kFrameBytes, out);
+                            fwrite(frame.data(), 1, kFrameBytes, out);
+                            fclose(out);
+                        }
+                    }
+                }
+                if (!st_same && a.size() == st.size()) {
+                    // The bytes around it, the first run's and then the
+                    // second's, and how many bytes differ in all.
+                    size_t ndiff = 0;
+                    for (size_t j = 0; j < a.size(); ++j)
+                        ndiff += a[j] != st[j];
+                    const size_t from = diff >= 16 ? diff - 16 : 0;
+                    const size_t to = std::min(a.size(), diff + 48);
+                    for (int run = 0; run < 2; ++run) {
+                        const std::vector<char>& v = run ? st : a;
+                        fprintf(stderr, "  %s at %zu:", run ? "second" : "first ", from);
+                        for (size_t j = from; j < to; ++j)
+                            fprintf(stderr, "%s%02x", j == diff ? " [" : " ", (uint8_t)v[j]);
+                        fprintf(stderr, "\n");
+                    }
+                    fprintf(stderr, "  %zu bytes differ\n", ndiff);
+                }
+                return 1;
+            }
+        }
+        checked += k;
+    }
+    fprintf(stderr, "frame_dump: state check passed: %d frames, a state every %d\n",
+        checked, k);
+    return 0;
 }
 
 int main(int argc, char** argv) {
@@ -231,6 +414,7 @@ int main(int argc, char** argv) {
     int lcd = 0, dccp = 2, variant = 0;
     float darken = 0.37f;
     int skip_bios = 1, save_type = GBA_SAVE_AUTO;
+    int state_check = 0;
 
     for (int i = 1; i < argc; ++i) {
         const char* a = argv[i];
@@ -245,6 +429,8 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(a, "--dccp") && i + 1 < argc) dccp = std::atoi(argv[++i]);
         else if (!std::strcmp(a, "--darken") && i + 1 < argc) darken = (float)std::atof(argv[++i]);
         else if (!std::strcmp(a, "--variant") && i + 1 < argc) variant = std::atoi(argv[++i]);
+        else if (!std::strcmp(a, "--state-check") && i + 1 < argc) state_check = std::atoi(argv[++i]);
+        else if (!std::strcmp(a, "--input-seed") && i + 1 < argc) g_input_seed = std::atoi(argv[++i]);
         else if (!std::strcmp(a, "--help") || !std::strcmp(a, "-h")) { usage(); return 0; }
         else if (a[0] == '-') {
             fprintf(stderr, "frame_dump: unknown option %s\n", a);
@@ -364,8 +550,13 @@ int main(int argc, char** argv) {
                 dccp, darken, variant);
     }
 
+    if (state_check <= 0)
+        g_input_seed = -1; // no buttons: the frames as the game runs alone
     for (int i = 0; i < skip; ++i)
         emulate_frame();
+
+    if (state_check > 0)
+        return run_state_check(frames, state_check);
 
     const bool want_raw = std::strcmp(out_path, "-") != 0;
     FILE* of = nullptr;

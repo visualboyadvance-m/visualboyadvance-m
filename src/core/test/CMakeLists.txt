@@ -119,8 +119,15 @@ endif()
 # frame_dump: headless frame dumper (GBA and Game Boy), for chasing rendering
 # artifacts. Runs a ROM with no GUI and writes the visible frames as raw RGBA
 # and/or PNGs, so the pixels a renderer would be handed can be diffed against
-# a screen capture or bisected by frame. Like the suite runners it needs a
-# ROM, so it is built but not registered with ctest.
+# a screen capture or bisected by frame.
+#
+# Its --state-check K saves a state, runs K frames, loads the state and runs
+# them again, and fails unless the replay gives the same pictures and the
+# same states, frame by frame: a loaded state must run as the game played
+# straight through does, which a link that rolls back to correct a guess
+# depends on. gba.savestate.replay runs it on the vendored suite.gba with
+# pressed keys, gb.savestate.replay.* on vendored mooneye ROMs that exercise
+# the PPU, timer, OAM DMA and serial timing, loading a state every frame.
 add_executable(frame_dump frame_dump.cpp)
 target_link_libraries(frame_dump PRIVATE vbam-core vbam-components-filters-agb)
 if(APPLE)
@@ -130,6 +137,26 @@ if(APPLE)
     target_link_libraries(frame_dump PRIVATE
         "-framework CoreFoundation" ${LIBICONV_LIB})
 endif()
+set(_frame_dump frame_dump)
+if(MINGW AND MINGW_TEST_WRAPPER)
+    set(_frame_dump "${MINGW_TEST_WRAPPER}" $<TARGET_FILE:frame_dump>)
+endif()
+add_test(NAME gba.savestate.replay
+         COMMAND ${_frame_dump} "${CMAKE_CURRENT_SOURCE_DIR}/suite.gba"
+             --skip 0 --frames 900 --state-check 3 --input-seed 3 --out -)
+set_tests_properties(gba.savestate.replay PROPERTIES
+    LABELS "savestate" TIMEOUT 300)
+foreach(_rom ppu/intr_2_mode0_timing_sprites ppu/lcdon_timing-GS
+        ppu/stat_irq_blocking timer/tima_reload timer/rapid_toggle
+        oam_dma/sources-GS serial/boot_sclk_align-dmgABCmgb)
+    string(REGEX REPLACE "^.*/" "" _name "${_rom}")
+    add_test(NAME gb.savestate.replay.${_name}
+             COMMAND ${_frame_dump}
+                 "${CMAKE_CURRENT_SOURCE_DIR}/mooneye/acceptance/${_rom}.gb"
+                 --skip 0 --frames 300 --state-check 1 --out -)
+    set_tests_properties(gb.savestate.replay.${_name} PROPERTIES
+        LABELS "savestate" TIMEOUT 300)
+endforeach()
 
 # gb_suite_runner: headless driver for Blargg's Game Boy / Game Boy Color
 # test ROMs. Captures pass/fail via the GB serial port (SB/SC).
