@@ -20,7 +20,7 @@
 //                  [--dump <dir>] [--speed <x>] [--timeout <ms>]
 //                  [--watchdog <s>] [--pos-addr BB:AAAA] [--capture <prefix>]
 //                  [--latency-ms <ms>] [--net <profile>] [--no-link]
-//                  [--flee-battles BB:AAAA] [--trace]
+//                  [--flee-battles BB:AAAA] [--min-fps <fps>] [--trace]
 //   gb_link_runner --mode ipc|socket --replay <prefix>
 //                  [--session-bytes <n>] [--latency-ms <ms>] [--net <profile>]
 //                  [--speed <x>] [--timeout <ms>] [--trace]
@@ -40,7 +40,8 @@
 // --net gives that path a whole profile (jitter, stalls, split reads...).
 // --flee-battles names the byte that is nonzero during a battle (01:d22d,
 // wBattleMode, in Crystal): a walk interrupted by a wild battle runs from
-// it (making fixtures).
+// it (making fixtures). --min-fps fails the run when the game, over any
+// few seconds, ran fewer frames a second than that (link_fps_meter.h).
 //
 // Addresses: "BB:AAAA" is WRAM bank BB at AAAA (D000-DFFF; banks 1-7 on a
 // Game Boy Color), as the pokecrystal symbol files write them. A plain
@@ -123,6 +124,7 @@
 #include <zlib.h>
 
 #include "link_latency_proxy.h"
+#include "link_fps_meter.h"
 
 // ---- Platform shims ----------------------------------------------------------
 
@@ -492,6 +494,9 @@ static void arm_watchdog(unsigned seconds) {
 
 // ---- Frame pacing / running --------------------------------------------------
 
+// --min-fps: the frame rate the game must keep (link_fps_meter.h).
+static LinkFpsMeter g_fps;
+
 static double g_speed = 3.0; // x realtime; 0 = unthrottled
 
 static double now_seconds() {
@@ -512,6 +517,7 @@ static void pace_frame() {
     if (g_parent_pid && (g_frame % 60) == 0 && getppid() != g_parent_pid)
         die("parent process vanished");
 #endif
+    g_fps.Frame();
     if (g_speed > 0) {
         double now = now_seconds();
         if (g_next_frame_at <= 0)
@@ -1304,7 +1310,9 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             if (sscanf(p, "%*s %ld", &n) == 1) {
                 fprintf(stderr, "[P%d f%06ld] pausing %ld ms\n", g_player,
                     g_frame, n);
+                g_fps.ExcludeBegin();
                 sleep_us((unsigned)(n * 1000));
+                g_fps.ExcludeEnd();
                 g_next_frame_at = 0;
             }
         } else if (!strcmp(cmd, "msg")) {
@@ -1318,7 +1326,9 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
                 text);
         } else if (!strcmp(cmd, "waitpeer")) {
             capture_meet('B');
+            g_fps.ExcludeBegin();
             b.sync();
+            g_fps.ExcludeEnd();
             if (g_capture)
                 g_capture_anchor = g_frame;
         } else if (!strcmp(cmd, "include") || !strcmp(cmd, "includeif")) {
@@ -1413,6 +1423,8 @@ static void run_session(const Args& a, Barrier& b) {
         capture_start(a.capture);
 
     run_script_file(a, b, a.script[g_player], 0);
+    if (!g_fps.Report(g_player))
+        die("the game fell short of %.0f frames a second", g_fps.Minimum());
     fprintf(stderr, "[P%d f%06ld] script finished\n", g_player, g_frame);
 
     char out[512];
@@ -1558,6 +1570,7 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--script1")) a.script[1] = next();
         else if (!strcmp(argv[i], "--dump")) a.dump = next();
         else if (!strcmp(argv[i], "--speed")) g_speed = atof(next());
+        else if (!strcmp(argv[i], "--min-fps")) g_fps.SetMinimum(atof(next()));
         else if (!strcmp(argv[i], "--timeout")) a.timeout_ms = atoi(next());
         else if (!strcmp(argv[i], "--watchdog")) a.watchdog_s = (unsigned)atoi(next());
         else if (!strcmp(argv[i], "--trace")) g_trace = true;

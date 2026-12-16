@@ -28,6 +28,7 @@
 //                       [--player-obj 0xADDR] [--player-avatar 0xADDR]
 //                       [--link-objs 0xADDR] [--capture <prefix>]
 //                       [--latency-ms <ms>] [--net <profile>]
+//                       [--min-fps <fps>]
 //   emerald_link_runner --mode ipc|socket --replay <prefix>
 //                       [--session-transfers <n>] [--latency-ms <ms>]
 //                       [--net <profile>]
@@ -51,7 +52,9 @@
 // delay each way between the players of a socket session, through a
 // loopback proxy (link_latency_proxy.h): an Internet link, on one machine;
 // --net gives the proxy a whole profile (jitter, stalls, a rate limit, split
-// and merged reads, a path slower one way).
+// and merged reads, a path slower one way). --min-fps fails the run when the
+// game, over any few seconds, ran fewer frames a second than that
+// (link_fps_meter.h).
 //
 // --link rfu drives the wireless-adapter (RFU) transport instead of the
 // cable (the link.emerald.*.rfu.* tests); combine with VBAM_TRACE_RFU=1
@@ -167,6 +170,7 @@
 #include <zlib.h>
 
 #include "link_latency_proxy.h"
+#include "link_fps_meter.h"
 
 // ---- Platform shims ----------------------------------------------------------
 
@@ -560,6 +564,9 @@ static void arm_watchdog(unsigned seconds) {
 
 // ---- Frame pacing / running --------------------------------------------------
 
+// --min-fps: the frame rate the game must keep (link_fps_meter.h).
+static LinkFpsMeter g_fps;
+
 static double g_speed = 3.0; // x realtime; 0 = unthrottled
 
 static double now_seconds() {
@@ -584,6 +591,7 @@ static void pace_frame() {
     if (g_parent_pid && (g_frame % 60) == 0 && getppid() != g_parent_pid)
         die("parent process vanished");
 #endif
+    g_fps.Frame();
     if (g_speed > 0) {
         double now = now_seconds();
         if (g_next_frame_at <= 0)
@@ -1771,7 +1779,9 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             if (sscanf(p, "%*s %ld", &n) == 1) {
                 fprintf(stderr, "[P%d f%06ld] pausing %ld ms\n", g_player,
                     g_frame, n);
+                g_fps.ExcludeBegin();
                 sleep_us((unsigned)(n * 1000));
+                g_fps.ExcludeEnd();
                 g_next_frame_at = 0;
             }
         } else if (!strcmp(cmd, "pc")) {
@@ -1798,10 +1808,12 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             // (a scheduler tick apart on Windows) sent it a few dozen a
             // second where the game wants thousands.
             const LinkMode lm = GetLinkMode();
+            g_fps.ExcludeBegin();
             if (lm == LINK_RFU_IPC || lm == LINK_RFU_SOCKET)
                 b.sync_running([] { run_frames(1); });
             else
                 b.sync();
+            g_fps.ExcludeEnd();
             capture_meet_leave();
         } else if (!strcmp(cmd, "include")) {
             if (sscanf(p, "%*s %255s", arg1) != 1)
@@ -1928,6 +1940,8 @@ static void run_session(const Args& a, Barrier& b) {
         capture_start(a.capture);
 
     run_script(a, b);
+    if (!g_fps.Report(g_player))
+        die("the game fell short of %.0f frames a second", g_fps.Minimum());
 
     // Final screen state for post-mortem.
     char out[512];
@@ -2132,6 +2146,7 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--dump")) a.dump = next();
         else if (!strcmp(argv[i], "--bios")) a.bios = next();
         else if (!strcmp(argv[i], "--speed")) g_speed = atof(next());
+        else if (!strcmp(argv[i], "--min-fps")) g_fps.SetMinimum(atof(next()));
         else if (!strcmp(argv[i], "--timeout")) a.timeout_ms = atoi(next());
         else if (!strcmp(argv[i], "--watchdog")) a.watchdog_s = (unsigned)atoi(next());
         else if (!strcmp(argv[i], "--trace")) g_trace = true;
