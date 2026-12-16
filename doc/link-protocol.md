@@ -641,8 +641,14 @@ sends back. The game then runs at full speed whatever the network does;
 the other player's buttons take effect a round trip late instead.
 
 The mode is the server's choice (`SetLinkButtonsHost()`,
-`src/core/gba/linkButtons.h`); it takes two players. The client reads
-the banner's mode and links the way it says.
+`src/core/gba/linkButtons.h`); it takes two players. In the wx and Qt
+ports it is the Start Network Link dialog's "Mode" ("Link protocol" or
+"Button press"), with player 2's ROM (by default the game loaded on the
+server) and battery save (by default the game's name with `-2.sav` in
+the battery directory), saved as `GBA/LinkButtons`,
+`GBA/LinkButtonsROM` and `GBA/LinkButtonsSave`. The client reads the
+banner's mode and links the way it says; it needs a game loaded, of
+either console, for its emulator to run, but the game is not played.
 
 ### The server and its helper
 

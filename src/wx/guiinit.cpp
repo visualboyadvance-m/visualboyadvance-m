@@ -41,6 +41,7 @@
 
 #ifndef NO_LINK
 #include <wx/clipbrd.h>
+#include <wx/stdpaths.h>
 #include <wx/version.h>
 #if wxCHECK_VERSION(3, 1, 5)
 #include <wx/webrequest.h>
@@ -58,6 +59,9 @@
 #include "core/gba/gbaCheats.h"
 #include "core/gba/gbaFlash.h"
 #include "core/gba/gbaGlobals.h"
+#ifndef NO_LINK
+#include "core/gba/linkButtons.h"
+#endif
 #include "wx/config/cmdtab.h"
 #include "wx/config/option-proxy.h"
 #include "wx/language-compat.h"
@@ -70,6 +74,7 @@
 #include "wx/dialogs/joypad-config.h"
 #include "wx/dialogs/sound-config.h"
 #include "wx/dialogs/speedup-config.h"
+#include "wx/macsandbox.h"
 #include "wx/opts.h"
 #include "wx/widgets/checkedlistctrl.h"
 #include "wx/widgets/option-validator.h"
@@ -147,8 +152,106 @@ public:
 
         XRCCTRL(*dlg, "Link3P", wxRadioButton)->Enable(!gb2p);
         XRCCTRL(*dlg, "Link4P", wxRadioButton)->Enable(!gb2p);
+
+        const bool buttons = OPTION(kGBALinkButtons);
+        XRCCTRL(*dlg, "LinkModeProtocol", wxRadioButton)->SetValue(!buttons);
+        XRCCTRL(*dlg, "LinkModeButtons", wxRadioButton)->SetValue(buttons);
+        XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->SetPath(OPTION(kGBALinkButtonsRom).Get());
+        XRCCTRL(*dlg, "ButtonsSave", wxFilePickerCtrl)->SetPath(OPTION(kGBALinkButtonsSave).Get());
+        // After the validators and the Server radio's enablers have run.
+        dlg->CallAfter([this] { UpdateButtonsControls(); });
+
         StartPublicIpLookup();
         ev.Skip(); // let TransferDataToWindow run
+    }
+
+    // Button press mode (core/gba/linkButtons.h) is the server's choice, for
+    // two players: the client follows the server's banner.
+    bool ButtonsModeSelected() const
+    {
+        return XRCCTRL(*dlg, "Server", wxRadioButton)->GetValue()
+            && XRCCTRL(*dlg, "LinkModeButtons", wxRadioButton)->GetValue();
+    }
+
+    void UpdateButtonsControls()
+    {
+        const bool srv = XRCCTRL(*dlg, "Server", wxRadioButton)->GetValue();
+        const bool buttons = ButtonsModeSelected();
+        const bool gb2p =
+            wxGetApp().frame->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET;
+
+        XRCCTRL(*dlg, "LinkModeLab", wxStaticText)->Enable(srv);
+        XRCCTRL(*dlg, "LinkModeProtocol", wxRadioButton)->Enable(srv);
+        XRCCTRL(*dlg, "LinkModeButtons", wxRadioButton)->Enable(srv);
+        for (const char* name : {"ButtonsRomLab", "ButtonsSaveLab"})
+            XRCCTRL(*dlg, name, wxStaticText)->Enable(buttons);
+        XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->Enable(buttons);
+        XRCCTRL(*dlg, "ButtonsSave", wxFilePickerCtrl)->Enable(buttons);
+
+        if (buttons) {
+            XRCCTRL(*dlg, "Link2P", wxRadioButton)->SetValue(true);
+        }
+        XRCCTRL(*dlg, "Link3P", wxRadioButton)->Enable(srv && !gb2p && !buttons);
+        XRCCTRL(*dlg, "Link4P", wxRadioButton)->Enable(srv && !gb2p && !buttons);
+    }
+
+    void OnModeRadio(wxCommandEvent& ev)
+    {
+        ev.Skip();
+        dlg->CallAfter([this] { UpdateButtonsControls(); });
+    }
+
+    // What the server's helper runs in button press mode, from the dialog;
+    // false, after saying why, when it cannot.
+    bool MakeButtonsHost(LinkButtonsHostConfig& host)
+    {
+        wxFileName helper(wxStandardPaths::Get().GetExecutablePath());
+        helper.SetFullName(wxString::FromUTF8(kLinkButtonsHelperName));
+        if (!helper.FileExists()) {
+            wxLogError(_("Button press mode needs %s, which is missing."), helper.GetFullPath());
+            return false;
+        }
+
+        GameArea* panel = wxGetApp().frame->GetPanel();
+        wxString rom = XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->GetPath();
+        if (rom.empty() && panel->game_type() != IMAGE_UNKNOWN)
+            rom = wxFileName(panel->game_dir(), panel->game_name()).GetFullPath();
+        if (rom.empty()) {
+            wxLogError(_("Button press mode: load a game, or choose player 2's ROM."));
+            return false;
+        }
+
+        wxString save = XRCCTRL(*dlg, "ButtonsSave", wxFilePickerCtrl)->GetPath();
+        if (save.empty()) {
+            wxString dir = panel->bat_dir();
+            if (dir.empty())
+                dir = wxFileName(rom).GetPath();
+            save = wxFileName(dir, wxFileName(rom).GetFullName() + wxT("-2.sav")).GetFullPath();
+        }
+
+        if (macsandbox::Active()) {
+            // The helper inherits the sandbox, but not this process's access
+            // to files the user picked: it gets a copy of the ROM in the
+            // container's temporary directory, and its save in the container.
+            const wxFileName copy(wxFileName::GetTempDir(),
+                wxT("vbam-link-host-") + wxFileName(rom).GetFullName());
+            if (!wxCopyFile(rom, copy.GetFullPath())) {
+                wxLogError(_("Could not copy %s to %s."), rom, copy.GetFullPath());
+                return false;
+            }
+            rom = copy.GetFullPath();
+            if (!save.StartsWith(wxGetHomeDir() + wxFileName::GetPathSeparator())
+                && !macsandbox::SavesDir().empty())
+                save = wxFileName(macsandbox::SavesDir(), wxFileName(save).GetFullName()).GetFullPath();
+        }
+
+        host.helper = std::string(helper.GetFullPath().utf8_str());
+        host.rom = std::string(rom.utf8_str());
+        host.save = std::string(save.utf8_str());
+        if (OPTION(kPrefUseBiosGBA) && !gopts.gba_bios.empty()
+            && wxGetApp().frame->GetConfiguredLinkMode() != LINK_GAMEBOY_SOCKET)
+            host.bios = std::string(gopts.gba_bios.utf8_str());
+        return true;
     }
 
     // The public address, shown read-only and looked up on every show
@@ -359,6 +462,23 @@ public:
         // one slave).
         if (mf->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET)
             n_players = 2;
+
+        // Button press mode: the server and its helper, two players.
+        const bool buttons = ButtonsModeSelected();
+        if (server) {
+            OPTION(kGBALinkButtons) = buttons;
+            OPTION(kGBALinkButtonsRom) =
+                XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->GetPath();
+            OPTION(kGBALinkButtonsSave) =
+                XRCCTRL(*dlg, "ButtonsSave", wxFilePickerCtrl)->GetPath();
+        }
+        LinkButtonsHostConfig buttons_host;
+        if (buttons) {
+            if (!MakeButtonsHost(buttons_host))
+                return;
+            n_players = 2;
+        }
+        SetLinkButtonsHost(buttons ? &buttons_host : nullptr);
 
         gopts.link_num_players = n_players;
         update_opts(); // save fast flag and client host
@@ -2504,6 +2624,9 @@ wxDialog* MainFrame::LoadDialog(const wxString& name)
                 d->Connect(wxEVT_INIT_DIALOG,
                     wxInitDialogEventHandler(NetLink_t::OnInitDialog),
                     NULL, &net_link_handler);
+                for (const char* radio : {"Server", "Client", "LinkModeProtocol", "LinkModeButtons"})
+                    d->Bind(wxEVT_RADIOBUTTON, &NetLink_t::OnModeRadio, &net_link_handler,
+                        XRCID(radio));
                 net_link_handler.InitPublicIp();
                 d->Fit();
             }

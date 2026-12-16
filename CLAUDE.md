@@ -41,7 +41,15 @@ make -j$(nproc)
 - `ENABLE_WX`: Build the wxWidgets port (default: ON)
 - `ENABLE_QT`: Build the Qt 6 port (default: OFF; needs Qt6 Core/Gui/Widgets/OpenGL/OpenGLWidgets/Network/PrintSupport)
 - `ENABLE_DEBUGGER`: Enable the debugger (default: ON; OFF on Android, Retro68)
-- `ENABLE_LINK`: Enable GBA linking functionality (default: ON; OFF on Android)
+- `ENABLE_LINK`: Enable GBA linking functionality (default: ON; OFF on Android).
+  Also builds `vbam-link-host` (`src/linkhost`, not on Android/Retro68): in
+  the network link's button press mode (`core/gba/linkButtons.h`, the link
+  dialogs' Mode choice, INI `GBA/LinkButtons*`) the server runs player 2's
+  game in it, linked over IPC, and the client only sends buttons and shows
+  the frames (`doc/link-protocol.md`). The GUIs look for it beside their
+  executable (`Contents/MacOS` in the bundles, signed with
+  `src/linkhost/vbam-link-host.entitlements` to inherit the sandbox; in the
+  Windows zip, which the in-place updater also takes it from)
 - `ENABLE_UPNP`: UPnP for the network link on the vendored miniupnpc
   (`third_party/miniupnpc`; default: ON with `ENABLE_LINK`, OFF on Retro68;
   `VBAM_ENABLE_UPNP`): `src/core/gba/linkUpnp.*` forwards the server's TCP

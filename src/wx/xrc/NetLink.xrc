@@ -34,6 +34,37 @@
           </object>
         </object>
       </object>
+      <object class="sizeritem">
+        <flag>wxEXPAND</flag>
+        <object class="wxBoxSizer">
+          <orient>wxHORIZONTAL</orient>
+          <object class="sizeritem">
+            <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
+            <border>5</border>
+            <object class="wxStaticText" name="LinkModeLab">
+              <label>Mode:</label>
+            </object>
+          </object>
+          <object class="sizeritem">
+            <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
+            <border>5</border>
+            <object class="wxRadioButton" name="LinkModeProtocol">
+              <style>wxRB_GROUP</style>
+              <label>Link protocol</label>
+              <tooltip>Each player runs the game on their own computer; the link's transfers go over the network</tooltip>
+              <value>1</value>
+            </object>
+          </object>
+          <object class="sizeritem">
+            <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
+            <border>5</border>
+            <object class="wxRadioButton" name="LinkModeButtons">
+              <label>Button press</label>
+              <tooltip>This computer runs both players' games at full speed; the other player sends buttons and receives the picture and sound</tooltip>
+            </object>
+          </object>
+        </object>
+      </object>
       <object class="sizeritem" name="flexGridSizer134">
         <flag>wxEXPAND</flag>
         <object class="wxFlexGridSizer">
@@ -115,6 +146,39 @@
             <option>1</option>
             <object class="wxTextCtrl" name="ServerPort">
               <style/>
+            </object>
+          </object>
+          <object class="sizeritem">
+            <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
+            <border>5</border>
+            <object class="wxStaticText" name="ButtonsRomLab">
+              <label>Player 2 ROM:</label>
+            </object>
+          </object>
+          <object class="sizeritem">
+            <flag>wxALL|wxEXPAND</flag>
+            <border>5</border>
+            <option>1</option>
+            <object class="wxFilePickerCtrl" name="ButtonsRom">
+              <style>wxFLP_OPEN|wxFLP_FILE_MUST_EXIST|wxFLP_USE_TEXTCTRL</style>
+              <tooltip>Empty: the game loaded here</tooltip>
+            </object>
+          </object>
+          <object class="sizeritem">
+            <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
+            <border>5</border>
+            <object class="wxStaticText" name="ButtonsSaveLab">
+              <label>Player 2 save:</label>
+            </object>
+          </object>
+          <object class="sizeritem">
+            <flag>wxALL|wxEXPAND</flag>
+            <border>5</border>
+            <option>1</option>
+            <object class="wxFilePickerCtrl" name="ButtonsSave">
+              <style>wxFLP_SAVE|wxFLP_USE_TEXTCTRL</style>
+              <wildcard>Battery saves (*.sav)|*.sav|All files|*</wildcard>
+              <tooltip>Empty: the game's name with -2.sav in the battery directory</tooltip>
             </object>
           </object>
         </object>
