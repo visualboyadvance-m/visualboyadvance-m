@@ -1375,7 +1375,9 @@ static void banner_refused(const char* what, LinkMode mode, const WirePacket& fi
     struct sockaddr_in sa;
     memset(&sa, 0, sizeof(sa));
     sa.sin_family = AF_INET;
-    sa.sin_port = htons(IP_LINK_PORT);
+    // Any free port: the next one up from this test's belongs to whichever
+    // test ctest started next, and its listener may hold it.
+    sa.sin_port = 0;
     sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     int rc = bind(fd, (struct sockaddr*)&sa, sizeof(sa));
     err = sock_last_error();
@@ -1383,6 +1385,11 @@ static void banner_refused(const char* what, LinkMode mode, const WirePacket& fi
     rc = listen(fd, 1);
     err = sock_last_error();
     CHECK(rc == 0, "listen failed: %s", sock_error_text(err));
+    socklen_t len = sizeof(sa);
+    rc = getsockname(fd, (struct sockaddr*)&sa, &len);
+    err = sock_last_error();
+    CHECK(rc == 0, "getsockname failed: %s", sock_error_text(err));
+    IP_LINK_PORT = ntohs(sa.sin_port);
 
     EnableLinkServer(false, 0);
     CHECK(SetLinkServerHost("127.0.0.1"), "SetLinkServerHost failed");
@@ -1424,7 +1431,6 @@ static void banner_refused(const char* what, LinkMode mode, const WirePacket& fi
     if (sock_ok(peer))
         sock_close(peer);
     sock_close(fd);
-    IP_LINK_PORT++;
 }
 
 // The banner (doc/link-protocol.md): a client refuses a server that speaks
