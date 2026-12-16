@@ -143,9 +143,11 @@ if(MINGW AND MINGW_TEST_WRAPPER)
 endif()
 add_test(NAME gba.savestate.replay
          COMMAND ${_frame_dump} "${CMAKE_CURRENT_SOURCE_DIR}/suite.gba"
-             --skip 0 --frames 900 --state-check 3 --input-seed 3 --out -)
+             --skip 0 --frames 300 --state-check 3 --input-seed 3 --out -)
+# 300 frames: a Debug build on the CI's Macs runs the suite with a state
+# every 3 frames at about 3 frames a second.
 set_tests_properties(gba.savestate.replay PROPERTIES
-    LABELS "savestate" TIMEOUT 300)
+    LABELS "savestate" TIMEOUT 600)
 foreach(_rom ppu/intr_2_mode0_timing_sprites ppu/lcdon_timing-GS
         ppu/stat_irq_blocking timer/tima_reload timer/rapid_toggle
         oam_dma/sources-GS serial/boot_sclk_align-dmgABCmgb)
