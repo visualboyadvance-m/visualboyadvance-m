@@ -15,6 +15,8 @@ class QNetworkAccessManager;
 class QNetworkReply;
 class QPushButton;
 class QRadioButton;
+class QWidget;
+struct LinkButtonsHostConfig;
 
 namespace dialogs {
 
@@ -38,6 +40,13 @@ private:
     explicit NetLink(QWidget* parent);
 
     void OnModeChanged();
+    // Button press mode (core/gba/linkButtons.h): the server's choice, for
+    // two players; the client follows the server's banner.
+    bool ButtonsModeSelected() const;
+    void UpdateButtonsControls();
+    // What the helper runs, from the dialog; false, after saying why, when it
+    // cannot run.
+    bool MakeButtonsHost(LinkButtonsHostConfig& host);
     void PopulateLocalAddresses();
 
     // The public address, looked up on every show without blocking: the
@@ -53,6 +62,15 @@ private:
     QRadioButton* players_rb_[3];  // 2, 3, 4
     QComboBox* server_ip_;
     QLineEdit* server_port_;
+    QWidget* link_mode_box_;
+    QRadioButton* mode_protocol_rb_;
+    QRadioButton* mode_buttons_rb_;
+    QLabel* buttons_rom_label_;
+    QLineEdit* buttons_rom_;
+    QPushButton* buttons_rom_browse_;
+    QLabel* buttons_save_label_;
+    QLineEdit* buttons_save_;
+    QPushButton* buttons_save_browse_;
     QCheckBox* upnp_;
     QLineEdit* public_ip_;
     QPushButton* copy_ip_;

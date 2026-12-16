@@ -7,7 +7,11 @@
 #include <QComboBox>
 #include <QGuiApplication>
 #include <QDialogButtonBox>
+#include <QCoreApplication>
+#include <QDir>
 #include <QElapsedTimer>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QGroupBox>
@@ -29,6 +33,7 @@
 
 #include "core/base/check.h"
 #include "core/gba/gbaLink.h"
+#include "core/gba/linkButtons.h"
 #include "core/gba/linkUpnp.h"
 #include "qt/app.h"
 #include "qt/config/option-proxy.h"
@@ -79,6 +84,58 @@ NetLink::NetLink(QWidget* parent) : BaseDialog(parent, "NetLink") {
     server_port_ = new QLineEdit(this);
     server_port_->setValidator(new QIntValidator(1, 65535, server_port_));
     form->addRow(tr("Port:"), server_port_);
+
+    // Link protocol: each player's game on their own computer. Button press:
+    // both on the server, the other player's in the vbam-link-host helper.
+    link_mode_box_ = new QWidget(this);
+    auto* link_mode = new QHBoxLayout(link_mode_box_);
+    link_mode->setContentsMargins(0, 0, 0, 0);
+    mode_protocol_rb_ = new QRadioButton(tr("Link protocol"), link_mode_box_);
+    mode_protocol_rb_->setToolTip(tr("Each player runs the game on their own computer; the "
+                                     "link's transfers go over the network"));
+    mode_buttons_rb_ = new QRadioButton(tr("Button press"), link_mode_box_);
+    mode_buttons_rb_->setToolTip(tr("This computer runs both players' games at full speed; the "
+                                    "other player sends buttons and receives the picture and "
+                                    "sound"));
+    link_mode->addWidget(mode_protocol_rb_);
+    link_mode->addWidget(mode_buttons_rb_);
+    link_mode->addStretch(1);
+    form->addRow(tr("Mode:"), link_mode_box_);
+    connect(mode_buttons_rb_, &QRadioButton::toggled, this,
+            [this](bool) { UpdateButtonsControls(); });
+
+    auto file_row = [this, form](const QString& label, QLabel*& lab, QLineEdit*& edit,
+                                 QPushButton*& browse, const QString& tip) {
+        auto* row = new QWidget(this);
+        auto* h = new QHBoxLayout(row);
+        h->setContentsMargins(0, 0, 0, 0);
+        edit = new QLineEdit(row);
+        edit->setPlaceholderText(tip);
+        edit->setToolTip(tip);
+        browse = new QPushButton(tr("Browse..."), row);
+        h->addWidget(edit, 1);
+        h->addWidget(browse);
+        lab = new QLabel(label, this);
+        form->addRow(lab, row);
+    };
+    file_row(tr("Player 2 ROM:"), buttons_rom_label_, buttons_rom_, buttons_rom_browse_,
+             tr("Empty: the game loaded here"));
+    file_row(tr("Player 2 save:"), buttons_save_label_, buttons_save_, buttons_save_browse_,
+             tr("Empty: the game's name with -2.sav in the battery directory"));
+    connect(buttons_rom_browse_, &QPushButton::clicked, this, [this] {
+        const QString path = QFileDialog::getOpenFileName(
+            this, tr("Player 2 ROM"), QFileInfo(buttons_rom_->text()).path());
+        if (!path.isEmpty())
+            buttons_rom_->setText(path);
+    });
+    connect(buttons_save_browse_, &QPushButton::clicked, this, [this] {
+        const QString path = QFileDialog::getSaveFileName(
+            this, tr("Player 2 save"), buttons_save_->text(),
+            tr("Battery saves (*.sav);;All files (*)"), nullptr,
+            QFileDialog::DontConfirmOverwrite);
+        if (!path.isEmpty())
+            buttons_save_->setText(path);
+    });
 
     layout->addLayout(form);
 
@@ -139,6 +196,69 @@ void NetLink::OnModeChanged() {
         server_ip_->clear();
         server_ip_->setCurrentText(gopts.link_host);
     }
+    UpdateButtonsControls();
+}
+
+bool NetLink::ButtonsModeSelected() const {
+    return server_rb_->isChecked() && mode_buttons_rb_->isChecked();
+}
+
+void NetLink::UpdateButtonsControls() {
+    const bool srv = server_rb_->isChecked();
+    const bool buttons = ButtonsModeSelected();
+    // Also called from the constructor, through the Server radio.
+    const bool gb2p = vbamApp().frame
+        && vbamApp().frame->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET;
+
+    link_mode_box_->setEnabled(srv);
+    for (QWidget* w : {static_cast<QWidget*>(buttons_rom_label_),
+                       static_cast<QWidget*>(buttons_rom_),
+                       static_cast<QWidget*>(buttons_rom_browse_),
+                       static_cast<QWidget*>(buttons_save_label_),
+                       static_cast<QWidget*>(buttons_save_),
+                       static_cast<QWidget*>(buttons_save_browse_)})
+        w->setEnabled(buttons);
+
+    if (buttons)
+        players_rb_[0]->setChecked(true);
+    players_rb_[1]->setEnabled(!gb2p && !buttons);
+    players_rb_[2]->setEnabled(!gb2p && !buttons);
+}
+
+bool NetLink::MakeButtonsHost(LinkButtonsHostConfig& host) {
+    const QString helper = QDir(QCoreApplication::applicationDirPath())
+                               .filePath(QString::fromUtf8(kLinkButtonsHelperName));
+    if (!QFileInfo::exists(helper)) {
+        QMessageBox::critical(this, tr("Button press mode"),
+                              tr("Button press mode needs %1, which is missing.").arg(helper));
+        return false;
+    }
+
+    GameArea* panel = vbamApp().frame->GetPanel();
+    QString rom = buttons_rom_->text().trimmed();
+    if (rom.isEmpty() && panel && panel->game_type() != IMAGE_UNKNOWN)
+        rom = QDir(panel->game_dir()).filePath(panel->game_name());
+    if (rom.isEmpty()) {
+        QMessageBox::critical(this, tr("Button press mode"),
+                              tr("Load a game, or choose player 2's ROM."));
+        return false;
+    }
+
+    QString save = buttons_save_->text().trimmed();
+    if (save.isEmpty()) {
+        QString dir = panel ? panel->bat_dir() : QString();
+        if (dir.isEmpty())
+            dir = QFileInfo(rom).path();
+        save = QDir(dir).filePath(QFileInfo(rom).fileName() + QStringLiteral("-2.sav"));
+    }
+
+    host.helper = vbam::ToPath(helper);
+    host.rom = vbam::ToPath(rom);
+    host.save = vbam::ToPath(save);
+    if (OPTION(kPrefUseBiosGBA) && !gopts.gba_bios.isEmpty()
+        && vbamApp().frame->GetConfiguredLinkMode() != LINK_GAMEBOY_SOCKET)
+        host.bios = vbam::ToPath(gopts.gba_bios);
+    return true;
 }
 
 void NetLink::OnDialogShown() {
@@ -159,6 +279,12 @@ void NetLink::OnDialogShown() {
 
     server_port_->setText(QString::number(gopts.link_port));
     upnp_->setChecked(OPTION(kGBALinkUPnP));
+
+    const bool buttons = OPTION(kGBALinkButtons);
+    mode_protocol_rb_->setChecked(!buttons);
+    mode_buttons_rb_->setChecked(buttons);
+    buttons_rom_->setText(OPTION(kGBALinkButtonsRom));
+    buttons_save_->setText(OPTION(kGBALinkButtonsSave));
     OnModeChanged();
     StartPublicIpLookup();
 }
@@ -295,6 +421,21 @@ bool NetLink::OnAccept() {
     // would never transfer (the exchange code requires exactly one slave).
     if (mf->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET)
         n_players_ = 2;
+
+    // Button press mode: the server and its helper, two players.
+    const bool buttons = ButtonsModeSelected();
+    if (server_) {
+        OPTION(kGBALinkButtons) = buttons;
+        OPTION(kGBALinkButtonsRom) = buttons_rom_->text().trimmed();
+        OPTION(kGBALinkButtonsSave) = buttons_save_->text().trimmed();
+    }
+    LinkButtonsHostConfig buttons_host;
+    if (buttons) {
+        if (!MakeButtonsHost(buttons_host))
+            return false;
+        n_players_ = 2;
+    }
+    SetLinkButtonsHost(buttons ? &buttons_host : nullptr);
 
     gopts.link_num_players = n_players_;
     update_opts(); // save fast flag and client host

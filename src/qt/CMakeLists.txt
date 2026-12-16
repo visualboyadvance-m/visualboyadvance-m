@@ -487,6 +487,18 @@ if(APPLE AND NOT COMPILE_ONLY)
 
 endif()
 
+# The button press link's helper (src/linkhost): the link dialog looks for it
+# beside the executable, inside the bundle on macOS.
+if(TARGET vbam-link-host AND NOT COMPILE_ONLY)
+    add_dependencies(visualboyadvance-m-qt vbam-link-host)
+    if(APPLE)
+        add_custom_command(TARGET visualboyadvance-m-qt POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:vbam-link-host>
+                $<TARGET_FILE_DIR:visualboyadvance-m-qt>/
+            VERBATIM)
+    endif()
+endif()
+
 if(WIN32 AND NOT COMPILE_ONLY)
     target_sources(visualboyadvance-m-qt PRIVATE visualboyadvance-m-qt.rc)
 

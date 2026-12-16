@@ -68,6 +68,9 @@ enum class OptionID {
     kGBALCDFilterVariant,
 #ifndef NO_LINK
     kGBALinkAuto,
+    kGBALinkButtons,
+    kGBALinkButtonsRom,
+    kGBALinkButtonsSave,
     kGBALinkFast,
     kGBALinkHost,
     kGBAServerIP,
