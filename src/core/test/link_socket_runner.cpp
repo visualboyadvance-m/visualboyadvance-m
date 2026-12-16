@@ -82,7 +82,6 @@
 
 #include <string>
 
-#include "core/gba/internal/linkBanner.h"
 #include "core/gba/linkUpnp.h"
 
 #if !defined(_WIN32)
@@ -1434,6 +1433,9 @@ static void banner_refused(const char* what, LinkMode mode, const WirePacket& fi
     sock_close(fd);
 }
 
+// link_banner::kVersion, whose header needs SFML.
+static const uint32_t kProtocolVersion = 3;
+
 // The banner (doc/link-protocol.md): a client refuses a server that speaks
 // another version of the protocol, an older one without a banner, or links
 // something else. That a client and server of this version link is the
@@ -1448,15 +1450,15 @@ static int run_banner() {
     banner_refused("version 99", LINK_CABLE_SOCKET, newer, "version 99");
 
     WirePacket wireless;
-    wireless.str("VBA-M link").u32(link_banner::kVersion).str("link").u8(1).str("test").u16(1).u16(1).u64(1);
+    wireless.str("VBA-M link").u32(kProtocolVersion).str("link").u8(1).str("test").u16(1).u16(1).u64(1);
     banner_refused("wireless", LINK_CABLE_SOCKET, wireless, "Wireless Adapter");
 
     WirePacket cable;
-    cable.str("VBA-M link").u32(link_banner::kVersion).str("link").u8(0).str("test").u16(1).u16(1).u64(1);
+    cable.str("VBA-M link").u32(kProtocolVersion).str("link").u8(0).str("test").u16(1).u16(1).u64(1);
     banner_refused("cable for a Game Boy", LINK_GAMEBOY_SOCKET, cable, "GBA link cable");
 
     WirePacket unknown;
-    unknown.str("VBA-M link").u32(link_banner::kVersion).str("teleport").u8(0).str("test").u16(1).u16(1).u64(1);
+    unknown.str("VBA-M link").u32(kProtocolVersion).str("teleport").u8(0).str("test").u16(1).u16(1).u64(1);
     banner_refused("unknown mode", LINK_CABLE_SOCKET, unknown, "teleport");
     return 0;
 }
