@@ -1,0 +1,735 @@
+# The network link protocol
+
+This is the protocol two or more VisualBoyAdvance-M instances speak to
+link their games over TCP: the GBA link cable (multiplayer and
+General-Purpose modes), the Game Boy link cable and the GBA Wireless
+Adapter. It describes what `src/core/gba/gbaLink.cpp` and
+`src/core/gba/internal/gbaLinkStream.cpp` do, closely enough to write a
+peer that links with them. The version described is 2
+(`kLinkProtocolVersion`).
+
+Two other links exist and are not covered. The same-machine link
+(`LINK_CABLE_IPC`, `LINK_RFU_IPC`, `LINK_GAMEBOY_IPC`) runs over shared
+memory and semaphores and is local only. The Dolphin link
+(`LINK_GAMECUBE_DOLPHIN`) connects to the Dolphin emulator's GBA JoyBus
+socket as a client and speaks Dolphin's protocol.
+
+## Overview
+
+### Roles
+
+One instance is the server and the others are its clients. The server
+is player 0, the master of the cable; the clients are players 1 to 3,
+numbered in the order the server took their connections. The user
+interface shows each number plus one ("Player 2"). A session has one
+server and one to three clients (`IsValidClientTopology()`); the Game
+Boy link carries transfers only with exactly one client.
+
+The clients connect only to the server. There is no traffic between
+clients: where one client's data reaches another (the GBA cable with
+three or four players, the Wireless Adapter), the server relays it.
+
+### Link types
+
+What the server links is its port, named in the banner:
+
+| Port | Link mode            | What it carries                                  |
+|------|----------------------|--------------------------------------------------|
+| 0    | `LINK_CABLE_SOCKET`  | GBA link cable: multiplayer and General-Purpose  |
+| 1    | `LINK_RFU_SOCKET`    | GBA Wireless Adapter                             |
+| 2    | `LINK_GAMEBOY_SOCKET`| Game Boy link cable                              |
+
+Both ends must link the same port. Each port has its own framing in the
+session stream (below).
+
+### Transport
+
+The link runs over one TCP connection between the server and each
+client. The server listens on TCP port `IP_LINK_PORT`, 5738 by default,
+at `IP_LINK_BIND_ADDRESS` ("*", every interface, by default; a
+non-local address falls back to every interface with a warning). Every
+connection, at both ends, has `TCP_NODELAY` set: the link's frames are
+a few bytes each and a reply waits on most of them.
+
+When a server starts listening, it asks the router to forward its port
+over UPnP in the background (`src/core/gba/linkUpnp.*`; option
+`GBA/LinkUPnP`, never on a loopback address). This is outside the
+protocol: nothing on the link waits for it.
+
+### Phases
+
+A connection goes through two phases:
+
+1. The handshake, in SFML packets (below): the server's banner, the
+   client's hello, and once every client is in, the server's ready
+   packet.
+2. The session stream: everything after the ready packet. Its contents
+   depend on the port. Both ends count its bytes, which is what lets a
+   dropped connection be resumed.
+
+## Packet encoding
+
+The handshake, the resume and the Wireless Adapter's session all use
+SFML's packet format (`third_party/sfml/src/SFML/Network/Packet.cpp`):
+
+- A packet on TCP is a 32-bit big-endian length, then that many bytes of
+  data.
+- Integers are written big-endian at their own size: `uint8`, `uint16`,
+  `uint32`, `uint64`, `int32`.
+- A `bool` is one byte, 1 for true and 0 for false; a nonzero byte reads
+  as true.
+- A string is a `uint32` length followed by that many bytes, with no
+  terminator.
+
+A packet with no data (the four bytes `00 00 00 00`) is a valid packet;
+the Wireless Adapter uses it as its goodbye. In the session stream a
+receiver refuses a packet longer than 1 MiB (`kMaxPacketBytes`) and
+treats the connection as lost for good.
+
+The GBA cable and the Game Boy cable do not use SFML packets after the
+handshake. Their frames are raw bytes, and their multi-byte fields are
+little-endian.
+
+## Connection and handshake
+
+### Sequence
+
+1. The client connects to the server. While the connection is refused
+   or not up, it tries again every 500 ms (`kConnectRetryMs`) for as
+   long as the user lets it; there is no deadline.
+2. The server accepts the connection, gives it the next player number,
+   and sends the banner.
+3. The client reads the banner, checks it (below), and answers with a
+   hello.
+4. The server takes connections until it has `numslaves` clients, then
+   waits for each client's hello.
+5. Once every client has said hello, or has been given up on, the server
+   sends each client, in player order, a ready packet, and the session
+   starts on each connection.
+6. The client, on reading the ready packet, starts its session.
+
+The server's session byte count starts right after it has sent the
+ready packet, and the client's right after it has read it. The ready
+packet itself, and everything before it, is not part of the session.
+
+### The banner
+
+The first packet a server sends on every connection: a new player's
+during the handshake, and anyone's that connects while a session runs
+(a returning player, see "Reconnect and resume").
+
+| Field   | Type   | Meaning                                                    |
+|---------|--------|------------------------------------------------------------|
+| name    | string | "VBA-M link" (`kLinkBannerName`)                           |
+| version | uint32 | the protocol version, 2 (`kLinkProtocolVersion`)           |
+| mode    | string | how the server links: "link" (`kLinkModeLink`)             |
+| port    | uint8  | what it links: 0 GBA cable, 1 Wireless Adapter, 2 Game Boy |
+| build   | string | the server's VBA-M version (`kVbamVersion`)                |
+| player  | uint16 | the player number given to this connection: 1 to 3, or 0   |
+| players | uint16 | how many clients the server takes (`numslaves`), 1 to 3    |
+| session | uint64 | the session's id, never 0                                  |
+
+The player number is 0 in the banner a server sends to a connection it
+takes while a session runs: such a connection is not a place in the
+session.
+
+As an example, the banner a server of build "2.2.0" linking the GBA
+cable for one client sends that client, in session 0x0123456789abcdef,
+is these 52 bytes (the packet's length first):
+
+    00 00 00 30                    packet length, 48
+    00 00 00 0a 56 42 41 2d        "VBA-M link"
+    4d 20 6c 69 6e 6b
+    00 00 00 02                    version 2
+    00 00 00 04 6c 69 6e 6b        "link"
+    00                             port 0
+    00 00 00 05 32 2e 32 2e 30     "2.2.0"
+    00 01                          player 1
+    00 01                          1 client
+    01 23 45 67 89 ab cd ef        session id
+
+The modes:
+
+- "link": each player's game runs on its own machine, and the link's
+  transfers go over the network. This is the only mode implemented.
+- "buttons" is planned and reserved: the server would run every game,
+  and a client would send its buttons and get the picture and sound
+  back. No build sends or accepts it yet.
+
+The session id is a random 64-bit number (splitmix64 over the clock, an
+address and `std::random_device`), never 0. The server picks a new one
+when it starts listening and every time the session starts over.
+
+### Checking the banner
+
+A client reads the banner and refuses the server, closing the
+connection with a message, when:
+
+| Condition                                   | Message says                      |
+|---------------------------------------------|-----------------------------------|
+| the packet does not begin "VBA-M link"      | the server runs an older version  |
+| `version` is not 2                          | both versions, the server's build |
+| a field is missing                          | "Invalid link server response."   |
+| `mode` is not "link"                        | the mode, as unknown              |
+| `port` is not the port the client links     | both link types                   |
+| `players` is not 1 to 3                     | "Invalid link server response."   |
+| `player` is not 1 to `players`              | "Invalid link server response."   |
+
+A server older than version 2 has no banner: its first packet began
+with the player number and the number of players, which, read as the
+length of the name string, fails the first check. On another version
+the client still reads `mode`, `port` and `build` at their version 2
+places, to name the server's build in its message.
+
+A client that has accepted a banner takes its player number and the
+number of players from it and keeps the session id.
+
+### The hello
+
+The client's answer to the banner.
+
+| Field   | Type   | Meaning                                                    |
+|---------|--------|------------------------------------------------------------|
+| magic   | uint32 | 0x56424d32, "VBM2" (`kLinkHelloMagic`)                     |
+| version | uint32 | the client's protocol version, 2                           |
+| session | uint64 | 0 on a first connection; the session's id when resuming    |
+| player  | uint16 | 0 on a first connection; the client's number when resuming |
+| rx      | uint64 | 0 on a first connection; when resuming, bytes received     |
+
+When resuming, `rx` is how many bytes of the session stream the client
+has received from the server.
+
+During the handshake the server reads all five fields but uses only
+`magic` and `version`; a hello too short for the five counts as wrong.
+A hello with both right makes the connection resumable on the server's
+side. A hello with another magic or version, a connection that closes,
+or no hello within 5 seconds of the banner (`kLegacyHelloMs`) makes it
+not resumable; the server goes on with that client all the same. The
+5 seconds are for clients older than the hello, which said nothing; a
+hello that arrived later would be read as the start of the session.
+
+A client of version 2 always says hello. Whether the connection is
+resumable is the server's call: the ready packet tells the client, so
+the two ends agree.
+
+### The ready packet
+
+| Field     | Type | Meaning                                       |
+|-----------|------|-----------------------------------------------|
+| ready     | bool | true (1)                                      |
+| resumable | bool | the server took the client's hello: the       |
+|           |      | connection can be resumed                     |
+
+A client that has its player number waits for a packet whose first
+field reads as true; any other packet is ignored. Once it has it, the
+session starts and the link is up, resumable or not as the second
+field says.
+
+## The session stream
+
+After the ready packet each connection is a byte stream
+(`LinkStream`). There is no framing, sequence number or
+acknowledgement at this level: each port frames its own messages on
+it (below). What the stream adds is the count of bytes sent and
+received since the session started, in each direction, over every
+connection the session has had, and a log of the last bytes sent.
+
+A connection is resumable when the server received a valid hello from
+the client, as its ready packet said. In a resumable session the
+loss of the TCP connection suspends the stream instead of ending the
+session. What a side sends meanwhile is kept, and the client connects
+again and the two exchange their counts (see "Reconnect and resume").
+Each side keeps the last 4 MiB it has sent (`kMaxReplayBytes`; 256 KiB
+on classic Mac OS) for this. In a session that is not resumable, a lost
+connection ends it.
+
+### Goodbye
+
+A side that ends the session (the user stops the link, loads another
+game, quits, or the session starts over) first sends its peers a
+goodbye in the port's terms:
+
+| Port             | Goodbye                                             |
+|------------------|-----------------------------------------------------|
+| GBA cable        | the 4-byte frame `04 e0 00 00` (`kLinkGoodbyeByte`) |
+| Wireless Adapter | an SFML packet with no data, `00 00 00 00`          |
+| Game Boy cable   | the 3-byte frame `04 00 00` (`kGBFrameGoodbye`)     |
+
+The Game Boy cable's goodbye goes only on a resumable connection; on
+one that is not, the peer sees the connection close.
+
+It then sends what is still queued, shuts the connection down for
+writing, and reads and drops what the peer still sends for up to 250 ms
+(`kGoodbyeLingerMs`) before it closes, so the goodbye is not lost to a
+reset. No answer to a goodbye is expected.
+
+A side that reads a goodbye takes the session as over and starts it
+over (see "Reconnect and resume"): it does not try to resume it. A
+server that reads a goodbye from one client sends the goodbye to its
+other clients too.
+
+## GBA link cable
+
+Port 0. The session carries the multiplayer mode's transfers and the
+General-Purpose mode's pin states. Normal (8-bit and 32-bit) and UART
+modes are not carried: each side's game sees a cable with nothing at
+the other end.
+
+### Frames
+
+Every frame begins with its length in bytes, including that byte. A
+frame is one of:
+
+| Length | Sent by | Frame                                            |
+|--------|---------|--------------------------------------------------|
+| 8      | server  | transfer start, one client                       |
+| 10     | server  | transfer start, two clients                      |
+| 12     | server  | transfer start, three clients                    |
+| 4      | either  | client's reply, General-Purpose state, goodbye   |
+
+The second byte tells the 4-byte frames apart:
+
+| Byte 1     | Frame                                    |
+|------------|------------------------------------------|
+| 4, 8, 12   | a client's reply (the player number × 4) |
+| 0xe0       | goodbye                                  |
+| 0xe1       | General-Purpose state (`kLinkGpByte`)    |
+
+A client takes a frame of length 4, 8, 10 or 12 from the server; the
+server takes only length 4 from a client. Any other length means the
+stream is out of step: the connection is dropped, and the session
+starts over. A side takes a frame only once all of it is in; a frame
+partly in stays in the stream for the next read.
+
+### Transfer start (server to client)
+
+| Offset | Type   | Meaning                                                  |
+|--------|--------|----------------------------------------------------------|
+| 0      | uint8  | length: 8, 10 or 12                                      |
+| 1      | uint8  | baud rate, SIOCNT bits 0-1                               |
+| 2      | uint16 | the master's word (its SIOMLT_SEND), little-endian       |
+| 4      | int32  | the master's gap, little-endian                          |
+| 8      | uint16 | with two or three clients: the first other client's word |
+| 10     | uint16 | with three clients: the second other client's word       |
+
+The baud rate is 0 for 9600, 1 for 38400, 2 for 57600 and 3 for 115200
+bits a second. The master's gap is its emulated time, in 16.78 MHz
+cycles, from the end of its previous transfer (that transfer's start
+plus its length, below) to this start; it is never negative.
+
+The other clients' words are those of the previous transfer, in
+ascending player order, leaving out the receiving client's own: with
+three clients, player 1 gets players 2 and 3, player 2 gets 1 and 3,
+player 3 gets 1 and 2. Before any transfer they are 0xffff.
+
+### Reply (client to server)
+
+| Offset | Type   | Meaning                                            |
+|--------|--------|----------------------------------------------------|
+| 0      | uint8  | 4                                                  |
+| 1      | uint8  | the client's player number × 4                     |
+| 2      | uint16 | the client's word (its SIOMLT_SEND), little-endian |
+
+The server does not read byte 1 beyond the goodbye and
+General-Purpose values.
+
+### A transfer
+
+The master (server) starts a transfer when its game writes SIOCNT with
+the start bit in multiplayer mode:
+
+1. Before its first transfer start of the session it sends each client a
+   General-Purpose state frame with its RCNT (a keepalive, below).
+2. It sends each client a transfer start, sets SIOMULTI0 to its word
+   and SIOMULTI1-3 to 0xffff, and counts its time from 0.
+3. When its emulated time reaches the transfer's length (the table
+   below, by number of clients and baud rate), it reads one reply from
+   each client. It waits for them as long as they take: a client that
+   is slow only holds the master's game, as on a cable. A
+   General-Purpose frame that comes instead of a reply is taken (below)
+   and the reply read after it.
+4. With every reply in, it sets SIOMULTI1-3 to the clients' words,
+   raises the serial interrupt if the game enabled it, and ends the
+   transfer.
+
+A client:
+
+1. Takes the start: the master's word, the baud rate, the master's gap
+   and the other clients' words. If its own game has the port in
+   General-Purpose mode, it answers at once with a reply whose word
+   is 0xffff (not taking part, `SendNotTakingPart()`): on a cable the
+   master's transfer completes all the same and reads 0xffff there.
+2. Waits until its own emulated time since the end of its previous
+   transfer reaches the master's gap, so its game has the same time
+   between transfers as the master's. If it is behind by more than 10
+   frames (`kMaxLinkClockLagTicks`), it does not wait.
+3. Sends its reply with its game's word, and sets SIOMULTI0 to the
+   master's word.
+4. With one client: when its emulated time reaches the transfer's
+   length, it sets SIOMULTI1 to its own word and SIOMULTI2-3 to 0xffff,
+   raises the interrupt and ends the transfer. Nothing more for this
+   transfer comes over the network.
+5. With two or three clients: the other clients' words for this
+   transfer come in the master's next transfer start. When its time
+   reaches the transfer's length it reads the next frame from the
+   master, sets SIOMULTI1-3 from it and ends the transfer; that frame
+   then starts the next transfer at step 2. A client's transfer
+   therefore ends no earlier than the master's next start.
+
+Transfer lengths, in 16.78 MHz cycles (`trtimeend`):
+
+| Clients | 9600   | 38400 | 57600 | 115200 |
+|---------|--------|-------|-------|--------|
+| 1       | 72527  | 18132 | 12088 | 6044   |
+| 2       | 106608 | 26652 | 17768 | 8884   |
+| 3       | 133692 | 33423 | 22282 | 11141  |
+
+There is no timeout on a transfer: a peer that stops only stops the
+transfer. Only a lost connection or a goodbye ends one.
+
+### Keepalive
+
+Between transfers, the master sends each client a General-Purpose
+state frame with its current RCNT every 4 frames of its emulated time
+without a transfer start (`kSockKeepaliveTicks`, 4 × 16777216 / 60
+cycles), once it has started a transfer in the session. Outside
+General-Purpose mode the frame means "the master runs, with nothing to
+send". A receiver caches the RCNT as for any General-Purpose frame; in
+multiplayer mode, a peer's RCNT outside General-Purpose mode drives no
+pins, so it has no other effect.
+
+How a client uses it is a timing policy: a client that is more than 3
+frames (`kMaxLinkClockAheadTicks`) ahead of the master's transfers, with
+its game's serial interrupt enabled, stops emulating until the master's
+next start. A keepalive releases it until then; silence keeps it held,
+as the master is not running. Against a master that has never sent a
+keepalive it lets go after 1 second of silence (`kSockHoldDryMs`).
+
+## General-Purpose mode
+
+In General-Purpose mode (RCNT bits 15-14 = 10) the four cable lines are
+pins the games drive and read. Each side tells the other its RCNT, and
+each works out its input pins from the other's.
+
+### State frame
+
+| Offset | Type   | Meaning                          |
+|--------|--------|----------------------------------|
+| 0      | uint8  | 4                                |
+| 1      | uint8  | 0xe1 (`kLinkGpByte`)             |
+| 2      | uint16 | the sender's RCNT, little-endian |
+
+A side sends it when its game writes RCNT, if the value differs from
+the last one it sent and either the new value or the last one sent is
+in General-Purpose mode: entering, changing in and leaving the mode
+are all sent. A side whose RCNT was set before the session started
+sends it once, when it first services General-Purpose mode. A client
+sends its frames to the server; the server sends its own to every
+client. The server does not relay one client's state to another: the
+mode is exact for two players only.
+
+### Merging
+
+A side keeps the last RCNT it received from each peer. For each of its
+own pins that is an input (RCNT bit 4 + pin clear), the level is the
+logical AND of the levels the peers drive on the wire connected to it,
+and 1 (pulled up) when no peer drives it. A peer drives a pin only
+when its RCNT is in General-Purpose mode and its direction bit for the
+pin is set. The wires connect SC to SC, SD to SD, and each side's SO to
+the other's SI (`kGpPeerPin`). Output pins read back their own latch.
+When SI is an input, the serial interrupt is enabled (RCNT bit 8) and
+SI falls from 1 to 0, the side raises the serial interrupt.
+
+While its own game is in General-Purpose mode, a side reads its frames
+every quarter frame. A state frame is cached, a goodbye or lost
+connection ends the session, a master's transfer start is answered with
+the not-taking-part reply, and a client's reply left from before the
+mode switch is dropped.
+
+## Game Boy link cable
+
+Port 2. One client only: a server set up for more players completes
+the handshake, but no transfer goes over the link.
+
+### Frames
+
+Every frame begins with its kind:
+
+| Kind | Name    | Length | Rest                                         |
+|------|---------|--------|----------------------------------------------|
+| 0x01 | request | 3      | sequence number (uint8), the sender's byte   |
+| 0x02 | reply   | 3      | the request's sequence number, the byte      |
+| 0x03 | busy    | 3      | the request's sequence number, 0xff          |
+| 0x04 | goodbye | 3      | 0, 0                                         |
+| 0x05 | time    | 5      | the sender's link time, uint32 little-endian |
+
+Kinds 4 and 5 are sent and accepted only on a resumable connection
+(the lockstep, below). A frame of any other kind, or of kind 4 or 5 on
+a connection that is not resumable, means the peer speaks another
+protocol: the connection is dropped and the session starts over.
+
+### Transfers
+
+A game that clocks a transfer itself (internal clock, `gbStartLink()`)
+makes a request:
+
+1. It numbers the request with its own counter, one more than its last
+   request's (a `uint8`, wrapping; the first is 1).
+2. On a resumable connection it first sends a time frame.
+3. It sends the request with its byte and waits for an answer with the
+   same number, up to the link's timeout (500 ms, `linktimeout`).
+4. A reply gives the game the reply's byte. A busy answer, or no answer
+   in time, gives it 0xff: on a cable nothing was shifted in. An answer
+   with another number is a late one to an earlier request, and is
+   dropped.
+
+A game that listens (external clock, `gbLinkUpdate()` at each serial
+tick, and `gbLinkListenNow()` as it arms the transfer) takes the oldest
+request that has come, answers it with a reply carrying its own byte
+and the request's number, and gets the request's byte. A side keeps up
+to 16 requests; past that the oldest is dropped.
+
+A request that comes while the side is clocking a transfer of its own:
+
+- On a connection that is not resumable, either side answers it busy at
+  once.
+- On a resumable one, the server answers it busy at once, and the
+  client keeps it, for its game to answer when it next listens. When
+  both games clock at the same moments, the server's transfer goes
+  through.
+
+### Lockstep
+
+On a resumable connection each side tells the other its link time, and
+neither runs far past the other. The link time counts half machine
+cycles (the same at either CPU speed; 35112 a frame) from the start of
+the session.
+
+- A side sends a time frame whenever its time has gone a quarter frame
+  (`kGBTimeQuantum`, 8778) past the last time it sent, and before every
+  request. The time it sends is its own minus what it has skipped
+  (below).
+- A side records with each request the time the peer last told it (its
+  own, if the peer has told none yet). A request the side's game has
+  not been listening for, after more than two frames
+  (`kGBNotListening`, 70224) of the side's time past that, is answered
+  busy.
+- A side that has heard the peer's time, has no request waiting, and is
+  more than a window ahead of the peer's last told time sends its time
+  and waits for the peer. The window is one frame (`kGBWindowActive`)
+  while the link is in use, and 30 frames (`kGBWindowIdle`) otherwise;
+  the link is in use for 120 frames (`kGBActiveSpan`) after a request
+  is made, received or listened for.
+- A side stops waiting for a peer that has said nothing for 250 ms
+  (`kGBDryMs`). When the peer next tells its time, the side adds what
+  it is ahead of it to what it has skipped, so the two are level again.
+
+These are timing policies: only the time frame and its unit are part
+of the wire format.
+
+## Wireless Adapter
+
+Port 1. The session is a stream of SFML packets, one per exchange in
+each direction. Every packet has data; an empty one is the goodbye.
+
+### Exchanges
+
+Each side runs an exchange every 3000 cycles of its emulated time:
+
+- The server sets its link time to 0, reads every packet that has come
+  from each client, then sends each client one packet.
+- A client sends the server one packet, then reads every packet that
+  has come from the server.
+- After an exchange, each side empties its queues of data for the other
+  players.
+
+Pacing is a timing policy. The server counts, per client, the packets
+it has sent beyond those it has received; past 374
+(`RFU_SOCKET_MAX_LEAD`, about four frames) it waits up to 166 ms for
+one. A client runs one exchange for each server packet: with none in
+hand it waits up to 166 ms for one, and runs the exchange without one
+if none comes.
+
+### Data record
+
+The game's data travels in records, each queued for one player:
+
+| Field | Type        | Meaning                                    |
+|-------|-------------|--------------------------------------------|
+| len   | uint8       | the number of words that follow            |
+| data  | len × uint32| the words                                  |
+| from  | uint8       | the sending player's number                |
+
+A receiver replaces a `from` that is not a player of the session with
+the number of the player that sent the packet (0, the server, at a
+client).
+
+A record list is a `uint8` count `n`, then `n + 1` records: the `n`
+records queued, and the record at the queue's next free place, whatever
+it holds. A receiver appends all `n + 1` at the back of its queue and
+then moves the back on by `n`, so the last one is not taken.
+
+### Client to server
+
+| Field        | Type        | Meaning                                    |
+|--------------|-------------|--------------------------------------------|
+| is host      | bool        | the client's game is hosting a room        |
+| request id   | uint16      | the client's `rfu_reqid`                   |
+| broadcast    | 7 × uint32  | only if host: the client's broadcast data  |
+
+then, for each player p of the session other than the client, from 0
+up:
+
+| Field        | Type        | Meaning                                    |
+|--------------|-------------|--------------------------------------------|
+| client index | uint16      | the client's `rfu_clientidx[p]`            |
+| host flags   | uint8       | the client's `rfu_is_host[p]`              |
+| records      | record list | the data the client queued for player p    |
+
+The server takes the request id and, when present, the broadcast data
+as the client's. A client that says it hosts becomes the server's
+current host. The client index and host flags of every other player
+replace the server's. Records for player 0 join the server's own
+queue; records for another client join the server's queue for that
+client, and go to it in the server's next packet.
+
+### Server to client
+
+For a client c, the server sends, for each player p of the session from
+0 up:
+
+| Field        | Type        | When                | Meaning                        |
+|--------------|-------------|---------------------|--------------------------------|
+| is host      | bool        | p is not c          | p is the server's current host |
+| request id   | uint16      | p is not c          | p's `rfu_reqid`                |
+| broadcast    | 7 × uint32  | p is not c, is host | p's broadcast data             |
+| client index | uint16      | p is c              | `rfu_clientidx[c]`             |
+| host flags   | uint8       | p is c              | `rfu_is_host[c]`               |
+| records      | record list | p is c              | the data queued for c          |
+
+and then:
+
+| Field     | Type  | Meaning                |
+|-----------|-------|------------------------|
+| link time | int32 | the server's link time |
+
+The client takes the link time as its own. The server sets its link
+time to 0 at the start of every exchange, before it sends, so the
+field is always 0.
+
+The server's current host is player 0 until a client says it hosts,
+and from then on the last client that said so.
+
+## Reconnect and resume
+
+A lost connection does not end a session. Either the stream is resumed,
+and the games never see the drop, or the session starts over, and the
+games run unlinked until the players are back. Both go on until the
+user closes the link.
+
+A side notices a lost connection when a send or receive on it fails, or
+it reads the end of it. The client also reads its connection once a
+frame when nothing else does, so a drop between transfers is noticed.
+The server may not notice at all; it takes a returning player whenever
+one connects.
+
+### Resuming
+
+On a resumable connection the side that notices the loss suspends the
+stream. The frontends stop running frames while any stream of the
+session is suspended (`IsLinkResuming()`), and a transfer caught in the
+middle waits up to 10 s (`kLinkResumeWaitMs`) for the resume.
+
+What a suspended client had already received is handled first: whole
+frames are taken, and a goodbye among them ends the session. Then the
+client resumes:
+
+1. It connects to the server again, paced by 500 ms
+   (`kConnectRetryMs`).
+2. It reads the server's banner. If the banner fails the checks of the
+   handshake (other than the player number, which is 0) or its session
+   id is not the client's, the session starts over.
+3. It sends a hello with the session's id, its player number and the
+   number of bytes of the session it has received.
+4. It reads the server's answer (below). If it says the session cannot
+   be resumed, or the client no longer holds the bytes the server is
+   missing, the session starts over.
+5. It sends again, on the new connection, every byte of the session
+   past the count the server gave, and the stream goes on.
+
+If the connection fails, or a step waits more than 5 s
+(`kResumeStepMs`), the client starts again at step 1.
+
+The server looks at its listening port for a newcomer twice a second
+while all is well, and at every poll while a player is suspended or a
+newcomer is being handled. A newcomer gets a banner with player number
+0, and the server waits up to 5 s (`kLegacyHelloMs`) for its hello. It
+resumes the player when the hello has the right magic, the session's
+id (not 0), a player number from 1 to `numslaves`, and a received count
+the server can still replay from: it sends the answer, puts the new
+connection in place of the player's old one (whether or not it had
+noticed the drop), and sends every byte past the player's count.
+
+The resume answer (server to client):
+
+| Field | Type   | Meaning                                                 |
+|-------|--------|---------------------------------------------------------|
+| magic | uint32 | 0x56424d32 (`kLinkHelloMagic`)                          |
+| ok    | bool   | true: the session is resumed                            |
+| rx    | uint64 | when ok, the bytes received from this player; else 0    |
+
+When ok, `rx` is how many bytes of the session stream the server has
+received from the player.
+
+Neither the banner, the hello nor the answer is part of the session
+stream: the counts go on from where they were. A side can replay from a
+count when it is no more than what it has sent and no less than the
+oldest byte it still holds.
+
+A newcomer the server does not resume has its connection closed, after
+an answer with ok false if its hello had the right magic and a session
+id other than 0. If, then, any player's stream is suspended or its
+connection is closed, the session starts over.
+
+A session not resumed within 60 s (`kResumeGiveUpMs`) starts over.
+
+### Starting over
+
+When the session cannot be resumed, the connection was not resumable,
+or a side read a goodbye:
+
+1. Each side sends a goodbye on every connection still up, and closes
+   it (with the 250 ms linger of the goodbye).
+2. The server picks a new session id and takes players again through
+   the handshake, from player 1. It does not keep the old numbering: a
+   player gets the number of the order it connects in.
+3. Each client connects again, paced by 500 ms, and goes through the
+   handshake. A server that turns it away (it has not yet seen the
+   drop, and answers with a banner of player 0) is tried again.
+
+The games run unlinked meanwhile.
+
+## Versioning
+
+Both ends must speak the same protocol version. A client refuses a
+server with another version and says which. The server makes a
+connection whose hello has another version not resumable, but does not
+refuse it.
+
+Any change to what goes on the wire, in the handshake, the resume, or
+any port's session stream, needs a new protocol version
+(`kLinkProtocolVersion`). The banner's first five fields, name, version,
+mode, port and build, keep their types and places in every version, so
+that a client of any version can read who the server is and say why it
+cannot link with it.
+
+The versions so far:
+
+- Version 1: the server's first packet was the player number (uint16),
+  the number of players (uint16), the hello magic, the version (uint32,
+  1) and the session id, and the client answered with the hello. Builds
+  before version 1 sent only the two numbers and said no hello, which
+  is what the server's 5-second wait for a hello is for.
+- Version 2: the banner replaces the server's first packet, the server
+  requires the hello's version to match for a resumable connection,
+  and the ready packet says whether the connection is resumable.
