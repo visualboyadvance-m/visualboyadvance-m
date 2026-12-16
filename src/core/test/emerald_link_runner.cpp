@@ -84,8 +84,10 @@
 //                    running) — simulates a GUI window losing focus with
 //                    pause-when-inactive, a drag, or any one-sided stall
 //   msg TEXT         log TEXT to stderr with the current frame number
-//   waitpeer         pipe barrier with the peer; pumps the IPC link while
-//                    waiting, so safe mid-session (see Barrier::sync)
+//   waitpeer [run]   pipe barrier with the peer; pumps the IPC link while
+//                    waiting, so safe mid-session (see Barrier::sync); with
+//                    "run" the game runs on while it waits, which the cable
+//                    over sockets needs once the games talk
 //   include FILE     run FILE's commands here (path relative to this
 //                    script's directory)
 //   expect NAME ADDR HH...
@@ -1800,21 +1802,32 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             fprintf(stderr, "[P%d f%06ld] script: %s\n", g_player, g_frame,
                 text);
         } else if (!strcmp(cmd, "waitpeer")) {
-            capture_meet_enter('B');
             // The wireless adapter is up from boot, and its games run on
             // while they wait, as a player's would: a parked game starves
             // the peer. Over sockets the client waits for each frame of
             // the server's, and a server pumped only between pipe polls
             // (a scheduler tick apart on Windows) sent it a few dozen a
             // second where the game wants thousands.
+            // "waitpeer run" does the same on any link, for a barrier
+            // once the games talk: on the cable over sockets a game parked
+            // here stops answering, and the peer's game sits in a transfer
+            // waiting for it and never reaches the barrier. A recording
+            // leaves it out: the game went on with its transfers, which
+            // keep a replay in step by themselves.
+            char how[16] = "";
+            sscanf(p, "%*s %15s", how);
+            const bool running = !strcmp(how, "run");
+            if (!running)
+                capture_meet_enter('B');
             const LinkMode lm = GetLinkMode();
             g_fps.ExcludeBegin();
-            if (lm == LINK_RFU_IPC || lm == LINK_RFU_SOCKET)
+            if (lm == LINK_RFU_IPC || lm == LINK_RFU_SOCKET || running)
                 b.sync_running([] { run_frames(1); });
             else
                 b.sync();
             g_fps.ExcludeEnd();
-            capture_meet_leave();
+            if (!running)
+                capture_meet_leave();
         } else if (!strcmp(cmd, "include")) {
             if (sscanf(p, "%*s %255s", arg1) != 1)
                 die("usage: include FILE");

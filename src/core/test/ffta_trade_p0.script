@@ -1,0 +1,31 @@
+# Final Fantasy Tactics Advance: an item trade (ffta-fixtures.md). Player 0
+# (clan Alpha) gives its Wizard Hat for player 1's Chain Plate
+# (ffta_trade_p1.script):
+#   emerald_link_runner --mode ipc|socket --link cable --no-rtc \
+#       --rom <FFTA> --sav0 ffta_p0.sav --sav1 ffta_p1.sav \
+#       --script0 ffta_trade_p0.script --script1 ffta_trade_p1.script \
+#       --dump <dir> --speed 0
+# Both players open Link > Trade Items until the games find each other.
+include ffta_link_trade.script
+run 300
+waitpeer run
+# "A new clan!", "I'll put them on your list...", then Equipped.
+press A 5
+run 90
+press A 5
+run 90
+press A 5
+# The list takes a while to open.
+run 200
+# The first page, Wizard Hat under the cursor. Player 1 goes to the armor
+# page and down to the Chain Plate; so that the two games keep the same
+# time, this one goes to that page and back.
+press RIGHT 5
+run 30
+press LEFT 5
+run 30
+run 43
+dump pick
+press A 5
+run 90
+include ffta_trade_end_p0.script

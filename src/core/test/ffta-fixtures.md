@@ -68,16 +68,17 @@ checks (it ends with `expect`s on the two names and the clan's funds,
 read back from the game's own copies).
 
 The session ran on Linux, where the runner's `savestate`/`loadstate` keep
-a game as a stopped `fork()` of the process. A save state file is not
-enough: the core does not save its event scheduler
-(`gbaScheduler::SaveState()` exists but `CPUWriteState()` never calls
-it), its absolute cycle counters (`cpuAbsCycle` and those kept from it),
-the prefetch, timer and DMA counters it added, or the sound FIFOs'
-`main_words`/`playing_samples`. A game loaded from a save state runs a
-few cycles differently from the same game played straight through: in
-FFTA the random number state soon differs, and a battle that was won
+a game as a stopped `fork()` of the process. A save state file was not
+enough then: the core did not save its event scheduler, its absolute cycle
+counters, the prefetch, timer and DMA counters, or the sound FIFOs' split
+between ring and playing word, so a game loaded from a save state ran a
+few cycles differently from the same game played straight through. In
+FFTA the random number state soon differed, and a battle that was won
 from a loaded state was lost when the same inputs were played from
-power-on. The recording replays the same on Windows (MSVC) and Linux
+power-on. States from version 13 on (14 on the Game Boy) hold all of
+that, and `frame_dump --state-check` checks that a loaded state replays
+frame for frame (the `gba.savestate.replay` and `gb.savestate.replay.*`
+tests). The recording replays the same on Windows (MSVC) and Linux
 (GCC) builds.
 
 Both players' name inputs take the same number of frames (the shorter
@@ -141,8 +142,42 @@ The master says "Hang on, I'll see if I can find a clan to trade with
 you." with the Access lamp lit, and once the games have found each
 other, "A new clan! Clan Kappa will trade with you." on player 0 and
 "Clan Alpha" on player 1, about 4 seconds after both asked. That works
-over IPC at any speed, and over the socket link at `--speed 1`, 3 and 8;
-over the socket link unthrottled (`--speed 0`, with the default or a
-2000 ms `--timeout`) both games say "Link broken. Returning to world
-map." instead. The trade itself was not carried out. FFTA uses the
-cable only: it has no Wireless Adapter support.
+over IPC and over the socket link, at any speed. FFTA uses the cable
+only: it has no Wireless Adapter support.
+
+## The trade
+
+`ffta_trade_p{0,1}.script` go on from there and trade player 0's Wizard
+Hat for player 1's Chain Plate:
+
+    emerald_link_runner --mode ipc|socket --link cable --no-rtc \
+        --rom <FFTA> --sav0 ffta_p0.sav --sav1 ffta_p1.sav \
+        --script0 ffta_trade_p0.script --script1 ffta_trade_p1.script \
+        --dump <dir> --speed 0
+
+Each takes the two messages that follow "A new clan!" and opens the list
+of what it can trade (Equipped, the first page, then a page per kind;
+the list takes over 200 frames to open), picks its item and confirms
+"Trade <item>? Yes" (`ffta_trade_end_p{0,1}.script`), which takes the
+5000 gil fee: the scripts wait for the funds to read 7520 (`60 1D 00 00`
+at 0x02001F64). Each then presses A until the item it gets is in its
+inventory: the Wizard Hat's count at 0x0200196E on player 1, the Chain
+Plate's at 0x02001956 on player 0 (each 01 before, 02 after; the given
+item's count drops to 00). An item worn by a unit cannot be traded: the
+list greys it out ("2/2", both worn), so the two items are ones nobody
+wears ("0/1"). Player 1 goes RIGHT, DOWN, DOWN to its armor page's
+Chain Plate; player 0 goes RIGHT and LEFT back to its first page's
+Wizard Hat with a pause, so that the two take the same time.
+
+The two scripts meet once the games have found each other (`waitpeer
+run`). A game that stops there while the other is late stops answering
+the link, and the other game, waiting in a transfer, never comes: with
+`run` each game runs on while it waits, as a player's would. A recording
+leaves such a meeting out, since the transfers keep a replay in step.
+
+The ctest entries `link.ffta.trade.{ipc,socket}` play it when
+`TEST_FFTA_ROM` is set and otherwise replay the recording
+`ffta_trade_p{0,1}.linktrace.gz` (made with `--capture ffta_trade` from
+the IPC run above; about 25400 transfers); `.socket.latency` and
+`.socket.internet` replay its first 400 over a link 50 ms each way and
+the simulated Internet link.

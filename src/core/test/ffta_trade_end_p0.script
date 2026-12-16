@@ -1,0 +1,14 @@
+# The trade, after the item is picked: "Trades are final, and there's a
+# trade fee of 5000 gil", "Trade <item>? Yes" (the clan's funds, 12520,
+# drop to 7520 there), "Wait for the other party to confirm...", "You
+# traded with Clan <the other>", the game saved, the item obtained.
+mashmem A 1500 0x02001F64 60 1D 00 00
+dump paid
+# The Chain Plate count (0x02001956) and the Wizard Hat count
+# (0x0200196E), 1 each before; player 0 ends with two plates and no hat,
+# player 1 with no plate and two hats. Each waits for the item it gets:
+# the one it gave is gone before.
+tapmem A 90 1800 0x02001956 02
+dump traded
+expect wizard_hat 0x0200196E 00
+expect funds 0x02001F64 60 1D 00 00

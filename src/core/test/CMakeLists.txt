@@ -889,6 +889,70 @@ if(TARGET emerald_link_runner)
         link.advancewars.versus.socket.internet
         PROPERTIES LABELS "link;advancewars" TIMEOUT 300)
 endif()
+# Final Fantasy Tactics Advance two-process item trade over the cable
+# (link.ffta.trade.{ipc,socket}): both games load their fixture save
+# (ffta_p{0,1}.sav), take Link > Trade Items at the pub until they find
+# each other, and trade player 0's Wizard Hat for player 1's Chain Plate;
+# each side checks that it holds the other's item and paid the 5000 gil fee
+# (ffta-fixtures.md). Played for real it needs the commercial ROM: set
+# TEST_FFTA_ROM to a US Final Fantasy Tactics Advance (AFXE). Without it
+# the same tests replay the recording of that session
+# (ffta_trade_p{0,1}.linktrace.gz). link.ffta.trade.socket.latency and
+# .internet replay its first 400 transfers (of ~25400) over a link 50 ms
+# each way and over the simulated Internet link: each costs a round trip.
+#
+#   TEST_FFTA_ROM     — path to the Final Fantasy Tactics Advance ROM
+#   TEST_FFTA_SCRIPTS — directory with the scripts and saves
+#                       (default: this directory)
+set(_ffta_dir "${TEST_FFTA_SCRIPTS}")
+if(NOT _ffta_dir)
+    set(_ffta_dir "${CMAKE_CURRENT_SOURCE_DIR}")
+endif()
+if(TARGET emerald_link_runner
+        AND TEST_FFTA_ROM AND EXISTS "${TEST_FFTA_ROM}"
+        AND EXISTS "${_ffta_dir}/ffta_trade_p0.script")
+    foreach(_mode ipc socket)
+        set(_dump "${CMAKE_CURRENT_BINARY_DIR}/ffta-trade-${_mode}")
+        file(MAKE_DIRECTORY "${_dump}")
+        add_test(NAME link.ffta.trade.${_mode}
+                 COMMAND emerald_link_runner --mode ${_mode} --link cable
+                     --rom "${TEST_FFTA_ROM}" --no-rtc
+                     --sav0 "${_ffta_dir}/ffta_p0.sav"
+                     --sav1 "${_ffta_dir}/ffta_p1.sav"
+                     --script0 "${_ffta_dir}/ffta_trade_p0.script"
+                     --script1 "${_ffta_dir}/ffta_trade_p1.script"
+                     --dump "${_dump}"
+                     --speed 0 --timeout 2000)
+        set_tests_properties(link.ffta.trade.${_mode} PROPERTIES
+            LABELS "link;ffta" TIMEOUT 600)
+    endforeach()
+    message(STATUS "vbam-core test: link.ffta.* enabled")
+elseif(TARGET emerald_link_runner)
+    foreach(_mode ipc socket)
+        add_test(NAME link.ffta.trade.${_mode}
+                 COMMAND emerald_link_runner --mode ${_mode}
+                     --replay "${CMAKE_CURRENT_SOURCE_DIR}/ffta_trade"
+                     --speed 0 --timeout 2000)
+        set_tests_properties(link.ffta.trade.${_mode} PROPERTIES
+            LABELS "link;ffta" TIMEOUT 300)
+    endforeach()
+endif()
+if(TARGET emerald_link_runner)
+    add_test(NAME link.ffta.trade.socket.latency
+             COMMAND emerald_link_runner --mode socket
+                 --replay "${CMAKE_CURRENT_SOURCE_DIR}/ffta_trade"
+                 --session-transfers 400 --latency-ms 50
+                 --speed 0 --timeout 2000)
+    add_test(NAME link.ffta.trade.socket.internet
+             COMMAND emerald_link_runner --mode socket
+                 --replay "${CMAKE_CURRENT_SOURCE_DIR}/ffta_trade"
+                 --session-transfers 400
+                 --net ${VBAM_LINK_TEST_NET_INTERNET}
+                 --speed 0 --timeout 2000)
+    set_tests_properties(link.ffta.trade.socket.latency
+        link.ffta.trade.socket.internet
+        PROPERTIES LABELS "link;ffta" TIMEOUT 300)
+endif()
 # Pokémon Crystal two-process Game Boy link sessions over the Game Boy
 # link (link.crystal.{trade,battle}.{ipc,socket}), with gb_link_runner, the
 # Game Boy counterpart of emerald_link_runner. Played for real they need the

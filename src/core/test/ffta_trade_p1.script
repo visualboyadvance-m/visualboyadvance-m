@@ -1,0 +1,24 @@
+# Final Fantasy Tactics Advance: an item trade, player 1 (clan Kappa): its
+# Chain Plate for player 0's Wizard Hat (see ffta_trade_p0.script).
+include ffta_link_trade.script
+run 300
+waitpeer run
+press A 5
+run 90
+press A 5
+run 90
+press A 5
+# The list takes a while to open.
+run 200
+# The armor page: Cuirass, Hempen Robe, Chain Plate (the robes and the
+# cuirass are worn, and cannot be traded).
+press RIGHT 5
+run 30
+press DOWN 5
+run 30
+press DOWN 5
+run 30
+dump pick
+press A 5
+run 90
+include ffta_trade_end_p1.script
