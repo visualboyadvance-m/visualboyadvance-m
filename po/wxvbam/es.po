@@ -33,7 +33,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: VBA-M\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 21:00+0000\n"
+"POT-Creation-Date: 2026-12-16 22:00+0000\n"
 "PO-Revision-Date: 2011-12-03 19:42+0000\n"
 "Last-Translator: Eequiis Vásquez, 2025-2026\n"
 "Language-Team: Spanish (http://app.transifex.com/bgk/vba-m/language/es/)\n"
@@ -5455,39 +5455,44 @@ msgid ""
 " buttons and receives the picture and sound"
 msgstr ""
 
-#: xrc/NetLink.xrc:81
+#: xrc/NetLink.xrc:72
+msgid ""
+"If the game runs slowly, use Button press mode. The server chooses the mode."
+msgstr ""
+
+#: xrc/NetLink.xrc:89
 msgid "Players:"
 msgstr "Jugadores:"
 
-#: xrc/NetLink.xrc:98
+#: xrc/NetLink.xrc:106
 msgid "2"
 msgstr ""
 
-#: xrc/NetLink.xrc:122
+#: xrc/NetLink.xrc:130
 msgid "Server:"
 msgstr "Servidor:"
 
-#: xrc/NetLink.xrc:139
+#: xrc/NetLink.xrc:147
 msgid "Port:"
 msgstr "Puerto:"
 
-#: xrc/NetLink.xrc:155
+#: xrc/NetLink.xrc:163
 msgid "Player 2 ROM:"
 msgstr ""
 
-#: xrc/NetLink.xrc:164
+#: xrc/NetLink.xrc:172
 msgid "Empty: the game loaded here"
 msgstr ""
 
-#: xrc/NetLink.xrc:173
+#: xrc/NetLink.xrc:181
 msgid "Forward the port on the router (UPnP)"
 msgstr ""
 
-#: xrc/NetLink.xrc:184
+#: xrc/NetLink.xrc:192
 msgid "Public IP:"
 msgstr ""
 
-#: xrc/NetLink.xrc:199
+#: xrc/NetLink.xrc:207
 msgid "Copy"
 msgstr ""
 
