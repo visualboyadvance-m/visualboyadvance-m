@@ -251,7 +251,7 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
     endif()
     foreach(_t handshake handshake_retry cable slave_commit pause
             idle_overflow gb gb_late gb_collide disconnect
-            disconnect_goodbye reconnect bind_conflict gp)
+            disconnect_goodbye reconnect bind_conflict gp banner)
         add_test(NAME link.socket.${_t}
             COMMAND ${_link_socket_test} --test ${_t})
         set_tests_properties(link.socket.${_t} PROPERTIES

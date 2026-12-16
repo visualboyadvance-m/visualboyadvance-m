@@ -223,6 +223,7 @@ typedef sem_t link_sem_t;
 
 #include "core/base/message.h"
 #include "core/base/port.h"
+#include "core/base/version.h"
 #include "core/gba/gba.h"
 #include "core/gba/gbaCpu.h"
 #include "core/gba/internal/gbaLinkStream.h"
@@ -3285,23 +3286,134 @@ static bool IsAddrNotAvail(int error)
 static sf::Time link_handshake_wait = sf::milliseconds(150);
 
 // The connect handshake. The server sends each player, once it has accepted
-// its connection, the player's number and how many players there are; once
-// all are in, a ready packet. A server that can resume a dropped connection
-// (see LinkStream) adds a marker, its protocol version and the session's id
-// to the first packet; a client that sees them answers with the same
-// (hello), and the connection is resumable when both ends can. Older
-// clients ignore what follows the numbers and say nothing: the server
-// gives them kLegacyHelloMs, and then takes them for what they are. A hello
-// that came later would be read as the session's first frames, so the wait
-// is long. A returning player (see the resume below) says hello with the
-// session's id, its number and how much of the session it has received.
+// its connection, the banner below, with the player's number and how many
+// players there are; the client answers with a hello (a marker, its
+// protocol version and the rest zero), and once all are in the server sends
+// a ready packet. A connection is resumable (see LinkStream) when both ends
+// said so. A client that says nothing within kLegacyHelloMs is taken for
+// one that cannot resume; a hello that came later would be read as the
+// session's first frames, so the wait is long. A returning player (see the
+// resume below) says hello with the session's id, its number and how much
+// of the session it has received.
 static const uint32_t kLinkHelloMagic = 0x56424d32; // "VBM2"
-static const uint32_t kLinkProtocolVersion = 1;
 static const int kLegacyHelloMs = 5000;
+
 static uint64_t link_session_id = 0;
 static bool link_server_resumable = false; // client: the server can resume
 static int8_t slave_hello[5];              // server: 0 not yet, 1 resumable, -1 not
 static sf::Clock slave_hello_clock[5];
+
+// The banner: the first packet a server sends on every connection, a
+// newcomer's included (doc/link-protocol.md). It names the protocol, its
+// version, the mode the server links in and what it links, and the
+// server's build, then the player's place: its number (0 to a newcomer,
+// which is not a place in the session), how many players join the server,
+// and the session's id. Both ends must speak the same version: a client
+// that reads another refuses the connection, and says which. Before
+// version 2 there was no banner and the packet began with the numbers,
+// which a client of either kind reads as a bad answer.
+static const char kLinkBannerName[] = "VBA-M link";
+static const uint32_t kLinkProtocolVersion = 2;
+
+// What the server links: the game's link port as it does it.
+enum LinkBannerPort : uint8_t {
+    kLinkBannerCable = 0,
+    kLinkBannerWireless = 1,
+    kLinkBannerGameBoy = 2,
+};
+
+static uint8_t LinkBannerPortFor(LinkMode mode)
+{
+    switch (mode) {
+    case LINK_RFU_SOCKET:
+    case LINK_RFU_IPC:
+        return kLinkBannerWireless;
+    case LINK_GAMEBOY_SOCKET:
+    case LINK_GAMEBOY_IPC:
+        return kLinkBannerGameBoy;
+    default:
+        return kLinkBannerCable;
+    }
+}
+
+// The link being connected: GetLinkMode() says none until it is.
+static uint8_t LinkBannerPort()
+{
+    return LinkBannerPortFor(linkDriver ? linkDriver->mode : LINK_DISCONNECTED);
+}
+
+static const char* LinkBannerPortName(uint8_t port)
+{
+    switch (port) {
+    case kLinkBannerCable:
+        return N_("the GBA link cable");
+    case kLinkBannerWireless:
+        return N_("the Wireless Adapter");
+    case kLinkBannerGameBoy:
+        return N_("the Game Boy link cable");
+    default:
+        return N_("an unknown link");
+    }
+}
+
+// The modes a server links in: "link", each player's game on its own
+// machine with the link's transfers on the network.
+static const char kLinkModeLink[] = "link";
+
+struct LinkBanner {
+    uint32_t version = 0;
+    std::string mode;
+    uint8_t port = 0;
+    std::string build;
+    uint16_t id = 0;
+    uint16_t numslaves = 0;
+    uint64_t session = 0;
+};
+
+static void WriteLinkBanner(sf::Packet& packet, uint16_t id)
+{
+    packet << std::string(kLinkBannerName) << kLinkProtocolVersion
+           << std::string(kLinkModeLink) << LinkBannerPort()
+           << kVbamVersion << id << lanlink.numslaves << link_session_id;
+}
+
+// Reads a banner; false, with why in message, if this client cannot link
+// with the server that sent it.
+static bool ReadLinkBanner(sf::Packet& packet, LinkBanner& b, char* const message, size_t size)
+{
+    std::string name;
+    packet >> name;
+    if (!packet || name != kLinkBannerName) {
+        snprintf(message, size,
+            N_("The link server runs an older version of VBA-M, which links differently. Both players need the same version."));
+        return false;
+    }
+    packet >> b.version;
+    if (packet && b.version != kLinkProtocolVersion) {
+        packet >> b.mode >> b.port >> b.build;
+        snprintf(message, size,
+            N_("The link server (VBA-M %s) speaks version %u of the link protocol and this VBA-M (%s) version %u. Both players need the same version."),
+            packet ? b.build.c_str() : "?", (unsigned)b.version, kVbamVersion.c_str(),
+            (unsigned)kLinkProtocolVersion);
+        return false;
+    }
+    packet >> b.mode >> b.port >> b.build >> b.id >> b.numslaves >> b.session;
+    if (!packet) {
+        snprintf(message, size, N_("Invalid link server response."));
+        return false;
+    }
+    if (b.mode != kLinkModeLink) {
+        snprintf(message, size, N_("The link server links in a mode this VBA-M does not know (%s)."),
+            b.mode.c_str());
+        return false;
+    }
+    if (b.port != LinkBannerPort()) {
+        snprintf(message, size, N_("The link server uses %s and this VBA-M %s. Choose the same link type on both."),
+            LinkBannerPortName(b.port), LinkBannerPortName(LinkBannerPort()));
+        return false;
+    }
+    return true;
+}
 
 static uint64_t NewLinkSessionId()
 {
@@ -3558,8 +3670,7 @@ static ConnectionState ServerHandshake(LinkStream* slaves, char* const message, 
             if (st == sf::Socket::Status::Done) {
                 LinkSetNoDelay(slave.socket());
                 sf::Packet packet;
-                packet << nextSlave << lanlink.numslaves << kLinkHelloMagic
-                       << kLinkProtocolVersion << link_session_id;
+                WriteLinkBanner(packet, nextSlave);
 
                 slave.socket().setBlocking(true);
                 if (slave.socket().send(packet) == sf::Socket::Status::Done) {
@@ -3589,7 +3700,8 @@ static ConnectionState ServerHandshake(LinkStream* slaves, char* const message, 
             uint64_t sid = 0, rx = 0;
             uint16_t id = 0;
             hello >> magic >> version >> sid >> id >> rx;
-            slave_hello[i] = (hello && magic == kLinkHelloMagic) ? 1 : -1;
+            slave_hello[i] = (hello && magic == kLinkHelloMagic
+                                 && version == kLinkProtocolVersion) ? 1 : -1;
         } else if (st == sf::Socket::Status::Disconnected || st == sf::Socket::Status::Error
                    || slave_hello_clock[i].getElapsedTime().asMilliseconds() >= kLegacyHelloMs) {
             slave_hello[i] = -1;
@@ -3632,34 +3744,34 @@ static ConnectionState ClientHandshake(char* const message, size_t size)
         return LINK_NEEDS_UPDATE;
 
     if (linkid == 0) {
-        uint16_t receivedId, receivedSlaves;
-        packet >> receivedId >> receivedSlaves;
-
-        if (!packet || !IsValidClientTopology(receivedId, receivedSlaves)) {
+        LinkBanner banner;
+        if (!ReadLinkBanner(packet, banner, message, size)) {
+            sock.disconnect();
+            return LINK_ERROR;
+        }
+        if (!IsValidClientTopology(banner.id, banner.numslaves)) {
             snprintf(message, size, N_("Invalid link server response."));
             sock.disconnect();
             return LINK_ERROR;
         }
+        CableTrace("handshake: server VBA-M %s, link protocol %u, mode %s",
+            banner.build.c_str(), (unsigned)banner.version, banner.mode.c_str());
 
-        linkid = receivedId;
-        lanlink.numslaves = receivedSlaves;
+        linkid = banner.id;
+        lanlink.numslaves = banner.numslaves;
 
-        uint32_t magic = 0, version = 0;
-        uint64_t sid = 0;
-        packet >> magic >> version >> sid;
-        link_server_resumable = packet && magic == kLinkHelloMagic;
-        if (link_server_resumable) {
-            link_session_id = sid;
-            sf::Packet hello;
-            hello << kLinkHelloMagic << kLinkProtocolVersion << (uint64_t)0
-                  << (uint16_t)0 << (uint64_t)0;
-            sock.setBlocking(true);
-            const sf::Socket::Status st = sock.send(hello);
-            sock.setBlocking(false);
-            if (st != sf::Socket::Status::Done) {
-                snprintf(message, size, N_("Network error."));
-                return LINK_ERROR;
-            }
+        // Every server with a banner can resume a dropped connection.
+        link_server_resumable = true;
+        link_session_id = banner.session;
+        sf::Packet hello;
+        hello << kLinkHelloMagic << kLinkProtocolVersion << (uint64_t)0
+              << (uint16_t)0 << (uint64_t)0;
+        sock.setBlocking(true);
+        const sf::Socket::Status st = sock.send(hello);
+        sock.setBlocking(false);
+        if (st != sf::Socket::Status::Done) {
+            snprintf(message, size, N_("Network error."));
+            return LINK_ERROR;
         }
 
         snprintf(message, size, N_("Connected as #%d, Waiting for %d players to join"),
@@ -4441,12 +4553,11 @@ static void LinkClientResumeStep()
         if (st != sf::Socket::Status::Done)
             return;
         if (client_resume.state == 2) {
-            // The server's first packet: the session must be the same one.
-            uint16_t id = 0, slaves = 0;
-            uint32_t magic = 0, version = 0;
-            uint64_t sid = 0;
-            packet >> id >> slaves >> magic >> version >> sid;
-            if (!packet || magic != kLinkHelloMagic || sid != link_session_id) {
+            // The server's banner: the session must be the same one.
+            LinkBanner banner;
+            char why[256];
+            if (!ReadLinkBanner(packet, banner, why, sizeof(why))
+                || banner.session != link_session_id) {
                 client_resume.sock.disconnect();
                 client_resume.state = 0;
                 LinkStartOver("the server has another session");
@@ -4502,11 +4613,9 @@ static void LinkServerPollReturner()
         if (lanlink.tcplistener.accept(returner.sock) != sf::Socket::Status::Done)
             return;
         LinkSetNoDelay(returner.sock);
-        // Number 0: not a place in the session. An older client takes the
-        // packet for an invalid answer and stops.
+        // Number 0: not a place in the session.
         sf::Packet packet;
-        packet << (uint16_t)0 << lanlink.numslaves << kLinkHelloMagic
-               << kLinkProtocolVersion << link_session_id;
+        WriteLinkBanner(packet, 0);
         returner.sock.setBlocking(true);
         const sf::Socket::Status st = returner.sock.send(packet);
         returner.sock.setBlocking(false);

@@ -31,6 +31,9 @@
 //   bind_conflict        Server bind failures: a busy port must report
 //                        "already in use", and a non-local bind address
 //                        must warn and fall back to all interfaces.
+//   banner               Against a fake server: a client must refuse one
+//                        with no banner (older), another protocol version,
+//                        another link type or an unknown mode, and say so.
 //   gp                   General-Purpose (RCNT GPIO) mode over the socket:
 //                        driven pin levels cross in both directions,
 //                        undriven lines read pull-up 1s, and an SI falling
@@ -1337,6 +1340,120 @@ static int run_bind_conflict() {
 #endif
 }
 
+// ---- banner -----------------------------------------------------------------
+
+// An SFML packet as it goes on the wire: its length, big-endian, then the
+// fields, integers big-endian and strings as a 32-bit length and the bytes.
+struct WirePacket {
+    std::string data;
+    WirePacket& u8(uint8_t v) {
+        data.push_back((char)v);
+        return *this;
+    }
+    WirePacket& u16(uint16_t v) { return u8((uint8_t)(v >> 8)).u8((uint8_t)v); }
+    WirePacket& u32(uint32_t v) { return u16((uint16_t)(v >> 16)).u16((uint16_t)v); }
+    WirePacket& u64(uint64_t v) { return u32((uint32_t)(v >> 32)).u32((uint32_t)v); }
+    WirePacket& str(const std::string& v) {
+        u32((uint32_t)v.size());
+        data += v;
+        return *this;
+    }
+    std::string framed() const {
+        WirePacket f;
+        f.u32((uint32_t)data.size());
+        return f.data + data;
+    }
+};
+
+// A client of the core against a server that answers with first: it must
+// refuse the server, with a message that has want in it.
+static void banner_refused(const char* what, LinkMode mode, const WirePacket& first,
+    const char* want) {
+    sock_t fd = socket(AF_INET, SOCK_STREAM, 0);
+    int err = sock_last_error();
+    CHECK(sock_ok(fd), "socket failed: %s", sock_error_text(err));
+    struct sockaddr_in sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET;
+    sa.sin_port = htons(IP_LINK_PORT);
+    sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    int rc = bind(fd, (struct sockaddr*)&sa, sizeof(sa));
+    err = sock_last_error();
+    CHECK(rc == 0, "bind failed: %s", sock_error_text(err));
+    rc = listen(fd, 1);
+    err = sock_last_error();
+    CHECK(rc == 0, "listen failed: %s", sock_error_text(err));
+
+    EnableLinkServer(false, 0);
+    CHECK(SetLinkServerHost("127.0.0.1"), "SetLinkServerHost failed");
+    ConnectionState st = InitLink(mode);
+    CHECK(st == LINK_NEEDS_UPDATE, "%s: client InitLink returned %d", what, (int)st);
+
+    sock_t peer = (sock_t)-1;
+    const std::string bytes = first.framed();
+    bool sent = false;
+    char msg[512] = { 0 };
+    const double deadline = now_seconds() + 20.0;
+    for (;;) {
+        st = ConnectLinkUpdate(msg, sizeof(msg));
+        if (st != LINK_NEEDS_UPDATE)
+            break;
+        if (!sent) {
+            // The core's connect is non-blocking: by the time it has been
+            // polled once, the connection waits in the listener's queue.
+            fd_set rd;
+            FD_ZERO(&rd);
+            FD_SET(fd, &rd);
+            struct timeval tv = { 0, 20000 };
+            if (select((int)fd + 1, &rd, nullptr, nullptr, &tv) > 0) {
+                peer = accept(fd, nullptr, nullptr);
+                CHECK(sock_ok(peer), "%s: accept failed", what);
+                CHECK(send(peer, bytes.data(), (int)bytes.size(), 0) == (int)bytes.size(),
+                    "%s: send failed", what);
+                sent = true;
+            }
+        } else {
+            sleep_us(20 * 1000);
+        }
+        CHECK(now_seconds() < deadline, "%s: the client never answered", what);
+    }
+    CHECK(st == LINK_ERROR, "%s: the client took the server (%d: %s)", what, (int)st, msg);
+    CHECK(strstr(msg, want) != nullptr, "%s: unexpected message \"%s\"", what, msg);
+    fprintf(stderr, "%s: refused: %s\n", what, msg);
+    CloseLink();
+    if (sock_ok(peer))
+        sock_close(peer);
+    sock_close(fd);
+    IP_LINK_PORT++;
+}
+
+// The banner (doc/link-protocol.md): a client refuses a server that speaks
+// another version of the protocol, an older one without a banner, or links
+// something else. That a client and server of this version link is the
+// handshake test.
+static int run_banner() {
+    WirePacket old;
+    old.u16(1).u16(1).u32(0x56424d32).u32(1).u64(12345);
+    banner_refused("no banner", LINK_CABLE_SOCKET, old, "older version");
+
+    WirePacket newer;
+    newer.str("VBA-M link").u32(99).str("link").u8(0).str("9.9.9").u16(1).u16(1).u64(1);
+    banner_refused("version 99", LINK_CABLE_SOCKET, newer, "version 99");
+
+    WirePacket wireless;
+    wireless.str("VBA-M link").u32(2).str("link").u8(1).str("test").u16(1).u16(1).u64(1);
+    banner_refused("wireless", LINK_CABLE_SOCKET, wireless, "Wireless Adapter");
+
+    WirePacket cable;
+    cable.str("VBA-M link").u32(2).str("link").u8(0).str("test").u16(1).u16(1).u64(1);
+    banner_refused("cable for a Game Boy", LINK_GAMEBOY_SOCKET, cable, "GBA link cable");
+
+    WirePacket unknown;
+    unknown.str("VBA-M link").u32(2).str("teleport").u8(0).str("test").u16(1).u16(1).u64(1);
+    banner_refused("unknown mode", LINK_CABLE_SOCKET, unknown, "teleport");
+    return 0;
+}
+
 // ---- main -------------------------------------------------------------------
 
 // Every child a test starts, by the name StartChild() gives it.
@@ -1467,7 +1584,7 @@ int main(int argc, char** argv) {
             "usage: %s --test <handshake|handshake_retry|cable|slave_commit|"
             "pause|idle_overflow|gb|gb_late|gb_collide|disconnect|"
             "disconnect_goodbye|"
-            "bind_conflict|gp|path_break_cable|path_break_gb|resume_cable|resume_gb> "
+            "bind_conflict|gp|banner|path_break_cable|path_break_gb|resume_cable|resume_gb> "
             "[--latency-ms <ms>] [--net <profile>] "
             "[--remote-listen ADDR[:PORT] | --remote-connect HOST[:PORT]]\n",
             argv[0]);
@@ -1511,6 +1628,8 @@ int main(int argc, char** argv) {
         return run_bind_conflict();
     if (strcmp(test, "gp") == 0)
         return run_gp();
+    if (strcmp(test, "banner") == 0)
+        return run_banner();
 
     fprintf(stderr, "unknown test '%s'\n", test);
     return 2;
