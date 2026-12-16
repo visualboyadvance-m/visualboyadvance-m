@@ -1,0 +1,7 @@
+# Button press mode with a Mooneye test ROM, which can ship with the
+# tests: the frames the server sends arrive and are drawn, and memory
+# reads come back (link.buttons.gb.*).
+run 300
+expectpicture
+expect hram 0xff80 ??
+expect wram 0xc000 ??

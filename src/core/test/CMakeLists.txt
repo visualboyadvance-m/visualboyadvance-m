@@ -204,6 +204,10 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
     foreach(_link_runner ${_link_runners})
         add_executable(${_link_runner} ${_link_runner}.cpp)
         target_link_libraries(${_link_runner} PRIVATE vbam-core Threads::Threads)
+        if(TARGET vbam-link-host)
+            # --mode buttons runs it.
+            add_dependencies(${_link_runner} vbam-link-host)
+        endif()
         if(APPLE)
             if(NOT LIBICONV_LIB)
                 find_library(LIBICONV_LIB NAMES libiconv iconv)
@@ -662,6 +666,54 @@ else()
         "vbam-core test: gb.mooneye SKIPPED — set TEST_GB_MTS_ROMS to enable")
 endif()
 
+# Button press mode (src/core/gba/linkButtons.h): every scenario below that
+# plays its game for real runs in it as well (.buttons) when the helper is
+# built. Player 0's process is the server, and runs player 1's game too, in
+# vbam-link-host; player 1's process steps that game over the connection,
+# reads its memory for the script and dumps the picture it receives.
+set(_rom_link_modes ipc socket)
+if(TARGET vbam-link-host)
+    list(APPEND _rom_link_modes buttons)
+endif()
+# The runner's arguments for a mode: for buttons, the helper, and a pace (3x
+# real time): player 1's game is stepped over the connection, slower than
+# player 0's runs unthrottled, and the scripts' frame limits assume the two
+# keep about in step, as two emulators at full speed do.
+function(vbam_link_host_arg out mode)
+    if(mode STREQUAL "buttons")
+        set(${out} --link-host $<TARGET_FILE:vbam-link-host> --pace 3 PARENT_SCOPE)
+    else()
+        set(${out} "" PARENT_SCOPE)
+    endif()
+endfunction()
+
+# And with the test suite ROM, which ships with the tests, so that it runs
+# everywhere: over the cable, the Wireless Adapter, and the cable 50 ms each
+# way. The picture arrives and memory reads come back
+# (link_buttons_gba.script); link.buttons.gb is the Game Boy's.
+if(TARGET emerald_link_runner AND TARGET vbam-link-host)
+    foreach(_variant cable rfu latency)
+        set(_link ${_variant})
+        set(_net)
+        if(_variant STREQUAL "latency")
+            set(_link cable)
+            set(_net --latency-ms 50)
+        endif()
+        set(_dump "${CMAKE_CURRENT_BINARY_DIR}/buttons-gba-${_variant}")
+        file(MAKE_DIRECTORY "${_dump}")
+        add_test(NAME link.buttons.gba.${_variant}
+                 COMMAND emerald_link_runner --mode buttons --link ${_link} ${_net}
+                     --link-host $<TARGET_FILE:vbam-link-host>
+                     --rom "${CMAKE_CURRENT_SOURCE_DIR}/suite.gba"
+                     --savetype 2 --no-rtc --sav0 none --sav1 none
+                     --script0 "${CMAKE_CURRENT_SOURCE_DIR}/link_buttons_gba.script"
+                     --script1 "${CMAKE_CURRENT_SOURCE_DIR}/link_buttons_gba.script"
+                     --dump "${_dump}" --speed 0 --timeout 2000)
+        set_tests_properties(link.buttons.gba.${_variant} PROPERTIES
+            LABELS "link" TIMEOUT 300)
+    endforeach()
+endif()
+
 # Pokémon Emerald two-process link sessions over IPC and sockets: a trade
 # in the Trade Center and a single battle in the Colosseum
 # (link.emerald.{trade,battle}.{ipc,socket}). Played for real they need the
@@ -708,13 +760,14 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID
         AND EXISTS "${_emerald_sav0}" AND EXISTS "${_emerald_sav1}"
         AND EXISTS "${_emerald_scripts}/emerald_club.script")
     foreach(_scenario trade battle)
-        foreach(_mode ipc socket)
+        foreach(_mode ${_rom_link_modes})
+            vbam_link_host_arg(_link_host ${_mode})
             # Per-test dump directory: the runner names its frames by
             # player and frame number only.
             set(_dump "${CMAKE_CURRENT_BINARY_DIR}/emerald-${_scenario}-${_mode}")
             file(MAKE_DIRECTORY "${_dump}")
             add_test(NAME link.emerald.${_scenario}.${_mode}
-                     COMMAND emerald_link_runner --mode ${_mode}
+                     COMMAND emerald_link_runner --mode ${_mode} ${_link_host}
                          --rom "${TEST_EMERALD_ROM}"
                          --sav0 "${_emerald_sav0}"
                          --sav1 "${_emerald_sav1}"
@@ -731,7 +784,7 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID
             set(_dump "${CMAKE_CURRENT_BINARY_DIR}/emerald-${_scenario}-rfu-${_mode}")
             file(MAKE_DIRECTORY "${_dump}")
             add_test(NAME link.emerald.${_scenario}.rfu.${_mode}
-                     COMMAND emerald_link_runner --mode ${_mode} --link rfu
+                     COMMAND emerald_link_runner --mode ${_mode} ${_link_host} --link rfu
                          --rom "${TEST_EMERALD_ROM}"
                          --sav0 "${_emerald_sav0}"
                          --sav1 "${_emerald_sav1}"
@@ -849,11 +902,12 @@ endif()
 if(TARGET emerald_link_runner
         AND TEST_ADVANCE_WARS_ROM AND EXISTS "${TEST_ADVANCE_WARS_ROM}"
         AND EXISTS "${_advancewars_dir}/advancewars_link.script")
-    foreach(_mode ipc socket)
+    foreach(_mode ${_rom_link_modes})
+        vbam_link_host_arg(_link_host ${_mode})
         set(_dump "${CMAKE_CURRENT_BINARY_DIR}/advancewars-versus-${_mode}")
         file(MAKE_DIRECTORY "${_dump}")
         add_test(NAME link.advancewars.versus.${_mode}
-                 COMMAND emerald_link_runner --mode ${_mode}
+                 COMMAND emerald_link_runner --mode ${_mode} ${_link_host}
                      --rom "${TEST_ADVANCE_WARS_ROM}" --no-rtc
                      --sav0 "${_advancewars_dir}/advancewars_p0.sav"
                      --sav1 "${_advancewars_dir}/advancewars_p1.sav"
@@ -913,11 +967,12 @@ endif()
 if(TARGET emerald_link_runner
         AND TEST_FFTA_ROM AND EXISTS "${TEST_FFTA_ROM}"
         AND EXISTS "${_ffta_dir}/ffta_trade_p0.script")
-    foreach(_mode ipc socket)
+    foreach(_mode ${_rom_link_modes})
+        vbam_link_host_arg(_link_host ${_mode})
         set(_dump "${CMAKE_CURRENT_BINARY_DIR}/ffta-trade-${_mode}")
         file(MAKE_DIRECTORY "${_dump}")
         add_test(NAME link.ffta.trade.${_mode}
-                 COMMAND emerald_link_runner --mode ${_mode} --link cable
+                 COMMAND emerald_link_runner --mode ${_mode} ${_link_host} --link cable
                      --rom "${TEST_FFTA_ROM}" --no-rtc
                      --sav0 "${_ffta_dir}/ffta_p0.sav"
                      --sav1 "${_ffta_dir}/ffta_p1.sav"
@@ -974,6 +1029,9 @@ endif()
 if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
     add_executable(gb_link_runner gb_link_runner.cpp)
     target_link_libraries(gb_link_runner PRIVATE vbam-core Threads::Threads)
+    if(TARGET vbam-link-host)
+        add_dependencies(gb_link_runner vbam-link-host)
+    endif()
     if(APPLE)
         if(NOT LIBICONV_LIB)
             find_library(LIBICONV_LIB NAMES libiconv iconv)
@@ -999,14 +1057,15 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
             AND EXISTS "${_crystal_sav0}" AND EXISTS "${_crystal_sav1}"
             AND EXISTS "${_crystal_scripts}/crystal_club.script")
         foreach(_scenario trade battle)
-            foreach(_mode ipc socket)
+            foreach(_mode ${_rom_link_modes})
+                vbam_link_host_arg(_link_host ${_mode})
                 set(_dump "${CMAKE_CURRENT_BINARY_DIR}/crystal-${_scenario}-${_mode}")
                 file(MAKE_DIRECTORY "${_dump}")
                 # Paced at 3x real time (the runner's default): the Game
                 # Boy link has no clock of its own to keep the two games in
                 # step, the wall clock does it, as for two GUI instances.
                 add_test(NAME link.crystal.${_scenario}.${_mode}
-                         COMMAND gb_link_runner --mode ${_mode}
+                         COMMAND gb_link_runner --mode ${_mode} ${_link_host}
                              --rom "${TEST_CRYSTAL_ROM}"
                              --sav0 "${_crystal_sav0}"
                              --sav1 "${_crystal_sav1}"
@@ -1049,4 +1108,19 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
             link.crystal.${_scenario}.socket.internet
             PROPERTIES LABELS "link;crystal" TIMEOUT 300)
     endforeach()
+endif()
+# Button press mode over the Game Boy link, with a Mooneye ROM, which ships
+# with the tests (see link.buttons.gba).
+if(TARGET gb_link_runner AND TARGET vbam-link-host)
+    set(_dump "${CMAKE_CURRENT_BINARY_DIR}/buttons-gb")
+    file(MAKE_DIRECTORY "${_dump}")
+    add_test(NAME link.buttons.gb
+             COMMAND gb_link_runner --mode buttons
+                 --link-host $<TARGET_FILE:vbam-link-host>
+                 --rom "${CMAKE_CURRENT_SOURCE_DIR}/mooneye/acceptance/add_sp_e_timing.gb"
+                 --sav0 none --sav1 none
+                 --script0 "${CMAKE_CURRENT_SOURCE_DIR}/link_buttons_gb.script"
+                 --script1 "${CMAKE_CURRENT_SOURCE_DIR}/link_buttons_gb.script"
+                 --dump "${_dump}" --speed 0 --timeout 2000)
+    set_tests_properties(link.buttons.gb PROPERTIES LABELS "link" TIMEOUT 300)
 endif()

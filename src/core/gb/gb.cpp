@@ -25,6 +25,7 @@
 
 #if !defined(NO_LINK)
 #include "core/gba/gbaLink.h"
+#include "core/gba/linkButtons.h"
 #endif  // !defined(NOLINK)
 
 #if !defined(__LIBRETRO__)
@@ -5369,6 +5370,13 @@ static void gbUpdateJoypads() {
 
 void gbEmulate(int ticksToStop)
 {
+#ifndef NO_LINK
+    // Connected to a button press server: its game runs instead.
+    if (LinkButtonsClientActive()) {
+        LinkButtonsClientFrame(true);
+        return;
+    }
+#endif
     gbRegister tempRegister;
     uint8_t tempValue;
     int8_t offset;

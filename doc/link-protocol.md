@@ -3,10 +3,15 @@
 This is the protocol two or more VisualBoyAdvance-M instances speak to
 link their games over TCP: the GBA link cable (multiplayer and
 General-Purpose modes), the Game Boy link cable and the GBA Wireless
-Adapter. It describes what `src/core/gba/gbaLink.cpp` and
-`src/core/gba/internal/gbaLinkStream.cpp` do, closely enough to write a
-peer that links with them. The version described is 2
-(`kLinkProtocolVersion`).
+Adapter, in either of two modes: each game on its own player's machine
+with the link's transfers on the network, or every game on the server
+with the other players' buttons, pictures and sound on the network
+("Button press mode"). It describes what `src/core/gba/gbaLink.cpp`,
+`src/core/gba/internal/gbaLinkStream.cpp`,
+`src/core/gba/linkButtons.cpp` and `src/linkhost/vbam-link-host.cpp` do,
+closely enough to write a peer that links with them. The version
+described is 2 (`link_banner::kVersion`, in
+`src/core/gba/internal/linkBanner.h`).
 
 Two other links exist and are not covered. The same-machine link
 (`LINK_CABLE_IPC`, `LINK_RFU_IPC`, `LINK_GAMEBOY_IPC`) runs over shared
@@ -120,9 +125,9 @@ during the handshake, and anyone's that connects while a session runs
 
 | Field   | Type   | Meaning                                                    |
 |---------|--------|------------------------------------------------------------|
-| name    | string | "VBA-M link" (`kLinkBannerName`)                           |
-| version | uint32 | the protocol version, 2 (`kLinkProtocolVersion`)           |
-| mode    | string | how the server links: "link" (`kLinkModeLink`)             |
+| name    | string | "VBA-M link" (`link_banner::kName`)                        |
+| version | uint32 | the protocol version, 2 (`link_banner::kVersion`)          |
+| mode    | string | how the server links: "link" or "buttons"                  |
 | port    | uint8  | what it links: 0 GBA cable, 1 Wireless Adapter, 2 Game Boy |
 | build   | string | the server's VBA-M version (`kVbamVersion`)                |
 | player  | uint16 | the player number given to this connection: 1 to 3, or 0   |
@@ -150,11 +155,12 @@ is these 52 bytes (the packet's length first):
 
 The modes:
 
-- "link": each player's game runs on its own machine, and the link's
-  transfers go over the network. This is the only mode implemented.
-- "buttons" is planned and reserved: the server would run every game,
-  and a client would send its buttons and get the picture and sound
-  back. No build sends or accepts it yet.
+- "link" (`link_banner::kModeLink`): each player's game runs on its own
+  machine, and the link's transfers go over the network.
+- "buttons" (`link_banner::kModeButtons`): the server runs every game,
+  and a client sends its buttons and gets the picture and sound back
+  (see "Button press mode"). The client follows the server's mode: it
+  has nothing to set.
 
 The session id is a random 64-bit number (splitmix64 over the clock, an
 address and `std::random_device`), never 0. The server picks a new one
@@ -170,7 +176,7 @@ connection with a message, when:
 | the packet does not begin "VBA-M link"      | the server runs an older version  |
 | `version` is not 2                          | both versions, the server's build |
 | a field is missing                          | "Invalid link server response."   |
-| `mode` is not "link"                        | the mode, as unknown              |
+| `mode` is not "link" or "buttons"           | the mode, as unknown              |
 | `port` is not the port the client links     | both link types                   |
 | `players` is not 1 to 3                     | "Invalid link server response."   |
 | `player` is not 1 to `players`              | "Invalid link server response."   |
@@ -190,7 +196,7 @@ The client's answer to the banner.
 
 | Field   | Type   | Meaning                                                    |
 |---------|--------|------------------------------------------------------------|
-| magic   | uint32 | 0x56424d32, "VBM2" (`kLinkHelloMagic`)                     |
+| magic   | uint32 | 0x56424d32, "VBM2" (`link_banner::kHelloMagic`)            |
 | version | uint32 | the client's protocol version, 2                           |
 | session | uint64 | 0 on a first connection; the session's id when resuming    |
 | player  | uint16 | 0 on a first connection; the client's number when resuming |
@@ -210,7 +216,8 @@ hello that arrived later would be read as the start of the session.
 
 A client of version 2 always says hello. Whether the connection is
 resumable is the server's call: the ready packet tells the client, so
-the two ends agree.
+the two ends agree. To a server in button press mode the hello has two
+fields more (see "Button press mode").
 
 ### The ready packet
 
@@ -620,6 +627,127 @@ field is always 0.
 The server's current host is player 0 until a client says it hosts,
 and from then on the last client that said so.
 
+## Button press mode
+
+In the "link" mode every transfer the games make crosses the network,
+and a game that makes many, each waiting on the one before, slows down
+with the round trip. In button press mode the server runs both games:
+its own, and the other player's in a helper process,
+`vbam-link-host`, linked to it over the same-machine link, as two
+emulators on one computer are. The link's transfers never leave the
+server. The other player's emulator runs no game: it sends its buttons
+to the helper and shows the picture and plays the sound the helper
+sends back. The game then runs at full speed whatever the network does;
+the other player's buttons take effect a round trip late instead.
+
+The mode is the server's choice (`SetLinkButtonsHost()`,
+`src/core/gba/linkButtons.h`); it takes two players. The client reads
+the banner's mode and links the way it says.
+
+### The server and its helper
+
+The server's emulator does what `InitLink()` with the network link
+would, differently: it opens the same-machine link of the same port
+(`LINK_CABLE_IPC`, `LINK_RFU_IPC` or `LINK_GAMEBOY_IPC`) as player 1, in
+a namespace of its own (`lb` and its process id), and starts the helper:
+
+    vbam-link-host --link cable|rfu|gb --rom GAME [--save BATTERY]
+                   [--bios BIOS] --port PORT --bind ADDRESS
+                   --namespace NAME [--no-upnp]
+
+The helper loads the other player's game and battery save, listens on
+the link port, and asks the router to forward it as the server would.
+It takes one connection, through the handshake below; then it joins the
+same-machine link as player 2 and starts the game. It writes the
+battery save back a while after the game writes it, and when it exits.
+
+The helper reports on its standard output, a line at a time:
+
+| Line                | Meaning                                       |
+|---------------------|-----------------------------------------------|
+| `listening PORT`    | it waits for the other player                 |
+| `connected ADDRESS` | the player is in, and the game runs           |
+| `error MESSAGE`     | it could not start; it exits                  |
+| `closed MESSAGE`    | the session is over; it exits                 |
+
+`ConnectLinkUpdate()` reads them until the player is in;
+`CheckLinkConnection()` reads them after that, and closes the link when
+the session is over. The server's emulator ends the session by closing
+the helper's standard input; the helper saves and exits. On Windows the
+helper is in a job object that ends it with the server's emulator.
+
+### Handshake
+
+The banner, the hello and the ready packet, as in the "link" mode, with
+these differences. The banner's mode is "buttons", its player is 1 and
+its players 1. The hello has two more fields:
+
+| Field    | Type   | Meaning                                                   |
+|----------|--------|-----------------------------------------------------------|
+| rate     | uint32 | the sample rate the client plays sound at, in Hz          |
+| lockstep | uint8  | 1: run a frame only when the client asks (tests), else 0  |
+
+and the ready packet three more:
+
+| Field    | Type   | Meaning                                                  |
+|----------|--------|----------------------------------------------------------|
+| console  | uint8  | 0 Game Boy Advance, 1 Game Boy                           |
+| width    | uint16 | the screen's width: 240, or 160                          |
+| height   | uint16 | the screen's height: 160, or 144                         |
+
+The ready packet's resumable field is false: a button press connection
+does not resume.
+
+### Messages
+
+After the ready packet, each side sends SFML packets (a big-endian
+uint32 length, then the fields), each starting with a uint8 type.
+
+The client sends:
+
+| Type | Name    | Fields                  | Meaning                               |
+|------|---------|-------------------------|---------------------------------------|
+| 1    | buttons | uint32 buttons          | the buttons held from now on          |
+| 2    | step    | uint32 buttons          | lockstep: run one frame with them     |
+| 3    | peek    | uint32 address, uint16 n| read n (at most 4096) bytes of memory |
+| 4    | quit    |                         | the client is leaving                 |
+
+The buttons are the console's ten, in KEYINPUT's order (A, B, Select,
+Start, Right, Left, Up, Down, R, L; set means held), for either console.
+A client sends them when they change.
+
+The server sends:
+
+| Type | Name       | Fields                                  |
+|------|------------|-----------------------------------------|
+| 1    | frame      | uint32 number, uint8 encoding, uint32 picture bytes, uint32 sound bytes, then the picture and the sound |
+| 2    | peek reply | uint32 address, uint16 n, then n bytes  |
+| 3    | goodbye    | string why                              |
+
+Without lockstep the helper runs the game at the console's own rate,
+59.73 frames a second, with the buttons last received, and sends a
+frame after each. With lockstep it runs one frame for each step and
+sends it. A peek reads the game's work RAM, internal RAM and I/O
+registers (Game Boy Advance: 0x02000000-0x0203ffff,
+0x03000000-0x03007fff, 0x04000000-0x040003ff; Game Boy: high RAM
+0xff80-0xfffe and work RAM 0xc000-0xdfff, with the bank above the
+address's low 16 bits, as the tests' scripts write it); n is 0 in the
+reply for anything else. Peeks are for the tests.
+
+A frame's picture, encoding 1, is the screen's width x height pixels,
+row by row from the top left, each the console's own 16-bit colour
+(BGR555, little-endian), XORed with the same pixel of the frame before
+(zero before the first frame) and compressed with zlib's `compress2()`
+at level 1. The client maps the colours through its own colour
+settings. The sound is that frame's samples, 16-bit stereo,
+little-endian, at the client's rate. The helper drops a frame, picture
+and sound, while more than 512 KiB it sent are not yet taken by the
+connection, rather than fall further behind.
+
+The client keeps at most two frames waiting: the oldest ones' pictures
+are dropped and their sound played. When no frame has come it waits
+for one up to 12 ms, then shows the last picture again.
+
 ## Reconnect and resume
 
 A lost connection does not end a session. Either the stream is resumed,
@@ -674,7 +802,7 @@ The resume answer (server to client):
 
 | Field | Type   | Meaning                                                 |
 |-------|--------|---------------------------------------------------------|
-| magic | uint32 | 0x56424d32 (`kLinkHelloMagic`)                          |
+| magic | uint32 | 0x56424d32 (`link_banner::kHelloMagic`)                 |
 | ok    | bool   | true: the session is resumed                            |
 | rx    | uint64 | when ok, the bytes received from this player; else 0    |
 
@@ -718,7 +846,7 @@ refuse it.
 
 Any change to what goes on the wire, in the handshake, the resume, or
 any port's session stream, needs a new protocol version
-(`kLinkProtocolVersion`). The banner's first five fields, name, version,
+(`link_banner::kVersion`). The banner's first five fields, name, version,
 mode, port and build, keep their types and places in every version, so
 that a client of any version can read who the server is and say why it
 cannot link with it.

@@ -227,6 +227,9 @@ typedef sem_t link_sem_t;
 #include "core/gba/gba.h"
 #include "core/gba/gbaCpu.h"
 #include "core/gba/internal/gbaLinkStream.h"
+#include "core/gba/internal/linkBanner.h"
+#include "core/gba/internal/linkButtonsInternal.h"
+#include "core/gba/linkButtons.h"
 #include "core/gba/internal/gbaSockClient.h"
 #include "core/gba/linkUpnp.h"
 
@@ -1036,8 +1039,31 @@ static link_sem_t* linkmem_lock = LINK_SEM_FAILED;
 // the same machine. With it unset, every name is byte-identical to the
 // historical ones. Longest macOS-visible name is "/VBA link event <sfx>N" =
 // 17 + 10 chars, under the 31-char macOS shm/sem name limit.
+// SetLinkNamespace's, when set: a button press server's IPC link with its
+// helper keeps to a namespace of its own (linkButtons.cpp).
+static std::string link_namespace_set;
+static bool link_namespace_is_set = false;
+
+void SetLinkNamespace(const char* name)
+{
+    link_namespace_is_set = name != nullptr;
+    link_namespace_set.clear();
+    for (const char* p = name; p && *p && link_namespace_set.size() < 10; p++)
+        if (isalnum((unsigned char)*p) || *p == '_' || *p == '-')
+            link_namespace_set += *p;
+}
+
+static const std::string& LinkNamespaceSuffix();
+
+const char* GetLinkNamespace()
+{
+    return LinkNamespaceSuffix().c_str();
+}
+
 static const std::string& LinkNamespaceSuffix()
 {
+    if (link_namespace_is_set)
+        return link_namespace_set;
     static const std::string suffix = [] {
         std::string s;
         if (const char* env = getenv("VBAM_LINK_NAMESPACE")) {
@@ -2079,6 +2105,23 @@ ConnectionState InitLink(LinkMode mode)
         return LINK_ERROR;
     }
 
+    // A button press server: both games run here, linked over IPC, and the
+    // helper takes the network player (linkButtons.cpp).
+    if (lanlink.server && LinkButtonsServerEnabled()
+        && LinkButtonsIpcMode(mode) != LINK_DISCONNECTED) {
+        if (lanlink.numslaves != 1) {
+            systemMessage(0, N_("Button press mode links two players."));
+            return LINK_ERROR;
+        }
+        const ConnectionState state = LinkButtonsServerStart(mode);
+        if (state == LINK_ERROR) {
+            CloseLink();
+            return LINK_ERROR;
+        }
+        gba_connection_state = state;
+        return state;
+    }
+
     // Find the link driver
     linkDriver = NULL;
     for (uint8_t i = 0; i < sizeof(linkDrivers) / sizeof(linkDrivers[0]); i++) {
@@ -2205,6 +2248,11 @@ void StartLink(uint16_t siocnt)
 ConnectionState ConnectLinkUpdate(char* const message, size_t size)
 {
     message[0] = '\0';
+
+    if (linkDriver && gba_connection_state == LINK_NEEDS_UPDATE && LinkButtonsServerPending()) {
+        gba_connection_state = LinkButtonsServerUpdate(message, size);
+        return gba_connection_state;
+    }
 
     if (!linkDriver || !linkDriver->connectUpdate || gba_connection_state != LINK_NEEDS_UPDATE) {
         gba_connection_state = LINK_ERROR;
@@ -2378,6 +2426,18 @@ static const int kLinkResumeWaitMs = 10000;
 
 void CheckLinkConnection()
 {
+    // Button press mode: the connection is the server's to watch.
+    if (LinkButtonsClientActive()) {
+        if (!LinkButtonsClientPoll())
+            CloseLink();
+        return;
+    }
+    if (LinkButtonsServerEnabled() && GetLinkMode() != LINK_DISCONNECTED
+        && !LinkButtonsServerPoll()) {
+        CloseLink();
+        return;
+    }
+
     ProcessDeferredLinkClose();
     link_upnp::DeliverMessages();
 
@@ -2420,12 +2480,18 @@ void CloseLink(void)
 
     link_reconnecting = false;
 
+    LinkButtonsClientEnd();
+
     if (!linkDriver || !linkDriver->close) {
+        LinkButtonsServerStop();
         return; // Nothing to do
     }
 
     linkDriver->close();
     linkDriver = NULL;
+    // After the IPC link the helper was on is closed, so that the helper
+    // sees this player leave rather than stop answering.
+    LinkButtonsServerStop();
 
     return;
 }
@@ -3296,48 +3362,31 @@ static sf::Time link_handshake_wait = sf::milliseconds(150);
 // session's first frames, so the wait is long. A returning player (see the
 // resume below) says hello with the session's id, its number and how much
 // of the session it has received.
-static const uint32_t kLinkHelloMagic = 0x56424d32; // "VBM2"
+static const uint32_t kLinkHelloMagic = link_banner::kHelloMagic;
 static const int kLegacyHelloMs = 5000;
 
 static uint64_t link_session_id = 0;
+static bool client_buttons = false;          // client: the server's banner said "buttons"
 static bool link_server_resumable = false; // client: the server can resume
 static int8_t slave_hello[5];              // server: 0 not yet, 1 resumable, -1 not
 static sf::Clock slave_hello_clock[5];
 
-// The banner: the first packet a server sends on every connection, a
-// newcomer's included (doc/link-protocol.md). It names the protocol, its
-// version, the mode the server links in and what it links, and the
-// server's build, then the player's place: its number (0 to a newcomer,
-// which is not a place in the session), how many players join the server,
-// and the session's id. Both ends must speak the same version: a client
-// that reads another refuses the connection, and says which. Before
-// version 2 there was no banner and the packet began with the numbers,
-// which a client of either kind reads as a bad answer.
-static const char kLinkBannerName[] = "VBA-M link";
-static const uint32_t kLinkProtocolVersion = 2;
-
-// What the server links: the game's link port as it does it.
-enum LinkBannerPort : uint8_t {
-    kLinkBannerCable = 0,
-    kLinkBannerWireless = 1,
-    kLinkBannerGameBoy = 2,
-};
-
+// The banner (internal/linkBanner.h): what the server links, from the link
+// being connected (GetLinkMode() says none until it is).
 static uint8_t LinkBannerPortFor(LinkMode mode)
 {
     switch (mode) {
     case LINK_RFU_SOCKET:
     case LINK_RFU_IPC:
-        return kLinkBannerWireless;
+        return link_banner::kWireless;
     case LINK_GAMEBOY_SOCKET:
     case LINK_GAMEBOY_IPC:
-        return kLinkBannerGameBoy;
+        return link_banner::kGameBoy;
     default:
-        return kLinkBannerCable;
+        return link_banner::kCable;
     }
 }
 
-// The link being connected: GetLinkMode() says none until it is.
 static uint8_t LinkBannerPort()
 {
     return LinkBannerPortFor(linkDriver ? linkDriver->mode : LINK_DISCONNECTED);
@@ -3346,56 +3395,43 @@ static uint8_t LinkBannerPort()
 static const char* LinkBannerPortName(uint8_t port)
 {
     switch (port) {
-    case kLinkBannerCable:
+    case link_banner::kCable:
         return N_("the GBA link cable");
-    case kLinkBannerWireless:
+    case link_banner::kWireless:
         return N_("the Wireless Adapter");
-    case kLinkBannerGameBoy:
+    case link_banner::kGameBoy:
         return N_("the Game Boy link cable");
     default:
         return N_("an unknown link");
     }
 }
 
-// The modes a server links in: "link", each player's game on its own
-// machine with the link's transfers on the network.
-static const char kLinkModeLink[] = "link";
-
-struct LinkBanner {
-    uint32_t version = 0;
-    std::string mode;
-    uint8_t port = 0;
-    std::string build;
-    uint16_t id = 0;
-    uint16_t numslaves = 0;
-    uint64_t session = 0;
-};
-
 static void WriteLinkBanner(sf::Packet& packet, uint16_t id)
 {
-    packet << std::string(kLinkBannerName) << kLinkProtocolVersion
-           << std::string(kLinkModeLink) << LinkBannerPort()
-           << kVbamVersion << id << lanlink.numslaves << link_session_id;
+    link_banner::Write(packet, link_banner::kModeLink, LinkBannerPort(), id,
+        lanlink.numslaves, link_session_id);
 }
 
 // Reads a banner; false, with why in message, if this client cannot link
-// with the server that sent it.
-static bool ReadLinkBanner(sf::Packet& packet, LinkBanner& b, char* const message, size_t size)
+// with the server that sent it. Both modes are taken: the client links in
+// the server's.
+static bool ReadLinkBanner(sf::Packet& packet, link_banner::Banner& b, char* const message,
+    size_t size)
 {
     std::string name;
     packet >> name;
-    if (!packet || name != kLinkBannerName) {
+    if (!packet || name != link_banner::kName) {
         snprintf(message, size,
             N_("The link server runs an older version of VBA-M, which links differently. Both players need the same version."));
         return false;
     }
     packet >> b.version;
-    if (packet && b.version != kLinkProtocolVersion) {
+    if (packet && b.version != link_banner::kVersion) {
         packet >> b.mode >> b.port >> b.build;
         snprintf(message, size,
             N_("The link server (VBA-M %s) speaks version %u of the link protocol and this VBA-M (%s) version %u. Both players need the same version."),
             packet ? b.build.c_str() : "?", (unsigned)b.version, kVbamVersion.c_str(),
-            (unsigned)kLinkProtocolVersion);
+            (unsigned)link_banner::kVersion);
         return false;
     }
     packet >> b.mode >> b.port >> b.build >> b.id >> b.numslaves >> b.session;
@@ -3403,7 +3439,7 @@ static bool ReadLinkBanner(sf::Packet& packet, LinkBanner& b, char* const messag
         snprintf(message, size, N_("Invalid link server response."));
         return false;
     }
-    if (b.mode != kLinkModeLink) {
+    if (b.mode != link_banner::kModeLink && b.mode != link_banner::kModeButtons) {
         snprintf(message, size, N_("The link server links in a mode this VBA-M does not know (%s)."),
             b.mode.c_str());
         return false;
@@ -3439,6 +3475,7 @@ static void ResetSocketSession()
 {
     linkid = 0;
     link_close_pending = false;
+    client_buttons = false;
     transfer_direction = 0;
     missed_recv_ms = 0;
     lc.transferring = false;
@@ -3702,7 +3739,7 @@ static ConnectionState ServerHandshake(LinkStream* slaves, char* const message, 
             uint16_t id = 0;
             hello >> magic >> version >> sid >> id >> rx;
             slave_hello[i] = (hello && magic == kLinkHelloMagic
-                                 && version == kLinkProtocolVersion) ? 1 : -1;
+                                 && version == link_banner::kVersion) ? 1 : -1;
         } else if (st == sf::Socket::Status::Disconnected || st == sf::Socket::Status::Error
                    || slave_hello_clock[i].getElapsedTime().asMilliseconds() >= kLegacyHelloMs) {
             slave_hello[i] = -1;
@@ -3747,7 +3784,7 @@ static ConnectionState ClientHandshake(char* const message, size_t size)
         return LINK_NEEDS_UPDATE;
 
     if (linkid == 0) {
-        LinkBanner banner;
+        link_banner::Banner banner;
         if (!ReadLinkBanner(packet, banner, message, size)) {
             sock.disconnect();
             return LINK_ERROR;
@@ -3766,9 +3803,14 @@ static ConnectionState ClientHandshake(char* const message, size_t size)
         // The ready packet says whether the server took the hello.
         link_server_resumable = true;
         link_session_id = banner.session;
+        client_buttons = banner.mode == link_banner::kModeButtons;
         sf::Packet hello;
-        hello << kLinkHelloMagic << kLinkProtocolVersion << (uint64_t)0
+        hello << kLinkHelloMagic << link_banner::kVersion << (uint64_t)0
               << (uint16_t)0 << (uint64_t)0;
+        // A button press server plays this player's game itself: the hello
+        // says how this player takes the sound (linkButtons.cpp).
+        if (client_buttons)
+            LinkButtonsClientHello(hello);
         sock.setBlocking(true);
         const sf::Socket::Status st = sock.send(hello);
         sock.setBlocking(false);
@@ -3784,6 +3826,16 @@ static ConnectionState ClientHandshake(char* const message, size_t size)
 
     bool gameReady = false, resumable = false;
     packet >> gameReady >> resumable;
+    if (packet && gameReady && client_buttons) {
+        // The game runs on the server from here on: this one shows it.
+        link_server_resumable = false;
+        sock.setBlocking(true);
+        if (!LinkButtonsClientBegin(&sock, packet, message, size)) {
+            sock.disconnect();
+            return LINK_ERROR;
+        }
+        return LINK_OK;
+    }
     if (packet && gameReady) {
         link_server_resumable = resumable;
         // The session runs non-blocking from here on (see LinkStream).
@@ -4558,7 +4610,7 @@ static void LinkClientResumeStep()
             return;
         if (client_resume.state == 2) {
             // The server's banner: the session must be the same one.
-            LinkBanner banner;
+            link_banner::Banner banner;
             char why[256];
             if (!ReadLinkBanner(packet, banner, why, sizeof(why))
                 || banner.session != link_session_id) {
@@ -4568,7 +4620,7 @@ static void LinkClientResumeStep()
                 return;
             }
             sf::Packet hello;
-            hello << kLinkHelloMagic << kLinkProtocolVersion << link_session_id
+            hello << kLinkHelloMagic << link_banner::kVersion << link_session_id
                   << (uint16_t)linkid << stream.rx_total();
             client_resume.sock.setBlocking(true);
             const sf::Socket::Status sent = client_resume.sock.send(hello);

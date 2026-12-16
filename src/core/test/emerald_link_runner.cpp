@@ -17,7 +17,7 @@
 // recordings of those sessions replay without it.
 //
 // Usage:
-//   emerald_link_runner --mode ipc|socket --rom <path>
+//   emerald_link_runner --mode ipc|socket|buttons --rom <path>
 //                       --sav0 <path> --sav1 <path>
 //                       --script0 <path> --script1 <path>
 //                       [--link cable|rfu] [--savetype 1|2|3]
@@ -28,11 +28,18 @@
 //                       [--player-obj 0xADDR] [--player-avatar 0xADDR]
 //                       [--link-objs 0xADDR] [--capture <prefix>]
 //                       [--latency-ms <ms>] [--net <profile>]
-//                       [--min-fps <fps>]
+//                       [--min-fps <fps>] [--link-host <path>] [--pace <x>]
 //   emerald_link_runner --mode ipc|socket --replay <prefix>
 //                       [--session-transfers <n>] [--latency-ms <ms>]
 //                       [--net <profile>]
 //                       [--speed <x>] [--timeout <ms>] [--trace]
+//
+// --mode buttons links in button press mode (linkButtons.h): player 0 is
+// the server and runs player 1's game as well, in vbam-link-host
+// (--link-host, default beside this executable, which is where the build
+// puts it), and player 1's process steps that game a frame at a time over
+// the connection, reads its memory for the script and dumps the picture it
+// receives. Its battery is a copy of --sav1 in the --dump directory.
 //
 // Either form takes --remote-listen ADDR[:PORT] or --remote-connect
 // HOST[:PORT] to run one player on this host and the other on another host,
@@ -77,6 +84,7 @@
 //   hold KEYS        set held-key mask ('none' clears)
 //   release          clear held-key mask
 //   dump NAME        write <dump>/p<id>_<frame>_NAME.png
+//   expectpicture    fail unless the screen shows more than one colour
 //   savewrite NAME   write battery to <dump>/p<id>_NAME.sav (never touches
 //                    the input .sav; use to persist a better start position)
 //   speed X          change pacing multiplier (0 = unthrottled)
@@ -95,6 +103,7 @@
 //                    ADDR match; "??" matches any byte, and "!ADDR" asks
 //                    for anything but those bytes. ADDR and every
 //                    address below are GBA bus addresses in EWRAM/IWRAM
+//                    (or, for expect and waitmem, the I/O registers)
 //   waitmem MAXFRAMES ADDR HH...
 //                    run until the bytes match; fail after MAXFRAMES
 //   mashmem KEYS MAXFRAMES ADDR HH...
@@ -214,6 +223,7 @@ static void sleep_us(unsigned us) { usleep(us); }
 #include "core/gba/gbaFlash.h"
 #include "core/gba/gbaGlobals.h"
 #include "core/gba/gbaLink.h"
+#include "core/gba/linkButtons.h"
 
 #include "link_remote.h"
 #include "core/gba/gbaRtc.h"
@@ -225,6 +235,11 @@ static uint32_t g_joy_mask = 0;
 static int g_player = 0;      // 0 = parent/master/server, 1 = child/slave
 static long g_frame = 0;
 static const char* g_dump_dir = ".";
+// --mode buttons, player 1: the game runs in the server's helper
+// (linkButtons.h); this process only steps it and reads its memory.
+static bool g_buttons_client = false;
+// --mode buttons, player 0: the server, with player 1's game in the helper.
+static bool g_buttons_server = false;
 
 struct CoreOptions coreOptions;
 
@@ -418,6 +433,13 @@ static void dump_png(const char* path) {
 static bool g_trace = false;
 
 static uint16_t io16(uint32_t off) {
+    if (g_buttons_client) {
+        // The server's game's registers, not the idle one's here.
+        uint8_t b[2] = { 0, 0 };
+        if (!LinkButtonsClientPeek(0x04000000 + off, 2, b))
+            die("the button press server did not answer a register read");
+        return (uint16_t)(b[0] | (b[1] << 8));
+    }
     return (uint16_t)(g_ioMem[off] | (g_ioMem[off + 1] << 8));
 }
 
@@ -447,10 +469,29 @@ struct Watch {
 static std::vector<Watch> g_watches;
 
 static const uint8_t* gba_ram_ptr(uint32_t addr, int len) {
+    if (g_buttons_client) {
+        // The server's copy of the game, read over the connection. A few
+        // buffers, as a caller may hold one pointer while it asks for more.
+        static uint8_t buf[8][4096];
+        static int next = 0;
+        if (len <= 0 || len > (int)sizeof(buf[0]))
+            return nullptr;
+        if (!(addr >= 0x02000000 && addr + len <= 0x02040000)
+            && !(addr >= 0x03000000 && addr + len <= 0x03008000)
+            && !(addr >= 0x04000000 && addr + len <= 0x04000400))
+            return nullptr;
+        uint8_t* b = buf[next];
+        next = (next + 1) % 8;
+        if (!LinkButtonsClientPeek(addr, (uint16_t)len, b))
+            die("the button press server did not answer a memory read");
+        return b;
+    }
     if (addr >= 0x02000000 && addr + len <= 0x02040000 && g_workRAM)
         return g_workRAM + (addr - 0x02000000);
     if (addr >= 0x03000000 && addr + len <= 0x03008000 && g_internalRAM)
         return g_internalRAM + (addr - 0x03000000);
+    if (addr >= 0x04000000 && addr + len <= 0x04000400 && g_ioMem)
+        return g_ioMem + (addr - 0x04000000);
     return nullptr;
 }
 
@@ -619,6 +660,14 @@ static void hold_for_resume() {
 
 static void run_frames(long n) {
     for (long i = 0; i < n; ++i) {
+        if (g_buttons_client) {
+            pace_frame();
+            if (!LinkButtonsClientStep(g_joy_mask))
+                die("the button press server is gone");
+            ++g_frame;
+            check_watches();
+            continue;
+        }
         hold_for_resume();
         pace_frame();
         GBASystem.emuMain(TICKS_PER_FRAME);
@@ -1041,6 +1090,7 @@ struct Args {
     const char* capture = nullptr; // record the link session (see below)
     const char* replay = nullptr;  // play a recorded one back, without a ROM
     NetProfile net;       // socket mode: the path (--latency-ms, --net)
+    std::string link_host; // buttons mode: the helper (vbam-link-host)
     long session_transfers = 0;    // replay: transfers kept per session
 };
 
@@ -1055,6 +1105,24 @@ static void pump_connect(const char* what) {
             die("%s connect failed: %d (%s)", what, (int)st, msg);
         if (now_seconds() > deadline)
             die("%s connect timed out (%s)", what, msg);
+        sleep_us(20 * 1000);
+    }
+}
+
+// Button press mode, player 0: wait until the helper listens, so that the
+// client (or the latency proxy, which takes its connection at once and drops
+// it when the helper is not there yet) finds it.
+static void wait_buttons_listening() {
+    char msg[256] = { 0 };
+    const double deadline = now_seconds() + 30.0;
+    for (;;) {
+        ConnectionState st = ConnectLinkUpdate(msg, sizeof(msg));
+        if (st != LINK_NEEDS_UPDATE)
+            die("server connect failed: %d (%s)", (int)st, msg);
+        if (!strncmp(msg, "Waiting for the other player", 28))
+            return;
+        if (now_seconds() > deadline)
+            die("server connect timed out (%s)", msg);
         sleep_us(20 * 1000);
     }
 }
@@ -1599,6 +1667,9 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
                     (int16_t)(o[0x10] | (o[0x11] << 8)),
                     (int16_t)(o[0x12] | (o[0x13] << 8)));
             }
+        } else if (g_buttons_client && (!strcmp(cmd, "memdump") || !strcmp(cmd, "savestate")
+                       || !strcmp(cmd, "loadstate") || !strcmp(cmd, "savewrite"))) {
+            die("%s is not available to a button press client", cmd);
         } else if (!strcmp(cmd, "memdump")) {
             // Authoring aid: raw EWRAM and IWRAM, for finding game state
             // offline.
@@ -1752,6 +1823,17 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             if (sscanf(p, "%*s %255s %d %d %ld", arg1, &g, &m, &maxf) < 3)
                 die("usage: mashmap BUTTON GROUP NUM [MAXFRAMES]");
             mashmap(arg1, g, m, maxf);
+        } else if (!strcmp(cmd, "expectpicture")) {
+            // The screen shows something, not one colour all over: in
+            // button press mode, the server's frames arrive and are drawn.
+            const uint32_t* px = g_pix ? (const uint32_t*)g_pix + 241 : nullptr;
+            bool varied = false;
+            for (int y = 0; px && y < 160 && !varied; ++y)
+                for (int x = 0; x < 240 && !varied; ++x)
+                    varied = ((px[y * 241 + x] ^ px[0]) & 0xffffff) != 0;
+            if (!varied)
+                die("expectpicture: the screen is one colour");
+            fprintf(stderr, "[P%d f%06ld] expectpicture ok\n", g_player, g_frame);
         } else if (!strcmp(cmd, "dump")) {
             if (sscanf(p, "%*s %255s", arg1) == 1) {
                 char out[512];
@@ -1969,6 +2051,15 @@ static void run_session(const Args& a, Barrier& b) {
     capture_meet_enter('E');
     capture_finish();
 
+    // Button press mode: the server keeps the link up, and player 1's game
+    // running, until player 1 has gone; its last frames may still be on
+    // their way.
+    if (g_buttons_server) {
+        const double until = now_seconds() + 30.0;
+        while (GetLinkMode() != LINK_DISCONNECTED && now_seconds() < until)
+            run_frames(1);
+    }
+
     CloseLink();
 }
 
@@ -2022,6 +2113,60 @@ static void link_bringup(const Args& a, Barrier& b) {
     SetLinkTimeout(a.timeout_ms);
     if (!strcmp(a.link, "none")) {
         // No link driver at all — for isolating link-vs-core behavior.
+    } else if (!strcmp(a.mode, "buttons")) {
+        // Button press mode: player 0 is the server, and runs player 1's
+        // game too, in the helper; player 1 steps that game and reads it.
+        if (g_player == 0) {
+            LinkButtonsHostConfig host;
+            host.helper = a.link_host;
+            host.rom = a.rom;
+            if (strcmp(a.sav[1], "none") != 0) {
+                // The helper writes the battery back: never to a fixture.
+                host.save = std::string(a.dump) + "/p1_buttons.sav";
+                FILE* in = fopen(a.sav[1], "rb");
+                FILE* out = fopen(host.save.c_str(), "wb");
+                if (!in || !out)
+                    die("cannot copy %s to %s", a.sav[1], host.save.c_str());
+                char buf[65536];
+                size_t n;
+                while ((n = fread(buf, 1, sizeof(buf), in)) > 0)
+                    fwrite(buf, 1, n, out);
+                fclose(in);
+                fclose(out);
+            }
+            if (a.bios)
+                host.bios = a.bios;
+            SetLinkButtonsHost(&host);
+            g_buttons_server = true;
+            EnableLinkServer(true, 1);
+            ConnectionState st = InitLink(rfu ? LINK_RFU_SOCKET : LINK_CABLE_SOCKET);
+            if (st != LINK_NEEDS_UPDATE)
+                die("server InitLink returned %d", (int)st);
+            wait_buttons_listening();
+            if (a.net.active()) {
+                if (!RemoteStartProxy(g_latency_proxy, latency_proxy_port(),
+                        IP_LINK_PORT, a.net))
+                    die("cannot start the latency proxy on port %u",
+                        (unsigned)latency_proxy_port());
+                fprintf(stderr, "[P0] net: %s\n", a.net.Describe().c_str());
+            }
+            b.sync();
+            pump_connect("server");
+        } else {
+            b.sync();
+            EnableLinkServer(false, 0);
+            SetLinkServerHost(RemoteServerHost());
+            if (a.net.active())
+                IP_LINK_PORT = latency_proxy_port();
+            SetLinkButtonsClientLockstep(true);
+            ConnectionState st = InitLink(rfu ? LINK_RFU_SOCKET : LINK_CABLE_SOCKET);
+            if (st != LINK_NEEDS_UPDATE)
+                die("client InitLink returned %d", (int)st);
+            pump_connect("client");
+            if (!LinkButtonsClientActive())
+                die("the server did not link in button press mode");
+            g_buttons_client = true;
+        }
     } else if (socket_mode) {
         if (g_player == 0) {
             EnableLinkServer(true, 1);
@@ -2135,6 +2280,7 @@ int main(int argc, char** argv) {
     }
 
     Args a;
+    double pace = -1;
     bool child_mode = false;
     unsigned long long pipe_rd = 0, pipe_wr = 0;
     for (int i = 1; i < argc; ++i) {
@@ -2172,6 +2318,10 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--link-objs"))
             g_link_objs = (uint32_t)strtoul(next(), nullptr, 0);
         else if (!strcmp(argv[i], "--capture")) a.capture = next();
+        else if (!strcmp(argv[i], "--link-host")) a.link_host = next();
+        // --speed that a later --speed does not override (the tests add it
+        // for --mode buttons ahead of their own --speed).
+        else if (!strcmp(argv[i], "--pace")) pace = atof(next());
         else if (!strcmp(argv[i], "--replay")) a.replay = next();
         else if (!strcmp(argv[i], "--session-transfers"))
             a.session_transfers = atol(next());
@@ -2207,9 +2357,22 @@ int main(int argc, char** argv) {
         fprintf(stderr, "--replay and --capture do not go together\n");
         return 1;
     }
-    if (a.net.active() && strcmp(a.mode, "socket") != 0) {
-        fprintf(stderr, "--latency-ms and --net need --mode socket\n");
+    if (a.net.active() && strcmp(a.mode, "socket") != 0 && strcmp(a.mode, "buttons") != 0) {
+        fprintf(stderr, "--latency-ms and --net need --mode socket or buttons\n");
         return 1;
+    }
+    if (pace >= 0)
+        g_speed = pace;
+    if (!strcmp(a.mode, "buttons") && (a.replay || a.capture)) {
+        fprintf(stderr, "--mode buttons plays the game: no --replay or --capture\n");
+        return 1;
+    }
+    if (!strcmp(a.mode, "buttons") && a.link_host.empty()) {
+        // Beside this executable, where the build puts both.
+        std::string self = argv[0];
+        const size_t slash = self.find_last_of("/\\");
+        a.link_host = (slash == std::string::npos ? std::string(".") : self.substr(0, slash))
+            + "/" + kLinkButtonsHelperName;
     }
     g_dump_dir = a.dump;
 

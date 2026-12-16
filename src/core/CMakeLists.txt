@@ -135,10 +135,14 @@ if(ENABLE_LINK)
         gba/internal/gbaLinkStream.h
         gba/internal/gbaSockClient.cpp
         gba/internal/gbaSockClient.h
+        gba/internal/linkBanner.h
+        gba/internal/linkButtonsInternal.h
+        gba/linkButtons.cpp
         gba/linkUpnp.cpp
 
         PUBLIC
         gba/gbaLink.h
+        gba/linkButtons.h
         gba/linkUpnp.h
     )
 

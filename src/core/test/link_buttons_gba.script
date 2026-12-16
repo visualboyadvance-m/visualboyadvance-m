@@ -1,0 +1,10 @@
+# Button press mode with the test suite ROM, which can ship with the
+# tests: the frames the server sends arrive and are drawn, and memory
+# reads come back (link.buttons.gba.*).
+run 300
+expectpicture
+expect iwram 0x03000000 ??
+expect io 0x04000128 ??
+press A 5
+run 60
+expectpicture

@@ -36,6 +36,7 @@
 
 #if !defined(NO_LINK)
 #include "core/gba/gbaLink.h"
+#include "core/gba/linkButtons.h"
 #endif  // !defined(NOLINK)
 
 #if !defined(__LIBRETRO__)
@@ -6836,6 +6837,13 @@ void CPULoop(int ticks)
 
 void GBAEmulate(int ticks)
 {
+#ifndef NO_LINK
+    // Connected to a button press server: its game runs instead.
+    if (LinkButtonsClientActive()) {
+        LinkButtonsClientFrame(false);
+        return;
+    }
+#endif
     has_frames = false;
 
     // update joystick information

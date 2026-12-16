@@ -744,6 +744,12 @@ if(NOT TRANSLATIONS_ONLY)
         add_subdirectory(third_party/miniupnpc EXCLUDE_FROM_ALL)
     endif()
 
+    # The helper a link server runs the other player's game in, in button
+    # press mode (src/core/gba/linkButtons.h); ahead of src/core, whose tests
+    # run it.
+    if(ENABLE_LINK AND NOT ANDROID AND NOT RETRO68)
+        add_subdirectory(src/linkhost)
+    endif()
     add_subdirectory(src/core)
     add_subdirectory(src/components)
     # The SDL and libretro frontends are desktop/RetroArch targets; the Android
