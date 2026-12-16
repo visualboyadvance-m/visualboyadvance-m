@@ -86,10 +86,14 @@ if(MSVC)
         _WINSOCK_DEPRECATED_NO_WARNINGS
     )
     # /W0 on top of the inherited /W4 would warn about the override itself.
-    get_directory_property(_miniupnpc_options COMPILE_OPTIONS)
+    # The target took its copy of the directory's options in add_library(), so
+    # they have to be removed from the target.
+    get_target_property(_miniupnpc_options miniupnpc COMPILE_OPTIONS)
     list(REMOVE_ITEM _miniupnpc_options /W4 /WX)
-    set_property(DIRECTORY PROPERTY COMPILE_OPTIONS "${_miniupnpc_options}")
-    target_compile_options(miniupnpc PRIVATE /W0)
+    list(APPEND _miniupnpc_options /W0)
+    set_target_properties(miniupnpc PROPERTIES
+        COMPILE_OPTIONS "${_miniupnpc_options}"
+    )
 else()
     target_compile_options(miniupnpc PRIVATE -w)
 endif()
