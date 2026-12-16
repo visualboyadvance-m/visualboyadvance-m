@@ -101,6 +101,10 @@ NetLink::NetLink(QWidget* parent) : BaseDialog(parent, "NetLink") {
     link_mode->addWidget(mode_buttons_rb_);
     link_mode->addStretch(1);
     form->addRow(tr("Mode:"), link_mode_box_);
+    auto* mode_note = new QLabel(tr("If the game runs slowly, use Button press mode. The server "
+                                    "chooses the mode."), this);
+    mode_note->setWordWrap(true);
+    form->addRow(mode_note);
     connect(mode_buttons_rb_, &QRadioButton::toggled, this,
             [this](bool) { UpdateButtonsControls(); });
 

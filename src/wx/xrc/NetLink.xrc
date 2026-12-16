@@ -65,6 +65,14 @@
           </object>
         </object>
       </object>
+      <object class="sizeritem">
+        <flag>wxLEFT|wxRIGHT|wxBOTTOM|wxEXPAND</flag>
+        <border>5</border>
+        <object class="wxStaticText" name="LinkModeNote">
+          <label>If the game runs slowly, use Button press mode. The server chooses the mode.</label>
+          <wrap>300</wrap>
+        </object>
+      </object>
       <object class="sizeritem" name="flexGridSizer134">
         <flag>wxEXPAND</flag>
         <object class="wxFlexGridSizer">
