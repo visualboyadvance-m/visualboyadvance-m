@@ -1504,7 +1504,8 @@ static const uint16_t gbColorizationPaletteData[32][3][4] = {
 #define GBSAVE_GAME_VERSION_11 11
 #define GBSAVE_GAME_VERSION_12 12
 #define GBSAVE_GAME_VERSION_13 13
-#define GBSAVE_GAME_VERSION GBSAVE_GAME_VERSION_13
+#define GBSAVE_GAME_VERSION_14 14 // timing state: cycle counter, DMA, IRQ, serial
+#define GBSAVE_GAME_VERSION GBSAVE_GAME_VERSION_14
 
 void setColorizerHack(bool value)
 {
@@ -4389,6 +4390,106 @@ void gbApplySaveStateBanks()
     gbMemoryMap[0x0d] = &gbWram[wram_bank * 0x1000];
 }
 
+// The timing state a state from version 14 on also holds: the cycle
+// counter and what is stamped from it, the OAM DMA, the TIMA reload, the
+// IRQ dispatch, the serial shifter, the per-line latches, the rest of the
+// timing bookkeeping and the picture. Without it a loaded state ran
+// differently from the same game played straight through, which a link
+// that rolls back to correct a guess cannot have: the replay must be the
+// same game.
+static variable_desc gbSaveGameTimingStruct[] = {
+    { &gbCycleCounter, sizeof(uint64_t) },
+    { &gbLastRetiCycle, sizeof(uint64_t) },
+    { &gbOamDmaBlockFrom, sizeof(uint64_t) },
+    { &gbOamDmaBlockUntil, sizeof(uint64_t) },
+    { &gbOamDmaTransferStart, sizeof(uint64_t) },
+    { &gbOamDmaCopySource, sizeof(uint16_t) },
+    { &gbOamDmaCopyPending, sizeof(int) },
+    { &gbOamDmaSrcBusClass, sizeof(int) },
+    { &gbOamDmaStaging[0], sizeof(gbOamDmaStaging) },
+    { &gbOamDmaOverride[0], sizeof(gbOamDmaOverride) },
+    { &gbOamDmaOverridden[0], sizeof(gbOamDmaOverridden) },
+    { &gbTimaReloadPending, sizeof(int) },
+    { &gbTimaReloadCycle, sizeof(uint64_t) },
+    { &gbTimaReloadAppliedCycle, sizeof(uint64_t) },
+    { &gbIrqDecisionCycle, sizeof(uint64_t) },
+    { &gbIrqDispatchIE, sizeof(uint8_t) },
+    { &gbIrqDispatchArmed, sizeof(uint8_t) },
+    { &gbIrqDispatchStage, sizeof(int) },
+    { &gbLastOamRaiseCycle, sizeof(uint64_t) },
+    { &gbLastTimerRaiseCycle, sizeof(uint64_t) },
+    { &gbSerialShiftIn, sizeof(uint8_t) },
+    { &gbSerialEdgesLeft, sizeof(int) },
+    { &gbSerialMasterWait, sizeof(int) },
+    { &gbSerialPeriodCycles, sizeof(int) },
+    { &gbScxMode3Extra, sizeof(int) },
+    { &gbScxMode3ExtraDelayed, sizeof(int) },
+    { &gbLcdOnGlitchMode0, sizeof(int) },
+    { &gbMemAccessCycleAdj, sizeof(int) },
+    { &gbSpeedSwitchPending, sizeof(int) },
+    { &gbSpeedSwitchDivCarry, sizeof(int) },
+    { &gbVblankEndOamIrqPending, sizeof(int) },
+    { &gbOAMLatch[0], sizeof(gbOAMLatch) },
+    { &gbBgpLine[0], sizeof(gbBgpLine) },
+    { &gbLcdcLine[0], sizeof(gbLcdcLine) },
+    { &gbObp0Line[0], sizeof(gbObp0Line) },
+    { &gbObp1Line[0], sizeof(gbObp1Line) },
+    { &gbSCXLine[0], sizeof(gbSCXLine) },
+    { &gbSCYLine[0], sizeof(gbSCYLine) },
+    { &gbSpritesTicks[0], sizeof(gbSpritesTicks) },
+    { &clockTicks, sizeof(int) },
+    { &gbRemainingClockTicks, sizeof(int) },
+    { &gbOldClockTicks, sizeof(int) },
+    { &gbInterruptLaunched, sizeof(int) },
+    { &gbIntBreak, sizeof(int) },
+    { &gbLCDChangeHappened, sizeof(bool) },
+    { &gbLYChangeHappened, sizeof(bool) },
+    { &gbRegisterLYLCDCOffOn, sizeof(int) },
+    { &register_LCDCBusy, sizeof(int) },
+    { &gbLine99Ticks, sizeof(int) },
+    { &gbInternalTimer, sizeof(int) },
+    { &gbScreenTicks, sizeof(int) },
+    { &gbWhiteScreen, sizeof(int) },
+    { &gbIncreased, sizeof(bool) },
+    { &gbDmaTicks, sizeof(int) },
+    { &gbFrameCount, sizeof(int) },
+    { NULL, 0 }
+};
+
+static std::vector<uint8_t> gbTimingState()
+{
+    std::vector<uint8_t> out;
+    for (const variable_desc* d = gbSaveGameTimingStruct; d->address; d++) {
+        const uint8_t* p = (const uint8_t*)d->address;
+        out.insert(out.end(), p, p + d->size);
+    }
+    // The picture: a line the LCD does not draw keeps what the frame before
+    // left there, which a load would otherwise clear.
+    if (g_pix)
+        out.insert(out.end(), g_pix, g_pix + kGBPixSize);
+    else
+        out.insert(out.end(), kGBPixSize, (uint8_t)0);
+    return out;
+}
+
+// Applied last, after the load's own fix-ups (gbLine99Ticks doubled for
+// double speed, which would otherwise double again on every load).
+static void gbApplyTimingState(const std::vector<uint8_t>& in)
+{
+    size_t n = kGBPixSize;
+    for (const variable_desc* d = gbSaveGameTimingStruct; d->address; d++)
+        n += d->size;
+    if (in.size() != n)
+        return;
+    const uint8_t* p = in.data();
+    for (const variable_desc* d = gbSaveGameTimingStruct; d->address; d++) {
+        memcpy(d->address, p, d->size);
+        p += d->size;
+    }
+    if (g_pix)
+        memcpy(g_pix, p, kGBPixSize);
+}
+
 #ifndef __LIBRETRO__
 static bool gbWriteSaveState(gzFile gzFile)
 {
@@ -4456,6 +4557,10 @@ static bool gbWriteSaveState(gzFile gzFile)
     utilWriteInt(gzFile, gbWindowLine);
     utilWriteInt(gzFile, inUseRegister_WY);
     utilWriteInt(gzFile, gbScreenOn);
+    // version 14
+    const std::vector<uint8_t> timing = gbTimingState();
+    utilWriteInt(gzFile, (int)timing.size());
+    utilGzWrite(gzFile, (voidp)timing.data(), (unsigned)timing.size());
     utilWriteInt(gzFile, 0x12345678); // end marker
     return true;
 }
@@ -4861,10 +4966,21 @@ static bool gbReadSaveState(gzFile gzFile)
 
     systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
 
+    std::vector<uint8_t> timing;
+    if (version >= GBSAVE_GAME_VERSION_14) {
+        const int n = utilReadInt(gzFile);
+        if (n < 0 || n > (1 << 20))
+            return false;
+        timing.resize((size_t)n);
+        utilGzRead(gzFile, timing.data(), (unsigned)n);
+    }
+
     if (version >= 12 && utilReadInt(gzFile) != 0x12345678) {
         // fails if something read too much/little from file
         return false;
     }
+
+    gbApplyTimingState(timing);
 
     return true;
 }
@@ -6548,6 +6664,9 @@ unsigned int gbWriteSaveState(uint8_t* data)
     utilWriteIntMem(data, gbWindowLine);
     utilWriteIntMem(data, inUseRegister_WY);
     utilWriteIntMem(data, gbScreenOn);
+    const std::vector<uint8_t> timing = gbTimingState();
+    utilWriteIntMem(data, (int)timing.size());
+    utilWriteMem(data, timing.data(), (unsigned)timing.size());
     utilWriteIntMem(data, 0x12345678); // end marker
 
 	return static_cast<unsigned int>(data - orig);
@@ -6777,10 +6896,21 @@ bool gbReadSaveState(const uint8_t* data)
 
     systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
 
+    std::vector<uint8_t> timing;
+    {
+        const int n = utilReadIntMem(data);
+        if (n < 0 || n > (1 << 20))
+            return false;
+        timing.resize((size_t)n);
+        utilReadMem(timing.data(), data, (unsigned)n);
+    }
+
     if (version >= 12 && utilReadIntMem(data) != 0x12345678) {
         // fails if something read too much/little from file
         return false;
     }
+
+    gbApplyTimingState(timing);
 
     return true;
 }
