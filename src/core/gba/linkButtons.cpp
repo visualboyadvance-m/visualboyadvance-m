@@ -36,7 +36,11 @@ extern char** environ;
 #include "core/base/message.h"
 #include "core/base/sound_driver.h"
 #include "core/base/system.h"
+#include "core/gb/gb.h"
 #include "core/gb/gbGlobals.h"
+#include "core/gba/gba.h"
+#include "core/gba/gbaEeprom.h"
+#include "core/gba/gbaFlash.h"
 #include "core/gba/gbaGlobals.h"
 #include "core/gba/gbaLink.h"
 #include "core/gba/gbaSound.h"
@@ -53,6 +57,115 @@ extern char** environ;
 
 // gbaSound.cpp's: where the cores' sound goes.
 extern std::unique_ptr<SoundDriver> soundDriver;
+
+namespace link_buttons {
+
+std::string GameId()
+{
+    // One game is loaded at a time, of either console.
+    if (gbRom)
+        return "GB " + std::string((const char*)gbRom + 0x134, 16);
+    if (g_rom)
+        return "GBA " + std::string((const char*)g_rom + 0xa0, 16);
+    return std::string();
+}
+
+std::vector<uint8_t> GetBattery()
+{
+    if (gbRom)
+        return gbGetBattery();
+    if (!g_rom)
+        return {};
+    const int type = coreOptions.saveType;
+    if (eepromInUse || type == GBA_SAVE_EEPROM || type == GBA_SAVE_EEPROM_SENSOR) {
+        // Until the game has used it the EEPROM's size is a guess: send all
+        // of it if there is anything past the smaller size.
+        int size = eepromSize;
+        for (int i = SIZE_EEPROM_512; !eepromInUse && i < SIZE_EEPROM_8K; i++) {
+            if (eepromData[i] != 0xff)
+                size = SIZE_EEPROM_8K;
+        }
+        return std::vector<uint8_t>(eepromData, eepromData + size);
+    }
+    if (type == GBA_SAVE_FLASH)
+        return std::vector<uint8_t>(flashSaveMemory, flashSaveMemory + g_flashSize);
+    if (type == GBA_SAVE_SRAM)
+        return std::vector<uint8_t>(flashSaveMemory, flashSaveMemory + SIZE_SRAM);
+    return {};
+}
+
+bool SetBattery(const std::vector<uint8_t>& battery, bool in_use)
+{
+    if (gbRom)
+        return gbSetBattery(battery);
+    if (!g_rom)
+        return false;
+    // The size says what kind of memory it is, as it does for a battery file.
+    const int size = (int)battery.size();
+    switch (size) {
+    case SIZE_EEPROM_512:
+    case SIZE_EEPROM_8K:
+        if (coreOptions.saveType != GBA_SAVE_EEPROM_SENSOR)
+            coreOptions.saveType = GBA_SAVE_EEPROM;
+        eepromSetSize(size);
+        memset(eepromData, 0xff, SIZE_EEPROM_8K);
+        memcpy(eepromData, battery.data(), battery.size());
+        if (in_use)
+            eepromInUse = true;
+        break;
+    case SIZE_SRAM:
+        coreOptions.saveType = GBA_SAVE_SRAM;
+        memcpy(flashSaveMemory, battery.data(), battery.size());
+        break;
+    case SIZE_FLASH512:
+    case SIZE_FLASH1M:
+        coreOptions.saveType = GBA_SAVE_FLASH;
+        // Before the data: it copies one half over the other.
+        flashSetSize(size);
+        memcpy(flashSaveMemory, battery.data(), battery.size());
+        break;
+    default:
+        return false;
+    }
+    SetSaveType(coreOptions.saveType);
+    return true;
+}
+
+void WriteSave(sf::Packet& packet, const std::vector<uint8_t>& battery)
+{
+    uLongf packed_size = compressBound((uLong)battery.size());
+    std::vector<uint8_t> packed(packed_size);
+    if (battery.empty() || battery.size() > kMaxSave
+        || compress2(packed.data(), &packed_size, battery.data(), (uLong)battery.size(),
+               Z_DEFAULT_COMPRESSION) != Z_OK) {
+        packet << (uint32_t)0 << (uint32_t)0;
+        return;
+    }
+    packet << (uint32_t)battery.size() << (uint32_t)packed_size;
+    packet.append(packed.data(), packed_size);
+}
+
+bool ReadSave(sf::Packet& packet, std::vector<uint8_t>& battery)
+{
+    battery.clear();
+    uint32_t size = 0, packed_size = 0;
+    packet >> size >> packed_size;
+    const size_t at = packet.getReadPosition();
+    if (!packet || size > kMaxSave || packed_size > packet.getDataSize() - at)
+        return false;
+    if (size == 0)
+        return true;
+    battery.resize(size);
+    uLongf got = size;
+    if (uncompress(battery.data(), &got, (const uint8_t*)packet.getData() + at, (uLong)packed_size) != Z_OK
+        || got != size) {
+        battery.clear();
+        return false;
+    }
+    return true;
+}
+
+}  // namespace link_buttons
 
 namespace {
 
@@ -72,6 +185,9 @@ struct Client {
     bool gone = false;
     bool lockstep_wanted = false;
     bool lockstep = false;
+    bool leaving = false; // saying goodbye: what the server says is not news
+    // The game loaded here, whose save the server's game runs on.
+    std::string game;
     Platform platform = kGba;
     int width = 0;
     int height = 0;
@@ -90,12 +206,33 @@ struct Client {
 
 Client client;
 
+// The game whose save the session changed: to be restarted once the link is
+// closed. Empty: none.
+std::string restart_game;
+
 void ClientLost(const char* why)
 {
     if (client.gone)
         return;
     client.gone = true;
-    systemScreenMessage(why);
+    if (!client.leaving)
+        systemScreenMessage(why);
+}
+
+// The save as the server's game has just written it: into the game loaded
+// here, for the frontend to write to its battery file.
+void ClientTakeSave(sf::Packet& packet)
+{
+    std::vector<uint8_t> battery;
+    if (!ReadSave(packet, battery) || battery.empty()) {
+        ClientLost(_("Invalid link server response."));
+        return;
+    }
+    if (GameId() != client.game || !SetBattery(battery, true))
+        return;
+    // At the frontend's next look, rather than the usual while after.
+    systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED + 1;
+    restart_game = client.game;
 }
 
 bool ClientSend(sf::Packet& packet)
@@ -159,6 +296,8 @@ void ClientTake(sf::Packet& packet)
             client.peek.assign(data, data + length);
         }
         client.peek_answered = true;
+    } else if (type == kSave) {
+        ClientTakeSave(packet);
     } else if (type == kGoodbye) {
         std::string why;
         packet >> why;
@@ -640,20 +779,26 @@ void SetLinkButtonsClientLockstep(bool lockstep)
 
 void LinkButtonsClientHello(sf::Packet& hello)
 {
-    hello << (uint32_t)soundGetSampleRate() << (uint8_t)(client.lockstep_wanted ? 1 : 0);
+    client.game = GameId();
+    restart_game.clear();
+    hello << (uint32_t)soundGetSampleRate() << (uint8_t)(client.lockstep_wanted ? 1 : 0)
+          << client.game;
+    WriteSave(hello, GetBattery());
 }
 
 bool LinkButtonsClientBegin(sf::TcpSocket* socket, sf::Packet& ready, char* message, size_t size)
 {
-    uint8_t platform = 0;
+    uint8_t platform = 0, save = 0;
     uint16_t width = 0, height = 0;
-    ready >> platform >> width >> height;
+    ready >> platform >> width >> height >> save;
     if (!ready || platform > kGb || width == 0 || height == 0 || width > 1024 || height > 1024) {
         snprintf(message, size, N_("Invalid link server response."));
         return false;
     }
     const bool lockstep = client.lockstep_wanted;
+    const std::string game = client.game;
     client = Client();
+    client.game = game;
     client.lockstep = lockstep;
     client.socket = socket;
     client.platform = (Platform)platform;
@@ -663,7 +808,10 @@ bool LinkButtonsClientBegin(sf::TcpSocket* socket, sf::Packet& ready, char* mess
     client.shown.assign((size_t)width * height, 0);
     client.active = true;
     socket->setBlocking(false);
-    snprintf(message, size, N_("Connected in button press mode: the game runs on the server."));
+    if (save == kSaveOtherGame)
+        snprintf(message, size, N_("Connected in button press mode. The server runs another game than the one loaded here: it starts without your save."));
+    else
+        snprintf(message, size, N_("Connected in button press mode: the game runs on the server."));
     return true;
 }
 
@@ -676,6 +824,16 @@ void LinkButtonsClientFrame(bool gb)
 {
     if (!client.active)
         return;
+    if (!client.gone && GameId() != client.game) {
+        // The save the server sends back would have no game to go to.
+        sf::Packet packet;
+        packet << (uint8_t)kQuit;
+        (void)ClientSend(packet);
+        ClientLost(_("Another game was loaded: the link is closed."));
+    }
+    // The cores' own frames call this, for the frontend to write the save.
+    if (systemSaveUpdateCounter > SYSTEM_SAVE_NOT_UPDATED)
+        system10Frames();
     uint32_t buttons = 0;
     if (systemReadJoypads())
         buttons = systemReadJoypad(-1) & kButtonMask;
@@ -712,9 +870,34 @@ void LinkButtonsClientEnd()
     if (!client.gone) {
         sf::Packet packet;
         packet << (uint8_t)kQuit;
-        (void)ClientSend(packet);
+        client.leaving = true;
+        // The server answers with the save, if the game wrote it and it has
+        // not been sent yet, and a goodbye.
+        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+        if (ClientSend(packet)) {
+            while (!client.gone && std::chrono::steady_clock::now() < until) {
+                ClientPump(50);
+                client.queue.clear();
+            }
+        }
     }
     client = Client();
+}
+
+void LinkButtonsClientRestartGame()
+{
+    const std::string game = std::move(restart_game);
+    restart_game.clear();
+    if (game.empty() || !emulating || GameId() != game)
+        return;
+    // A reset forgets that there is a save to write.
+    const int save_counter = systemSaveUpdateCounter;
+    if (gbRom)
+        GBSystem.emuReset();
+    else
+        GBASystem.emuReset();
+    systemSaveUpdateCounter = save_counter;
+    systemScreenMessage(_("The game restarted with the save from the link."));
 }
 
 bool LinkButtonsClientStep(uint32_t keys)
@@ -798,9 +981,9 @@ ConnectionState LinkButtonsServerStart(LinkMode network_mode)
     args.push_back(LinkArgFor(network_mode));
     args.push_back("--rom");
     args.push_back(server_config.rom);
-    if (!server_config.save.empty()) {
-        args.push_back("--save");
-        args.push_back(server_config.save);
+    if (!server_config.patch.empty()) {
+        args.push_back("--patch");
+        args.push_back(server_config.patch);
     }
     if (!server_config.bios.empty()) {
         args.push_back("--bios");

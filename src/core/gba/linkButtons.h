@@ -16,8 +16,10 @@
 // transfer waits on the network. In button press mode the server runs both
 // games: its own, and the other player's in a helper process
 // (vbam-link-host) linked to it as two emulators on one computer are. The
-// other player's emulator runs no game: it sends the helper its buttons and
-// shows the picture and plays the sound the helper sends back. The link then
+// other player's emulator runs no game: it sends the helper its game's
+// battery save when it connects, then its buttons, and shows the picture and
+// plays the sound the helper sends back. The helper also sends the save back
+// whenever the game writes it: it stays the player's own. The link then
 // never waits on the network, whatever the game does; the other player's
 // buttons arrive a round trip late instead.
 //
@@ -28,7 +30,7 @@
 struct LinkButtonsHostConfig {
     std::string helper; // the vbam-link-host executable
     std::string rom;    // the other player's game
-    std::string save;   // its battery save; empty: none
+    std::string patch;  // a patch to apply to it; empty: none
     std::string bios;   // a GBA BIOS to boot it with; empty: none
 };
 

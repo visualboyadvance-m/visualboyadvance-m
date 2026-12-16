@@ -82,6 +82,7 @@
 
 #include <string>
 
+#include "core/gba/internal/linkBanner.h"
 #include "core/gba/linkUpnp.h"
 
 #if !defined(_WIN32)
@@ -1447,15 +1448,15 @@ static int run_banner() {
     banner_refused("version 99", LINK_CABLE_SOCKET, newer, "version 99");
 
     WirePacket wireless;
-    wireless.str("VBA-M link").u32(2).str("link").u8(1).str("test").u16(1).u16(1).u64(1);
+    wireless.str("VBA-M link").u32(link_banner::kVersion).str("link").u8(1).str("test").u16(1).u16(1).u64(1);
     banner_refused("wireless", LINK_CABLE_SOCKET, wireless, "Wireless Adapter");
 
     WirePacket cable;
-    cable.str("VBA-M link").u32(2).str("link").u8(0).str("test").u16(1).u16(1).u64(1);
+    cable.str("VBA-M link").u32(link_banner::kVersion).str("link").u8(0).str("test").u16(1).u16(1).u64(1);
     banner_refused("cable for a Game Boy", LINK_GAMEBOY_SOCKET, cable, "GBA link cable");
 
     WirePacket unknown;
-    unknown.str("VBA-M link").u32(2).str("teleport").u8(0).str("test").u16(1).u16(1).u64(1);
+    unknown.str("VBA-M link").u32(link_banner::kVersion).str("teleport").u8(0).str("test").u16(1).u16(1).u64(1);
     banner_refused("unknown mode", LINK_CABLE_SOCKET, unknown, "teleport");
     return 0;
 }

@@ -157,7 +157,6 @@ public:
         XRCCTRL(*dlg, "LinkModeProtocol", wxRadioButton)->SetValue(!buttons);
         XRCCTRL(*dlg, "LinkModeButtons", wxRadioButton)->SetValue(buttons);
         XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->SetPath(OPTION(kGBALinkButtonsRom).Get());
-        XRCCTRL(*dlg, "ButtonsSave", wxFilePickerCtrl)->SetPath(OPTION(kGBALinkButtonsSave).Get());
         // After the validators and the Server radio's enablers have run.
         dlg->CallAfter([this] { UpdateButtonsControls(); });
 
@@ -183,10 +182,8 @@ public:
         XRCCTRL(*dlg, "LinkModeLab", wxStaticText)->Enable(srv);
         XRCCTRL(*dlg, "LinkModeProtocol", wxRadioButton)->Enable(srv);
         XRCCTRL(*dlg, "LinkModeButtons", wxRadioButton)->Enable(srv);
-        for (const char* name : {"ButtonsRomLab", "ButtonsSaveLab"})
-            XRCCTRL(*dlg, name, wxStaticText)->Enable(buttons);
+        XRCCTRL(*dlg, "ButtonsRomLab", wxStaticText)->Enable(buttons);
         XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->Enable(buttons);
-        XRCCTRL(*dlg, "ButtonsSave", wxFilePickerCtrl)->Enable(buttons);
 
         if (buttons) {
             XRCCTRL(*dlg, "Link2P", wxRadioButton)->SetValue(true);
@@ -214,40 +211,38 @@ public:
 
         GameArea* panel = wxGetApp().frame->GetPanel();
         wxString rom = XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->GetPath();
-        if (rom.empty() && panel->game_type() != IMAGE_UNKNOWN)
-            rom = wxFileName(panel->game_dir(), panel->game_name()).GetFullPath();
+        wxString patch;
+        rom.Trim(true).Trim(false);
+        if (rom.empty() && panel->game_type() != IMAGE_UNKNOWN) {
+            // The game loaded here, patched as it is here.
+            rom = panel->rom_path();
+            patch = panel->patch_path();
+        }
         if (rom.empty()) {
             wxLogError(_("Button press mode: load a game, or choose player 2's ROM."));
             return false;
         }
 
-        wxString save = XRCCTRL(*dlg, "ButtonsSave", wxFilePickerCtrl)->GetPath();
-        if (save.empty()) {
-            wxString dir = panel->bat_dir();
-            if (dir.empty())
-                dir = wxFileName(rom).GetPath();
-            save = wxFileName(dir, wxFileName(rom).GetFullName() + wxT("-2.sav")).GetFullPath();
-        }
-
         if (macsandbox::Active()) {
             // The helper inherits the sandbox, but not this process's access
-            // to files the user picked: it gets a copy of the ROM in the
-            // container's temporary directory, and its save in the container.
-            const wxFileName copy(wxFileName::GetTempDir(),
-                wxT("vbam-link-host-") + wxFileName(rom).GetFullName());
-            if (!wxCopyFile(rom, copy.GetFullPath())) {
-                wxLogError(_("Could not copy %s to %s."), rom, copy.GetFullPath());
-                return false;
+            // to files the user picked: it gets copies of the ROM and its
+            // patch in the container's temporary directory.
+            for (wxString* file : {&rom, &patch}) {
+                if (file->empty())
+                    continue;
+                const wxFileName copy(wxFileName::GetTempDir(),
+                    wxT("vbam-link-host-") + wxFileName(*file).GetFullName());
+                if (!wxCopyFile(*file, copy.GetFullPath())) {
+                    wxLogError(_("Could not copy %s to %s."), *file, copy.GetFullPath());
+                    return false;
+                }
+                *file = copy.GetFullPath();
             }
-            rom = copy.GetFullPath();
-            if (!save.StartsWith(wxGetHomeDir() + wxFileName::GetPathSeparator())
-                && !macsandbox::SavesDir().empty())
-                save = wxFileName(macsandbox::SavesDir(), wxFileName(save).GetFullName()).GetFullPath();
         }
 
         host.helper = std::string(helper.GetFullPath().utf8_str());
         host.rom = std::string(rom.utf8_str());
-        host.save = std::string(save.utf8_str());
+        host.patch = std::string(patch.utf8_str());
         if (OPTION(kPrefUseBiosGBA) && !gopts.gba_bios.empty()
             && wxGetApp().frame->GetConfiguredLinkMode() != LINK_GAMEBOY_SOCKET)
             host.bios = std::string(gopts.gba_bios.utf8_str());
@@ -469,8 +464,6 @@ public:
             OPTION(kGBALinkButtons) = buttons;
             OPTION(kGBALinkButtonsRom) =
                 XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->GetPath();
-            OPTION(kGBALinkButtonsSave) =
-                XRCCTRL(*dlg, "ButtonsSave", wxFilePickerCtrl)->GetPath();
         }
         LinkButtonsHostConfig buttons_host;
         if (buttons) {

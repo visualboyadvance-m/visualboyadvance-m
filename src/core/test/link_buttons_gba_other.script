@@ -1,0 +1,8 @@
+# Button press mode, player 1: the server's game is patched into another one
+# (link_buttons_title.ips changes the title in its header), so it starts
+# without this player's save and sends none back (link.buttons.gba.other;
+# the save is "VBAMSAVE" over and over).
+expect blank 0x0e000000 ff ff ff ff
+run 300
+expect written 0x0e000000 47 61 6d 65 20 42 6f 79
+expectsave kept 0 56 42 41 4d 53 41 56 45

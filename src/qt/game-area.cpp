@@ -420,6 +420,7 @@ void GameArea::LoadGame(const QString& load_path)
             }
         }
     }
+    loaded_patch_path = loadpatch ? pfn : QString();
 
     if (t == IMAGE_GB) {
         if (!gbLoadRom(fn)) {

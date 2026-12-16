@@ -164,23 +164,6 @@
               <tooltip>Empty: the game loaded here</tooltip>
             </object>
           </object>
-          <object class="sizeritem">
-            <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
-            <border>5</border>
-            <object class="wxStaticText" name="ButtonsSaveLab">
-              <label>Player 2 save:</label>
-            </object>
-          </object>
-          <object class="sizeritem">
-            <flag>wxALL|wxEXPAND</flag>
-            <border>5</border>
-            <option>1</option>
-            <object class="wxFilePickerCtrl" name="ButtonsSave">
-              <style>wxFLP_SAVE|wxFLP_USE_TEXTCTRL</style>
-              <wildcard>Battery saves (*.sav)|*.sav|All files|*</wildcard>
-              <tooltip>Empty: the game's name with -2.sav in the battery directory</tooltip>
-            </object>
-          </object>
         </object>
       </object>
       <object class="sizeritem">

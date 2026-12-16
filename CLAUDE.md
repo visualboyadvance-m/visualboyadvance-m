@@ -45,8 +45,9 @@ make -j$(nproc)
   Also builds `vbam-link-host` (`src/linkhost`, not on Android/Retro68): in
   the network link's button press mode (`core/gba/linkButtons.h`, the link
   dialogs' Mode choice, INI `GBA/LinkButtons*`) the server runs player 2's
-  game in it, linked over IPC, and the client only sends buttons and shows
-  the frames (`doc/link-protocol.md`). The GUIs look for it beside their
+  game in it (by default the ROM loaded on the server), linked over IPC, and
+  the client sends its battery save and buttons, shows the frames and gets
+  the save back (`doc/link-protocol.md`). The GUIs look for it beside their
   executable (`Contents/MacOS` in the bundles, signed with
   `src/linkhost/vbam-link-host.entitlements` to inherit the sandbox; in the
   Windows zip, which the in-place updater also takes it from)

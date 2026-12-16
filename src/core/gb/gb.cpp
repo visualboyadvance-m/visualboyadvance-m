@@ -509,6 +509,46 @@ bool gbInitializeRom(size_t romSize) {
 
 }  // namespace
 
+#if !defined(__LIBRETRO__)
+std::vector<uint8_t> gbGetBattery() {
+    std::vector<uint8_t> out;
+    if (gbRom == nullptr || g_gbBatteryError || !g_gbCartData.has_battery()) {
+        return out;
+    }
+    for (const VBamIoVec& vec : g_vbamIoVecs) {
+        const uint8_t* data = static_cast<const uint8_t*>(vec.data);
+        out.insert(out.end(), data, data + vec.length);
+    }
+    return out;
+}
+
+bool gbSetBattery(const std::vector<uint8_t>& battery) {
+    if (gbRom == nullptr || !g_gbCartData.has_battery()) {
+        return false;
+    }
+    // Everything but the clock has to be there.
+    size_t needed = 0;
+    for (const VBamIoVec& vec : g_vbamIoVecs) {
+        if (!vec.action_on_failure) {
+            needed += vec.length;
+        }
+    }
+    if (needed == 0 || battery.size() < needed) {
+        return false;
+    }
+    size_t at = 0;
+    for (const VBamIoVec& vec : g_vbamIoVecs) {
+        if (battery.size() - at >= vec.length) {
+            memcpy(vec.data, battery.data() + at, vec.length);
+            at += vec.length;
+        } else if (vec.action_on_failure) {
+            vec.action_on_failure();
+        }
+    }
+    return true;
+}
+#endif  // !defined(__LIBRETRO__)
+
 // Set once the CGB+SGB handover has captured the border. Prevents
 // gbGetHardwareType from re-enabling gbSgbMode on subsequent resets in the
 // same session. Cleared on ROM load in gbCPUInit.

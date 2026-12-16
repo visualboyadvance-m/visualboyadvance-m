@@ -62,6 +62,8 @@ public:
     QString game_dir();   // directory of the loaded ROM
     QString game_name();  // file name (with extension) of the loaded ROM
     QString game_base_name();  // file name without extension
+    QString rom_path() { return loaded_game; }          // full path of the loaded ROM
+    QString patch_path() { return loaded_patch_path; }  // the patch applied to it, if any
     QString bat_dir() { return batdir; }
     QString state_dir() { return statedir; }
     void recompute_dirs();
@@ -115,6 +117,7 @@ public:
     // Loaded rom information
     IMAGE_TYPE loaded = IMAGE_UNKNOWN;
     QString loaded_game;  // full path
+    QString loaded_patch_path;
     uint32_t rom_crc32 = 0;
     QString rom_name;
     QString rom_scene_rls;

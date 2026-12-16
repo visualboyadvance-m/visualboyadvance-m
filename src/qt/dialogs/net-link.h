@@ -68,9 +68,6 @@ private:
     QLabel* buttons_rom_label_;
     QLineEdit* buttons_rom_;
     QPushButton* buttons_rom_browse_;
-    QLabel* buttons_save_label_;
-    QLineEdit* buttons_save_;
-    QPushButton* buttons_save_browse_;
     QCheckBox* upnp_;
     QLineEdit* public_ip_;
     QPushButton* copy_ip_;

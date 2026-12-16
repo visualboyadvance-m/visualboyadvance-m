@@ -7,6 +7,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
+#include <vector>
 
 #include "core/gba/gbaLink.h"
 
@@ -20,13 +22,27 @@ class TcpSocket;
 namespace link_buttons {
 
 // The client's hello, after the link hello's fields: the sample rate it
-// plays sound at (uint32) and whether it runs in lockstep (uint8, tests).
+// plays sound at (uint32), whether it runs in lockstep (uint8, tests), the
+// game it has loaded (string, GameId()) and that game's battery save
+// (WriteSave()).
 // The server's ready packet, after the link ready packet's two bools: the
-// console (uint8, a Platform), and the screen's width and height (uint16).
+// console (uint8, a Platform), the screen's width and height (uint16), and
+// what became of the save (uint8, a SaveUse).
 
 enum Platform : uint8_t {
     kGba = 0,
     kGb = 1,
+};
+
+// What the server did with the save in the hello.
+enum SaveUse : uint8_t {
+    // The client sent none: its game has no battery.
+    kSaveNone = 0,
+    // The server's game started from it, and sends it back as it changes.
+    kSaveUsed = 1,
+    // The server runs another game than the client has loaded, or the save
+    // does not fit it: that game started without one.
+    kSaveOtherGame = 2,
 };
 
 // Server to client.
@@ -39,6 +55,8 @@ enum ServerMessage : uint8_t {
     kPeekReply = 2,
     // string why: the server is closing the connection.
     kGoodbye = 3,
+    // The battery save (WriteSave()), after the game wrote it.
+    kSave = 4,
 };
 
 // Client to server.
@@ -66,12 +84,35 @@ inline constexpr uint32_t kButtonMask = 0x3ff;
 // A peek reads at most this much.
 inline constexpr uint16_t kMaxPeek = 4096;
 
+// More than any cartridge's battery save and clock.
+inline constexpr uint32_t kMaxSave = 1024 * 1024;
+
+// The loaded game, by its console and its ROM header's title (and code):
+// empty with none.
+std::string GameId();
+
+// The loaded game's battery save, as its battery file holds it: empty for a
+// game without one.
+std::vector<uint8_t> GetBattery();
+// false, and nothing changed, if it is not a save for the loaded game. With
+// in_use, the save is one the game has been using, which the cores' battery
+// writer needs to know to write EEPROM.
+bool SetBattery(const std::vector<uint8_t>& battery, bool in_use);
+
+// A save in a packet: its size (uint32), its compressed size (uint32), and
+// its bytes, deflated (zlib).
+void WriteSave(sf::Packet& packet, const std::vector<uint8_t>& battery);
+bool ReadSave(sf::Packet& packet, std::vector<uint8_t>& battery);
+
 }  // namespace link_buttons
 
 // The client (linkButtons.cpp).
 void LinkButtonsClientHello(sf::Packet& hello);
 bool LinkButtonsClientBegin(sf::TcpSocket* socket, sf::Packet& ready, char* message, size_t size);
 void LinkButtonsClientEnd();
+// After the link is closed: restarts the client's own game if the session
+// changed its save, so that the game does not write the older one back.
+void LinkButtonsClientRestartGame();
 // Per frame: false once the server is gone (with a message on the screen).
 bool LinkButtonsClientPoll();
 

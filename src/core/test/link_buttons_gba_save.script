@@ -1,0 +1,10 @@
+# Button press mode, player 1: the battery save goes to the server before its
+# game's first frame, and comes back once the game has written it. The test
+# suite ROM writes its title over the start of SRAM when it boots
+# (link.buttons.gba.save; the save is "VBAMSAVE" over and over).
+expectsave sent 0 56 42 41 4d 53 41 56 45
+expect arrived 0x0e000000 56 42 41 4d 53 41 56 45
+expect arrived_end 0x0e007ff8 56 42 41 4d 53 41 56 45
+run 300
+expect written 0x0e000000 47 61 6d 65 20 42 6f 79
+expectsave back 0 47 61 6d 65 20 42 6f 79

@@ -228,7 +228,6 @@ std::array<Option, kNbOptions>& Option::All() {
         bool link_auto = false;
         bool link_buttons = false;
         QString link_buttons_rom;
-        QString link_buttons_save;
         bool link_hacks = true;
         bool link_proto = false;
         bool link_upnp = true;
@@ -391,7 +390,6 @@ std::array<Option, kNbOptions>& Option::All() {
         Option(OptionID::kGBALinkAuto, &g_owned_opts.link_auto),
         Option(OptionID::kGBALinkButtons, &g_owned_opts.link_buttons),
         Option(OptionID::kGBALinkButtonsRom, &g_owned_opts.link_buttons_rom),
-        Option(OptionID::kGBALinkButtonsSave, &g_owned_opts.link_buttons_save),
         Option(OptionID::kGBALinkFast, &g_owned_opts.link_hacks),
         Option(OptionID::kGBALinkHost, &gopts.link_host),
         Option(OptionID::kGBAServerIP, &gopts.server_ip),
@@ -616,9 +614,6 @@ const std::array<OptionData, kNbOptions + 1> kAllOptionsData = {
                  "picture and sound (button press mode)")},
     OptionData{"GBA/LinkButtonsROM", "",
                H("Player 2's ROM in button press mode (empty: the game loaded here)")},
-    OptionData{"GBA/LinkButtonsSave", "",
-               H("Player 2's battery save in button press mode (empty: the game's "
-                 "name with -2.sav in the battery directory)")},
     OptionData{"GBA/LinkFast", "SpeedOn", H("Enable faster network protocol by default")},
     OptionData{"GBA/LinkHost", "", H("Default network link client host")},
     OptionData{"GBA/ServerIP", "", H("Default network link server IP to bind")},

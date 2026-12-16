@@ -70,7 +70,6 @@ enum class OptionID {
     kGBALinkAuto,
     kGBALinkButtons,
     kGBALinkButtonsRom,
-    kGBALinkButtonsSave,
     kGBALinkFast,
     kGBALinkHost,
     kGBAServerIP,

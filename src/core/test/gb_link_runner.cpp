@@ -77,6 +77,9 @@
 //                    include FILE only if the RAM bytes at ADDR match (a
 //                    branch on what the game decided, e.g. which player is
 //                    the link's clock master)
+//   expectsave NAME OFFSET HH...
+//                    as expect, on the battery save in this process: a button
+//                    press client's own, as it sent it or as it came back
 //   expect NAME ADDR HH...
 //                    fail the run (and dump a PNG) unless the RAM bytes at
 //                    ADDR match; "??" matches any byte
@@ -171,6 +174,7 @@ static void sleep_us(unsigned us) { usleep(us); }
 #include "core/gb/gbMemory.h"
 #include "core/gba/gbaSound.h" // soundInit()
 #include "core/gba/gbaLink.h"
+#include "core/gba/internal/linkButtonsInternal.h"
 #include "core/gba/linkButtons.h"
 
 #include "link_remote.h"
@@ -391,9 +395,11 @@ static bool parse_addr(const char* s, uint32_t* out, int* used) {
         if (addr < 0xd000 || addr > 0xdfff || bank < 1 || bank > 7)
             return false;
     } else if (sscanf(s, " %lx%n", &addr, &n) == 1) {
+        bank = 0; // the scan above took the address for one
         if (addr >= 0xd000 && addr <= 0xdfff)
             bank = 1;
-        else if (!(addr >= 0xc000 && addr <= 0xcfff)
+        else if (!(addr >= 0xa000 && addr <= 0xbfff) // cartridge RAM, bank 0
+            && !(addr >= 0xc000 && addr <= 0xcfff)
             && !(addr >= 0xff80 && addr <= 0xfffe))
             return false;
     } else {
@@ -424,7 +430,7 @@ static uint8_t* gb_ram_ptr(uint32_t a, int len) {
         static int next = 0;
         if (len <= 0 || len > (int)sizeof(buf[0]))
             return nullptr;
-        if (!(addr >= 0xff80 && addr + len <= 0xffff) && !(addr >= 0xc000 && addr + len <= 0xe000))
+        if (!(addr >= 0xff80 && addr + len <= 0xffff) && !(addr >= 0xa000 && addr + len <= 0xe000))
             return nullptr;
         uint8_t* b = buf[next];
         next = (next + 1) % 8;
@@ -434,6 +440,10 @@ static uint8_t* gb_ram_ptr(uint32_t a, int len) {
     }
     if (addr >= 0xff80 && addr + len <= 0xffff)
         return gbMemory ? gbMemory + addr : nullptr;
+    if (addr >= 0xa000 && addr + len <= 0xc000) {
+        const size_t at = (size_t)bank * 0x2000 + (addr - 0xa000);
+        return gbRam && at + len <= g_gbCartData.ram_size() ? gbRam + at : nullptr;
+    }
     // WRAM bank 0 is in gbMemory, banks 1-7 in gbWram (gb.cpp's memory
     // map; the libretro core maps them differently, but does not use this).
     if (addr >= 0xc000 && addr + len <= 0xd000)
@@ -1224,7 +1234,7 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
         } else if (!strcmp(cmd, "release")) {
             g_joy_mask = 0;
         } else if (g_buttons_client && (!strcmp(cmd, "memdump") || !strcmp(cmd, "poke")
-                       || !strcmp(cmd, "savewrite") || !strcmp(cmd, "statesave")
+                       || !strcmp(cmd, "statesave")
                        || !strcmp(cmd, "stateload"))) {
             die("%s is not available to a button press client", cmd);
         } else if (!strcmp(cmd, "memdump")) {
@@ -1302,6 +1312,24 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             }
             fprintf(stderr, "[P%d f%06ld] expect %s ok: %s\n", g_player, g_frame,
                 name, pat.got().c_str());
+        } else if (!strcmp(cmd, "expectsave")) {
+            // expectsave NAME OFFSET HH HH ... -- as expect, on the battery
+            // save in this process: for a button press client, its own, as
+            // it sent it or as the server sent it back.
+            char name[64];
+            int used = 0;
+            unsigned long at = 0;
+            if (sscanf(p, "%*s %63s %lx%n", name, &at, &used) != 2)
+                die("usage: expectsave NAME OFFSET HH [HH...]");
+            const std::vector<uint8_t> battery = link_buttons::GetBattery();
+            unsigned want = 0;
+            int more = 0;
+            for (const char* q = p + used; sscanf(q, "%x%n", &want, &more) == 1; q += more, ++at) {
+                if (at >= battery.size() || battery[at] != want)
+                    die("expectsave %s failed at %lx of %zu: got %02x, want %02x", name, at,
+                        battery.size(), at < battery.size() ? battery[at] : 0, want);
+            }
+            fprintf(stderr, "[P%d f%06ld] expectsave %s ok\n", g_player, g_frame, name);
         } else if (!strcmp(cmd, "where")) {
             PlayerPos q = read_player();
             fprintf(stderr, "[P%d f%06ld] where: map (%d,%d) at (%d,%d)\n",
@@ -1545,20 +1573,6 @@ static void link_bringup(const Args& a, Barrier& b) {
             LinkButtonsHostConfig host;
             host.helper = a.link_host;
             host.rom = a.rom;
-            if (strcmp(a.sav[1], "none") != 0) {
-                // The helper writes the battery back: never to a fixture.
-                host.save = std::string(a.dump) + "/p1_buttons.sav";
-                FILE* in = fopen(a.sav[1], "rb");
-                FILE* out = fopen(host.save.c_str(), "wb");
-                if (!in || !out)
-                    die("cannot copy %s to %s", a.sav[1], host.save.c_str());
-                char buf[65536];
-                size_t n;
-                while ((n = fread(buf, 1, sizeof(buf), in)) > 0)
-                    fwrite(buf, 1, n, out);
-                fclose(in);
-                fclose(out);
-            }
             SetLinkButtonsHost(&host);
             g_buttons_server = true;
             EnableLinkServer(true, 1);

@@ -712,6 +712,30 @@ if(TARGET emerald_link_runner AND TARGET vbam-link-host)
         set_tests_properties(link.buttons.gba.${_variant} PROPERTIES
             LABELS "link" TIMEOUT 300)
     endforeach()
+
+    # Player 1's battery save goes to the server and comes back (save); with
+    # player 1's game patched into another one, it does neither (other).
+    string(REPEAT "VBAMSAVE" 4096 _save)
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/link_buttons_gba.sav" "${_save}")
+    foreach(_variant save other)
+        set(_patch)
+        if(_variant STREQUAL "other")
+            set(_patch --host-patch "${CMAKE_CURRENT_SOURCE_DIR}/link_buttons_title.ips")
+        endif()
+        set(_dump "${CMAKE_CURRENT_BINARY_DIR}/buttons-gba-${_variant}")
+        file(MAKE_DIRECTORY "${_dump}")
+        add_test(NAME link.buttons.gba.${_variant}
+                 COMMAND emerald_link_runner --mode buttons --link cable ${_patch}
+                     --link-host $<TARGET_FILE:vbam-link-host>
+                     --rom "${CMAKE_CURRENT_SOURCE_DIR}/suite.gba"
+                     --savetype 2 --no-rtc --sav0 none
+                     --sav1 "${CMAKE_CURRENT_BINARY_DIR}/link_buttons_gba.sav"
+                     --script0 "${CMAKE_CURRENT_SOURCE_DIR}/link_buttons_gba.script"
+                     --script1 "${CMAKE_CURRENT_SOURCE_DIR}/link_buttons_gba_${_variant}.script"
+                     --dump "${_dump}" --speed 0 --timeout 2000)
+        set_tests_properties(link.buttons.gba.${_variant} PROPERTIES
+            LABELS "link" TIMEOUT 300)
+    endforeach()
 endif()
 
 # Pokémon Emerald two-process link sessions over IPC and sockets: a trade
@@ -1123,4 +1147,19 @@ if(TARGET gb_link_runner AND TARGET vbam-link-host)
                  --script1 "${CMAKE_CURRENT_SOURCE_DIR}/link_buttons_gb.script"
                  --dump "${_dump}" --speed 0 --timeout 2000)
     set_tests_properties(link.buttons.gb PROPERTIES LABELS "link" TIMEOUT 300)
+
+    # Player 1's battery save goes to the server and comes back.
+    string(REPEAT "VBAMSAVE" 1024 _save)
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/link_buttons_gb.sav" "${_save}")
+    set(_dump "${CMAKE_CURRENT_BINARY_DIR}/buttons-gb-save")
+    file(MAKE_DIRECTORY "${_dump}")
+    add_test(NAME link.buttons.gb.save
+             COMMAND gb_link_runner --mode buttons
+                 --link-host $<TARGET_FILE:vbam-link-host>
+                 --rom "${CMAKE_CURRENT_SOURCE_DIR}/mooneye/acceptance/oam_dma/sources-GS.gb"
+                 --sav0 none --sav1 "${CMAKE_CURRENT_BINARY_DIR}/link_buttons_gb.sav"
+                 --script0 "${CMAKE_CURRENT_SOURCE_DIR}/link_buttons_gb.script"
+                 --script1 "${CMAKE_CURRENT_SOURCE_DIR}/link_buttons_gb_save.script"
+                 --dump "${_dump}" --speed 0 --timeout 2000)
+    set_tests_properties(link.buttons.gb.save PROPERTIES LABELS "link" TIMEOUT 300)
 endif()

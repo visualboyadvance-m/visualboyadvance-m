@@ -10,7 +10,7 @@ with the other players' buttons, pictures and sound on the network
 `src/core/gba/internal/gbaLinkStream.cpp`,
 `src/core/gba/linkButtons.cpp` and `src/linkhost/vbam-link-host.cpp` do,
 closely enough to write a peer that links with them. The version
-described is 2 (`link_banner::kVersion`, in
+described is 3 (`link_banner::kVersion`, in
 `src/core/gba/internal/linkBanner.h`).
 
 Two other links exist and are not covered. The same-machine link
@@ -126,7 +126,7 @@ during the handshake, and anyone's that connects while a session runs
 | Field   | Type   | Meaning                                                    |
 |---------|--------|------------------------------------------------------------|
 | name    | string | "VBA-M link" (`link_banner::kName`)                        |
-| version | uint32 | the protocol version, 2 (`link_banner::kVersion`)          |
+| version | uint32 | the protocol version, 3 (`link_banner::kVersion`)          |
 | mode    | string | how the server links: "link" or "buttons"                  |
 | port    | uint8  | what it links: 0 GBA cable, 1 Wireless Adapter, 2 Game Boy |
 | build   | string | the server's VBA-M version (`kVbamVersion`)                |
@@ -145,7 +145,7 @@ is these 52 bytes (the packet's length first):
     00 00 00 30                    packet length, 48
     00 00 00 0a 56 42 41 2d        "VBA-M link"
     4d 20 6c 69 6e 6b
-    00 00 00 02                    version 2
+    00 00 00 03                    version 3
     00 00 00 04 6c 69 6e 6b        "link"
     00                             port 0
     00 00 00 05 32 2e 32 2e 30     "2.2.0"
@@ -174,7 +174,7 @@ connection with a message, when:
 | Condition                                   | Message says                      |
 |---------------------------------------------|-----------------------------------|
 | the packet does not begin "VBA-M link"      | the server runs an older version  |
-| `version` is not 2                          | both versions, the server's build |
+| `version` is not 3                          | both versions, the server's build |
 | a field is missing                          | "Invalid link server response."   |
 | `mode` is not "link" or "buttons"           | the mode, as unknown              |
 | `port` is not the port the client links     | both link types                   |
@@ -197,7 +197,7 @@ The client's answer to the banner.
 | Field   | Type   | Meaning                                                    |
 |---------|--------|------------------------------------------------------------|
 | magic   | uint32 | 0x56424d32, "VBM2" (`link_banner::kHelloMagic`)            |
-| version | uint32 | the client's protocol version, 2                           |
+| version | uint32 | the client's protocol version, 3                           |
 | session | uint64 | 0 on a first connection; the session's id when resuming    |
 | player  | uint16 | 0 on a first connection; the client's number when resuming |
 | rx      | uint64 | 0 on a first connection; when resuming, bytes received     |
@@ -214,10 +214,10 @@ not resumable; the server goes on with that client all the same. The
 5 seconds are for clients older than the hello, which said nothing; a
 hello that arrived later would be read as the start of the session.
 
-A client of version 2 always says hello. Whether the connection is
-resumable is the server's call: the ready packet tells the client, so
-the two ends agree. To a server in button press mode the hello has two
-fields more (see "Button press mode").
+A client of version 2 or later always says hello. Whether the
+connection is resumable is the server's call: the ready packet tells
+the client, so the two ends agree. To a server in button press mode the
+hello has more fields (see "Button press mode").
 
 ### The ready packet
 
@@ -644,11 +644,12 @@ The mode is the server's choice (`SetLinkButtonsHost()`,
 `src/core/gba/linkButtons.h`); it takes two players. In the wx and Qt
 ports it is the Start Network Link dialog's "Mode" ("Link protocol" or
 "Button press"), with player 2's ROM (by default the game loaded on the
-server) and battery save (by default the game's name with `-2.sav` in
-the battery directory), saved as `GBA/LinkButtons`,
-`GBA/LinkButtonsROM` and `GBA/LinkButtonsSave`. The client reads the
-banner's mode and links the way it says; it needs a game loaded, of
-either console, for its emulator to run, but the game is not played.
+server, with the patch applied to it there), saved as `GBA/LinkButtons`
+and `GBA/LinkButtonsROM`. The client reads the banner's mode and links
+the way it says. It needs a game loaded, of either console, for its
+emulator to run; the game is not played there, but it is where player
+2's battery save comes from and goes back to, so it should be the one
+the server runs for player 2 (see "The battery save").
 
 ### The server and its helper
 
@@ -657,15 +658,15 @@ would, differently: it opens the same-machine link of the same port
 (`LINK_CABLE_IPC`, `LINK_RFU_IPC` or `LINK_GAMEBOY_IPC`) as player 1, in
 a namespace of its own (`lb` and its process id), and starts the helper:
 
-    vbam-link-host --link cable|rfu|gb --rom GAME [--save BATTERY]
+    vbam-link-host --link cable|rfu|gb --rom GAME [--patch PATCH]
                    [--bios BIOS] --port PORT --bind ADDRESS
                    --namespace NAME [--no-upnp]
 
-The helper loads the other player's game and battery save, listens on
-the link port, and asks the router to forward it as the server would.
-It takes one connection, through the handshake below; then it joins the
-same-machine link as player 2 and starts the game. It writes the
-battery save back a while after the game writes it, and when it exits.
+The helper loads the other player's game, listens on the link port, and
+asks the router to forward it as the server would. It takes one
+connection, through the handshake below, which brings the battery save;
+then it joins the same-machine link as player 2 and starts the game. It
+keeps no save of its own.
 
 The helper reports on its standard output, a line at a time:
 
@@ -679,30 +680,67 @@ The helper reports on its standard output, a line at a time:
 `ConnectLinkUpdate()` reads them until the player is in;
 `CheckLinkConnection()` reads them after that, and closes the link when
 the session is over. The server's emulator ends the session by closing
-the helper's standard input; the helper saves and exits. On Windows the
+the helper's standard input; the helper sends the player the save, if
+the game wrote it and it has not been sent since, and exits. On Windows the
 helper is in a job object that ends it with the server's emulator.
 
 ### Handshake
 
 The banner, the hello and the ready packet, as in the "link" mode, with
 these differences. The banner's mode is "buttons", its player is 1 and
-its players 1. The hello has two more fields:
+its players 1. The hello has more fields:
 
 | Field    | Type   | Meaning                                                   |
 |----------|--------|-----------------------------------------------------------|
 | rate     | uint32 | the sample rate the client plays sound at, in Hz          |
 | lockstep | uint8  | 1: run a frame only when the client asks (tests), else 0  |
+| game     | string | the game loaded on the client (below); empty: none        |
+| save     | save   | that game's battery save (below)                          |
 
-and the ready packet three more:
+`game` is `GBA ` and the 16 bytes of the ROM at 0xa0 (title and code),
+or `GB ` and the 16 bytes at 0x134 (title). The server waits up to 10 s
+for the hello to start arriving and 60 s for all of it. The ready packet
+has four more:
 
 | Field    | Type   | Meaning                                                  |
 |----------|--------|----------------------------------------------------------|
 | console  | uint8  | 0 Game Boy Advance, 1 Game Boy                           |
 | width    | uint16 | the screen's width: 240, or 160                          |
 | height   | uint16 | the screen's height: 160, or 144                         |
+| save     | uint8  | 0 no save was sent, 1 the game starts from it, 2 the server runs another game than the client's, or the save does not fit it: the game starts without one |
 
 The ready packet's resumable field is false: a button press connection
 does not resume.
+
+### The battery save
+
+Player 2's battery save is the client's: it is what the cartridge of the
+game loaded there holds. The client sends it in the hello, and the
+helper puts it in its game before the first frame. When the game has
+written it, and then left it alone for 30 frames, the helper sends it
+back, and the client puts it in its own game's cartridge and battery
+file. The helper also sends it when the session ends, if a write has not
+been sent yet; a client that leaves waits up to 3 s for that. If the
+connection is lost, what the game wrote since the last one sent is lost.
+
+Once the link is closed, the client restarts its game if a save came
+back: the game's memory is from before the session, and saving from it
+would undo what happened there.
+
+The helper sends nothing back unless the ready packet's `save` was 1. A
+client that loads another game during the session leaves.
+
+On the wire a save is
+
+| Field      | Type   | Meaning                                              |
+|------------|--------|------------------------------------------------------|
+| size       | uint32 | its size, at most 1 MiB; 0: none                     |
+| compressed | uint32 | the size of the bytes that follow                    |
+| data       | bytes  | the battery file's contents, compressed with zlib    |
+
+A Game Boy Advance save's size tells what it is kept in: 512 or 8192
+bytes EEPROM, 32768 SRAM, 65536 or 131072 flash. A Game Boy save is the
+cartridge's RAM, then its clock if it has one.
 
 ### Messages
 
@@ -729,14 +767,16 @@ The server sends:
 | 1    | frame      | uint32 number, uint8 encoding, uint32 picture bytes, uint32 sound bytes, then the picture and the sound |
 | 2    | peek reply | uint32 address, uint16 n, then n bytes  |
 | 3    | goodbye    | string why                              |
+| 4    | save       | save: the battery save, as the game wrote it |
 
 Without lockstep the helper runs the game at the console's own rate,
 59.73 frames a second, with the buttons last received, and sends a
 frame after each. With lockstep it runs one frame for each step and
 sends it. A peek reads the game's work RAM, internal RAM and I/O
-registers (Game Boy Advance: 0x02000000-0x0203ffff,
-0x03000000-0x03007fff, 0x04000000-0x040003ff; Game Boy: high RAM
-0xff80-0xfffe and work RAM 0xc000-0xdfff, with the bank above the
+registers, and the save memory (Game Boy Advance: 0x02000000-0x0203ffff,
+0x03000000-0x03007fff, 0x04000000-0x040003ff, and SRAM or flash from
+0x0e000000; Game Boy: high RAM 0xff80-0xfffe, cartridge RAM
+0xa000-0xbfff and work RAM 0xc000-0xdfff, with the bank above the
 address's low 16 bits, as the tests' scripts write it); n is 0 in the
 reply for anything else. Peeks are for the tests.
 
@@ -867,3 +907,6 @@ The versions so far:
 - Version 2: the banner replaces the server's first packet, the server
   requires the hello's version to match for a resumable connection,
   and the ready packet says whether the connection is resumable.
+- Version 3: in button press mode the client's hello brings player 2's
+  game and battery save, the ready packet says what became of it, and
+  the save message sends it back.

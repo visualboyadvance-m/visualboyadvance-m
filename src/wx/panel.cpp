@@ -848,6 +848,11 @@ void GameArea::LoadGame(const wxString& load_path)
     loaded_game = fnfn;
     loaded_game.ClearExt();
     loaded_game.MakeAbsolute();
+    {
+        wxFileName rom_file = fnfn;
+        rom_file.MakeAbsolute();
+        loaded_rom_path = rom_file.GetFullPath();
+    }
 
     // macOS App Sandbox: the ROM reached us through a file dialog, drag and
     // drop or Launch Services, which grants access to that one file for this
@@ -882,6 +887,7 @@ void GameArea::LoadGame(const wxString& load_path)
             }
         }
     }
+    loaded_patch_path = loadpatch ? pfn.GetFullPath() : wxString();
 
     if (t == IMAGE_GB) {
         if (!gbLoadRom(fn)) {

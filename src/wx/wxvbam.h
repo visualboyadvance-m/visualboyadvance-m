@@ -523,6 +523,16 @@ public:
     {
         return loaded_game.GetFullName();
     }
+    // The file the game was loaded from (game_name() has no extension), and
+    // the patch that was applied to it: empty for none.
+    wxString rom_path()
+    {
+        return loaded_rom_path;
+    }
+    wxString patch_path()
+    {
+        return loaded_patch_path;
+    }
     wxString bat_dir()
     {
         return batdir;
@@ -657,6 +667,8 @@ public:
     // Loaded rom information
     IMAGE_TYPE loaded;
     wxFileName loaded_game;
+    wxString loaded_rom_path;
+    wxString loaded_patch_path;
     uint32_t rom_crc32;
     wxString rom_name;
     wxString rom_scene_rls;

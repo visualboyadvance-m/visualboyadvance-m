@@ -98,6 +98,9 @@
 //                    over sockets needs once the games talk
 //   include FILE     run FILE's commands here (path relative to this
 //                    script's directory)
+//   expectsave NAME OFFSET HH...
+//                    as expect, on the battery save in this process: a button
+//                    press client's own, as it sent it or as it came back
 //   expect NAME ADDR HH...
 //                    fail the run (and dump a PNG) unless the RAM bytes at
 //                    ADDR match; "??" matches any byte, and "!ADDR" asks
@@ -223,6 +226,7 @@ static void sleep_us(unsigned us) { usleep(us); }
 #include "core/gba/gbaFlash.h"
 #include "core/gba/gbaGlobals.h"
 #include "core/gba/gbaLink.h"
+#include "core/gba/internal/linkButtonsInternal.h"
 #include "core/gba/linkButtons.h"
 
 #include "link_remote.h"
@@ -478,7 +482,8 @@ static const uint8_t* gba_ram_ptr(uint32_t addr, int len) {
             return nullptr;
         if (!(addr >= 0x02000000 && addr + len <= 0x02040000)
             && !(addr >= 0x03000000 && addr + len <= 0x03008000)
-            && !(addr >= 0x04000000 && addr + len <= 0x04000400))
+            && !(addr >= 0x04000000 && addr + len <= 0x04000400)
+            && !(addr >= 0x0e000000 && addr + len <= 0x0e020000))
             return nullptr;
         uint8_t* b = buf[next];
         next = (next + 1) % 8;
@@ -492,6 +497,8 @@ static const uint8_t* gba_ram_ptr(uint32_t addr, int len) {
         return g_internalRAM + (addr - 0x03000000);
     if (addr >= 0x04000000 && addr + len <= 0x04000400 && g_ioMem)
         return g_ioMem + (addr - 0x04000000);
+    if (addr >= 0x0e000000 && addr + len <= 0x0e020000)
+        return flashSaveMemory + (addr - 0x0e000000); // SRAM, and flash as one
     return nullptr;
 }
 
@@ -1091,6 +1098,7 @@ struct Args {
     const char* replay = nullptr;  // play a recorded one back, without a ROM
     NetProfile net;       // socket mode: the path (--latency-ms, --net)
     std::string link_host; // buttons mode: the helper (vbam-link-host)
+    const char* host_patch = nullptr; // --mode buttons: applied to player 1's game
     long session_transfers = 0;    // replay: transfers kept per session
 };
 
@@ -1668,7 +1676,7 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
                     (int16_t)(o[0x12] | (o[0x13] << 8)));
             }
         } else if (g_buttons_client && (!strcmp(cmd, "memdump") || !strcmp(cmd, "savestate")
-                       || !strcmp(cmd, "loadstate") || !strcmp(cmd, "savewrite"))) {
+                       || !strcmp(cmd, "loadstate"))) {
             die("%s is not available to a button press client", cmd);
         } else if (!strcmp(cmd, "memdump")) {
             // Authoring aid: raw EWRAM and IWRAM, for finding game state
@@ -1761,6 +1769,24 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             }
             fprintf(stderr, "[P%d f%06ld] expect %s ok: %s\n", g_player, g_frame,
                 name, got.c_str());
+        } else if (!strcmp(cmd, "expectsave")) {
+            // expectsave NAME OFFSET HH HH ... -- as expect, on the battery
+            // save in this process: for a button press client, its own, as
+            // it sent it or as the server sent it back.
+            char name[64];
+            int used = 0;
+            unsigned long at = 0;
+            if (sscanf(p, "%*s %63s %lx%n", name, &at, &used) != 2)
+                die("usage: expectsave NAME OFFSET HH [HH...]");
+            const std::vector<uint8_t> battery = link_buttons::GetBattery();
+            unsigned want = 0;
+            int more = 0;
+            for (const char* q = p + used; sscanf(q, "%x%n", &want, &more) == 1; q += more, ++at) {
+                if (at >= battery.size() || battery[at] != want)
+                    die("expectsave %s failed at %lx of %zu: got %02x, want %02x", name, at,
+                        battery.size(), at < battery.size() ? battery[at] : 0, want);
+            }
+            fprintf(stderr, "[P%d f%06ld] expectsave %s ok\n", g_player, g_frame, name);
         } else if (!strcmp(cmd, "peek")) {
             // peek ADDR N: N bytes of EWRAM/IWRAM, on standard output (for
             // a program driving an interactive session) and in the log.
@@ -2120,20 +2146,8 @@ static void link_bringup(const Args& a, Barrier& b) {
             LinkButtonsHostConfig host;
             host.helper = a.link_host;
             host.rom = a.rom;
-            if (strcmp(a.sav[1], "none") != 0) {
-                // The helper writes the battery back: never to a fixture.
-                host.save = std::string(a.dump) + "/p1_buttons.sav";
-                FILE* in = fopen(a.sav[1], "rb");
-                FILE* out = fopen(host.save.c_str(), "wb");
-                if (!in || !out)
-                    die("cannot copy %s to %s", a.sav[1], host.save.c_str());
-                char buf[65536];
-                size_t n;
-                while ((n = fread(buf, 1, sizeof(buf), in)) > 0)
-                    fwrite(buf, 1, n, out);
-                fclose(in);
-                fclose(out);
-            }
+            if (a.host_patch)
+                host.patch = a.host_patch;
             if (a.bios)
                 host.bios = a.bios;
             SetLinkButtonsHost(&host);
@@ -2319,6 +2333,7 @@ int main(int argc, char** argv) {
             g_link_objs = (uint32_t)strtoul(next(), nullptr, 0);
         else if (!strcmp(argv[i], "--capture")) a.capture = next();
         else if (!strcmp(argv[i], "--link-host")) a.link_host = next();
+        else if (!strcmp(argv[i], "--host-patch")) a.host_patch = next();
         // --speed that a later --speed does not override (the tests add it
         // for --mode buttons ahead of their own --speed).
         else if (!strcmp(argv[i], "--pace")) pace = atof(next());

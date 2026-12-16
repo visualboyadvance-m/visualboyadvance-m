@@ -2017,7 +2017,9 @@ bool SetLinkServerHost(const char* host)
 
 int GetLinkPlayerId()
 {
-    if (GetLinkMode() == LINK_DISCONNECTED) {
+    // A button press client's save is its own game's, sent to the server and
+    // back: the frontends name battery files after the player otherwise.
+    if (GetLinkMode() == LINK_DISCONNECTED || LinkButtonsClientActive()) {
         return -1;
     } else if (linkid > 0) {
         return linkid;
@@ -2484,6 +2486,7 @@ void CloseLink(void)
 
     if (!linkDriver || !linkDriver->close) {
         LinkButtonsServerStop();
+        LinkButtonsClientRestartGame();
         return; // Nothing to do
     }
 
@@ -2492,6 +2495,7 @@ void CloseLink(void)
     // After the IPC link the helper was on is closed, so that the helper
     // sees this player leave rather than stop answering.
     LinkButtonsServerStop();
+    LinkButtonsClientRestartGame();
 
     return;
 }

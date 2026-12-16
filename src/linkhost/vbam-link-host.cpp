@@ -3,10 +3,11 @@
 //
 // The server's emulator starts it. It loads the other player's game, waits
 // for that player to connect, joins the server's game on the IPC link (the
-// server's emulator has started it, as player 1), and runs the game: the
-// buttons come from the network, and each frame's picture and sound go back.
+// server's emulator has started it, as player 1), and runs the game: its
+// battery save and the buttons come from the network, and each frame's
+// picture and sound, and the save when the game writes it, go back.
 //
-// Usage: vbam-link-host --link cable|rfu|gb --rom FILE [--save FILE]
+// Usage: vbam-link-host --link cable|rfu|gb --rom FILE [--patch FILE]
 //                       [--bios FILE] [--port N] [--bind ADDRESS]
 //                       [--namespace NAME] [--no-upnp]
 //
@@ -15,7 +16,7 @@
 //   connected ADDRESS    the player is in, and the game runs
 //   error MESSAGE        it could not start; it exits
 //   closed MESSAGE       the session is over; it exits
-// and finishes, saving the game, when its stdin closes (the server's
+// and finishes, sending the save back, when its stdin closes (the server's
 // emulator ends the session, or is gone).
 
 #include <chrono>
@@ -52,6 +53,7 @@
 #include "../../third_party/sfml/include/SFML/Network.hpp"
 
 #include "core/base/file_util.h"
+#include "core/base/patch.h"
 #include "core/base/sizes.h"
 #include "core/base/sound_driver.h"
 #include "core/base/system.h"
@@ -218,7 +220,7 @@ bool InputClosed()
 struct Args {
     const char* link = "cable";
     const char* rom = nullptr;
-    const char* save = nullptr;
+    const char* patch = nullptr;
     const char* bios = nullptr;
     unsigned port = 5738;
     const char* bind = "*";
@@ -261,18 +263,24 @@ bool LoadGame(const Args& a, std::string& error)
             error = std::string("cannot load ") + a.rom;
             return false;
         }
+        if (a.patch)
+            gbApplyPatch(a.patch);
         gbGetHardwareType();
         gbCPUInit(nullptr, false);
         soundInit();
         gbReset();
-        if (a.save && !GBSystem.emuReadBattery(a.save))
-            fprintf(stderr, "vbam-link-host: no battery save read from %s\n", a.save);
     } else if (type == IMAGE_GBA) {
         coreOptions.skipBios = true;
         const int size = CPULoadRom(a.rom);
         if (size == 0) {
             error = std::string("cannot load ") + a.rom;
             return false;
+        }
+        if (a.patch) {
+            // As the frontends do.
+            int patched = size;
+            applyPatch(a.patch, &g_rom, &patched);
+            gbaUpdateRomSize(patched);
         }
         flashDetectSaveType(size);
         if (coreOptions.saveType == GBA_SAVE_EEPROM)
@@ -281,23 +289,12 @@ bool LoadGame(const Args& a, std::string& error)
         CPUInit(a.bios ? a.bios : "", a.bios != nullptr);
         soundInit();
         CPUReset();
-        if (a.save && !CPUReadBatteryFile(a.save))
-            fprintf(stderr, "vbam-link-host: no battery save read from %s\n", a.save);
     } else {
         error = std::string(a.rom) + " is not a Game Boy or Game Boy Advance game";
         return false;
     }
     emulating = 1;
     return true;
-}
-
-void SaveGame(const Args& a)
-{
-    if (!a.save)
-        return;
-    const bool ok = g_gb ? GBSystem.emuWriteBattery(a.save) : GBASystem.emuWriteBattery(a.save);
-    if (!ok)
-        fprintf(stderr, "vbam-link-host: cannot write the battery save %s\n", a.save);
 }
 
 void RunFrame()
@@ -332,6 +329,10 @@ const uint8_t* MemoryAt(uint32_t address, int length)
         const uint32_t bank = address >> 16, a = address & 0xffff;
         if (a >= 0xff80 && a + length <= 0xffff)
             return gbMemory ? gbMemory + a : nullptr;
+        if (a >= 0xa000 && a + length <= 0xc000) {
+            const size_t at = (size_t)bank * 0x2000 + (a - 0xa000);
+            return gbRam && at + length <= g_gbCartData.ram_size() ? gbRam + at : nullptr;
+        }
         if (a >= 0xc000 && a + length <= 0xd000)
             return gbMemory ? gbMemory + a : nullptr;
         if (a >= 0xd000 && a + length <= 0xe000) {
@@ -347,6 +348,8 @@ const uint8_t* MemoryAt(uint32_t address, int length)
         return g_internalRAM + (address - 0x03000000);
     if (address >= 0x04000000 && address + length <= 0x04000400 && g_ioMem)
         return g_ioMem + (address - 0x04000000);
+    if (address >= 0x0e000000 && address + length <= 0x0e000000 + (uint32_t)g_flashSize)
+        return flashSaveMemory + (address - 0x0e000000);
     return nullptr;
 }
 
@@ -400,9 +403,23 @@ struct Outgoing {
 
 const size_t kMaxQueued = 512 * 1024;
 
+// The battery save, to the player, whose own it is.
+void QueueSave(Outgoing& out)
+{
+    const std::vector<uint8_t> battery = GetBattery();
+    if (battery.empty())
+        return;
+    sf::Packet packet;
+    packet << (uint8_t)kSave;
+    WriteSave(packet, battery);
+    out.Queue(packet);
+}
+
 // The handshake with a player who has connected: the banner, the player's
-// hello, and the ready packet. false if it is not a player of this version.
-bool Handshake(sf::TcpSocket& socket, uint8_t port, uint32_t& sample_rate, bool& lockstep)
+// hello, which brings the battery save, and the ready packet. false if it is
+// not a player of this version.
+bool Handshake(sf::TcpSocket& socket, uint8_t port, uint32_t& sample_rate, bool& lockstep,
+    SaveUse& save)
 {
     std::random_device rd;
     const uint64_t session = ((uint64_t)rd() << 32) ^ rd() ^ 1;
@@ -412,13 +429,26 @@ bool Handshake(sf::TcpSocket& socket, uint8_t port, uint32_t& sample_rate, bool&
     if (socket.send(banner) != sf::Socket::Status::Done)
         return false;
 
+    // The hello starts at once, but the save in it may take a slow
+    // connection a while.
+    socket.setBlocking(false);
     sf::SocketSelector selector;
     selector.add(socket);
-    if (!selector.wait(sf::seconds(10)))
-        return false;
     sf::Packet hello;
-    if (socket.receive(hello) != sf::Socket::Status::Done)
-        return false;
+    const auto started = std::chrono::steady_clock::now();
+    for (bool first = true;; first = false) {
+        const auto waited = std::chrono::steady_clock::now() - started;
+        if (InputClosed() || waited > std::chrono::seconds(first ? 10 : 60))
+            return false;
+        if (!selector.wait(sf::milliseconds(100)))
+            continue;
+        const sf::Socket::Status st = socket.receive(hello);
+        if (st == sf::Socket::Status::Done)
+            break;
+        if (st == sf::Socket::Status::Disconnected || st == sf::Socket::Status::Error)
+            return false;
+    }
+    socket.setBlocking(true);
     uint32_t magic = 0, version = 0, rate = 0;
     uint64_t sid = 0, rx = 0;
     uint16_t id = 0;
@@ -426,11 +456,21 @@ bool Handshake(sf::TcpSocket& socket, uint8_t port, uint32_t& sample_rate, bool&
     hello >> magic >> version >> sid >> id >> rx >> rate >> step;
     if (!hello || magic != link_banner::kHelloMagic || version != link_banner::kVersion)
         return false;
+    std::string game;
+    std::vector<uint8_t> battery;
+    hello >> game;
+    if (!hello || !ReadSave(hello, battery))
+        return false;
     sample_rate = rate;
     lockstep = step != 0;
+    if (battery.empty())
+        save = game == GameId() ? kSaveNone : kSaveOtherGame;
+    else
+        save = game == GameId() && SetBattery(battery, false) ? kSaveUsed : kSaveOtherGame;
 
     sf::Packet ready;
-    ready << true << false << (uint8_t)(g_gb ? kGb : kGba) << (uint16_t)g_width << (uint16_t)g_height;
+    ready << true << false << (uint8_t)(g_gb ? kGb : kGba) << (uint16_t)g_width << (uint16_t)g_height
+          << (uint8_t)save;
     return socket.send(ready) == sf::Socket::Status::Done;
 }
 
@@ -454,7 +494,7 @@ int main(int argc, char** argv)
         };
         if (!strcmp(argv[i], "--link")) a.link = next();
         else if (!strcmp(argv[i], "--rom")) a.rom = next();
-        else if (!strcmp(argv[i], "--save")) a.save = next();
+        else if (!strcmp(argv[i], "--patch")) a.patch = next();
         else if (!strcmp(argv[i], "--bios")) a.bios = next();
         else if (!strcmp(argv[i], "--port")) a.port = (unsigned)atoi(next());
         else if (!strcmp(argv[i], "--bind")) a.bind = next();
@@ -514,6 +554,7 @@ int main(int argc, char** argv)
     sf::TcpSocket socket;
     uint32_t sample_rate = 44100;
     bool lockstep = false;
+    SaveUse save = kSaveNone;
     for (;;) {
         if (InputClosed()) {
             link_upnp::OnServerClosed();
@@ -530,7 +571,7 @@ int main(int argc, char** argv)
         const uint8_t port = ipc == LINK_RFU_IPC ? link_banner::kWireless
             : ipc == LINK_GAMEBOY_IPC              ? link_banner::kGameBoy
                                                    : link_banner::kCable;
-        if (Handshake(socket, port, sample_rate, lockstep))
+        if (Handshake(socket, port, sample_rate, lockstep, save))
             break;
         socket.disconnect();
     }
@@ -660,11 +701,11 @@ int main(int argc, char** argv)
             fprintf(stderr, "vbam-link-host: frame %u took %lld ms\n", (unsigned)frame_number,
                 (long long)frame_ms);
 
-        // The battery save, a while after the game last wrote it, as the
-        // frontends do.
+        // The battery save, a while after the game last wrote it, so that
+        // it is whole.
         if (systemSaveUpdateCounter > SYSTEM_SAVE_NOT_UPDATED
-            && --systemSaveUpdateCounter <= SYSTEM_SAVE_NOT_UPDATED)
-            SaveGame(a);
+            && --systemSaveUpdateCounter <= SYSTEM_SAVE_NOT_UPDATED && save == kSaveUsed)
+            QueueSave(out);
 
         // Too much still on its way: this frame's picture would only add to
         // the delay.
@@ -698,12 +739,32 @@ int main(int argc, char** argv)
         }
     }
 
-    SaveGame(a);
     {
+        if (systemSaveUpdateCounter > SYSTEM_SAVE_NOT_UPDATED && save == kSaveUsed)
+            QueueSave(out);
         sf::Packet bye;
         bye << (uint8_t)kGoodbye << closed;
         out.Queue(bye);
-        (void)out.Flush(socket, true);
+        if (out.Flush(socket, true)) {
+            // Let the player take it all and close: closing with something
+            // of the player's unread could discard it.
+#if defined(_WIN32)
+            shutdown(socket.getNativeHandle(), SD_SEND);
+#else
+            shutdown(socket.getNativeHandle(), SHUT_WR);
+#endif
+            const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+            sf::SocketSelector selector;
+            selector.add(socket);
+            while (std::chrono::steady_clock::now() < until) {
+                if (!selector.wait(sf::milliseconds(50)))
+                    continue;
+                sf::Packet rest;
+                const sf::Socket::Status st = socket.receive(rest);
+                if (st == sf::Socket::Status::Disconnected || st == sf::Socket::Status::Error)
+                    break;
+            }
+        }
     }
     socket.disconnect();
     CloseLink();

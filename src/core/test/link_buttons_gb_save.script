@@ -1,0 +1,10 @@
+# Button press mode, player 1: the battery save goes to the server before its
+# game's first frame, and comes back once the game has written it. The ROM
+# fills its cartridge's RAM with its own data when it starts
+# (link.buttons.gb.save; the save is "VBAMSAVE" over and over).
+expectsave sent 0 56 42 41 4d 53 41 56 45
+expect arrived 0xa000 56 42 41 4d 53 41 56 45
+expect arrived_end 0xbff8 56 42 41 4d 53 41 56 45
+run 60
+expectsave back 0 c2 d5 1a e9 fb 0c 80 87
+expectsave back_end 0x1ff8 00 00 00 00 00 00 00 00

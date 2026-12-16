@@ -2,6 +2,7 @@
 #define VBAM_CORE_GB_GB_H_
 
 #include <cstdint>
+#include <vector>
 
 #include "core/gb/gbCartData.h"
 
@@ -34,6 +35,12 @@ bool gbLoadRomData(const char* romData, size_t romSize);
 // Attempts to apply `patchName` to the currently loaded ROM. Returns true on
 // success.
 bool gbApplyPatch(const char* patchName);
+
+// The game's battery save, as the battery file holds it (the cartridge's RAM,
+// then its clock). Empty without a battery. gbSetBattery() returns false, and
+// changes nothing, if the save does not fit the game.
+std::vector<uint8_t> gbGetBattery();
+bool gbSetBattery(const std::vector<uint8_t>& battery);
 #endif  // __LIBRETRO__
 
 void gbEmulate(int);
