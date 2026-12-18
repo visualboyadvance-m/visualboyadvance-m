@@ -37,6 +37,8 @@
 #include "core/gba/gbaSound.h"
 #include "core/base/ringbuffer.h"
 #include "wx/config/option-proxy.h"
+#include "core/gba/gba.h"
+#include "wx/emulators.h"
 
 #ifndef kAudioObjectPropertyElementMain
 #define kAudioObjectPropertyElementMain kAudioObjectPropertyElementMaster
@@ -609,7 +611,7 @@ void CoreAudioAudio::write(uint16_t* finalWave, int length) {
     // queue, as in the other drivers: write() takes what fits and drops the rest, and
     // the emulator runs on. Waiting here held a fast-forward to the queue's rate, the
     // nine frames in ten it skips included: 5 fps on the screen and no faster.
-    const bool paced = !coreOptions.speedup && coreOptions.throttle && !gba_joybus_active;
+    const bool paced = !coreOptions.speedup && coreOptions.throttle && !CurrentGBA().gba_joybus_active;
     bool drained;
     {
         std::lock_guard<std::mutex> lock(buffer_mutex);

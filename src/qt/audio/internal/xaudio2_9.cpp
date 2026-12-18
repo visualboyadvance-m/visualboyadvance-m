@@ -29,6 +29,8 @@
 #include "qt/log.h"
 
 #include "qt/audio/internal/xaudio2_9.h"
+#include "core/gba/gba.h"
+#include "qt/emulators.h"
 
 // Windows 10 SDK headers
 #include <xaudio2.h>
@@ -381,7 +383,7 @@ void XAudio2_9_Output::write(uint16_t* finalWave, int) {
             }
             break;
         } else {
-            if (!coreOptions.speedup && coreOptions.throttle && !gba_joybus_active) {
+            if (!coreOptions.speedup && coreOptions.throttle && !CurrentGBA().gba_joybus_active) {
                 DWORD wait_result = WaitForSingleObject(notify->hBufferEndEvent, 200);
                 if (wait_result == WAIT_TIMEOUT) {
                     if (!device_changed) {

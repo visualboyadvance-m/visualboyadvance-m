@@ -62,7 +62,7 @@ int l_save(lua_State* L) {
     if (!e) return 0;
     std::string slot = luaL_checkstring(L, 1);
     e->DispatchSaveStateBefore(slot);
-    bool ok = gbRom ? CurrentGB().gbWriteSaveState(SlotPath(slot).c_str())
+    bool ok = CurrentGB().gbRom ? CurrentGB().gbWriteSaveState(SlotPath(slot).c_str())
                     : CurrentGBA().CPUWriteState(SlotPath(slot).c_str());
     e->DispatchSaveStateAfter(slot);
     lua_pushboolean(L, ok ? 1 : 0);
@@ -74,7 +74,7 @@ int l_load(lua_State* L) {
     if (!e) return 0;
     std::string slot = luaL_checkstring(L, 1);
     e->DispatchLoadStateBefore(slot);
-    bool ok = gbRom ? CurrentGB().gbReadSaveState(SlotPath(slot).c_str())
+    bool ok = CurrentGB().gbRom ? CurrentGB().gbReadSaveState(SlotPath(slot).c_str())
                     : CurrentGBA().CPUReadState(SlotPath(slot).c_str());
     e->DispatchLoadStateAfter(slot);
     lua_pushboolean(L, ok ? 1 : 0);

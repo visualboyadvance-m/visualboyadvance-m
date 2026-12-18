@@ -856,10 +856,10 @@ int ReadOpts(int argc, char ** argv)
 		case 'p':
 #ifdef PROFILING
 			if (optarg) {
-				cpuEnableProfiling(atoi(optarg));
+				CurrentGBA().cpuEnableProfiling(atoi(optarg));
 			}
 			else
-				cpuEnableProfiling(100);
+				CurrentGBA().cpuEnableProfiling(100);
 #endif
 			break;
 		case 'S':

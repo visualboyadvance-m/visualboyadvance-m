@@ -27,6 +27,8 @@
 #include "qt/config/option-proxy.h"
 #include "qt/log.h"
 #include "qt/main-window.h"
+#include "core/gba/gba.h"
+#include "qt/emulators.h"
 
 extern bool soundBufferLow;
 
@@ -322,7 +324,7 @@ void DirectSound::write(uint16_t* finalWave, int) {
     LPVOID lpvPtr2;
     DWORD dwBytes2 = 0;
 
-    if (!coreOptions.speedup && coreOptions.throttle && !gba_joybus_active) {
+    if (!coreOptions.speedup && coreOptions.throttle && !CurrentGBA().gba_joybus_active) {
         hr = dsbSecondary->GetStatus(&status);
 
         if (status & DSBSTATUS_PLAYING) {

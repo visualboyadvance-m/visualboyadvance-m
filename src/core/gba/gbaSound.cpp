@@ -342,6 +342,10 @@ static int gba_to_gb_sound(int addr)
 
 void soundEvent8(uint32_t address, uint8_t data)
 {
+    // Only a GBA makes these calls; the check is for the compiler.
+    uint8_t* const io = gbaCurrentIoMem();
+    if (!io)
+        return;
     int gb_addr = gba_to_gb_sound(address);
     if (gb_addr) {
         // SOUNDCNT_X (NR52) bit 7 = master sound enable. On a 1→0
@@ -352,7 +356,7 @@ void soundEvent8(uint32_t address, uint8_t data)
         // kills the PSG channels at the gb_apu level). We mirror
         // the FIFO reset and the SOUNDCNT_L zeroing here.
         if (address == NR52) {
-            const bool old_me = (gbaCurrentIoMem()[NR52] & 0x80) != 0;
+            const bool old_me = (io[NR52] & 0x80) != 0;
             const bool new_me = (data & 0x80) != 0;
             if (old_me && !new_me) {
                 for (int i = 0; i < 2; ++i) {
@@ -366,14 +370,14 @@ void soundEvent8(uint32_t address, uint8_t data)
                 }
                 // Zero SOUNDCNT_L (NR50/NR51 = DMG channel volumes
                 // and channel-to-output mapping).
-                gbaCurrentIoMem()[NR50] = 0;
-                gbaCurrentIoMem()[NR51] = 0;
+                io[NR50] = 0;
+                io[NR51] = 0;
                 gb_apu->write_register(soundTicks, 0xFF24, 0);
                 gb_apu->write_register(soundTicks, 0xFF25, 0);
             }
         }
 
-        gbaCurrentIoMem()[address] = data;
+        io[address] = data;
         gb_apu->write_register(soundTicks, gb_addr, data);
 
         if (address == NR52) {
@@ -422,7 +426,11 @@ static void apply_volume(bool apu_only = false)
 
 static void write_SGCNT0_H(int data)
 {
-    WRITE16LE(&gbaCurrentIoMem()[SGCNT0_H], data & 0x770F);
+    // Only a GBA makes these calls; the check is for the compiler.
+    uint8_t* const io = gbaCurrentIoMem();
+    if (!io)
+        return;
+    WRITE16LE(&io[SGCNT0_H], data & 0x770F);
     pcm[0].write_control(data);
     pcm[1].write_control(data >> 4);
     apply_volume(true);
@@ -430,13 +438,17 @@ static void write_SGCNT0_H(int data)
 
 void soundEvent16(uint32_t address, uint16_t data)
 {
+    // Only a GBA makes these calls; the check is for the compiler.
+    uint8_t* const io = gbaCurrentIoMem();
+    if (!io)
+        return;
     // g_ioMem is allocated by CPUInit()/CPUReset() before any register write
     // reaches here, but it is a global initialized to null, and under LTO gcc
     // propagates that initializer into this function when it is inlined into
     // CPUUpdateRegister(). The writes below then look like stores through a
     // null pointer ("writing 2 bytes into a region of size 0"). The check is
     // cheap, states the invariant, and gives gcc the fact it is missing.
-    VBAM_CHECK(gbaCurrentIoMem());
+    VBAM_CHECK(io);
 
     switch (address) {
     case SGCNT0_H:
@@ -446,18 +458,18 @@ void soundEvent16(uint32_t address, uint16_t data)
     case FIFOA_L:
     case FIFOA_H:
         pcm[0].write_fifo(data);
-        WRITE16LE(&gbaCurrentIoMem()[address], data);
+        WRITE16LE(&io[address], data);
         break;
 
     case FIFOB_L:
     case FIFOB_H:
         pcm[1].write_fifo(data);
-        WRITE16LE(&gbaCurrentIoMem()[address], data);
+        WRITE16LE(&io[address], data);
         break;
 
     case SOUNDBIAS:
         data &= 0xC3FF;
-        WRITE16LE(&gbaCurrentIoMem()[address], data);
+        WRITE16LE(&io[address], data);
         break;
 
     default:
@@ -475,6 +487,10 @@ void soundTimerOverflow(int timer)
 
 uint8_t soundReadNR52()
 {
+    // Only a GBA makes these calls; the check is for the compiler.
+    uint8_t* const io = gbaCurrentIoMem();
+    if (!io)
+        return 0;
     // SOUNDCNT_X (NR52) compose-and-writeback helper. This is the
     // single source of truth for what bits 0-3 of NR52 should hold;
     // every other path that needs g_ioMem[NR52] to reflect the live
@@ -514,11 +530,11 @@ uint8_t soundReadNR52()
     // Real HW's bits 0-3 are combinational rather than stored, so this
     // writeback is consistent with HW behavior, not a workaround.
     if (!gb_apu)
-        return gbaCurrentIoMem()[NR52];
+        return io[NR52];
     const uint8_t apu_status = gb_apu->read_register(soundTicks, 0xFF26);
-    const uint8_t master = gbaCurrentIoMem()[NR52] & 0x80;
+    const uint8_t master = io[NR52] & 0x80;
     const uint8_t composed = (uint8_t)((apu_status & 0x0F) | master);
-    gbaCurrentIoMem()[NR52] = composed;
+    io[NR52] = composed;
     return composed;
 }
 
@@ -957,7 +973,8 @@ static variable_desc gba_state[] = {
 
 void remake_stereo_buffer()
 {
-    if (!gbaCurrentIoMem())
+    uint8_t* const io = gbaCurrentIoMem();
+    if (!io)
         return;
 
     // Clears pointers kept to old stereo_buffer
@@ -985,16 +1002,16 @@ void remake_stereo_buffer()
         const int gb_reg = gba_to_gb_sound(addr);
 
         if (addr == NR52)
-            gbaCurrentIoMem()[addr] |= 0x80;
+            io[addr] |= 0x80;
 
         if (gb_reg >= 0xFF10) {
-            state.apu.regs[gb_reg - 0xFF10] = gbaCurrentIoMem()[addr];
+            state.apu.regs[gb_reg - 0xFF10] = io[addr];
         }
     }
 
     // Reapply wave RAM
-    memcpy(&state.apu.regs[0x20], &gbaCurrentIoMem()[0x90], 0x10);
-    memcpy(&state.apu.regs[0x30], &gbaCurrentIoMem()[0x90], 0x10);
+    memcpy(&state.apu.regs[0x20], &io[0x90], 0x10);
+    memcpy(&state.apu.regs[0x30], &io[0x90], 0x10);
 
     // PCM
     pcm[0].which = 0;
@@ -1003,7 +1020,7 @@ void remake_stereo_buffer()
 
     // Volume Level
     gb_apu->load_state(state.apu);
-    write_SGCNT0_H(READ16LE(&gbaCurrentIoMem()[SGCNT0_H]) & 0x770F);
+    write_SGCNT0_H(READ16LE(&io[SGCNT0_H]) & 0x770F);
 
     apply_muting();
     apply_volume();
@@ -1060,6 +1077,10 @@ static void skip_read(gzFile in, int count)
 
 static void soundReadGameOld(gzFile in, int version)
 {
+    // Only a GBA makes these calls; the check is for the compiler.
+    uint8_t* const io = gbaCurrentIoMem();
+    if (!io)
+        return;
     // Read main data
     utilReadData(in, old_gba_state);
     skip_read(in, 6 * 735 + 2 * 735);
@@ -1073,18 +1094,18 @@ static void soundReadGameOld(gzFile in, int version)
         NR50, NR51, NR52,
     };
 
-    gbaCurrentIoMem()[NR52] |= 0x80; // old sound played even when this wasn't set (power on)
+    io[NR52] |= 0x80; // old sound played even when this wasn't set (power on)
 
     for (const int gba_reg: regs_to_copy) {
         const int gb_reg = gba_to_gb_sound(gba_reg);
         if (gb_reg >= 0xFF10) {
-            state.apu.regs[gb_reg - 0xFF10] = gbaCurrentIoMem()[gba_reg];
+            state.apu.regs[gb_reg - 0xFF10] = io[gba_reg];
         }
     }
 
     // Copy wave RAM to both banks
-    memcpy(&state.apu.regs[0x20], &gbaCurrentIoMem()[0x90], 0x10);
-    memcpy(&state.apu.regs[0x30], &gbaCurrentIoMem()[0x90], 0x10);
+    memcpy(&state.apu.regs[0x20], &io[0x90], 0x10);
+    memcpy(&state.apu.regs[0x30], &io[0x90], 0x10);
 
     // Read both banks of wave RAM if available
     if (version >= SAVE_GAME_VERSION_3)

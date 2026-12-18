@@ -41,18 +41,18 @@ namespace {
 
 using lua_internal::EngineFromState;
 
-inline bool IsGameBoy() { return gbRom != nullptr; }
+inline bool IsGameBoy() { return CurrentGB().gbRom != nullptr; }
 
 uint8_t ReadByte(uint32_t a) {
     if (IsGameBoy()) return CurrentGB().gbReadMemory(static_cast<uint16_t>(a));
-    return CPUReadByte(a);
+    return CurrentGBA().CPUReadByte(a);
 }
 uint16_t ReadWord(uint32_t a) {
     if (IsGameBoy()) {
         return static_cast<uint16_t>(CurrentGB().gbReadMemory(static_cast<uint16_t>(a))) |
                (static_cast<uint16_t>(CurrentGB().gbReadMemory(static_cast<uint16_t>(a + 1))) << 8);
     }
-    return static_cast<uint16_t>(CPUReadHalfWord(a));
+    return static_cast<uint16_t>(CurrentGBA().CPUReadHalfWord(a));
 }
 uint32_t ReadDword(uint32_t a) {
     if (IsGameBoy()) {
@@ -61,11 +61,11 @@ uint32_t ReadDword(uint32_t a) {
               (static_cast<uint32_t>(CurrentGB().gbReadMemory(static_cast<uint16_t>(a + 2))) << 16)|
               (static_cast<uint32_t>(CurrentGB().gbReadMemory(static_cast<uint16_t>(a + 3))) << 24);
     }
-    return CPUReadMemory(a);
+    return CurrentGBA().CPUReadMemory(a);
 }
 void WriteByte(uint32_t a, uint8_t v) {
     if (IsGameBoy()) { CurrentGB().gbWriteMemory(static_cast<uint16_t>(a), v); return; }
-    CPUWriteByte(a, v);
+    CurrentGBA().CPUWriteByte(a, v);
 }
 void WriteWord(uint32_t a, uint16_t v) {
     if (IsGameBoy()) {
@@ -73,7 +73,7 @@ void WriteWord(uint32_t a, uint16_t v) {
         CurrentGB().gbWriteMemory(static_cast<uint16_t>(a + 1), (v >> 8) & 0xff);
         return;
     }
-    CPUWriteHalfWord(a, v);
+    CurrentGBA().CPUWriteHalfWord(a, v);
 }
 void WriteDword(uint32_t a, uint32_t v) {
     if (IsGameBoy()) {
@@ -83,7 +83,7 @@ void WriteDword(uint32_t a, uint32_t v) {
         CurrentGB().gbWriteMemory(static_cast<uint16_t>(a + 3), (v >> 24) & 0xff);
         return;
     }
-    CPUWriteMemory(a, v);
+    CurrentGBA().CPUWriteMemory(a, v);
 }
 
 int l_readbyte (lua_State* L) {

@@ -25,6 +25,8 @@
 #include "qt/log.h"
 
 #include "qt/audio/internal/xaudio2_7.h"
+#include "core/gba/gba.h"
+#include "qt/emulators.h"
 
 namespace audio {
 namespace internal {
@@ -423,7 +425,7 @@ void XAudio2_7_Output::write(uint16_t* finalWave, int) {
             }
             break;
         } else {
-            if (!coreOptions.speedup && coreOptions.throttle && !gba_joybus_active) {
+            if (!coreOptions.speedup && coreOptions.throttle && !CurrentGBA().gba_joybus_active) {
                 DWORD wait_result = WaitForSingleObject(notify->hBufferEndEvent, 200);
                 if (wait_result == WAIT_TIMEOUT) {
                     // Timeout likely means device is gone or unresponsive

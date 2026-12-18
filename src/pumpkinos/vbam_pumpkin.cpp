@@ -340,10 +340,10 @@ void PumpkinHost::DrawScreen(void) {
 
 void PumpkinHost::GbBorderOn(void) {
     gbBorderOn = true;
-    emuWidth = gbBorderLineSkip = (int)kSGBWidth;
+    emuWidth = CurrentGB().gbBorderLineSkip = (int)kSGBWidth;
     emuHeight = (int)kSGBHeight;
-    gbBorderColumnSkip = (int)(kSGBWidth - kGBWidth) >> 1;
-    gbBorderRowSkip = (int)(kSGBHeight - kGBHeight) >> 1;
+    CurrentGB().gbBorderColumnSkip = (int)(kSGBWidth - kGBWidth) >> 1;
+    CurrentGB().gbBorderRowSkip = (int)(kSGBHeight - kGBHeight) >> 1;
     updateScale();
 }
 
@@ -411,8 +411,8 @@ static bool saveRamPtr(uint8_t** ptr, int* size) {
         }
     }
 
-    if (g_gbCartData.has_battery() && gbRam) {
-        *ptr = gbRam;
+    if (g_gbCartData.has_battery() && CurrentGB().gbRam) {
+        *ptr = CurrentGB().gbRam;
         *size = (int)g_gbCartData.ram_size();
         return true;
     }
@@ -562,12 +562,12 @@ static void load_image_preferences(void) {
             break;
         case GBA_SAVE_FLASH:
             coreOptions.saveType = GBA_SAVE_FLASH;
-            flashSetSize(saveSize);
+            CurrentGBA().flashSetSize(saveSize);
             break;
         case GBA_SAVE_EEPROM:
         case GBA_SAVE_EEPROM_SENSOR:
             coreOptions.saveType = saveType;
-            eepromSetSize(saveSize);
+            CurrentGBA().eepromSetSize(saveSize);
             break;
         case GBA_SAVE_NONE:
             coreOptions.saveType = GBA_SAVE_NONE;
@@ -579,15 +579,15 @@ static void load_image_preferences(void) {
     }
 
     coreOptions.rtcEnabled = hasRtc;
-    rtcEnable(hasRtc);
+    CurrentGBA().rtcEnable(hasRtc);
 
     // Game codes starting with 'R' or 'V' have rumble support.
     hasRumble = (buffer[0] == 'R') || (buffer[0] == 'V');
-    rtcEnableRumble(!hasRtc && hasRumble);
+    CurrentGBA().rtcEnableRumble(!hasRtc && hasRumble);
 
     // Game codes starting with 'F' are classic/famicom games.
     coreOptions.mirroringEnable = (buffer[0] == 'F');
-    doMirroring(coreOptions.mirroringEnable);
+    CurrentGBA().doMirroring(coreOptions.mirroringEnable);
 
     debug(DEBUG_INFO, VBAM_TAG, "saveType %d rtc %d mirroring %d",
           coreOptions.saveType, coreOptions.rtcEnabled, coreOptions.mirroringEnable ? 1 : 0);
@@ -626,42 +626,42 @@ static bool loadRom(const char* name) {
         const char* ext = getExt(name);
         coreOptions.cpuIsMultiBoot = (ext && !StrCaselessCompare(ext, "mb"));
 
-        romSize = CPULoadRomData((const char*)data, (int)fsize);
+        romSize = CurrentGBA().CPULoadRomData((const char*)data, (int)fsize);
         free(data);
         if (!romSize) return false;
 
         core = &CurrentGBA();
         load_image_preferences();
         soundSetSampleRate(SAMPLERATE);
-        CPUInit(NULL, false);  // HLE BIOS
+        CurrentGBA().CPUInit(NULL, false);  // HLE BIOS
         emuWidth = 240;
         emuHeight = 160;
-        CPUReset();
+        CurrentGBA().CPUReset();
     } else {
-        bool ok = gbLoadRomData((const char*)data, fsize);
+        bool ok = CurrentGB().gbLoadRomData((const char*)data, fsize);
         free(data);
         if (!ok) return false;
 
         romSize = (int)fsize;
         core = &CurrentGB();
         gbBorderOn = false;  // systemGbBorderOn() re-enables it if the game asks
-        gbGetHardwareType();
-        gbCPUInit(NULL, false);
+        CurrentGB().gbGetHardwareType();
+        CurrentGB().gbCPUInit(NULL, false);
 
         if (gbBorderOn) {
-            emuWidth = gbBorderLineSkip = (int)kSGBWidth;
+            emuWidth = CurrentGB().gbBorderLineSkip = (int)kSGBWidth;
             emuHeight = (int)kSGBHeight;
-            gbBorderColumnSkip = (int)(kSGBWidth - kGBWidth) >> 1;
-            gbBorderRowSkip = (int)(kSGBHeight - kGBHeight) >> 1;
+            CurrentGB().gbBorderColumnSkip = (int)(kSGBWidth - kGBWidth) >> 1;
+            CurrentGB().gbBorderRowSkip = (int)(kSGBHeight - kGBHeight) >> 1;
         } else {
-            emuWidth = gbBorderLineSkip = (int)kGBWidth;
+            emuWidth = CurrentGB().gbBorderLineSkip = (int)kGBWidth;
             emuHeight = (int)kGBHeight;
-            gbBorderColumnSkip = gbBorderRowSkip = 0;
+            CurrentGB().gbBorderColumnSkip = CurrentGB().gbBorderRowSkip = 0;
         }
 
-        gbSoundSetSampleRate(SAMPLERATE);
-        gbSoundSetDeclicking(1);
-        gbReset();
+        CurrentGB().gbSoundSetSampleRate(SAMPLERATE);
+        CurrentGB().gbSoundSetDeclicking(1);
+        CurrentGB().gbReset();
     }
 
     updateScale();

@@ -32,6 +32,8 @@
 #include "qt/config/option-proxy.h"
 #include "qt/config/strutils.h"
 #include "qt/log.h"
+#include "core/gba/gba.h"
+#include "qt/emulators.h"
 
 namespace audio {
 namespace internal {
@@ -379,7 +381,7 @@ void FAudio_Output::write(uint16_t* finalWave, int) {
             break;
         } else {
             // the maximum number of buffers is currently queued
-            if (!coreOptions.speedup && coreOptions.throttle && !gba_joybus_active) {
+            if (!coreOptions.speedup && coreOptions.throttle && !CurrentGBA().gba_joybus_active) {
                 // wait for one buffer to finish playing
                 if (!notify.WaitForSignal()) {
                     device_changed = true;
