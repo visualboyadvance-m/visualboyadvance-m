@@ -268,10 +268,15 @@ typedef struct {
     uint32_t data[255];
 } rfu_datarec;
 
-extern uint8_t gbSIO_SC;
-extern bool LinkIsWaiting;
-extern bool LinkFirstTime;
-extern bool EmuReseted;
+// The Game Boy serial port's state on the link, which the GB core keeps
+// up to date (gbLinkFlags()).
+struct GbLinkFlags {
+    uint8_t sio_sc = 0;      // SC as the last transfer started
+    bool reset = true;       // the game was reset: its next SC write starts over
+    bool waiting = false;    // a transfer is armed
+    bool first_time = true;  // the next external-clock transfer is the first
+};
+extern GbLinkFlags& gbLinkFlags();
 extern void gbInitLink();
 extern uint8_t gbStartLink(uint8_t b);
 extern uint16_t gbLinkUpdate(uint8_t b, int gbSerialOn);
@@ -293,5 +298,26 @@ extern uint8_t gbStartLinkIPC(uint8_t b);
 extern uint16_t gbLinkUpdateIPC(uint8_t b, int gbSerialOn);
 
 extern void BootLink(int m_type, const char* host, bool m_hacks, int m_numplayers);
+
+/**
+ * Links of their own, for emulators in other threads of this process: the
+ * link functions above act on the link of the calling thread, which is the
+ * process's own link unless a LinkScope on the thread has given it another.
+ * Button press mode runs the other player's game so (linkButtons.cpp).
+ */
+class Link;
+extern Link* NewLink();
+extern void DeleteLink(Link* link);
+
+class LinkScope {
+public:
+    explicit LinkScope(Link* link);
+    ~LinkScope();
+    LinkScope(const LinkScope&) = delete;
+    LinkScope& operator=(const LinkScope&) = delete;
+
+private:
+    Link* previous_;
+};
 
 #endif // VBAM_CORE_GBA_GBALINK_H_

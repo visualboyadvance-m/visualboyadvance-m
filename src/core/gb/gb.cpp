@@ -1648,16 +1648,16 @@ void GB::gbWriteMemory(uint16_t address, uint8_t value)
         gbSerialMasterWait = 0;
         gbSerialEdgesLeft = 0;
 #ifndef NO_LINK
-        // The link's flags are the process's, for the one game on the
-        // link: other emulators, with no link, leave them alone, and
+        // The flags are the thread's link's (gbLinkFlags()), for the one
+        // game on it: other emulators, with no link, leave them alone, and
         // gbInitLink*() sets them when a link starts.
         const bool linked = GetLinkMode() != LINK_DISCONNECTED;
         //trying to detect whether the game has exited multiplay mode, pokemon blue start w/ 0x7e while pocket racing start w/ 0x7c
-        if (linked && (EmuReseted || (gbMemory[0xff02] & 0x7c) || (value & 0x7c) || (!(value & 0x81)))) {
-            LinkFirstTime = true;
+        if (linked && (gbLinkFlags().reset || (gbMemory[0xff02] & 0x7c) || (value & 0x7c) || (!(value & 0x81)))) {
+            gbLinkFlags().first_time = true;
         }
         if (linked)
-            EmuReseted = false;
+            gbLinkFlags().reset = false;
         gbMemory[0xff02] = value;
         if (gbSerialOn && (GetLinkMode() == LINK_GAMEBOY_IPC || GetLinkMode() == LINK_GAMEBOY_SOCKET
         || GetLinkMode() == LINK_DISCONNECTED || coreOptions.gbPrinterEnabled)) {
@@ -1665,7 +1665,7 @@ void GB::gbWriteMemory(uint16_t address, uint8_t value)
             gbSerialTicks = GBSERIAL_CLOCK_TICKS;
 
             if (linked)
-                LinkIsWaiting = true;
+                gbLinkFlags().waiting = true;
 
             //Do data exchange, master initiate the transfer
             //may cause visual artifact if not processed immediately, is it due to IRQ stuff or invalid data being exchanged?
@@ -1688,7 +1688,7 @@ void GB::gbWriteMemory(uint16_t address, uint8_t value)
                     // shifts it in bit by bit at each serial-clock
                     // falling edge.
                     if (gbSerialFunction) {
-                        gbSIO_SC = value;
+                        gbLinkFlags().sio_sc = value;
                         gbSerialShiftIn = gbSerialFunction(gbMemory[0xff01]);
                     } else
                         gbSerialShiftIn = 0xff;
@@ -1718,7 +1718,7 @@ void GB::gbWriteMemory(uint16_t address, uint8_t value)
                     gbSerialMasterWait = 1;
                 } else {
                     if (gbSerialFunction) {
-                        gbSIO_SC = value;
+                        gbLinkFlags().sio_sc = value;
                         gbMemory[0xff01] = gbSerialFunction(gbMemory[0xff01]); //gbSerialFunction/gbStartLink/gbPrinter
                     } else
                         gbMemory[0xff01] = 0xff;
@@ -1734,7 +1734,7 @@ void GB::gbWriteMemory(uint16_t address, uint8_t value)
                     gbMemory[0xff01] = dat;
                     gbMemory[0xff02] &= 0x7f;
                     gbSerialOn = 0;
-                    LinkIsWaiting = false;
+                    gbLinkFlags().waiting = false;
                     gbMemory[0xff0f] = register_IF |= 8;
                 }
             }
@@ -3404,7 +3404,7 @@ void GB::gbReset()
 {
 #ifndef NO_LINK
     if (GetLinkMode() == LINK_GAMEBOY_IPC || GetLinkMode() == LINK_GAMEBOY_SOCKET) {
-        EmuReseted = true;
+        gbLinkFlags().reset = true;
         gbInitLink();
     }
 #endif
@@ -5766,10 +5766,10 @@ void GB::gbEmulate(int ticksToStop)
                             if (gbSerialBits >= 8) {
                                 // end of transmission
                                 uint16_t dat = 0;
-                                if (LinkIsWaiting)
+                                if (gbLinkFlags().waiting)
                                     if (gbSerialFunction) { // external device
-                                        gbSIO_SC = gbMemory[0xff02];
-                                        if (!LinkFirstTime) {
+                                        gbLinkFlags().sio_sc = gbMemory[0xff02];
+                                        if (!gbLinkFlags().first_time) {
                                             dat = (gbSerialFunction(gbMemory[0xff01]) << 8) | 1;
                                         } else //external clock not suppose to start a transfer, but there are time where both side using external clock and couldn't communicate properly
                                         {
