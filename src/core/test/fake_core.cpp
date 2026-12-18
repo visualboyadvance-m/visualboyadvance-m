@@ -33,7 +33,6 @@ int systemBlueShift;
 int systemColorDepth;
 int systemVerbose;
 int systemFrameSkip;
-int systemSaveUpdateCounter;
 int systemSpeed;
 
 int emulating = 0;

@@ -95,7 +95,7 @@ void GB::gbSoundTick(int st)
         // Run sound hardware to present
         end_frame((blip_time_t)(st * ticks_to_time));
 
-        flush_samples(stereo_buffer);
+        flush_samples(*this, stereo_buffer);
 
         // Update effects config if it was changed
         if (memcmp(&gb_effects_config_current, &gb_effects_config,
@@ -183,7 +183,9 @@ void GB::gbSoundReset()
     gb_remake_stereo_buffer();
     reset_apu();
 
-    soundPaused = 1;
+    // The sound pause is the player's emulator's.
+    if (emuIsMain)
+        soundPaused = 1;
 
     // Power the APU on first. If we don't, all subsequent writes to
     // sound registers get dropped by the APU (Gb_Apu::write_register

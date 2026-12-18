@@ -855,8 +855,8 @@ unsigned int SearchResults;
 
 unsigned int AddressToGBA(uint8_t* mem)
 {
-    if (mem >= &g_bios[0] && mem <= &g_bios[0x3fff])
-        return (unsigned int)(0x00000000 + (mem - &g_bios[0]));
+    if (mem >= &g_debuggerGBA->g_bios[0] && mem <= &g_debuggerGBA->g_bios[0x3fff])
+        return (unsigned int)(0x00000000 + (mem - &g_debuggerGBA->g_bios[0]));
     else if (mem >= &g_debuggerGBA->g_workRAM[0] && mem <= &g_debuggerGBA->g_workRAM[0x3ffff])
         return (unsigned int)(0x02000000 + (mem - &g_debuggerGBA->g_workRAM[0]));
     else if (mem >= &g_debuggerGBA->g_internalRAM[0] && mem <= &g_debuggerGBA->g_internalRAM[0x7fff])
@@ -890,8 +890,8 @@ void debuggerDoSearch()
                 SearchStart = 0x02000000;
                 continue;
             } else {
-                start = g_bios + (SearchStart & 0x3FFF);
-                end = g_bios + 0x3FFF;
+                start = g_debuggerGBA->g_bios + (SearchStart & 0x3FFF);
+                end = g_debuggerGBA->g_bios + 0x3FFF;
                 break;
             };
         case 2:

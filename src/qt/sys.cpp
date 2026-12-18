@@ -651,7 +651,6 @@ void QtHost::ShowSpeed(int speed)
     frames = 0;
 }
 
-int systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
 
 void QtHost::TenFrames() {
     GameArea* panel = CurrentPanel();
@@ -713,10 +712,10 @@ void QtHost::TenFrames() {
             panel->do_rewind = true;
     }
 
-    if (--systemSaveUpdateCounter == SYSTEM_SAVE_NOT_UPDATED)
+    if (--ActiveSaveUpdateCounter() == SYSTEM_SAVE_NOT_UPDATED)
         panel->SaveBattery();
-    else if (systemSaveUpdateCounter < SYSTEM_SAVE_NOT_UPDATED)
-        systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
+    else if (ActiveSaveUpdateCounter() < SYSTEM_SAVE_NOT_UPDATED)
+        ActiveSaveUpdateCounter() = SYSTEM_SAVE_NOT_UPDATED;
 }
 
 void QtHost::Frame()
@@ -1600,6 +1599,16 @@ GBA& CurrentGBA()
 {
     static GBA* gba = new GBA(&g_host_instance);
     return *gba;
+}
+
+int& ActiveSaveUpdateCounter()
+{
+    static int none;
+    GameArea* ga = CurrentPanel();
+    if (ga && ga->emusys)
+        return ga->emusys->systemSaveUpdateCounter;
+    none = SYSTEM_SAVE_NOT_UPDATED;
+    return none;
 }
 
 uint8_t*& ActivePix()

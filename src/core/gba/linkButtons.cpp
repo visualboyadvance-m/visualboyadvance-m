@@ -80,7 +80,7 @@ std::vector<uint8_t> GetBattery()
     GBA* gba = gbaCurrent();
     if (!gba || !gba->g_rom)
         return {};
-    const int type = coreOptions.saveType;
+    const int type = gba->saveType;
     if (gba->eepromInUse || type == GBA_SAVE_EEPROM || type == GBA_SAVE_EEPROM_SENSOR) {
         // Until the game has used it the EEPROM's size is a guess: send all
         // of it if there is anything past the smaller size.
@@ -108,11 +108,12 @@ bool SetBattery(const std::vector<uint8_t>& battery, bool in_use)
         return false;
     // The size says what kind of memory it is, as it does for a battery file.
     const int size = (int)battery.size();
+    int type = gba->saveType;
     switch (size) {
     case SIZE_EEPROM_512:
     case SIZE_EEPROM_8K:
-        if (coreOptions.saveType != GBA_SAVE_EEPROM_SENSOR)
-            coreOptions.saveType = GBA_SAVE_EEPROM;
+        if (type != GBA_SAVE_EEPROM_SENSOR)
+            type = GBA_SAVE_EEPROM;
         gba->eepromSetSize(size);
         memset(gba->eepromData, 0xff, SIZE_EEPROM_8K);
         memcpy(gba->eepromData, battery.data(), battery.size());
@@ -120,12 +121,12 @@ bool SetBattery(const std::vector<uint8_t>& battery, bool in_use)
             gba->eepromInUse = true;
         break;
     case SIZE_SRAM:
-        coreOptions.saveType = GBA_SAVE_SRAM;
+        type = GBA_SAVE_SRAM;
         memcpy(gba->flashSaveMemory, battery.data(), battery.size());
         break;
     case SIZE_FLASH512:
     case SIZE_FLASH1M:
-        coreOptions.saveType = GBA_SAVE_FLASH;
+        type = GBA_SAVE_FLASH;
         // Before the data: it copies one half over the other.
         gba->flashSetSize(size);
         memcpy(gba->flashSaveMemory, battery.data(), battery.size());
@@ -133,7 +134,7 @@ bool SetBattery(const std::vector<uint8_t>& battery, bool in_use)
     default:
         return false;
     }
-    gba->SetSaveType(coreOptions.saveType);
+    gba->SetSaveType(type);
     return true;
 }
 
@@ -237,7 +238,10 @@ void ClientTakeSave(sf::Packet& packet)
     if (GameId() != client.game || !SetBattery(battery, true))
         return;
     // At the frontend's next look, rather than the usual while after.
-    systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED + 1;
+    if (GB* gb = gbCurrent(); gb && gb->gbRom)
+        gb->systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED + 1;
+    else if (GBA* gba = gbaCurrent())
+        gba->systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED + 1;
     restart_game = client.game;
 }
 
@@ -841,7 +845,7 @@ void LinkButtonsClientFrame(Emulator& emu, bool gb)
         ClientLost(_("Another game was loaded: the link is closed."));
     }
     // The cores' own frames call this, for the frontend to write the save.
-    if (systemSaveUpdateCounter > SYSTEM_SAVE_NOT_UPDATED)
+    if (emu.systemSaveUpdateCounter > SYSTEM_SAVE_NOT_UPDATED)
         emu.host()->TenFrames();
     uint32_t buttons = 0;
     if (emu.host()->ReadJoypads())
@@ -900,13 +904,16 @@ void LinkButtonsClientRestartGame()
     if (game.empty() || !emulating || GameId() != game)
         return;
     // A reset forgets that there is a save to write.
-    const int save_counter = systemSaveUpdateCounter;
     GB* gb = gbCurrent();
-    if (gb && gb->gbRom)
+    if (gb && gb->gbRom) {
+        const int save_counter = gb->systemSaveUpdateCounter;
         gb->emuReset();
-    else if (GBA* gba = gbaCurrent())
+        gb->systemSaveUpdateCounter = save_counter;
+    } else if (GBA* gba = gbaCurrent()) {
+        const int save_counter = gba->systemSaveUpdateCounter;
         gba->CPUReset();
-    systemSaveUpdateCounter = save_counter;
+        gba->systemSaveUpdateCounter = save_counter;
+    }
     systemScreenMessage(_("The game restarted with the save from the link."));
 }
 

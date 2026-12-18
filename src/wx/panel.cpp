@@ -1239,7 +1239,7 @@ void GameArea::LoadGame(const wxString& load_path)
         }
 
         // forget old save writes
-        systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
+        ActiveSaveUpdateCounter() = SYSTEM_SAVE_NOT_UPDATED;
     }
 
     // do an immediate rewind save
@@ -1421,7 +1421,7 @@ void GameArea::UnloadGame(bool destruct)
 
     // if timer was counting down for save, go ahead and save
     // this might not be safe, though..
-    if (systemSaveUpdateCounter > SYSTEM_SAVE_NOT_UPDATED) {
+    if (ActiveSaveUpdateCounter() > SYSTEM_SAVE_NOT_UPDATED) {
         SaveBattery();
     }
 
@@ -1521,7 +1521,7 @@ bool GameArea::LoadState(const wxFileName& fname)
 
     if (ret) {
         // forget old save writes
-        systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
+        ActiveSaveUpdateCounter() = SYSTEM_SAVE_NOT_UPDATED;
         // no point in blending after abrupt change
         InterframeClear();
         // frame rate calc should probably reset as well
@@ -1585,7 +1585,7 @@ void GameArea::SaveBattery()
     if (!emusys->emuWriteBattery(UTF8(fn)))
         wxLogError(_("Error writing battery %s"), fn.mb_str());
 
-    systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
+    ActiveSaveUpdateCounter() = SYSTEM_SAVE_NOT_UPDATED;
 }
 
 void GameArea::AddBorder()

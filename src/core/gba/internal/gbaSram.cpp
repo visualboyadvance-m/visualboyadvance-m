@@ -9,7 +9,7 @@ uint8_t GBA::sramRead(uint32_t address)
 }
 void GBA::sramDelayedWrite(uint32_t address, uint8_t b)
 {
-    coreOptions.saveType = GBA_SAVE_SRAM;
+    saveType = GBA_SAVE_SRAM;
     cpuSaveGameFunc = &GBA::sramWrite;
     sramWrite(address, b);
 }

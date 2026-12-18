@@ -6,7 +6,6 @@
 
 #include <cstdint>
 
-extern uint8_t* g_bios;
 
 
 extern int emulating;

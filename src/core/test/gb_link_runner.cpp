@@ -260,7 +260,6 @@ int systemBlueShift = 0;
 int systemColorDepth = 32;
 int systemVerbose = 0;
 int systemFrameSkip = 0;
-int systemSaveUpdateCounter = 0;
 int systemSpeed = 0;
 int emulating = 0;
 

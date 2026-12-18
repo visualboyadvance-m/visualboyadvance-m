@@ -13,7 +13,7 @@ void GBA::mode3RenderLine()
         return;
     }
 
-    if (coreOptions.layerEnable & 0x0400) {
+    if (layerEnable & 0x0400) {
         gfxDrawRotScreen16Bit(BG2CNT, BG2X_L, BG2X_H,
             BG2Y_L, BG2Y_H, BG2PA, BG2PB,
             BG2PC, BG2PD,
@@ -87,7 +87,7 @@ void GBA::mode3RenderLineNoWindow()
         return;
     }
 
-    if (coreOptions.layerEnable & 0x0400) {
+    if (layerEnable & 0x0400) {
         gfxDrawRotScreen16Bit(BG2CNT, BG2X_L, BG2X_H,
             BG2Y_L, BG2Y_H, BG2PA, BG2PB,
             BG2PC, BG2PD,
@@ -202,18 +202,18 @@ void GBA::mode3RenderLineAll()
     bool inWindow0 = false;
     bool inWindow1 = false;
 
-    if (coreOptions.layerEnable & 0x2000) {
+    if (layerEnable & 0x2000) {
         uint8_t v0 = WIN0V >> 8;
         uint8_t v1 = WIN0V & 255;
         inWindow0 = ((v0 == v1) && (v0 >= 0xe8)) || winYActive0;
     }
-    if (coreOptions.layerEnable & 0x4000) {
+    if (layerEnable & 0x4000) {
         uint8_t v0 = WIN1V >> 8;
         uint8_t v1 = WIN1V & 255;
         inWindow1 = ((v0 == v1) && (v0 >= 0xe8)) || winYActive1;
     }
 
-    if (coreOptions.layerEnable & 0x0400) {
+    if (layerEnable & 0x0400) {
         gfxDrawRotScreen16Bit(BG2CNT, BG2X_L, BG2X_H,
             BG2Y_L, BG2Y_H, BG2PA, BG2PB,
             BG2PC, BG2PD,

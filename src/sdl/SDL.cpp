@@ -183,7 +183,6 @@ int systemColorDepth = 0;
 int systemVerbose = 0;
 int systemFrameSkip = 0;
 int frameskipadjust = 0;
-int systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
 int renderedFrames = 0;
 int showRenderedFrames = 0;
 int mouseCounter = 0;
@@ -1863,7 +1862,7 @@ void sdlPollEvents()
                     int mask = 0x0100 << (event.key.keysym.sym - SDLK_1);
 #endif
                     coreOptions.layerSettings ^= mask;
-                    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+                    CurrentGBA().layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
                     CurrentGBA().CPUUpdateRenderBuffers(false);
                 }
                 break;
@@ -1879,7 +1878,7 @@ void sdlPollEvents()
                     int mask = 0x0100 << (event.key.key - SDLK_1);
 #endif
                     coreOptions.layerSettings ^= mask;
-                    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+                    CurrentGBA().layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
                 }
                 break;
 #ifndef ENABLE_SDL3
@@ -2428,7 +2427,7 @@ int main(int argc, char** argv)
 #endif
         CurrentGBA().g_rom = (uint8_t*)malloc(0x2000000);
         CurrentGBA().g_workRAM = (uint8_t*)calloc(1, 0x40000);
-        g_bios = (uint8_t*)calloc(1, 0x4000);
+        CurrentGBA().g_bios = (uint8_t*)calloc(1, 0x4000);
         CurrentGBA().g_internalRAM = (uint8_t*)calloc(1, 0x8000);
         CurrentGBA().g_paletteRAM = (uint8_t*)calloc(1, 0x400);
         CurrentGBA().g_vram = (uint8_t*)calloc(1, 0x20000);
@@ -2853,10 +2852,10 @@ void SdlHost::TenFrames()
         }
     }
 
-    if (systemSaveUpdateCounter) {
-        if (--systemSaveUpdateCounter <= SYSTEM_SAVE_NOT_UPDATED) {
+    if (emulator && emulator->systemSaveUpdateCounter) {
+        if (--emulator->systemSaveUpdateCounter <= SYSTEM_SAVE_NOT_UPDATED) {
             sdlWriteBattery();
-            systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
+            emulator->systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
         }
     }
 

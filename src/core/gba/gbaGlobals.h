@@ -27,7 +27,6 @@
 
 
 
-extern uint8_t* g_bios;
 
 
 

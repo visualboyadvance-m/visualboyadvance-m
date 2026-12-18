@@ -1700,7 +1700,7 @@ EVT_HANDLER_MASK(VideoLayersBG0, "Video layer BG0 (toggle)", CMDEN_GB | CMDEN_GB
     toggleBitVar(&menuPress, &coreOptions.layerSettings, (1 << 8));
     SetMenuOption(keyName, menuPress ? 1 : 0);
     GetMenuOptionInt(keyName, &coreOptions.layerSettings, (1 << 8));
-    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+    CurrentGBA().layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
     CurrentGBA().CPUUpdateRenderBuffers(false);
 }
 
@@ -1712,7 +1712,7 @@ EVT_HANDLER_MASK(VideoLayersBG1, "Video layer BG1 (toggle)", CMDEN_GB | CMDEN_GB
     toggleBitVar(&menuPress, &coreOptions.layerSettings, (1 << 9));
     SetMenuOption(keyName, menuPress ? 1 : 0);
     GetMenuOptionInt(keyName, &coreOptions.layerSettings, (1 << 9));
-    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+    CurrentGBA().layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
     CurrentGBA().CPUUpdateRenderBuffers(false);
 }
 
@@ -1724,7 +1724,7 @@ EVT_HANDLER_MASK(VideoLayersBG2, "Video layer BG2 (toggle)", CMDEN_GB | CMDEN_GB
     toggleBitVar(&menuPress, &coreOptions.layerSettings, (1 << 10));
     SetMenuOption(keyName, menuPress ? 1 : 0);
     GetMenuOptionInt(keyName, &coreOptions.layerSettings, (1 << 10));
-    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+    CurrentGBA().layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
     CurrentGBA().CPUUpdateRenderBuffers(false);
 }
 
@@ -1736,7 +1736,7 @@ EVT_HANDLER_MASK(VideoLayersBG3, "Video layer BG3 (toggle)", CMDEN_GB | CMDEN_GB
     toggleBitVar(&menuPress, &coreOptions.layerSettings, (1 << 11));
     SetMenuOption(keyName, menuPress ? 1 : 0);
     GetMenuOptionInt(keyName, &coreOptions.layerSettings, (1 << 11));
-    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+    CurrentGBA().layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
     CurrentGBA().CPUUpdateRenderBuffers(false);
 }
 
@@ -1748,7 +1748,7 @@ EVT_HANDLER_MASK(VideoLayersOBJ, "Video layer OBJ (toggle)", CMDEN_GB | CMDEN_GB
     toggleBitVar(&menuPress, &coreOptions.layerSettings, (1 << 12));
     SetMenuOption(keyName, menuPress ? 1 : 0);
     GetMenuOptionInt(keyName, &coreOptions.layerSettings, (1 << 12));
-    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+    CurrentGBA().layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
     CurrentGBA().CPUUpdateRenderBuffers(false);
 }
 
@@ -1760,7 +1760,7 @@ EVT_HANDLER_MASK(VideoLayersWIN0, "Video layer WIN0 (toggle)", CMDEN_GB | CMDEN_
     toggleBitVar(&menuPress, &coreOptions.layerSettings, (1 << 13));
     SetMenuOption(keyName, menuPress ? 1 : 0);
     GetMenuOptionInt(keyName, &coreOptions.layerSettings, (1 << 13));
-    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+    CurrentGBA().layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
     CurrentGBA().CPUUpdateRenderBuffers(false);
 }
 
@@ -1772,7 +1772,7 @@ EVT_HANDLER_MASK(VideoLayersWIN1, "Video layer WIN1 (toggle)", CMDEN_GB | CMDEN_
     toggleBitVar(&menuPress, &coreOptions.layerSettings, (1 << 14));
     SetMenuOption(keyName, menuPress ? 1 : 0);
     GetMenuOptionInt(keyName, &coreOptions.layerSettings, (1 << 14));
-    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+    CurrentGBA().layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
     CurrentGBA().CPUUpdateRenderBuffers(false);
 }
 
@@ -1784,7 +1784,7 @@ EVT_HANDLER_MASK(VideoLayersOBJWIN, "Video layer OBJWIN (toggle)", CMDEN_GB | CM
     toggleBitVar(&menuPress, &coreOptions.layerSettings, (1 << 15));
     SetMenuOption(keyName, menuPress ? 1 : 0);
     GetMenuOptionInt(keyName, &coreOptions.layerSettings, (1 << 15));
-    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+    CurrentGBA().layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
     CurrentGBA().CPUUpdateRenderBuffers(false);
 }
 
@@ -1800,7 +1800,7 @@ EVT_HANDLER_MASK(VideoLayersReset, "Show all video layers", CMDEN_GB | CMDEN_GBA
             }                                         \
     } while (0)
     coreOptions.layerSettings = 0x7f00;
-    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+    CurrentGBA().layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
     set_vl("VideoLayersBG0");
     set_vl("VideoLayersBG1");
     set_vl("VideoLayersBG2");

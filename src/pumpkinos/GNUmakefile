@@ -155,7 +155,6 @@ CORE_SRCS = \
     core/base/file_util_common.cpp \
     core/base/file_util_libretro.cpp \
     core/base/null_sound_driver.cpp \
-    core/base/script_hooks.cpp \
     core/base/system.cpp \
     core/apu/Gb_Oscs.cpp \
     core/apu/Gb_Apu_State.cpp \

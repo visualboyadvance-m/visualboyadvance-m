@@ -580,7 +580,7 @@ inline void GBA::gfxDrawSprites(uint32_t* lineOBJ) {
     // has been reached.
     int lineOBJpix = (DISPCNT & 0x20) ? 954 : 1226;
     gfxClearArray(lineOBJ);
-    if (coreOptions.layerEnable & 0x1000) {
+    if (layerEnable & 0x1000) {
         uint16_t* sprites = (uint16_t*)g_oamShadow;
         uint16_t* spritePalette = &((uint16_t*)g_paletteRAM)[256];
         int mosaicY = ((MOSAIC & 0xF000) >> 12) + 1;
@@ -629,7 +629,7 @@ inline void GBA::gfxDrawSprites(uint32_t* lineOBJ) {
             int sx = (a1 & 0x1FF);
 
             // computes ticks used by OBJ-WIN if OBJWIN is enabled
-            if (((a0 & 0x0c00) == 0x0800) && (coreOptions.layerEnable & 0x8000)) {
+            if (((a0 & 0x0c00) == 0x0800) && (layerEnable & 0x8000)) {
                 if ((a0 & 0x0300) == 0x0300) {
                     sizeX <<= 1;
                     sizeY <<= 1;
@@ -1056,7 +1056,7 @@ inline void GBA::gfxDrawSprites(uint32_t* lineOBJ) {
 
 inline void GBA::gfxDrawOBJWin(uint32_t* lineOBJWin) {
     gfxClearArray(lineOBJWin);
-    if ((coreOptions.layerEnable & 0x9000) == 0x9000) {
+    if ((layerEnable & 0x9000) == 0x9000) {
         uint16_t* sprites = (uint16_t*)g_oamShadow;
         // uint16_t *spritePalette = &((uint16_t *)g_paletteRAM)[256];
         for (int x = 0; x < 128; x++) {

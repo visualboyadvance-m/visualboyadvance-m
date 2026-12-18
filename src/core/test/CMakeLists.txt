@@ -160,6 +160,23 @@ foreach(_rom ppu/intr_2_mode0_timing_sprites ppu/lcdon_timing-GS
         LABELS "savestate" TIMEOUT 300)
 endforeach()
 
+# emulator_threads_test: two GBA and two Game Boy emulators run one after the
+# other, then all at once in threads of their own; every frame's picture and
+# the final states must match, so nothing an emulator uses is shared.
+find_package(Threads REQUIRED)
+add_executable(emulator_threads_test emulator_threads_test.cpp)
+target_link_libraries(emulator_threads_test PRIVATE vbam-core Threads::Threads)
+set(_emulator_threads_test emulator_threads_test)
+if(MINGW AND MINGW_TEST_WRAPPER)
+    set(_emulator_threads_test "${MINGW_TEST_WRAPPER}" $<TARGET_FILE:emulator_threads_test>)
+endif()
+add_test(NAME emulator.threads
+         COMMAND ${_emulator_threads_test} "${CMAKE_CURRENT_SOURCE_DIR}/suite.gba"
+             "${CMAKE_CURRENT_SOURCE_DIR}/mooneye/acceptance/ppu/stat_irq_blocking.gb"
+             "${CMAKE_CURRENT_SOURCE_DIR}/mooneye/acceptance/timer/tima_reload.gb"
+             --frames 120)
+set_tests_properties(emulator.threads PROPERTIES TIMEOUT 600)
+
 # gb_suite_runner: headless driver for Blargg's Game Boy / Game Boy Color
 # test ROMs. Captures pass/fail via the GB serial port (SB/SC).
 add_executable(gb_suite_runner gb_suite_runner.cpp)

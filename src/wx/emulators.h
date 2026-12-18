@@ -16,4 +16,7 @@ GBA& CurrentGBA();
 // or null with none.
 uint8_t*& ActivePix();
 
+// Its battery save's countdown (Emulator::systemSaveUpdateCounter).
+int& ActiveSaveUpdateCounter();
+
 #endif  // VBAM_WX_EMULATORS_H_

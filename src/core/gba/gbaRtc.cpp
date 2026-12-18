@@ -3,6 +3,8 @@
 #include <cstring>
 #include <ctime>
 
+#include "core/base/time_util.h"
+
 #include "core/base/file_util.h"
 #include "core/base/message.h"
 #include "core/base/port.h"
@@ -11,7 +13,6 @@
 
 
 
-struct tm gba_time;
 
 
 
@@ -86,11 +87,7 @@ void GBA::SetGBATime()
 {
     time_t long_time;
     time(&long_time); /* Get time as long integer. */
-#if __STDC_WANT_SECURE_LIB__
-    localtime_s(&gba_time, &long_time); /* Convert to local time. */
-#else
-    gba_time = *localtime(&long_time); /* Convert to local time. */
-#endif
+    VbamLocalTime(long_time, gba_time);
 }
 
 void GBA::rtcUpdateTime(int ticks)

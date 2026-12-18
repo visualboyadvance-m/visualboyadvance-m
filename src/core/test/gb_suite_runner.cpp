@@ -204,7 +204,6 @@ int systemBlueShift = 0;
 int systemColorDepth = 32;
 int systemVerbose = 0;
 int systemFrameSkip = 0;
-int systemSaveUpdateCounter = 0;
 int systemSpeed = 0;
 int emulating = 0;
 
@@ -1500,7 +1499,7 @@ static void run_case(const TestCase& tc, TestResult& out) {
     CurrentGB().inBios = false;
     coreOptions.useBios  = false;
     coreOptions.skipBios = false;
-    if (g_bios != nullptr) {
+    if (CurrentGB().g_bios != nullptr) {
         // Pick the blob for the console the test names, falling back to the
         // generic one for that family.
         // gbHardware is not set until gbReset(), which runs after this, so
@@ -1538,7 +1537,7 @@ static void run_case(const TestCase& tc, TestResult& out) {
                 blob = &g_dmg_bios;
         }
         if (blob) {
-            std::memcpy(g_bios, blob->data(), blob->size());
+            std::memcpy(CurrentGB().g_bios, blob->data(), blob->size());
             coreOptions.useBios = true;
         }
     }

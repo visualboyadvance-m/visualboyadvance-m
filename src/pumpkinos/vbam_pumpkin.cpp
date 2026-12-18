@@ -86,7 +86,6 @@ int systemBlueShift = 0;
 int systemColorDepth = 16;
 int systemVerbose = 0;
 int systemFrameSkip = 0;
-int systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
 int systemSpeed = 0;
 int emulating = 0;
 
@@ -392,7 +391,7 @@ uint32_t PumpkinHost::ReadJoypad(int which) {
 
 static bool saveRamPtr(uint8_t** ptr, int* size) {
     if (romType == IMAGE_GBA) {
-        switch (coreOptions.saveType) {
+        switch (CurrentGBA().saveType) {
             case GBA_SAVE_EEPROM:
             case GBA_SAVE_EEPROM_SENSOR:
                 *ptr = eepromData;
@@ -946,8 +945,8 @@ static void runEmulator(void) {
 
         // The core sets this to SYSTEM_SAVE_UPDATED whenever cart RAM is
         // written; flush to disk once it has been quiet for that many frames.
-        if (systemSaveUpdateCounter > 0) {
-            if (--systemSaveUpdateCounter == 0) {
+        if (core->systemSaveUpdateCounter > 0) {
+            if (--core->systemSaveUpdateCounter == 0) {
                 writeBattery();
             }
         }

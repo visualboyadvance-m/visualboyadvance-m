@@ -106,6 +106,7 @@ Emulator::Emulator(EmulatorHost* host) : host_(host ? host : g_host) {}
 Emulator::~Emulator()
 {
     free(g_pix);
+    free(g_bios);
 }
 
 void Emulator::log(const char* fmt, ...) {

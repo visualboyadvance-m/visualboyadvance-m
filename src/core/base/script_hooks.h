@@ -1,10 +1,8 @@
 // Cross-frontend script-hook trampolines.
 //
 // The emulator core invokes these from its memory-access fast paths
-// when a hook is installed; the host frontend (currently wx Lua)
-// points each pointer at the dispatcher inside its scripting engine.
-// They start out as null — calling them is gated by simple boolean
-// "any hook?" flags so the no-script case is a single branch.
+// when a hook is installed; the host frontend (wx and Qt Lua) points an
+// emulator's at the dispatcher inside its scripting engine.
 
 #ifndef VBAM_CORE_BASE_SCRIPT_HOOKS_H_
 #define VBAM_CORE_BASE_SCRIPT_HOOKS_H_
@@ -22,16 +20,9 @@ typedef void (*VbamScriptMemReadFn) (uint32_t addr, int size, uint32_t value);
 typedef void (*VbamScriptMemWriteFn)(uint32_t addr, int size, uint32_t value);
 typedef void (*VbamScriptMemExecFn) (uint32_t addr);
 
-extern VbamScriptMemReadFn  g_vbam_script_mem_read;
-extern VbamScriptMemWriteFn g_vbam_script_mem_write;
-extern VbamScriptMemExecFn  g_vbam_script_mem_exec;
-
-// Quick "anyone listening?" gates — the core checks these first to
-// skip a function-pointer call when no script has any hooks
-// installed. They're set by the engine at register time.
-extern int g_vbam_script_has_read_hooks;
-extern int g_vbam_script_has_write_hooks;
-extern int g_vbam_script_has_exec_hooks;
+// The hooks and their "anyone listening?" flags, which the core checks
+// first so that the no-script case is a single branch, are each emulator's
+// (Emulator::g_vbam_script_*, core/base/system.h); the engine sets them.
 
 #ifdef __cplusplus
 }  // extern "C"

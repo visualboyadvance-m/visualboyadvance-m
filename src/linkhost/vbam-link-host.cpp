@@ -88,7 +88,6 @@ int systemBlueShift = 0;
 int systemColorDepth = 16;
 int systemVerbose = 0;
 int systemFrameSkip = 0;
-int systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
 int systemSpeed = 0;
 int emulating = 0;
 uint16_t systemGbPalette[24];
@@ -231,6 +230,12 @@ struct Args {
 };
 
 bool g_gb = false;
+
+// The battery save's countdown of the game running.
+static int& SaveUpdateCounter()
+{
+    return g_gb ? CurrentGB().systemSaveUpdateCounter : CurrentGBA().systemSaveUpdateCounter;
+}
 int g_width = 240, g_height = 160;
 
 bool LoadGame(const Args& a, std::string& error)
@@ -705,8 +710,8 @@ int main(int argc, char** argv)
 
         // The battery save, a while after the game last wrote it, so that
         // it is whole.
-        if (systemSaveUpdateCounter > SYSTEM_SAVE_NOT_UPDATED
-            && --systemSaveUpdateCounter <= SYSTEM_SAVE_NOT_UPDATED && save == kSaveUsed)
+        if (SaveUpdateCounter() > SYSTEM_SAVE_NOT_UPDATED
+            && --SaveUpdateCounter() <= SYSTEM_SAVE_NOT_UPDATED && save == kSaveUsed)
             QueueSave(out);
 
         // Too much still on its way: this frame's picture would only add to
@@ -742,7 +747,7 @@ int main(int argc, char** argv)
     }
 
     {
-        if (systemSaveUpdateCounter > SYSTEM_SAVE_NOT_UPDATED && save == kSaveUsed)
+        if (SaveUpdateCounter() > SYSTEM_SAVE_NOT_UPDATED && save == kSaveUsed)
             QueueSave(out);
         sf::Packet bye;
         bye << (uint8_t)kGoodbye << closed;

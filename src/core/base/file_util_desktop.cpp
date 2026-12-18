@@ -9,6 +9,7 @@
 
 #include "core/base/internal/file_util_internal.h"
 #include "core/base/internal/memgzio.h"
+#include "core/base/thread_local.h"
 #include "core/base/message.h"
 #include "core/fex/fex.h"
 
@@ -101,10 +102,14 @@ IMAGE_TYPE utilFindType(const char* file, char (&buffer)[2048]) {
     return utilIsGBAImage(file) ? IMAGE_GBA : IMAGE_GB;
 }
 
-int(ZEXPORT* utilGzWriteFunc)(gzFile, const voidp, unsigned int) = NULL;
-int(ZEXPORT* utilGzReadFunc)(gzFile, voidp, unsigned int) = NULL;
-int(ZEXPORT* utilGzCloseFunc)(gzFile) = NULL;
-z_off_t(ZEXPORT* utilGzSeekFunc)(gzFile, z_off_t, int) = NULL;
+// The functions of the kind of file opened last, a file (utilGzOpen()) or
+// memory (utilMemGzOpen()). One set per thread: emulators in threads of their
+// own save states at the same time, each opening, writing and closing its
+// own on its thread.
+VBAM_THREAD_LOCAL int(ZEXPORT* utilGzWriteFunc)(gzFile, const voidp, unsigned int) = NULL;
+VBAM_THREAD_LOCAL int(ZEXPORT* utilGzReadFunc)(gzFile, voidp, unsigned int) = NULL;
+VBAM_THREAD_LOCAL int(ZEXPORT* utilGzCloseFunc)(gzFile) = NULL;
+VBAM_THREAD_LOCAL z_off_t(ZEXPORT* utilGzSeekFunc)(gzFile, z_off_t, int) = NULL;
 
 }  // namespace
 

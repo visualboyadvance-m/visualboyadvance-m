@@ -68,6 +68,8 @@ void GBA::flashDetectSaveType(const int size) {
     }
     rtcEnable(rtcFound);
     rtcEnableRumble(!rtcFound);
+    // The frontends' choice, which CPUInit() takes: this answers them while
+    // they load the game.
     coreOptions.saveType = detectedSaveType;
     flashSetSize(flashSize);
 }
@@ -139,16 +141,16 @@ uint8_t GBA::flashRead(uint32_t address)
 
 void GBA::flashSaveDecide(uint32_t address, uint8_t b)
 {
-    if (coreOptions.saveType == GBA_SAVE_EEPROM)
+    if (saveType == GBA_SAVE_EEPROM)
         return;
 
     if (cpuSramEnabled && cpuFlashEnabled) {
         if (address == 0x0e005555) {
-            coreOptions.saveType = GBA_SAVE_FLASH;
+            saveType = GBA_SAVE_FLASH;
             cpuSramEnabled = false;
             cpuSaveGameFunc = &GBA::flashWrite;
         } else {
-            coreOptions.saveType = GBA_SAVE_SRAM;
+            saveType = GBA_SAVE_SRAM;
             cpuFlashEnabled = false;
             cpuSaveGameFunc = &GBA::sramWrite;
         }
@@ -157,7 +159,7 @@ void GBA::flashSaveDecide(uint32_t address, uint8_t b)
             cpuSramEnabled ? "SRAM" : "FLASH", address, b);
     }
 
-    if (coreOptions.saveType == GBA_SAVE_NONE)
+    if (saveType == GBA_SAVE_NONE)
         return;
 
     (this->*cpuSaveGameFunc)(address, b);
@@ -165,7 +167,7 @@ void GBA::flashSaveDecide(uint32_t address, uint8_t b)
 
 void GBA::flashDelayedWrite(uint32_t address, uint8_t b)
 {
-    coreOptions.saveType = GBA_SAVE_FLASH;
+    saveType = GBA_SAVE_FLASH;
     cpuSaveGameFunc = &GBA::flashWrite;
     flashWrite(address, b);
 }

@@ -13,19 +13,19 @@ void GBA::mode0RenderLine()
         return;
     }
 
-    if (coreOptions.layerEnable & 0x0100) {
+    if (layerEnable & 0x0100) {
         gfxDrawTextScreen(BG0CNT, BG0HOFS, BG0VOFS, g_line0);
     }
 
-    if (coreOptions.layerEnable & 0x0200) {
+    if (layerEnable & 0x0200) {
         gfxDrawTextScreen(BG1CNT, BG1HOFS, BG1VOFS, g_line1);
     }
 
-    if (coreOptions.layerEnable & 0x0400) {
+    if (layerEnable & 0x0400) {
         gfxDrawTextScreen(BG2CNT, BG2HOFS, BG2VOFS, g_line2);
     }
 
-    if (coreOptions.layerEnable & 0x0800) {
+    if (layerEnable & 0x0800) {
         gfxDrawTextScreen(BG3CNT, BG3HOFS, BG3VOFS, g_line3);
     }
 
@@ -125,19 +125,19 @@ void GBA::mode0RenderLineNoWindow()
         return;
     }
 
-    if (coreOptions.layerEnable & 0x0100) {
+    if (layerEnable & 0x0100) {
         gfxDrawTextScreen(BG0CNT, BG0HOFS, BG0VOFS, g_line0);
     }
 
-    if (coreOptions.layerEnable & 0x0200) {
+    if (layerEnable & 0x0200) {
         gfxDrawTextScreen(BG1CNT, BG1HOFS, BG1VOFS, g_line1);
     }
 
-    if (coreOptions.layerEnable & 0x0400) {
+    if (layerEnable & 0x0400) {
         gfxDrawTextScreen(BG2CNT, BG2HOFS, BG2VOFS, g_line2);
     }
 
-    if (coreOptions.layerEnable & 0x0800) {
+    if (layerEnable & 0x0800) {
         gfxDrawTextScreen(BG3CNT, BG3HOFS, BG3VOFS, g_line3);
     }
 
@@ -303,30 +303,30 @@ void GBA::mode0RenderLineAll()
     // Use the stateful per-window Y activation (updated on each VCOUNT
     // change in gba.cpp). Fall back to the old v0==v1>=0xe8 quirk for
     // the "always active" edge case.
-    if (coreOptions.layerEnable & 0x2000) {
+    if (layerEnable & 0x2000) {
         uint8_t v0 = WIN0V >> 8;
         uint8_t v1 = WIN0V & 255;
         inWindow0 = ((v0 == v1) && (v0 >= 0xe8)) || winYActive0;
     }
-    if (coreOptions.layerEnable & 0x4000) {
+    if (layerEnable & 0x4000) {
         uint8_t v0 = WIN1V >> 8;
         uint8_t v1 = WIN1V & 255;
         inWindow1 = ((v0 == v1) && (v0 >= 0xe8)) || winYActive1;
     }
 
-    if ((coreOptions.layerEnable & 0x0100)) {
+    if ((layerEnable & 0x0100)) {
         gfxDrawTextScreen(BG0CNT, BG0HOFS, BG0VOFS, g_line0);
     }
 
-    if ((coreOptions.layerEnable & 0x0200)) {
+    if ((layerEnable & 0x0200)) {
         gfxDrawTextScreen(BG1CNT, BG1HOFS, BG1VOFS, g_line1);
     }
 
-    if ((coreOptions.layerEnable & 0x0400)) {
+    if ((layerEnable & 0x0400)) {
         gfxDrawTextScreen(BG2CNT, BG2HOFS, BG2VOFS, g_line2);
     }
 
-    if ((coreOptions.layerEnable & 0x0800)) {
+    if ((layerEnable & 0x0800)) {
         gfxDrawTextScreen(BG3CNT, BG3HOFS, BG3VOFS, g_line3);
     }
 

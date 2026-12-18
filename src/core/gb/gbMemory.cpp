@@ -395,8 +395,6 @@ void GB::mapperMBC3RAM(uint16_t address, uint8_t value)
 uint8_t GB::mapperMBC3ReadRAM(uint16_t address)
 {
 #ifdef DEBUG
-    static int prevLControl = -1;
-
     bool valueChanged = false;
     uint8_t currentValue = 0;
 #endif
@@ -418,7 +416,7 @@ uint8_t GB::mapperMBC3ReadRAM(uint16_t address)
                 return (uint8_t)(gbDataMBC3.mapperLDays);
             case 0x0c:
                 currentValue = (uint8_t)(gbDataMBC3.mapperLControl);
-                if (currentValue != prevLControl) {
+                if (currentValue != mbc3PrevLControl) {
                     valueChanged = true;
                 }
                 break;
@@ -445,7 +443,7 @@ uint8_t GB::mapperMBC3ReadRAM(uint16_t address)
                 printf("Days:    %d\n", (uint8_t)(gbDataMBC3.mapperLDays & 0xFF));
                 printf("Control: 0x%02X\n", (uint8_t)gbDataMBC3.mapperLControl);
 
-                prevLControl = (uint8_t)gbDataMBC3.mapperLControl;
+                mbc3PrevLControl = (uint8_t)gbDataMBC3.mapperLControl;
             }
 
             return currentValue;

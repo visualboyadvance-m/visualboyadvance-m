@@ -479,12 +479,12 @@ void GBA::end_frame(blip_time_t time)
 }
 
 #ifdef __LIBRETRO__
-void flush_samples(Multi_Buffer* buffer)
+void flush_samples(Emulator& emu, Multi_Buffer* buffer)
 {
     // Each caller's own: two emulators may flush at once.
     uint16_t soundFinalWave[2048];
     long numSamples = buffer->samples_avail();
-    if (!soundDriver) {
+    if (!soundDriver || !emu.emuIsMain) {
         while (numSamples > 0) {
             const long n = numSamples > 2048 ? 2048 : numSamples;
             buffer->read_samples((blip_sample_t*)soundFinalWave, n);
@@ -509,11 +509,11 @@ void flush_samples(Multi_Buffer* buffer)
     } else {
         buffer->read_samples((blip_sample_t*)soundFinalWave, numSamples);
         soundDriver->write(soundFinalWave, static_cast<int>(numSamples));
-        systemOnWriteDataToSoundBuffer(soundFinalWave, static_cast<int>(numSamples));
+        emu.host()->OnWriteDataToSoundBuffer(soundFinalWave, static_cast<int>(numSamples));
     }
 }
 #else
-void flush_samples(Multi_Buffer* buffer)
+void flush_samples(Emulator& emu, Multi_Buffer* buffer)
 {
     // We want to write the data frame by frame to support legacy audio drivers
     // that don't use the length parameter of the write method.
@@ -533,14 +533,14 @@ void flush_samples(Multi_Buffer* buffer)
     // Keep filling and writing soundFinalWave until it can't be fully filled
     while (buffer->samples_avail() >= out_buf_size) {
         buffer->read_samples((blip_sample_t*)soundFinalWave, out_buf_size);
-        // Without a driver the samples are dropped.
-        if (!soundDriver)
+        // Without a driver, or for an emulator not heard, they are dropped.
+        if (!soundDriver || !emu.emuIsMain)
             continue;
         if (soundPaused)
             soundResume();
 
         soundDriver->write(soundFinalWave, soundBufferLen);
-        systemOnWriteDataToSoundBuffer(soundFinalWave, soundBufferLen);
+        emu.host()->OnWriteDataToSoundBuffer(soundFinalWave, soundBufferLen);
     }
 }
 #endif // ! __LIBRETRO__
@@ -573,7 +573,7 @@ void GBA::psoundTickfn()
         // Run sound hardware to present
         end_frame(soundTicks);
 
-        flush_samples(stereo_buffer);
+        flush_samples(*this, stereo_buffer);
 
         // Settings changed since the last frame. A new sample rate means
         // a new stereo buffer, which takes the rest along.
@@ -669,7 +669,8 @@ int soundGetEnable()
 
 void GBA::soundReset()
 {
-    if (soundDriver) {
+    // The sound driver and its pause are the player's emulator's.
+    if (emuIsMain && soundDriver) {
         soundDriver->pause();
         soundDriver->reset();
     }
@@ -682,7 +683,8 @@ void GBA::soundReset()
     remake_stereo_buffer();
 
     soundTicks = 0;
-    soundPaused = 1;
+    if (emuIsMain)
+        soundPaused = 1;
 
     soundEvent8(NR52, (uint8_t)0x80);
 }

@@ -6,7 +6,11 @@
 #include <cstring>
 #include <memory>
 
+#include "core/base/script_hooks.h"
 #include "core/base/sound_driver.h"
+
+#define SYSTEM_SAVE_UPDATED 30
+#define SYSTEM_SAVE_NOT_UPDATED 0
 
 enum IMAGE_TYPE {
     IMAGE_UNKNOWN = -1,
@@ -75,6 +79,26 @@ public:
     // the host's DrawScreen() is called. The layout is the core's (a spare
     // row above and a spare pixel after each row; see the frontends).
     uint8_t* g_pix = nullptr;
+    // The BIOS (GBA) or boot ROM (Game Boy), allocated by the core.
+    uint8_t* g_bios = nullptr;
+    // Whether this is the emulator the player plays, which drives what the
+    // frontend shares: its sound goes to the process's sound driver
+    // (soundInit()) and its speed-up button sets coreOptions.speedup. Off
+    // for one that runs beside it, such as one in a thread of its own,
+    // whose samples are dropped.
+    bool emuIsMain = true;
+    // Frames until the frontend writes the battery save: the core sets it
+    // to SYSTEM_SAVE_UPDATED when the game writes its battery memory.
+    int systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
+    // A frontend's script hooks on its memory accesses (script_hooks.h): the
+    // core calls them, when their flag is on, on this emulator's reads,
+    // writes and instruction fetches.
+    VbamScriptMemReadFn g_vbam_script_mem_read = nullptr;
+    VbamScriptMemWriteFn g_vbam_script_mem_write = nullptr;
+    VbamScriptMemExecFn g_vbam_script_mem_exec = nullptr;
+    int g_vbam_script_has_read_hooks = 0;
+    int g_vbam_script_has_write_hooks = 0;
+    int g_vbam_script_has_exec_hooks = 0;
 
 protected:
     // What the core calls; they forward to the host. They have the names of
@@ -133,7 +157,6 @@ extern struct CoreOptions {
     int cpuDisableSfx = 0;
     int32_t cpuSaveType = 0;
     int layerSettings = 0xff00;
-    int layerEnable = 0xff00;
     int32_t rtcEnabled = 0;
     int saveType = 0;
     int32_t skipSaveGameBattery = 1;
@@ -253,11 +276,8 @@ extern int systemBlueShift;
 extern int systemColorDepth;
 extern int systemVerbose;
 extern int systemFrameSkip;
-extern int systemSaveUpdateCounter;
 extern int systemSpeed;
 
 #define MAX_CHEATS 16384
-#define SYSTEM_SAVE_UPDATED 30
-#define SYSTEM_SAVE_NOT_UPDATED 0
 
 #endif  // VBAM_CORE_BASE_SYSTEM_H_

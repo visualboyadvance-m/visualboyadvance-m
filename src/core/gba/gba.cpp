@@ -121,43 +121,30 @@ void GBA::vbam_dbg_trace(int cat, const char* tag, long long cyc, int extra) {
 // authoritative answer for that category (even if the legacy var is
 // also set). If the per-category var is unset, fall back to the legacy
 // var for HB and IRQ only; SIO has no legacy alias.
+static int vbam_dbg_trace_env(const char* per_cat_var, bool legacy_applies) {
+    const char* e = std::getenv(per_cat_var);
+    if (e && *e && *e != '0')
+        return 1;
+    if (!legacy_applies)
+        return 0;
+    const char* legacy = std::getenv("VBAM_HB_TRACE");
+    return (legacy && *legacy && *legacy != '0') ? 1 : 0;
+}
 int GBA::vbam_dbg_trace_cat_enabled(int cat) {
-    static int cached_hb  = -1;
-    static int cached_irq = -1;
-    static int cached_sio = -1;
-    int* slot;
-    const char* per_cat_var;
-    bool legacy_applies;
+    // Function-local statics: initialised once, safely, whichever
+    // emulator's thread gets here first.
+    static const int hb = vbam_dbg_trace_env("VBAM_TRACE_HB", true);
+    static const int irq = vbam_dbg_trace_env("VBAM_TRACE_IRQ", true);
+    static const int sio = vbam_dbg_trace_env("VBAM_TRACE_SIO", false);
     switch (cat) {
         case VBAM_CAT_IRQ:
-            slot = &cached_irq;
-            per_cat_var = "VBAM_TRACE_IRQ";
-            legacy_applies = true;
-            break;
+            return irq;
         case VBAM_CAT_SIO:
-            slot = &cached_sio;
-            per_cat_var = "VBAM_TRACE_SIO";
-            legacy_applies = false;
-            break;
+            return sio;
         case VBAM_CAT_HB:
         default:
-            slot = &cached_hb;
-            per_cat_var = "VBAM_TRACE_HB";
-            legacy_applies = true;
-            break;
+            return hb;
     }
-    if (*slot < 0) {
-        const char* e = std::getenv(per_cat_var);
-        if (e && *e && *e != '0') {
-            *slot = 1;
-        } else if (legacy_applies) {
-            const char* legacy = std::getenv("VBAM_HB_TRACE");
-            *slot = (legacy && *legacy && *legacy != '0') ? 1 : 0;
-        } else {
-            *slot = 0;
-        }
-    }
-    return *slot;
 }
 void GBA::vbam_dbg_trace(int cat, const char* tag, long long cyc, int extra) {
     if (!vbam_dbg_trace_cat_enabled(cat)) return;
@@ -870,16 +857,16 @@ void GBA::CPUUpdateWindow1()
 
 void GBA::CPUUpdateRenderBuffers(bool force)
 {
-    if (!(coreOptions.layerEnable & 0x0100) || force) {
+    if (!(layerEnable & 0x0100) || force) {
         CLEAR_ARRAY(g_line0);
     }
-    if (!(coreOptions.layerEnable & 0x0200) || force) {
+    if (!(layerEnable & 0x0200) || force) {
         CLEAR_ARRAY(g_line1);
     }
-    if (!(coreOptions.layerEnable & 0x0400) || force) {
+    if (!(layerEnable & 0x0400) || force) {
         CLEAR_ARRAY(g_line2);
     }
-    if (!(coreOptions.layerEnable & 0x0800) || force) {
+    if (!(layerEnable & 0x0800) || force) {
         CLEAR_ARRAY(g_line3);
     }
 }
@@ -1012,7 +999,7 @@ bool GBA::CPUReadState(const uint8_t* data)
 
     //// Copypasta stuff ...
     // set pointers!
-    coreOptions.layerEnable = coreOptions.layerSettings & DISPCNT;
+    layerEnable = coreOptions.layerSettings & DISPCNT;
 
     CPUUpdateRender();
 
@@ -1026,7 +1013,7 @@ bool GBA::CPUReadState(const uint8_t* data)
     CPUUpdateWindow0();
     CPUUpdateWindow1();
 
-    SetSaveType(coreOptions.saveType);
+    SetSaveType(saveType);
 
     systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
     if (armState) {
@@ -1313,14 +1300,14 @@ bool GBA::CPUReadState(gzFile gzFile)
     }
 
     // set pointers!
-    coreOptions.layerEnable = coreOptions.layerSettings & DISPCNT;
+    layerEnable = coreOptions.layerSettings & DISPCNT;
 
     CPUUpdateRender();
     CPUUpdateRenderBuffers(true);
     CPUUpdateWindow0();
     CPUUpdateWindow1();
 
-    SetSaveType(coreOptions.saveType);
+    SetSaveType(saveType);
 
     systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
     if (armState) {
@@ -1410,7 +1397,7 @@ bool GBA::CPUExportEepromFile(const char* fileName)
 
 bool GBA::CPUWriteBatteryFile(const char* fileName)
 {
-    if ((coreOptions.saveType) && (coreOptions.saveType != GBA_SAVE_NONE)) {
+    if ((saveType) && (saveType != GBA_SAVE_NONE)) {
         FILE* file = utilOpenFile(fileName, "wb");
 
         if (!file) {
@@ -1421,12 +1408,12 @@ bool GBA::CPUWriteBatteryFile(const char* fileName)
 
         // only save if Flash/Sram in use or EEprom in use
         if (!eepromInUse) {
-            if (coreOptions.saveType == GBA_SAVE_FLASH) { // save flash type
+            if (saveType == GBA_SAVE_FLASH) { // save flash type
                 if (fwrite(flashSaveMemory, 1, g_flashSize, file) != (size_t)g_flashSize) {
                     fclose(file);
                     return false;
                 }
-            } else if (coreOptions.saveType == GBA_SAVE_SRAM) { // save sram type
+            } else if (saveType == GBA_SAVE_SRAM) { // save sram type
                 if (fwrite(flashSaveMemory, 1, 0x8000, file) != 0x8000) {
                     fclose(file);
                     return false;
@@ -1593,7 +1580,7 @@ bool GBA::CPUWriteGSASnapshot(const char* fileName,
     fwrite(buffer, 1, 4, file); // notes length
     fwrite(notes, 1, strlen(notes), file);
     int saveSize = 0x10000;
-    if (coreOptions.saveType == GBA_SAVE_FLASH)
+    if (saveType == GBA_SAVE_FLASH)
         saveSize = g_flashSize;
     int totalSize = saveSize + 0x1c;
 
@@ -2355,49 +2342,49 @@ void GBA::CPUUpdateRender()
 {
     switch (DISPCNT & 7) {
     case 0:
-        if ((!fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000)) || coreOptions.cpuDisableSfx)
+        if ((!fxOn && !windowOn && !(layerEnable & 0x8000)) || coreOptions.cpuDisableSfx)
             renderLine = &GBA::mode0RenderLine;
-        else if (fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000))
+        else if (fxOn && !windowOn && !(layerEnable & 0x8000))
             renderLine = &GBA::mode0RenderLineNoWindow;
         else
             renderLine = &GBA::mode0RenderLineAll;
         break;
     case 1:
-        if ((!fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000)) || coreOptions.cpuDisableSfx)
+        if ((!fxOn && !windowOn && !(layerEnable & 0x8000)) || coreOptions.cpuDisableSfx)
             renderLine = &GBA::mode1RenderLine;
-        else if (fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000))
+        else if (fxOn && !windowOn && !(layerEnable & 0x8000))
             renderLine = &GBA::mode1RenderLineNoWindow;
         else
             renderLine = &GBA::mode1RenderLineAll;
         break;
     case 2:
-        if ((!fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000)) || coreOptions.cpuDisableSfx)
+        if ((!fxOn && !windowOn && !(layerEnable & 0x8000)) || coreOptions.cpuDisableSfx)
             renderLine = &GBA::mode2RenderLine;
-        else if (fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000))
+        else if (fxOn && !windowOn && !(layerEnable & 0x8000))
             renderLine = &GBA::mode2RenderLineNoWindow;
         else
             renderLine = &GBA::mode2RenderLineAll;
         break;
     case 3:
-        if ((!fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000)) || coreOptions.cpuDisableSfx)
+        if ((!fxOn && !windowOn && !(layerEnable & 0x8000)) || coreOptions.cpuDisableSfx)
             renderLine = &GBA::mode3RenderLine;
-        else if (fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000))
+        else if (fxOn && !windowOn && !(layerEnable & 0x8000))
             renderLine = &GBA::mode3RenderLineNoWindow;
         else
             renderLine = &GBA::mode3RenderLineAll;
         break;
     case 4:
-        if ((!fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000)) || coreOptions.cpuDisableSfx)
+        if ((!fxOn && !windowOn && !(layerEnable & 0x8000)) || coreOptions.cpuDisableSfx)
             renderLine = &GBA::mode4RenderLine;
-        else if (fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000))
+        else if (fxOn && !windowOn && !(layerEnable & 0x8000))
             renderLine = &GBA::mode4RenderLineNoWindow;
         else
             renderLine = &GBA::mode4RenderLineAll;
         break;
     case 5:
-        if ((!fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000)) || coreOptions.cpuDisableSfx)
+        if ((!fxOn && !windowOn && !(layerEnable & 0x8000)) || coreOptions.cpuDisableSfx)
             renderLine = &GBA::mode5RenderLine;
-        else if (fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000))
+        else if (fxOn && !windowOn && !(layerEnable & 0x8000))
             renderLine = &GBA::mode5RenderLineNoWindow;
         else
             renderLine = &GBA::mode5RenderLineAll;
@@ -2647,7 +2634,6 @@ void GBA::CPUSoftwareInterrupt()
 
 void GBA::CPUSoftwareInterrupt(int comment)
 {
-    static bool disableMessage = false;
     if (armState)
         comment >>= 16;
 #ifdef VBAM_ENABLE_DEBUGGER
@@ -3143,12 +3129,12 @@ void GBA::CPUSoftwareInterrupt(int comment)
         }
 #endif
 
-        if (!disableMessage) {
+        if (!biosMessageShown) {
             systemMessage(MSG_UNSUPPORTED_BIOS_FUNCTION,
                 N_("Unsupported BIOS function %02x called from %08x. A BIOS file is needed in order to get correct behaviour."),
                 comment,
                 armMode ? armNextPC - 4 : armNextPC - 2);
-            disableMessage = true;
+            biosMessageShown = true;
         }
         break;
     }
@@ -3172,7 +3158,7 @@ void GBA::CPUCompareVCOUNT()
     if (layerEnableDelay > 0) {
         layerEnableDelay--;
         if (layerEnableDelay == 1)
-            coreOptions.layerEnable = coreOptions.layerSettings & DISPCNT;
+            layerEnable = coreOptions.layerSettings & DISPCNT;
     }
 }
 
@@ -4022,13 +4008,13 @@ void GBA::CPUUpdateRegister(uint32_t address, uint16_t value)
                               : (cycSinceIrq <= spliceThresh)) ? 2 : 0;
             }
             layerEnableDelay = spillover ? 3 : 4;
-            coreOptions.layerEnable = coreOptions.layerSettings & value & (~changeBGon);
+            layerEnable = coreOptions.layerSettings & value & (~changeBGon);
         } else {
-            coreOptions.layerEnable = coreOptions.layerSettings & value;
+            layerEnable = coreOptions.layerSettings & value;
             // CPUUpdateTicks();
         }
 
-        windowOn = (coreOptions.layerEnable & 0x6000) ? true : false;
+        windowOn = (layerEnable & 0x6000) ? true : false;
         if (change && !((value & 0x80))) {
             if (!(DISPSTAT & 1)) {
                 //lcdTicks = 1008;
@@ -4824,6 +4810,7 @@ void GBA::applyTimer()
 
 void GBA::CPUInit(const char* biosFileName, bool useBiosFile)
 {
+    saveType = coreOptions.saveType;
 #ifdef WORDS_BIGENDIAN
     if (!cpuBiosSwapped) {
         for (unsigned int i = 0; i < sizeof(myROM) / 4; i++) {
@@ -4928,6 +4915,7 @@ void GBA::CPUInit(const char* biosFileName, bool useBiosFile)
 
 void GBA::SetSaveType(int st)
 {
+    saveType = st;
     switch (st) {
     case GBA_SAVE_AUTO:
         cpuSramEnabled = true;
@@ -5165,7 +5153,7 @@ void GBA::CPUReset()
     fxOn = false;
     windowOn = false;
     frameCount = 0;
-    coreOptions.layerEnable = DISPCNT & coreOptions.layerSettings;
+    layerEnable = DISPCNT & coreOptions.layerSettings;
 
     CPUUpdateRenderBuffers(true);
 
@@ -5207,7 +5195,7 @@ void GBA::CPUReset()
 
     flashReset();
     eepromReset();
-    SetSaveType(coreOptions.saveType);
+    SetSaveType(saveType);
 
     ARM_PREFETCH;
 
@@ -5658,8 +5646,8 @@ void GBA::CPULoop(int ticks)
                                     std::memcpy(line1Snapshot, g_line1, sizeof(line1Snapshot));
                                     std::memcpy(line2Snapshot, g_line2, sizeof(line2Snapshot));
                                     std::memcpy(line3Snapshot, g_line3, sizeof(line3Snapshot));
-                                    int saved = coreOptions.layerEnable;
-                                    coreOptions.layerEnable |=
+                                    int saved = layerEnable;
+                                    layerEnable |=
                                         (pendingBgGlitchBits & coreOptions.layerSettings);
                                     // First render at VCOUNT-1: real HW uses
                                     // the PREVIOUS line's prefetched tile
@@ -5674,7 +5662,7 @@ void GBA::CPULoop(int ticks)
                                     // use this scanline's tile data.
                                     VCOUNT = savedVCount;
                                     (this->*renderLine)();
-                                    coreOptions.layerEnable = saved;
+                                    layerEnable = saved;
                                     // Restore per-layer line buffers so
                                     // stale BG doesn't leak to next lines.
                                     std::memcpy(g_line0, line0Snapshot, sizeof(line0Snapshot));
@@ -5912,10 +5900,10 @@ void GBA::CPULoop(int ticks)
                             if ((coreOptions.cheatsEnabled) && (mastercode == 0))
                                 remainingTicks += cheatsCheckKeys(P1 ^ 0x3FF, ext);
 
-                            coreOptions.speedup = false;
-
-                            if (ext & 1 && !speedup_throttle_set)
-                                coreOptions.speedup = true;
+                            // The speed-up button is the frontend's: only
+                            // the emulator the player plays sets it.
+                            if (emuIsMain)
+                                coreOptions.speedup = (ext & 1) && !speedup_throttle_set;
 
                             capture = (ext & 2) ? true : false;
 

@@ -64,6 +64,7 @@
 #include "qt/config/option-proxy.h"
 #include "qt/config/option.h"
 #include "qt/drawing-panel.h"
+#include "qt/emulators.h"
 #include "qt/renderers/gles-panel.h"
 #include "qt/renderers/sdl-panel.h"
 #include "qt/widgets/option-binding.h"
@@ -737,7 +738,7 @@ void GameArea::LoadGame(const QString& load_path)
         }
 
         // forget old save writes
-        systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
+        ActiveSaveUpdateCounter() = SYSTEM_SAVE_NOT_UPDATED;
     }
 
     // do an immediate rewind save
@@ -874,7 +875,7 @@ void GameArea::UnloadGame(bool destruct)
     }
 
     // if timer was counting down for save, go ahead and save
-    if (systemSaveUpdateCounter > SYSTEM_SAVE_NOT_UPDATED) {
+    if (ActiveSaveUpdateCounter() > SYSTEM_SAVE_NOT_UPDATED) {
         SaveBattery();
     }
 
@@ -975,7 +976,7 @@ bool GameArea::LoadState(const QString& fname)
 
     if (ret) {
         // forget old save writes
-        systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
+        ActiveSaveUpdateCounter() = SYSTEM_SAVE_NOT_UPDATED;
         // no point in blending after abrupt change
         InterframeClear();
         // frame rate calc should probably reset as well
@@ -1033,7 +1034,7 @@ void GameArea::SaveBattery()
     if (!emusys->emuWriteBattery(vbam::ToPath(fn).c_str()))
         vbam::LogError(TR("Error writing battery %1").arg(fn));
 
-    systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
+    ActiveSaveUpdateCounter() = SYSTEM_SAVE_NOT_UPDATED;
 }
 
 void GameArea::AddBorder()

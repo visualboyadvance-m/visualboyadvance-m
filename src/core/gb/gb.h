@@ -718,6 +718,8 @@ public:
         0,
         1
     };
+    // The latch control last logged (mapperMBC3ReadRAM(), DEBUG builds).
+    int mbc3PrevLControl = -1;
     mapperMBC3 gbDataMBC3 = {
         0,
         1,

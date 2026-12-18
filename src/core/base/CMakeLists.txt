@@ -33,7 +33,6 @@ target_sources(vbam-core-base
     internal/memgzio.h
     null_sound_driver.cpp
     patch.cpp
-    script_hooks.cpp
     system.cpp
     version.cpp
 
@@ -51,6 +50,7 @@ target_sources(vbam-core-base
     sizes.h
     sound_driver.h
     system.h
+    time_util.h
     version.h
     # Generated file.
     ${VBAM_GENERATED_VERSION_H}

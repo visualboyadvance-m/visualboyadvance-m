@@ -145,9 +145,10 @@ struct GbaSoundState {
     int soundDSBValue;
 };
 
+class Emulator;
 class Multi_Buffer;
 
 // Writes the samples in buffer to the sound driver.
-void flush_samples(Multi_Buffer* buffer);
+void flush_samples(Emulator& emu, Multi_Buffer* buffer);
 
 #endif  // VBAM_CORE_GBA_GBASOUND_H_

@@ -12,13 +12,13 @@ void GBA::mode2RenderLine()
         return;
     }
 
-    if (coreOptions.layerEnable & 0x0400) {
+    if (layerEnable & 0x0400) {
         gfxDrawRotScreen(BG2CNT, BG2X_L, BG2X_H, BG2Y_L, BG2Y_H,
             BG2PA, BG2PB, BG2PC, BG2PD, gfxBG2X, gfxBG2Y,
             g_line2);
     }
 
-    if (coreOptions.layerEnable & 0x0800) {
+    if (layerEnable & 0x0800) {
         gfxDrawRotScreen(BG3CNT, BG3X_L, BG3X_H, BG3Y_L, BG3Y_H,
             BG3PA, BG3PB, BG3PC, BG3PD, gfxBG3X, gfxBG3Y,
             g_line3);
@@ -100,13 +100,13 @@ void GBA::mode2RenderLineNoWindow()
         return;
     }
 
-    if (coreOptions.layerEnable & 0x0400) {
+    if (layerEnable & 0x0400) {
         gfxDrawRotScreen(BG2CNT, BG2X_L, BG2X_H, BG2Y_L, BG2Y_H,
             BG2PA, BG2PB, BG2PC, BG2PD, gfxBG2X, gfxBG2Y,
             g_line2);
     }
 
-    if (coreOptions.layerEnable & 0x0800) {
+    if (layerEnable & 0x0800) {
         gfxDrawRotScreen(BG3CNT, BG3X_L, BG3X_H, BG3Y_L, BG3Y_H,
             BG3PA, BG3PB, BG3PC, BG3PD, gfxBG3X, gfxBG3Y,
             g_line3);
@@ -236,24 +236,24 @@ void GBA::mode2RenderLineAll()
     bool inWindow0 = false;
     bool inWindow1 = false;
 
-    if (coreOptions.layerEnable & 0x2000) {
+    if (layerEnable & 0x2000) {
         uint8_t v0 = WIN0V >> 8;
         uint8_t v1 = WIN0V & 255;
         inWindow0 = ((v0 == v1) && (v0 >= 0xe8)) || winYActive0;
     }
-    if (coreOptions.layerEnable & 0x4000) {
+    if (layerEnable & 0x4000) {
         uint8_t v0 = WIN1V >> 8;
         uint8_t v1 = WIN1V & 255;
         inWindow1 = ((v0 == v1) && (v0 >= 0xe8)) || winYActive1;
     }
 
-    if (coreOptions.layerEnable & 0x0400) {
+    if (layerEnable & 0x0400) {
         gfxDrawRotScreen(BG2CNT, BG2X_L, BG2X_H, BG2Y_L, BG2Y_H,
             BG2PA, BG2PB, BG2PC, BG2PD, gfxBG2X, gfxBG2Y,
             g_line2);
     }
 
-    if (coreOptions.layerEnable & 0x0800) {
+    if (layerEnable & 0x0800) {
         gfxDrawRotScreen(BG3CNT, BG3X_L, BG3X_H, BG3Y_L, BG3Y_H,
             BG3PA, BG3PB, BG3PC, BG3PD, gfxBG3X, gfxBG3Y,
             g_line3);

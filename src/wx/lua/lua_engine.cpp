@@ -22,10 +22,17 @@ extern "C" {
 }
 
 #include "core/base/script_hooks.h"
+#include "core/gb/gb.h"
+#include "core/gba/gba.h"
+#include "wx/emulators.h"
+
 #include "wx/lua/lua_internal.h"
 
 namespace vbam {
 namespace wx {
+
+// The emulators' script hooks (below).
+static void SetEmulatorHooks(int Emulator::*flag, bool on);
 
 using lua_internal::kEnginePtr;
 
@@ -169,9 +176,9 @@ void LuaEngine::Stop() {
     impl_->script_co = nullptr;
     impl_->script_done = false;
     impl_->has_read_hooks = impl_->has_write_hooks = impl_->has_exec_hooks = false;
-    ::g_vbam_script_has_read_hooks  = 0;
-    ::g_vbam_script_has_write_hooks = 0;
-    ::g_vbam_script_has_exec_hooks  = 0;
+    SetEmulatorHooks(&Emulator::g_vbam_script_has_read_hooks, false);
+    SetEmulatorHooks(&Emulator::g_vbam_script_has_write_hooks, false);
+    SetEmulatorHooks(&Emulator::g_vbam_script_has_exec_hooks, false);
     impl_->joypad_overrides.clear();
     ClearGui();
     script_path_.clear();
@@ -346,27 +353,33 @@ void TrampolineMemWrite(uint32_t addr, int sz, uint32_t v) {
 void TrampolineMemExec (uint32_t addr) {
     LuaInstance().DispatchMemExec (addr);
 }
-struct HookTrampolineInstaller {
-    HookTrampolineInstaller() {
-        ::g_vbam_script_mem_read  = &TrampolineMemRead;
-        ::g_vbam_script_mem_write = &TrampolineMemWrite;
-        ::g_vbam_script_mem_exec  = &TrampolineMemExec;
-    }
-};
-HookTrampolineInstaller s_install;
 }  // namespace
+
+// The hooks are each emulator's (Emulator::g_vbam_script_*): a script
+// watches this frontend's games, the Game Boy's and the GBA's, and the
+// engine sets the flag that turns a kind of hook on in both, with the
+// trampolines.
+static void SetEmulatorHooks(int Emulator::*flag, bool on)
+{
+    for (Emulator* emu : { static_cast<Emulator*>(&CurrentGB()), static_cast<Emulator*>(&CurrentGBA()) }) {
+        emu->g_vbam_script_mem_read = &TrampolineMemRead;
+        emu->g_vbam_script_mem_write = &TrampolineMemWrite;
+        emu->g_vbam_script_mem_exec = &TrampolineMemExec;
+        emu->*flag = on ? 1 : 0;
+    }
+}
 
 void LuaEngine::SetHasReadHooks(bool v) {
     impl_->has_read_hooks = v;
-    ::g_vbam_script_has_read_hooks = v ? 1 : 0;
+    SetEmulatorHooks(&Emulator::g_vbam_script_has_read_hooks, v);
 }
 void LuaEngine::SetHasWriteHooks(bool v) {
     impl_->has_write_hooks = v;
-    ::g_vbam_script_has_write_hooks = v ? 1 : 0;
+    SetEmulatorHooks(&Emulator::g_vbam_script_has_write_hooks, v);
 }
 void LuaEngine::SetHasExecHooks(bool v) {
     impl_->has_exec_hooks = v;
-    ::g_vbam_script_has_exec_hooks = v ? 1 : 0;
+    SetEmulatorHooks(&Emulator::g_vbam_script_has_exec_hooks, v);
 }
 void LuaEngine::SetJoypadOverride(int port, uint32_t mask) {
     impl_->joypad_overrides[port] = mask;

@@ -833,7 +833,7 @@ void MainWindow::OnColorizerHack() {
         toggleBitVar(&menuPress, &coreOptions.layerSettings, (1 << bit)); \
         SetMenuOption(cmd::k##name, menuPress ? 1 : 0);                   \
         GetMenuOptionInt(cmd::k##name, &coreOptions.layerSettings, (1 << bit)); \
-        coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;    \
+        CurrentGBA().layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;    \
         CurrentGBA().CPUUpdateRenderBuffers(false);                                    \
     }
 LAYER_HANDLER(VideoLayersBG0, 8)
@@ -848,7 +848,7 @@ LAYER_HANDLER(VideoLayersOBJWIN, 15)
 
 void MainWindow::DoVideoLayersReset() {
     coreOptions.layerSettings = 0x7f00;
-    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+    CurrentGBA().layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
     SetMenuOption(cmd::kVideoLayersBG0, true);
     SetMenuOption(cmd::kVideoLayersBG1, true);
     SetMenuOption(cmd::kVideoLayersBG2, true);

@@ -14,6 +14,7 @@
 #include "core/base/message.h"
 #include "core/base/sizes.h"
 #include "core/base/system.h"
+#include "core/base/time_util.h"
 #include "core/gb/gbCheats.h"
 #include "core/gb/gbGfx.h"
 #include "core/gb/gbGlobals.h"
@@ -371,14 +372,9 @@ static const uint8_t ZeroTable[256] = {
 
 void GB::ResetMBC3RTC() {
     time(&gbDataMBC3.mapperLastTime);
-    [[maybe_unused]] struct tm lt_storage;
-    struct tm* lt = NULL;
-#if __STDC_WANT_SECURE_LIB__
-    localtime_s(&lt_storage, &gbDataMBC3.mapperLastTime);
-    lt = &lt_storage;
-#else
-    lt = localtime(&gbDataMBC3.mapperLastTime);
-#endif
+    struct tm lt_storage;
+    VbamLocalTime(gbDataMBC3.mapperLastTime, lt_storage);
+    const struct tm* lt = &lt_storage;
     gbDataMBC3.mapperSeconds = lt->tm_sec;
     gbDataMBC3.mapperMinutes = lt->tm_min;
     gbDataMBC3.mapperHours = lt->tm_hour;
@@ -399,12 +395,9 @@ void GB::ResetTama5RTC() {
     uint8_t daysInMonth[12] = {31, 28, 31, 30, 31, 30,
                                31, 31, 30, 31, 30, 31};
     time(&gbDataTAMA5.mapperLastTime);
-    struct tm* lt = NULL;
-#if __STDC_WANT_SECURE_LIB__
-    localtime_s(lt, &gbDataTAMA5.mapperLastTime);
-#else
-    lt = localtime(&gbDataTAMA5.mapperLastTime);
-#endif
+    struct tm lt_storage;
+    VbamLocalTime(gbDataTAMA5.mapperLastTime, lt_storage);
+    const struct tm* lt = &lt_storage;
     gbDataTAMA5.mapperSeconds = lt->tm_sec;
     gbDataTAMA5.mapperMinutes = lt->tm_min;
     gbDataTAMA5.mapperHours = lt->tm_hour;
@@ -435,12 +428,6 @@ void GB::ResetTama5RTC() {
 
 void GB::ResetHuc3RTC() {
     time(&gbRTCHuC3.mapperLastTime);
-#if __STDC_WANT_SECURE_LIB__
-    struct tm* lt = NULL;
-    localtime_s(lt, &gbRTCHuC3.mapperLastTime);
-#else
-    localtime(&gbRTCHuC3.mapperLastTime);
-#endif
 }
 
 bool GB::WriteBatteryFile(const char* file_name) {
@@ -1661,18 +1648,24 @@ void GB::gbWriteMemory(uint16_t address, uint8_t value)
         gbSerialMasterWait = 0;
         gbSerialEdgesLeft = 0;
 #ifndef NO_LINK
+        // The link's flags are the process's, for the one game on the
+        // link: other emulators, with no link, leave them alone, and
+        // gbInitLink*() sets them when a link starts.
+        const bool linked = GetLinkMode() != LINK_DISCONNECTED;
         //trying to detect whether the game has exited multiplay mode, pokemon blue start w/ 0x7e while pocket racing start w/ 0x7c
-        if (EmuReseted || (gbMemory[0xff02] & 0x7c) || (value & 0x7c) || (!(value & 0x81))) {
+        if (linked && (EmuReseted || (gbMemory[0xff02] & 0x7c) || (value & 0x7c) || (!(value & 0x81)))) {
             LinkFirstTime = true;
         }
-        EmuReseted = false;
+        if (linked)
+            EmuReseted = false;
         gbMemory[0xff02] = value;
         if (gbSerialOn && (GetLinkMode() == LINK_GAMEBOY_IPC || GetLinkMode() == LINK_GAMEBOY_SOCKET
         || GetLinkMode() == LINK_DISCONNECTED || coreOptions.gbPrinterEnabled)) {
 
             gbSerialTicks = GBSERIAL_CLOCK_TICKS;
 
-            LinkIsWaiting = true;
+            if (linked)
+                LinkIsWaiting = true;
 
             //Do data exchange, master initiate the transfer
             //may cause visual artifact if not processed immediately, is it due to IRQ stuff or invalid data being exchanged?
@@ -5480,10 +5473,10 @@ void GB::gbEmulate(int ticksToStop)
 
                             newmask = (gbJoymask[0] >> 10);
 
-                            coreOptions.speedup = false;
-
-                            if (newmask & 1 && !speedup_throttle_set)
-                                coreOptions.speedup = true;
+                            // The speed-up button is the frontend's: only
+                            // the emulator the player plays sets it.
+                            if (emuIsMain)
+                                coreOptions.speedup = (newmask & 1) && !speedup_throttle_set;
 
                             gbCapture = (newmask & 2) ? true : false;
 

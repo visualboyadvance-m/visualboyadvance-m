@@ -415,8 +415,6 @@ void LoadConfig()
 		systemGbPalette[i++] = 0;
 	}
 
-	systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
-
 	optPrintUsage = 0;
 
 	// TODO

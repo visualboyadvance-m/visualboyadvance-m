@@ -246,8 +246,9 @@ typedef sem_t link_sem_t;
 #undef UPDATE_REG
 #endif
 // The GBA on this end of the link. The GBA's calls into the link
-// (StartLink(*g_linkGBA, ), StartGPLink(*g_linkGBA, ), LinkOwnsNormalSio(*g_linkGBA, ), LinkObserveWrite(*g_linkGBA, ),
-// LinkUpdate(*g_linkGBA, )) make it the target; the link has one GBA per process.
+// (StartLink(), StartGPLink(), LinkOwnsNormalSio(), LinkUpdate()) make it
+// the target while a link is open: the link has one GBA per process, and
+// other GBAs in it, with no link, leave it alone.
 static GBA* g_linkGBA = nullptr;
 
 // Its I/O registers. Before a GBA with a game has called in, register work
@@ -2171,9 +2172,9 @@ ConnectionState InitLink(LinkMode mode)
 
 bool LinkOwnsNormalSio(GBA& gba, uint16_t siocnt)
 {
-    g_linkGBA = &gba;
     if (!linkDriver || !linkDriver->start || gba_connection_state != LINK_OK)
         return false;
+    g_linkGBA = &gba;
     if (linkDriver->mode != LINK_RFU_IPC && linkDriver->mode != LINK_RFU_SOCKET)
         return false;
     return GetSIOMode(siocnt, READ16LE(&LinkIoMem()[COMM_RCNT])) == NORMAL32;
@@ -2194,9 +2195,8 @@ uint64_t GetLinkObserverClock()
     return link_observer_clock;
 }
 
-void LinkObserveWrite(GBA& gba, uint16_t addr, uint16_t value)
+void LinkObserveWrite(GBA&, uint16_t addr, uint16_t value)
 {
-    g_linkGBA = &gba;
     if (link_observer == nullptr)
         return;
     LinkObservation e = {};
@@ -2244,8 +2244,7 @@ static void LinkObserveGB(LinkObservedKind kind, uint8_t sent, uint8_t got,
 
 void StartLink(GBA& gba, uint16_t siocnt)
 {
-    g_linkGBA = &gba;
-    LinkObserveWrite(*g_linkGBA, COMM_SIOCNT, siocnt);
+    LinkObserveWrite(gba, COMM_SIOCNT, siocnt);
 
     // Only drive a real transfer once the connection is fully established.
     // The socket connect handshake runs inside a modal dialog that pumps
@@ -2257,10 +2256,11 @@ void StartLink(GBA& gba, uint16_t siocnt)
         // SIOCNT being updated so they don't hang; the shared helper
         // commits the write with proper hardware-side masking (also used
         // by the NO_LINK / libretro build — see gba.cpp).
-        g_linkGBA->SioStandaloneSiocntWrite(siocnt);
+        gba.SioStandaloneSiocntWrite(siocnt);
         return;
     }
 
+    g_linkGBA = &gba;
     linkDriver->start(siocnt);
 }
 
@@ -2287,13 +2287,19 @@ ConnectionState ConnectLinkUpdate(char* const message, size_t size)
 
 void StartGPLink(GBA& gba, uint16_t value)
 {
-    g_linkGBA = &gba;
-    LinkObserveWrite(*g_linkGBA, COMM_RCNT, value);
+    if (linkDriver)
+        g_linkGBA = &gba;
+    LinkObserveWrite(gba, COMM_RCNT, value);
 
     // The register-commit part (RCNT masking + the multiplayer-mode SIOCNT
     // status bits) is shared with the NO_LINK / libretro build — see
     // SioStandaloneRcntWrite in gba.cpp.
-    value = g_linkGBA->SioStandaloneRcntWrite(value, linkid);
+    value = gba.SioStandaloneRcntWrite(value, linkid);
+
+    // The rest is the link's, for the game on it: another GBA, with no link
+    // open, leaves it alone (GpResetState() starts it with a link).
+    if (!linkDriver)
+        return;
 
     // Publish the committed register to cable peers before the !value
     // early-out below: writing 0 *leaves* GP mode, and the peers must see
@@ -2317,7 +2323,7 @@ void StartGPLink(GBA& gba, uint16_t value)
         return;
     }
 
-    const bool now_gp = GetSIOMode(READ16LE(&LinkIoMem()[COMM_SIOCNT]), value) == GP;
+    const bool now_gp = GetSIOMode(READ16LE(&gba.g_ioMem[COMM_SIOCNT]), value) == GP;
     if (now_gp && !gp_mode_active)
         gp_prev_si_valid = false; // fresh GP entry: no phantom SI edge
     gp_mode_active = now_gp;
@@ -2406,7 +2412,6 @@ static bool WaitForLinkToken(int sem_index, uint8_t peer_mask)
 
 void LinkUpdate(GBA& gba, int ticks)
 {
-    g_linkGBA = &gba;
     // Perform any close requested by a socket helper on the previous step,
     // before touching linkDriver again.
     ProcessDeferredLinkClose();
@@ -2414,6 +2419,7 @@ void LinkUpdate(GBA& gba, int ticks)
     if (!linkDriver || !linkDriver->update) {
         return;
     }
+    g_linkGBA = &gba;
 
     // Don't step transfers until the connection is fully established. The
     // socket connect handshake pumps the wx event loop from a modal dialog,

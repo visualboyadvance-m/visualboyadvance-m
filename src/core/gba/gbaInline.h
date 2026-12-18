@@ -356,7 +356,7 @@ inline bool GBA::IsEEPROM(uint32_t address) {
 }
 
 inline bool GBA::isSaveGame() {
-    return (coreOptions.saveType != 5) && (!eepromInUse || cpuSramEnabled || cpuFlashEnabled);
+    return (saveType != 5) && (!eepromInUse || cpuSramEnabled || cpuFlashEnabled);
 }
 
 // Reads sram or flash

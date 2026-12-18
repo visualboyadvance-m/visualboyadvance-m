@@ -1587,6 +1587,18 @@ public:
     int IRQRecentTicks = 0;
     uint32_t mastercode = 0;
     int layerEnableDelay = 0;
+    // The layers drawn: DISPCNT's, less those the user turned off
+    // (coreOptions.layerSettings).
+    int layerEnable = 0xff00;
+    // Whether the player was told that the game called a BIOS function the HLE
+    // BIOS lacks (CPUSoftwareInterrupt()).
+    bool biosMessageShown = false;
+    // The game's kind of battery memory (GBA_SAVE_*): the frontends'
+    // choice (coreOptions.saveType) when CPUInit() is called, then what the
+    // game is found to use; saved in states.
+    int saveType = 0;
+    // The cartridge clock's time (gbaRtc.cpp).
+    struct tm gba_time;
     bool busPrefetch = false;
     bool busPrefetchEnable = false;
     uint32_t busPrefetchCount = 0;
@@ -2119,7 +2131,7 @@ public:
     { &armIrqEnable, sizeof(bool) },
     { &armNextPC, sizeof(uint32_t) },
     { &armMode, sizeof(int) },
-    { &coreOptions.saveType, sizeof(int) },
+    { &saveType, sizeof(int) },
     { NULL, 0 }
 };
     variable_desc saveGameTimingStruct[71] = {

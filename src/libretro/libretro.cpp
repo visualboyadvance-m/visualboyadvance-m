@@ -98,7 +98,6 @@ int systemGreenShift = 0;
 int systemColorDepth = 32;
 int systemVerbose = 0;
 int systemFrameSkip = 0;
-int systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
 int emulating = 0;
 
 static uint8_t* serializationBuffer = nullptr;
@@ -332,9 +331,9 @@ void* retro_get_memory_data(unsigned id)
     case IMAGE_GBA:
         switch (id) {
         case RETRO_MEMORY_SAVE_RAM:
-            if ((coreOptions.saveType == GBA_SAVE_EEPROM) | (coreOptions.saveType == GBA_SAVE_EEPROM_SENSOR))
+            if ((CurrentGBA().saveType == GBA_SAVE_EEPROM) || (CurrentGBA().saveType == GBA_SAVE_EEPROM_SENSOR))
                 data =  CurrentGBA().eepromData;
-            else if ((coreOptions.saveType == GBA_SAVE_SRAM) | (coreOptions.saveType == GBA_SAVE_FLASH))
+            else if ((CurrentGBA().saveType == GBA_SAVE_SRAM) || (CurrentGBA().saveType == GBA_SAVE_FLASH))
                 data = CurrentGBA().flashSaveMemory;
             break;
         case RETRO_MEMORY_SYSTEM_RAM:
@@ -378,11 +377,11 @@ size_t retro_get_memory_size(unsigned id)
     case IMAGE_GBA:
         switch (id) {
         case RETRO_MEMORY_SAVE_RAM:
-            if ((coreOptions.saveType == GBA_SAVE_EEPROM) | (coreOptions.saveType == GBA_SAVE_EEPROM_SENSOR))
+            if ((CurrentGBA().saveType == GBA_SAVE_EEPROM) || (CurrentGBA().saveType == GBA_SAVE_EEPROM_SENSOR))
                 size = CurrentGBA().eepromSize;
-            else if (coreOptions.saveType == GBA_SAVE_FLASH)
+            else if (CurrentGBA().saveType == GBA_SAVE_FLASH)
                 size = CurrentGBA().g_flashSize;
-            else if (coreOptions.saveType == GBA_SAVE_SRAM)
+            else if (CurrentGBA().saveType == GBA_SAVE_SRAM)
                 size = SIZE_SRAM;
             break;
         case RETRO_MEMORY_SYSTEM_RAM:
@@ -1268,7 +1267,7 @@ static void ApplyLayerAndSoundSettings(void)
     }
 
     coreOptions.layerSettings = ~disabled_layers & 0xFF00;
-    coreOptions.layerEnable   = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+    CurrentGBA().layerEnable   = CurrentGBA().DISPCNT & coreOptions.layerSettings;
     CurrentGBA().CPUUpdateRenderBuffers(false);
 
     /* --- SOUND --- */
@@ -2024,7 +2023,7 @@ bool retro_load_game(const struct retro_game_info *game)
          desc[5].flags=RETRO_MEMDESC_CONST;
       }
 
-      desc[6].start=0x00000000; desc[6].select=0;          desc[6].len=0x4000;    desc[6].ptr=g_bios;//BIOS
+      desc[6].start=0x00000000; desc[6].select=0;          desc[6].len=0x4000;    desc[6].ptr=CurrentGBA().g_bios;//BIOS
       desc[6].flags=RETRO_MEMDESC_CONST;
       desc[7].start=0x06000000; desc[7].select=0xFF000000; desc[7].len=0x18000;   desc[7].ptr=CurrentGBA().g_vram;//VRAM
       desc[8].start=0x05000000; desc[8].select=0xFF000000; desc[8].len=0x400;     desc[8].ptr=CurrentGBA().g_paletteRAM;//palettes
