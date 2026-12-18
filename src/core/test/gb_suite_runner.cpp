@@ -96,13 +96,13 @@
 #include "core/gb/gb.h"
 #include "core/gb/gbGlobals.h"
 #include "core/gba/gbaSound.h"  // for soundInit()
+#include "core/gba/gba.h"
 #ifndef NO_LINK
 #include "core/gba/gbaLink.h"
-#include "core/gba/gba.h"
+#endif
 
 GB& CurrentGB();
 GBA& CurrentGBA();
-#endif
 
 // gbReadMemory is declared in gb.cpp (not in gb.h) — forward-declare.
 

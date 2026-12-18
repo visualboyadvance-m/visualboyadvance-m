@@ -162,10 +162,10 @@ void GB::gbSoundSetDeclicking(bool enable)
         if (gb_apu) {
             // Can't change sound hardware mode without resetting APU, so save/load
             // state around mode change
-            gb_apu_state_t state;
-            gb_apu->save_state(&state);
+            gb_apu_state_t saved;
+            gb_apu->save_state(&saved);
             reset_apu();
-            if (gb_apu->load_state(state)) {
+            if (gb_apu->load_state(saved)) {
             } // ignore error
         }
     }

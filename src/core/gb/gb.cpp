@@ -396,8 +396,8 @@ void GB::ResetMBC3RTC() {
 }
 
 void GB::ResetTama5RTC() {
-    uint8_t gbDaysinMonth[12] = {31, 28, 31, 30, 31, 30,
-                                 31, 31, 30, 31, 30, 31};
+    uint8_t daysInMonth[12] = {31, 28, 31, 30, 31, 30,
+                               31, 31, 30, 31, 30, 31};
     time(&gbDataTAMA5.mapperLastTime);
     struct tm* lt = NULL;
 #if __STDC_WANT_SECURE_LIB__
@@ -416,16 +416,16 @@ void GB::ResetTama5RTC() {
         gbDataTAMA5.mapperDays++;
         days--;
         if (gbDataTAMA5.mapperDays >
-            gbDaysinMonth[gbDataTAMA5.mapperMonths - 1]) {
+            daysInMonth[gbDataTAMA5.mapperMonths - 1]) {
             gbDataTAMA5.mapperDays = 1;
             gbDataTAMA5.mapperMonths++;
             if (gbDataTAMA5.mapperMonths > 12) {
                 gbDataTAMA5.mapperMonths = 1;
                 gbDataTAMA5.mapperYears++;
                 if ((gbDataTAMA5.mapperYears & 3) == 0)
-                    gbDaysinMonth[1] = 29;
+                    daysInMonth[1] = 29;
                 else
-                    gbDaysinMonth[1] = 28;
+                    daysInMonth[1] = 28;
             }
         }
     }
