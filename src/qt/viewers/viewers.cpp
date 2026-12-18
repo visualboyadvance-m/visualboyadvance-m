@@ -221,9 +221,9 @@ private:
             dis->addrs.push_back(addr);
 
             if (arm_mode)
-                addr += disArm(addr, buf, sizeof(buf), DIS_VIEW_CODE | DIS_VIEW_ADDRESS);
+                addr += CurrentGBA().disArm(addr, buf, sizeof(buf), DIS_VIEW_CODE | DIS_VIEW_ADDRESS);
             else
-                addr += disThumb(addr, buf, sizeof(buf), DIS_VIEW_CODE | DIS_VIEW_ADDRESS);
+                addr += CurrentGBA().disThumb(addr, buf, sizeof(buf), DIS_VIEW_CODE | DIS_VIEW_ADDRESS);
 
             dis->strings.push_back(QString::fromLatin1(buf));
         }

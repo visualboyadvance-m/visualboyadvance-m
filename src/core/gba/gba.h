@@ -13,6 +13,7 @@ typedef struct gzFile_s* gzFile;
 #include "core/base/file_util.h"
 #include "core/gba/gbaCheats.h"
 #include "core/gba/gbaEeprom.h"
+#include "core/gba/gbaElf.h"
 #include "core/gba/gbaFlash.h"
 #include "core/gba/gbaScheduler.h"
 #include "core/gba/gbaSound.h"
@@ -2691,6 +2692,97 @@ public:
     variable_desc old_gba_state[70];
     variable_desc old_gba_state2[5];
     variable_desc gba_state[34];
+
+    // ---- the disassembler (gbaCpuArmDis.cpp) and ELF loading and debug
+    // information (gbaElf.cpp)
+    char* addHex(char* dest, int siz, uint32_t val);
+    char* addStr(char* dest, const char* src);
+    int disArm(uint32_t offset, char* dest, unsigned dest_sz, int flags);
+    int disThumb(uint32_t offset, char* dest, unsigned dest_sz, int flags);
+    void elfAddLine(LineInfo* l, uint32_t a, int file, int line, int* max);
+    void elfAddType(Type* type, CompileUnit* unit, uint32_t offset);
+    void elfBuildSectionTable();
+    void elfCleanUp(Function*);
+    void elfCleanUp(Object* o);
+    void elfCleanUp(ELFAbbrev** abbrevs);
+    void elfCleanUp(Type* t);
+    void elfCleanUp(CompileUnit* comp);
+    void elfCleanUp();
+    bool elfCopyProgramData(uint8_t* destination,
+    unsigned capacity,
+    unsigned base_address,
+    unsigned address,
+    const char* source,
+    unsigned data_size);
+    uint32_t elfDecodeLocation(Function* f, ELFBlock* o, LocationType* type, uint32_t base);
+    uint32_t elfDecodeLocation(Function* f, ELFBlock* o, LocationType* type);
+    void elfExecuteCFAInstructions(ELFFrameState* state, uint8_t* data, uint32_t len,
+    uint32_t pc);
+    int elfFindLine(CompileUnit* unit, Function* , uint32_t addr, const char** f);
+    bool elfFindLineInModule(uint32_t* addr, const char* name, int line);
+    bool elfFindLineInUnit(uint32_t* addr, CompileUnit* unit, int line);
+    ELFAbbrev* elfGetAbbrev(ELFAbbrev** table, uint32_t number);
+    const char* elfGetAddressSymbol(uint32_t addr);
+    CompileUnit* elfGetCompileUnit(uint32_t addr);
+    CompileUnit* elfGetCompileUnitForData(uint8_t* data);
+    bool elfGetCurrentFunction(uint32_t addr, Function** f, CompileUnit** u);
+    ELFfde* elfGetFde(uint32_t address);
+    ELFFrameState* elfGetFrameState(ELFfde* fde, uint32_t address);
+    void elfGetFunctionAttributes(CompileUnit* unit, uint32_t offset, Function* func);
+    bool elfGetObject(const char* name, Function* f, CompileUnit* u, Object** o);
+    void elfGetObjectAttributes(CompileUnit* unit, uint32_t offset, Object* o);
+    ElfSection* elfGetSectionByName(const char* name);
+    ElfSection* elfGetSectionByNumber(int number);
+    const char* elfGetSymbol(int i, uint32_t* value, uint32_t* size, int* type);
+    bool elfGetSymbolAddress(const char* sym, uint32_t* addr, uint32_t* size, int* type);
+    void elfParseAranges();
+    uint8_t* elfParseBlock(uint8_t* data, ELFAbbrev* abbrev, CompileUnit* unit,
+    Function* func, Object** lastVar);
+    void elfParseCFA();
+    CompileUnit* elfParseCompUnit(uint8_t* data, uint8_t* abbrevData);
+    uint8_t* elfParseCompileUnitChildren(uint8_t* data, CompileUnit* unit);
+    uint8_t* elfParseFunction(uint8_t* data, ELFAbbrev* abbrev, CompileUnit* unit,
+    Function** function);
+    void elfParseLineInfo(CompileUnit* unit);
+    uint8_t* elfParseObject(uint8_t* data, ELFAbbrev* abbrev, CompileUnit* unit,
+    Object** object);
+    Type* elfParseType(CompileUnit* unit, uint32_t);
+    void elfParseType(uint8_t* data, uint32_t offset, ELFAbbrev* abbrev, CompileUnit* unit,
+    Type** type);
+    uint8_t* elfParseUnknownData(uint8_t* data, ELFAbbrev* abbrev, ELFAbbrev** abbrevs);
+    void elfPatchGbaCartridgeHeader();
+    void elfPrintCallChain(uint32_t address);
+    bool elfRead(const char* name, int& siz, FILE* f);
+    uint16_t elfRead2Bytes(uint8_t*);
+    uint32_t elfRead4Bytes(uint8_t*);
+    ELFAbbrev** elfReadAbbrevs(uint8_t* data, uint32_t offset);
+    uint8_t* elfReadAttribute(uint8_t* data, ELFAttr* attr);
+    uint32_t elfReadLEB128(uint8_t* data, int* bytesRead);
+    bool elfReadProgram(int& size, bool parseDebug);
+    uint8_t* elfReadSection(ElfSection* sh);
+    int32_t elfReadSignedLEB128(uint8_t* data, int* bytesRead);
+    char* elfReadString(uint8_t* data, int* bytesRead);
+    void elfReadSymtab();
+    uint8_t* elfSkipData(uint8_t* data, ELFAbbrev* abbrev, ELFAbbrev** abbrevs);
+
+    // ---- state from src/core/gba/gbaElf.cpp
+    Symbol * elfSymbols = NULL;
+    char * elfSymbolsStrTab = NULL;
+    int elfSymbolsCount = 0;
+    std::unique_ptr<ELFIO::elfio, ElfReaderDeleter> g_elfReader;
+    std::vector<ElfSection> g_elfSections;
+    // All ELF container state now lives in g_elfReader / g_elfSections. No more
+    // raw file-buffer globals — the legacy elfSectionHeaders[] / elfFileData were
+    // never read outside this file.
+    CompileUnit * elfCompileUnits = NULL;
+    DebugInfo * elfDebugInfo = NULL;
+    char * elfDebugStrings = NULL;
+    ELFcie * elfCies = NULL;
+    ELFfde ** elfFdes = NULL;
+    int elfFdeCount = 0;
+    // What elfGetAddressSymbol() returns.
+    char elfAddressSymbolBuffer[256];
+    CompileUnit * elfCurrentUnit = NULL;
 };
 
 // The GBA constructed last, for code that is not yet part of the object

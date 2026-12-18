@@ -3,6 +3,18 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <memory>
+#include <string>
+
+namespace ELFIO {
+class elfio;
+}
+
+// Deletes the ELF reader where its type is complete (gbaElf.cpp), so the
+// GBA can hold one without including ELFIO.
+struct ElfReaderDeleter {
+    void operator()(ELFIO::elfio* reader) const;
+};
 
 enum LocationType { LOCATION_register,
     LOCATION_memory,
@@ -79,7 +91,7 @@ struct Struct {
     Member* members;
 };
 
-struct Array {
+struct ElfArray {
     Type* type;
     int maxBounds;
     int* bounds;
@@ -105,7 +117,7 @@ struct Type {
     union {
         Type* pointer;
         FunctionType* function;
-        Array* array;
+        ElfArray* array;
         Struct* structure;
         Enum* enumeration;
     };
@@ -200,19 +212,73 @@ struct Symbol {
     uint32_t size;
 };
 
-extern uint32_t elfReadLEB128(uint8_t*, int*);
-extern int32_t elfReadSignedLEB128(uint8_t*, int*);
-extern bool elfRead(const char*, int&, FILE* f);
-extern bool elfGetSymbolAddress(const char*, uint32_t*, uint32_t*, int*);
-extern const char* elfGetAddressSymbol(uint32_t);
-extern const char* elfGetSymbol(int, uint32_t*, uint32_t*, int*);
-extern void elfCleanUp();
-extern bool elfGetCurrentFunction(uint32_t, Function**, CompileUnit** c);
-extern bool elfGetObject(const char*, Function*, CompileUnit*, Object**);
-extern bool elfFindLineInUnit(uint32_t*, CompileUnit*, int);
-extern bool elfFindLineInModule(uint32_t*, const char*, int);
-uint32_t elfDecodeLocation(Function*, ELFBlock*, LocationType*);
-uint32_t elfDecodeLocation(Function*, ELFBlock*, LocationType*, uint32_t);
-int elfFindLine(CompileUnit* unit, Function* func, uint32_t addr, const char**);
+struct ELFcie {
+    ELFcie* next;
+    uint32_t offset;
+    uint8_t* augmentation;
+    uint32_t codeAlign;
+    int32_t dataAlign;
+    int returnAddress;
+    uint8_t* data;
+    uint32_t dataLen;
+};
+
+struct ELFfde {
+    ELFcie* cie;
+    uint32_t address;
+    uint32_t end;
+    uint8_t* data;
+    uint32_t dataLen;
+};
+
+enum ELFRegMode {
+    REG_NOT_SET,
+    REG_OFFSET,
+    REG_REGISTER
+};
+
+struct ELFFrameStateRegister {
+    ELFRegMode mode;
+    int reg;
+    int32_t offset;
+};
+
+struct ELFFrameStateRegisters {
+    ELFFrameStateRegister regs[16];
+    ELFFrameStateRegisters* previous;
+};
+
+enum ELFCfaMode {
+    CFA_NOT_SET,
+    CFA_REG_OFFSET
+};
+
+struct ELFFrameState {
+    ELFFrameStateRegisters registers;
+
+    ELFCfaMode cfaMode;
+    int cfaRegister;
+    int32_t cfaOffset;
+
+    uint32_t pc;
+
+    int dataAlign;
+    int codeAlign;
+    int returnAddress;
+};
+
+// Replacement for the old raw-pointer section table. Entries are populated
+// from an ELFIO::elfio reader at load time.
+struct ElfSection {
+    std::string    name;
+    uint32_t       type;
+    uint32_t       flags;
+    uint32_t       addr;
+    uint32_t       size;
+    uint32_t       link;
+    uint32_t       info;
+    const uint8_t* bytes;  // points into elfio-owned section data, or nullptr
+};
+
 
 #endif  // VBAM_CORE_GBA_GBAELF_H_

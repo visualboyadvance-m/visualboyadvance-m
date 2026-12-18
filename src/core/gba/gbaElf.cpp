@@ -10,13 +10,18 @@
 
 #include <elfio/elfio.hpp>
 
+void ElfReaderDeleter::operator()(ELFIO::elfio* reader) const
+{
+    delete reader;
+}
+
 #include "core/base/message.h"
 #include "core/base/port.h"
 #include "core/gba/gba.h"
 #include "core/gba/gbaGlobals.h"
 
 #define elfReadMemory(addr) \
-    READ32LE((&gbaCurrent()->map[(addr) >> 24].address[(addr)&gbaCurrent()->map[(addr) >> 24].mask]))
+    READ32LE((&map[(addr) >> 24].address[(addr)&map[(addr) >> 24].mask]))
 
 #define DW_TAG_array_type 0x01
 #define DW_TAG_enumeration_type 0x04
@@ -168,99 +173,20 @@
     case DW_TAG_enumerator:       \
     case DW_TAG_reference_type
 
-struct ELFcie {
-    ELFcie* next;
-    uint32_t offset;
-    uint8_t* augmentation;
-    uint32_t codeAlign;
-    int32_t dataAlign;
-    int returnAddress;
-    uint8_t* data;
-    uint32_t dataLen;
-};
 
-struct ELFfde {
-    ELFcie* cie;
-    uint32_t address;
-    uint32_t end;
-    uint8_t* data;
-    uint32_t dataLen;
-};
 
-enum ELFRegMode {
-    REG_NOT_SET,
-    REG_OFFSET,
-    REG_REGISTER
-};
 
-struct ELFFrameStateRegister {
-    ELFRegMode mode;
-    int reg;
-    int32_t offset;
-};
 
-struct ELFFrameStateRegisters {
-    ELFFrameStateRegister regs[16];
-    ELFFrameStateRegisters* previous;
-};
 
-enum ELFCfaMode {
-    CFA_NOT_SET,
-    CFA_REG_OFFSET
-};
 
-struct ELFFrameState {
-    ELFFrameStateRegisters registers;
 
-    ELFCfaMode cfaMode;
-    int cfaRegister;
-    int32_t cfaOffset;
 
-    uint32_t pc;
 
-    int dataAlign;
-    int codeAlign;
-    int returnAddress;
-};
 
-Symbol* elfSymbols = NULL;
-char* elfSymbolsStrTab = NULL;
-int elfSymbolsCount = 0;
 
-// Replacement for the old raw-pointer section table. Entries are populated
-// from an ELFIO::elfio reader at load time.
-struct ElfSection {
-    std::string    name;
-    uint32_t       type;
-    uint32_t       flags;
-    uint32_t       addr;
-    uint32_t       size;
-    uint32_t       link;
-    uint32_t       info;
-    const uint8_t* bytes;  // points into elfio-owned section data, or nullptr
-};
 
-static ELFIO::elfio      g_elfReader;
-static std::vector<ElfSection> g_elfSections;
 
-// All ELF container state now lives in g_elfReader / g_elfSections. No more
-// raw file-buffer globals — the legacy elfSectionHeaders[] / elfFileData were
-// never read outside this file.
-
-CompileUnit* elfCompileUnits = NULL;
-DebugInfo* elfDebugInfo = NULL;
-char* elfDebugStrings = NULL;
-
-ELFcie* elfCies = NULL;
-ELFfde** elfFdes = NULL;
-int elfFdeCount = 0;
-
-CompileUnit* elfCurrentUnit = NULL;
-
-uint32_t elfRead4Bytes(uint8_t*);
-uint16_t elfRead2Bytes(uint8_t*);
-
-CompileUnit* elfGetCompileUnit(uint32_t addr)
+CompileUnit* GBA::elfGetCompileUnit(uint32_t addr)
 {
     if (elfCompileUnits) {
         CompileUnit* unit = elfCompileUnits;
@@ -284,9 +210,9 @@ CompileUnit* elfGetCompileUnit(uint32_t addr)
     return NULL;
 }
 
-const char* elfGetAddressSymbol(uint32_t addr)
+const char* GBA::elfGetAddressSymbol(uint32_t addr)
 {
-    static char buffer[256];		//defining globalscope here just feels so wrong
+    char* const buffer = elfAddressSymbolBuffer;
 
     CompileUnit* unit = elfGetCompileUnit(addr);
     // found unit, need to find function
@@ -354,7 +280,7 @@ const char* elfGetAddressSymbol(uint32_t addr)
     return "";
 }
 
-bool elfFindLineInModule(uint32_t* addr, const char* name, int line)
+bool GBA::elfFindLineInModule(uint32_t* addr, const char* name, int line)
 {
     CompileUnit* unit = elfCompileUnits;
 
@@ -388,7 +314,7 @@ bool elfFindLineInModule(uint32_t* addr, const char* name, int line)
     return false;
 }
 
-int elfFindLine(CompileUnit* unit, Function* /* func */, uint32_t addr, const char** f)
+int GBA::elfFindLine(CompileUnit* unit, Function* , uint32_t addr, const char** f)
 {
     int currentLine = -1;
     if (unit->hasLineInfo) {
@@ -407,7 +333,7 @@ int elfFindLine(CompileUnit* unit, Function* /* func */, uint32_t addr, const ch
     return currentLine;
 }
 
-bool elfFindLineInUnit(uint32_t* addr, CompileUnit* unit, int line)
+bool GBA::elfFindLineInUnit(uint32_t* addr, CompileUnit* unit, int line)
 {
     if (unit->hasLineInfo) {
         int count = unit->lineInfoTable->number;
@@ -423,7 +349,7 @@ bool elfFindLineInUnit(uint32_t* addr, CompileUnit* unit, int line)
     return false;
 }
 
-bool elfGetCurrentFunction(uint32_t addr, Function** f, CompileUnit** u)
+bool GBA::elfGetCurrentFunction(uint32_t addr, Function** f, CompileUnit** u)
 {
     CompileUnit* unit = elfGetCompileUnit(addr);
     // found unit, need to find function
@@ -441,7 +367,7 @@ bool elfGetCurrentFunction(uint32_t addr, Function** f, CompileUnit** u)
     return false;
 }
 
-bool elfGetObject(const char* name, Function* f, CompileUnit* u, Object** o)
+bool GBA::elfGetObject(const char* name, Function* f, CompileUnit* u, Object** o)
 {
     if (f && u) {
         Object* v = f->variables;
@@ -490,7 +416,7 @@ bool elfGetObject(const char* name, Function* f, CompileUnit* u, Object** o)
     return false;
 }
 
-const char* elfGetSymbol(int i, uint32_t* value, uint32_t* size, int* type)
+const char* GBA::elfGetSymbol(int i, uint32_t* value, uint32_t* size, int* type)
 {
     if (i < elfSymbolsCount) {
         Symbol* s = &elfSymbols[i];
@@ -502,7 +428,7 @@ const char* elfGetSymbol(int i, uint32_t* value, uint32_t* size, int* type)
     return NULL;
 }
 
-bool elfGetSymbolAddress(const char* sym, uint32_t* addr, uint32_t* size, int* type)
+bool GBA::elfGetSymbolAddress(const char* sym, uint32_t* addr, uint32_t* size, int* type)
 {
     if (elfSymbolsCount) {
         for (int i = 0; i < elfSymbolsCount; i++) {
@@ -518,7 +444,7 @@ bool elfGetSymbolAddress(const char* sym, uint32_t* addr, uint32_t* size, int* t
     return false;
 }
 
-ELFfde* elfGetFde(uint32_t address)
+ELFfde* GBA::elfGetFde(uint32_t address)
 {
     if (elfFdes) {
         int i;
@@ -532,7 +458,7 @@ ELFfde* elfGetFde(uint32_t address)
     return NULL;
 }
 
-void elfExecuteCFAInstructions(ELFFrameState* state, uint8_t* data, uint32_t len,
+void GBA::elfExecuteCFAInstructions(ELFFrameState* state, uint8_t* data, uint32_t len,
     uint32_t pc)
 {
     uint8_t* end = data + len;
@@ -638,7 +564,7 @@ void elfExecuteCFAInstructions(ELFFrameState* state, uint8_t* data, uint32_t len
     }
 }
 
-ELFFrameState* elfGetFrameState(ELFfde* fde, uint32_t address)
+ELFFrameState* GBA::elfGetFrameState(ELFfde* fde, uint32_t address)
 {
     ELFFrameState* state = (ELFFrameState*)calloc(1, sizeof(ELFFrameState));
     state->pc = fde->address;
@@ -658,14 +584,14 @@ ELFFrameState* elfGetFrameState(ELFfde* fde, uint32_t address)
     return state;
 }
 
-void elfPrintCallChain(uint32_t address)
+void GBA::elfPrintCallChain(uint32_t address)
 {
     int count = 1;
 
     reg_pair regs[15];
     reg_pair newRegs[15];
 
-    memcpy(&regs[0], &gbaCurrent()->reg[0], sizeof(reg_pair) * 15);
+    memcpy(&regs[0], &reg[0], sizeof(reg_pair) * 15);
 
     while (count < 20) {
         const char* addr = elfGetAddressSymbol(address);
@@ -729,7 +655,7 @@ void elfPrintCallChain(uint32_t address)
     }
 }
 
-uint32_t elfDecodeLocation(Function* f, ELFBlock* o, LocationType* type, uint32_t base)
+uint32_t GBA::elfDecodeLocation(Function* f, ELFBlock* o, LocationType* type, uint32_t base)
 {
     uint32_t framebase = 0;
     if (f && f->frameBase) {
@@ -751,7 +677,7 @@ uint32_t elfDecodeLocation(Function* f, ELFBlock* o, LocationType* type, uint32_
         case DW_OP_reg13:
         case DW_OP_reg14:
         case DW_OP_reg15:
-            framebase = gbaCurrent()->reg[*b->data - 0x50].I;
+            framebase = reg[*b->data - 0x50].I;
             break;
         default:
             fprintf(stderr, "Unknown frameBase %02x\n", *b->data);
@@ -805,14 +731,14 @@ uint32_t elfDecodeLocation(Function* f, ELFBlock* o, LocationType* type, uint32_
     return location;
 }
 
-uint32_t elfDecodeLocation(Function* f, ELFBlock* o, LocationType* type)
+uint32_t GBA::elfDecodeLocation(Function* f, ELFBlock* o, LocationType* type)
 {
     return elfDecodeLocation(f, o, type, 0);
 }
 
 // reading function
 
-uint32_t elfRead4Bytes(uint8_t* data)
+uint32_t GBA::elfRead4Bytes(uint8_t* data)
 {
     uint32_t value = *data++;
     value |= (*data++ << 8);
@@ -821,14 +747,14 @@ uint32_t elfRead4Bytes(uint8_t* data)
     return value;
 }
 
-uint16_t elfRead2Bytes(uint8_t* data)
+uint16_t GBA::elfRead2Bytes(uint8_t* data)
 {
     uint16_t value = *data++;
     value |= (*data << 8);
     return value;
 }
 
-char* elfReadString(uint8_t* data, int* bytesRead)
+char* GBA::elfReadString(uint8_t* data, int* bytesRead)
 {
     if (*data == 0) {
         *bytesRead = 1;
@@ -838,7 +764,7 @@ char* elfReadString(uint8_t* data, int* bytesRead)
     return (char*)data;
 }
 
-int32_t elfReadSignedLEB128(uint8_t* data, int* bytesRead)
+int32_t GBA::elfReadSignedLEB128(uint8_t* data, int* bytesRead)
 {
     int32_t result = 0;
     int shift = 0;
@@ -857,7 +783,7 @@ int32_t elfReadSignedLEB128(uint8_t* data, int* bytesRead)
     return result;
 }
 
-uint32_t elfReadLEB128(uint8_t* data, int* bytesRead)
+uint32_t GBA::elfReadLEB128(uint8_t* data, int* bytesRead)
 {
     uint32_t result = 0;
     int shift = 0;
@@ -874,14 +800,14 @@ uint32_t elfReadLEB128(uint8_t* data, int* bytesRead)
 }
 
 // Section bytes come from elfio-owned storage.
-uint8_t* elfReadSection(ElfSection* sh)
+uint8_t* GBA::elfReadSection(ElfSection* sh)
 {
     if (sh == NULL || sh->bytes == NULL)
         return NULL;
     return const_cast<uint8_t*>(sh->bytes);
 }
 
-ElfSection* elfGetSectionByName(const char* name)
+ElfSection* GBA::elfGetSectionByName(const char* name)
 {
     if (name == NULL)
         return NULL;
@@ -892,14 +818,14 @@ ElfSection* elfGetSectionByName(const char* name)
     return NULL;
 }
 
-ElfSection* elfGetSectionByNumber(int number)
+ElfSection* GBA::elfGetSectionByNumber(int number)
 {
     if (number >= 0 && number < static_cast<int>(g_elfSections.size()))
         return &g_elfSections[number];
     return NULL;
 }
 
-CompileUnit* elfGetCompileUnitForData(uint8_t* data)
+CompileUnit* GBA::elfGetCompileUnitForData(uint8_t* data)
 {
     uint8_t* end = elfCurrentUnit->top + 4 + elfCurrentUnit->length;
 
@@ -922,7 +848,7 @@ CompileUnit* elfGetCompileUnitForData(uint8_t* data)
     return NULL;
 }
 
-uint8_t* elfReadAttribute(uint8_t* data, ELFAttr* attr)
+uint8_t* GBA::elfReadAttribute(uint8_t* data, ELFAttr* attr)
 {
     int bytes;
     int form = attr->form;
@@ -999,7 +925,7 @@ start:
     return data;
 }
 
-ELFAbbrev* elfGetAbbrev(ELFAbbrev** table, uint32_t number)
+ELFAbbrev* GBA::elfGetAbbrev(ELFAbbrev** table, uint32_t number)
 {
     int hash = number % 121;
 
@@ -1013,7 +939,7 @@ ELFAbbrev* elfGetAbbrev(ELFAbbrev** table, uint32_t number)
     return NULL;
 }
 
-ELFAbbrev** elfReadAbbrevs(uint8_t* data, uint32_t offset)
+ELFAbbrev** GBA::elfReadAbbrevs(uint8_t* data, uint32_t offset)
 {
     data += offset;
     ELFAbbrev** abbrevs = (ELFAbbrev**)calloc(sizeof(ELFAbbrev*) * 121, 1);
@@ -1063,7 +989,7 @@ ELFAbbrev** elfReadAbbrevs(uint8_t* data, uint32_t offset)
     return abbrevs;
 }
 
-void elfParseCFA()
+void GBA::elfParseCFA()
 {
     ElfSection* h = elfGetSectionByName(".debug_frame");
 
@@ -1175,7 +1101,7 @@ void elfParseCFA()
     elfCies = cies;
 }
 
-void elfAddLine(LineInfo* l, uint32_t a, int file, int line, int* max)
+void GBA::elfAddLine(LineInfo* l, uint32_t a, int file, int line, int* max)
 {
     if (l->number == *max) {
         *max += 1000;
@@ -1188,7 +1114,7 @@ void elfAddLine(LineInfo* l, uint32_t a, int file, int line, int* max)
     l->number++;
 }
 
-void elfParseLineInfo(CompileUnit* unit)
+void GBA::elfParseLineInfo(CompileUnit* unit)
 {
     ElfSection* h = elfGetSectionByName(".debug_line");
     if (h == NULL) {
@@ -1328,7 +1254,7 @@ void elfParseLineInfo(CompileUnit* unit)
     l->lines = (LineInfoItem*)realloc(l->lines, l->number * sizeof(LineInfoItem));
 }
 
-uint8_t* elfSkipData(uint8_t* data, ELFAbbrev* abbrev, ELFAbbrev** abbrevs)
+uint8_t* GBA::elfSkipData(uint8_t* data, ELFAbbrev* abbrev, ELFAbbrev** abbrevs)
 {
     int i;
     int bytes;
@@ -1366,14 +1292,10 @@ uint8_t* elfSkipData(uint8_t* data, ELFAbbrev* abbrev, ELFAbbrev** abbrevs)
     return data;
 }
 
-Type* elfParseType(CompileUnit* unit, uint32_t);
-uint8_t* elfParseObject(uint8_t* data, ELFAbbrev* abbrev, CompileUnit* unit,
-    Object** object);
-uint8_t* elfParseFunction(uint8_t* data, ELFAbbrev* abbrev, CompileUnit* unit,
-    Function** function);
-void elfCleanUp(Function*);
 
-void elfAddType(Type* type, CompileUnit* unit, uint32_t offset)
+
+
+void GBA::elfAddType(Type* type, CompileUnit* unit, uint32_t offset)
 {
     if (type->next == NULL) {
         if (unit->types != type && type->offset == 0) {
@@ -1384,7 +1306,7 @@ void elfAddType(Type* type, CompileUnit* unit, uint32_t offset)
     }
 }
 
-void elfParseType(uint8_t* data, uint32_t offset, ELFAbbrev* abbrev, CompileUnit* unit,
+void GBA::elfParseType(uint8_t* data, uint32_t offset, ELFAbbrev* abbrev, CompileUnit* unit,
     Type** type)
 {
     switch (abbrev->tag) {
@@ -1793,7 +1715,7 @@ void elfParseType(uint8_t* data, uint32_t offset, ELFAbbrev* abbrev, CompileUnit
     case DW_TAG_array_type: {
         uint32_t typeref = 0;
         int _i;
-        Array* array = (Array*)calloc(1, sizeof(Array));
+        ElfArray* array = (ElfArray*)calloc(1, sizeof(ElfArray));
         Type* t = (Type*)calloc(1, sizeof(Type));
         t->type = TYPE_array;
         elfAddType(t, unit, offset);
@@ -1868,7 +1790,7 @@ void elfParseType(uint8_t* data, uint32_t offset, ELFAbbrev* abbrev, CompileUnit
     }
 }
 
-Type* elfParseType(CompileUnit* unit, uint32_t offset)
+Type* GBA::elfParseType(CompileUnit* unit, uint32_t offset)
 {
     Type* _t = unit->types;
 
@@ -1896,7 +1818,7 @@ Type* elfParseType(CompileUnit* unit, uint32_t offset)
     return type;
 }
 
-void elfGetObjectAttributes(CompileUnit* unit, uint32_t offset, Object* o)
+void GBA::elfGetObjectAttributes(CompileUnit* unit, uint32_t offset, Object* o)
 {
     uint8_t* data = unit->top + offset;
     int bytes;
@@ -1951,7 +1873,7 @@ void elfGetObjectAttributes(CompileUnit* unit, uint32_t offset, Object* o)
     }
 }
 
-uint8_t* elfParseObject(uint8_t* data, ELFAbbrev* abbrev, CompileUnit* unit,
+uint8_t* GBA::elfParseObject(uint8_t* data, ELFAbbrev* abbrev, CompileUnit* unit,
     Object** object)
 {
     Object* o = (Object*)calloc(1, sizeof(Object));
@@ -2003,7 +1925,7 @@ uint8_t* elfParseObject(uint8_t* data, ELFAbbrev* abbrev, CompileUnit* unit,
     return data;
 }
 
-uint8_t* elfParseBlock(uint8_t* data, ELFAbbrev* abbrev, CompileUnit* unit,
+uint8_t* GBA::elfParseBlock(uint8_t* data, ELFAbbrev* abbrev, CompileUnit* unit,
     Function* func, Object** lastVar)
 {
     int bytes;
@@ -2088,7 +2010,7 @@ uint8_t* elfParseBlock(uint8_t* data, ELFAbbrev* abbrev, CompileUnit* unit,
     return data;
 }
 
-void elfGetFunctionAttributes(CompileUnit* unit, uint32_t offset, Function* func)
+void GBA::elfGetFunctionAttributes(CompileUnit* unit, uint32_t offset, Function* func)
 {
     uint8_t* data = unit->top + offset;
     int bytes;
@@ -2161,7 +2083,7 @@ void elfGetFunctionAttributes(CompileUnit* unit, uint32_t offset, Function* func
     return;
 }
 
-uint8_t* elfParseFunction(uint8_t* data, ELFAbbrev* abbrev, CompileUnit* unit,
+uint8_t* GBA::elfParseFunction(uint8_t* data, ELFAbbrev* abbrev, CompileUnit* unit,
     Function** f)
 {
     Function* func = (Function*)calloc(1, sizeof(Function));
@@ -2325,7 +2247,7 @@ uint8_t* elfParseFunction(uint8_t* data, ELFAbbrev* abbrev, CompileUnit* unit,
     return data;
 }
 
-uint8_t* elfParseUnknownData(uint8_t* data, ELFAbbrev* abbrev, ELFAbbrev** abbrevs)
+uint8_t* GBA::elfParseUnknownData(uint8_t* data, ELFAbbrev* abbrev, ELFAbbrev** abbrevs)
 {
     int i;
     int bytes;
@@ -2369,7 +2291,7 @@ uint8_t* elfParseUnknownData(uint8_t* data, ELFAbbrev* abbrev, ELFAbbrev** abbre
     return data;
 }
 
-uint8_t* elfParseCompileUnitChildren(uint8_t* data, CompileUnit* unit)
+uint8_t* GBA::elfParseCompileUnitChildren(uint8_t* data, CompileUnit* unit)
 {
     int bytes;
     uint32_t abbrevNum = elfReadLEB128(data, &bytes);
@@ -2412,7 +2334,7 @@ uint8_t* elfParseCompileUnitChildren(uint8_t* data, CompileUnit* unit)
     return data;
 }
 
-CompileUnit* elfParseCompUnit(uint8_t* data, uint8_t* abbrevData)
+CompileUnit* GBA::elfParseCompUnit(uint8_t* data, uint8_t* abbrevData)
 {
     int bytes;
     uint8_t* top = data;
@@ -2494,7 +2416,7 @@ CompileUnit* elfParseCompUnit(uint8_t* data, uint8_t* abbrevData)
     return unit;
 }
 
-void elfParseAranges()
+void GBA::elfParseAranges()
 {
     ElfSection* sh = elfGetSectionByName(".debug_aranges");
     if (sh == NULL) {
@@ -2599,10 +2521,10 @@ void elfParseAranges()
     elfDebugInfo->ranges = ranges;
 }
 
-void elfReadSymtab()
+void GBA::elfReadSymtab()
 {
     ELFIO::section* symsec = nullptr;
-    for (const auto& s : g_elfReader.sections) {
+    for (const auto& s : g_elfReader->sections) {
         if (s->get_type() == ELFIO::SHT_SYMTAB) {
             symsec = s.get();
             break;
@@ -2611,7 +2533,7 @@ void elfReadSymtab()
     if (symsec == nullptr)
         return;
 
-    ELFIO::symbol_section_accessor syms(g_elfReader, symsec);
+    ELFIO::symbol_section_accessor syms(*g_elfReader, symsec);
     const ELFIO::Elf_Xword total = syms.get_symbols_num();
 
     elfSymbolsCount = 0;
@@ -2621,8 +2543,8 @@ void elfReadSymtab()
     // stage copies into a persistent per-symbol name buffer below.
     ELFIO::section* strsec = nullptr;
     const unsigned link = symsec->get_link();
-    if (link < g_elfReader.sections.size())
-        strsec = g_elfReader.sections[link];
+    if (link < g_elfReader->sections.size())
+        strsec = g_elfReader->sections[link];
     elfSymbolsStrTab = strsec ? const_cast<char*>(strsec->get_data()) : NULL;
 
     // Two passes: first globals/weak (bind != 0), then locals (bind == 0).
@@ -2695,32 +2617,32 @@ static const uint8_t kGbaNintendoLogo[156] = {
 // logo, marks the fixed 0x96 byte at 0xB2, and recomputes the 0xBD checksum.
 // Only touches bytes the ELF left at zero — preserves any game title / game
 // code the linker did place in the image.
-static void elfPatchGbaCartridgeHeader()
+void GBA::elfPatchGbaCartridgeHeader()
 {
-    if (gbaCurrent()->g_rom == NULL)
+    if (g_rom == NULL)
         return;
 
-    memcpy(&gbaCurrent()->g_rom[0x04], kGbaNintendoLogo, sizeof(kGbaNintendoLogo));
+    memcpy(&g_rom[0x04], kGbaNintendoLogo, sizeof(kGbaNintendoLogo));
 
     // Fixed byte marking this as a GBA cartridge; BIOS reads it.
-    gbaCurrent()->g_rom[0xB2] = 0x96;
+    g_rom[0xB2] = 0x96;
 
     // Header checksum: chk = (-0x19 - sum(rom[0xA0..0xBC])) & 0xFF, written
     // at offset 0xBD. See GBATEK "Cartridge Header".
     int sum = 0;
     for (unsigned i = 0xA0; i <= 0xBC; ++i)
-        sum += gbaCurrent()->g_rom[i];
-    gbaCurrent()->g_rom[0xBD] = static_cast<uint8_t>((-(sum + 0x19)) & 0xFF);
+        sum += g_rom[i];
+    g_rom[0xBD] = static_cast<uint8_t>((-(sum + 0x19)) & 0xFF);
 }
 
-// Populates g_elfSections from the already-loaded g_elfReader. This is the
+// Populates g_elfSections from the already-loaded g_elfReader-> This is the
 // single point at which elfio's validated data is copied into the lightweight
 // ElfSection records consumed by the DWARF code.
-static void elfBuildSectionTable()
+void GBA::elfBuildSectionTable()
 {
     g_elfSections.clear();
-    g_elfSections.reserve(g_elfReader.sections.size());
-    for (const auto& sec : g_elfReader.sections) {
+    g_elfSections.reserve(g_elfReader->sections.size());
+    for (const auto& sec : g_elfReader->sections) {
         ElfSection info;
         info.name  = sec->get_name();
         info.type  = sec->get_type();
@@ -2734,7 +2656,7 @@ static void elfBuildSectionTable()
     }
 }
 
-static bool elfCopyProgramData(uint8_t* destination,
+bool GBA::elfCopyProgramData(uint8_t* destination,
     unsigned capacity,
     unsigned base_address,
     unsigned address,
@@ -2752,15 +2674,15 @@ static bool elfCopyProgramData(uint8_t* destination,
     return true;
 }
 
-bool elfReadProgram(int& size, bool parseDebug)
+bool GBA::elfReadProgram(int& size, bool parseDebug)
 {
     size = 0;
 
-    if (g_elfReader.get_entry() == 0x2000000)
+    if (g_elfReader->get_entry() == 0x2000000)
         coreOptions.cpuIsMultiBoot = true;
 
     // Load PT_LOAD segments into WRAM (multiboot) or ROM.
-    for (const auto& seg : g_elfReader.segments) {
+    for (const auto& seg : g_elfReader->segments) {
         if (seg->get_type() != ELFIO::PT_LOAD)
             continue;
 
@@ -2769,12 +2691,12 @@ bool elfReadProgram(int& size, bool parseDebug)
         const char*    source       = seg->get_data();
 
         if (coreOptions.cpuIsMultiBoot) {
-            if (elfCopyProgramData(gbaCurrent()->g_workRAM, SIZE_WRAM, 0x2000000,
+            if (elfCopyProgramData(g_workRAM, SIZE_WRAM, 0x2000000,
                     address, source, section_size)) {
                 size += section_size;
             }
         } else {
-            if (elfCopyProgramData(gbaCurrent()->g_rom, SIZE_ROM, 0x8000000,
+            if (elfCopyProgramData(g_rom, SIZE_ROM, 0x8000000,
                     address, source, section_size)) {
                 size += section_size;
             }
@@ -2783,7 +2705,7 @@ bool elfReadProgram(int& size, bool parseDebug)
 
     // Mirror loadable sections (SHF_ALLOC) into WRAM/ROM — preserves the
     // original behavior where sections overlay segments.
-    for (const auto& sec : g_elfReader.sections) {
+    for (const auto& sec : g_elfReader->sections) {
         if ((sec->get_flags() & ELFIO::SHF_ALLOC) == 0)
             continue;
         if (sec->get_type() == ELFIO::SHT_NOBITS)
@@ -2794,12 +2716,12 @@ bool elfReadProgram(int& size, bool parseDebug)
         const char*    source       = sec->get_data();
 
         if (coreOptions.cpuIsMultiBoot) {
-            if (elfCopyProgramData(gbaCurrent()->g_workRAM, SIZE_WRAM, 0x2000000,
+            if (elfCopyProgramData(g_workRAM, SIZE_WRAM, 0x2000000,
                     address, source, section_size)) {
                 size += section_size;
             }
         } else {
-            if (elfCopyProgramData(gbaCurrent()->g_rom, SIZE_ROM, 0x8000000,
+            if (elfCopyProgramData(g_rom, SIZE_ROM, 0x8000000,
                     address, source, section_size)) {
                 size += section_size;
             }
@@ -2879,21 +2801,22 @@ bool elfReadProgram(int& size, bool parseDebug)
     return true;
 }
 
-bool elfRead(const char* name, int& siz, FILE* f)
+bool GBA::elfRead(const char* name, int& siz, FILE* f)
 {
     // The caller opens the FILE* to pre-check with CPUIsELF; elfio does its
     // own I/O via load(), so close the handle and let it take over.
     if (f) fclose(f);
 
-    if (!g_elfReader.load(name)) {
+    g_elfReader.reset(new ELFIO::elfio());
+    if (!g_elfReader->load(name)) {
         systemMessage(0, N_("Not a valid ELF file %s"), name);
         return false;
     }
 
     // GBA targets are 32-bit little-endian ARM. Enforce those constraints.
-    if (g_elfReader.get_class() != ELFIO::ELFCLASS32
-        || g_elfReader.get_encoding() != ELFIO::ELFDATA2LSB
-        || g_elfReader.get_machine() != ELFIO::EM_ARM) {
+    if (g_elfReader->get_class() != ELFIO::ELFCLASS32
+        || g_elfReader->get_encoding() != ELFIO::ELFDATA2LSB
+        || g_elfReader->get_machine() != ELFIO::EM_ARM) {
         systemMessage(0, N_("Not a valid ELF file %s"), name);
         return false;
     }
@@ -2906,12 +2829,12 @@ bool elfRead(const char* name, int& siz, FILE* f)
     return true;
 }
 
-void elfCleanUp(Object* o)
+void GBA::elfCleanUp(Object* o)
 {
     free(o->location);
 }
 
-void elfCleanUp(Function* func)
+void GBA::elfCleanUp(Function* func)
 {
     Object* o = func->parameters;
     while (o) {
@@ -2931,7 +2854,7 @@ void elfCleanUp(Function* func)
     free(func->frameBase);
 }
 
-void elfCleanUp(ELFAbbrev** abbrevs)
+void GBA::elfCleanUp(ELFAbbrev** abbrevs)
 {
     for (int i = 0; i < 121; i++) {
         ELFAbbrev* abbrev = abbrevs[i];
@@ -2946,7 +2869,7 @@ void elfCleanUp(ELFAbbrev** abbrevs)
     }
 }
 
-void elfCleanUp(Type* t)
+void GBA::elfCleanUp(Type* t)
 {
     switch (t->type) {
     case TYPE_function:
@@ -2991,7 +2914,7 @@ void elfCleanUp(Type* t)
     }
 }
 
-void elfCleanUp(CompileUnit* comp)
+void GBA::elfCleanUp(CompileUnit* comp)
 {
     elfCleanUp(comp->abbrevs);
     free(comp->abbrevs);
@@ -3023,7 +2946,7 @@ void elfCleanUp(CompileUnit* comp)
     }
 }
 
-void elfCleanUp()
+void GBA::elfCleanUp()
 {
     CompileUnit* comp = elfCompileUnits;
 
@@ -3073,7 +2996,7 @@ void elfCleanUp()
     // Drop elfio-owned state; reader's default-constructed instance will be
     // repopulated on the next elfRead().
     g_elfSections.clear();
-    g_elfReader = ELFIO::elfio();
+    g_elfReader.reset();
 }
 
 #if defined(__DJGPP__)

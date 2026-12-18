@@ -6264,6 +6264,12 @@ namespace {
 GBA* g_current_gba = nullptr;
 }  // namespace
 
+#ifdef __LIBRETRO__
+// libretro builds no ELF loading (gbaElf.cpp), so a GBA never holds a
+// reader there.
+void ElfReaderDeleter::operator()(ELFIO::elfio*) const {}
+#endif
+
 GBA* gbaCurrent()
 {
     return g_current_gba;

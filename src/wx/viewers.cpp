@@ -169,9 +169,9 @@ public:
             dis->addrs.push_back(addr);
 
             if (arm_mode)
-                addr += disArm(addr, buf, 4096, DIS_VIEW_CODE | DIS_VIEW_ADDRESS);
+                addr += CurrentGBA().disArm(addr, buf, 4096, DIS_VIEW_CODE | DIS_VIEW_ADDRESS);
             else
-                addr += disThumb(addr, buf, 4096, DIS_VIEW_CODE | DIS_VIEW_ADDRESS);
+                addr += CurrentGBA().disThumb(addr, buf, 4096, DIS_VIEW_CODE | DIS_VIEW_ADDRESS);
 
             dis->strings.push_back(wxString(buf, wxConvLibc));
         }

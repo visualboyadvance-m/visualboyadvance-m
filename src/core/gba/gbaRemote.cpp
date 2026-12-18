@@ -1975,7 +1975,7 @@ void debuggerSymbols(int argc, char** argv)
         monprintf(monbuf);
     }
     const char* s = NULL;
-    while ((s = elfGetSymbol(i, &value, &size, &type))) {
+    while ((s = gbaCurrent()->elfGetSymbol(i, &value, &size, &type))) {
         if (*s) {
             if (match) {
                 if (strncmp(s, matchStr, matchSize) != 0) {
@@ -2008,8 +2008,7 @@ void debuggerWhere(int n, char** args)
 {
     (void)n; // unused params
     (void)args; // unused params
-    void elfPrintCallChain(uint32_t);
-    elfPrintCallChain(gbaCurrent()->armNextPC);
+    gbaCurrent()->elfPrintCallChain(gbaCurrent()->armNextPC);
 }
 
 void debuggerVar(int n, char** args)

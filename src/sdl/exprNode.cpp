@@ -70,9 +70,9 @@ Node* exprNodeIdentifier()
 bool exprNodeIdentifierResolve(Node* n, Function* f, CompileUnit* u)
 {
     Object* o;
-    if (elfGetObject(n->name, f, u, &o)) {
+    if (CurrentGBA().elfGetObject(n->name, f, u, &o)) {
         n->type = o->type;
-        n->location = elfDecodeLocation(f, o->location, &n->locType);
+        n->location = CurrentGBA().elfDecodeLocation(f, o->location, &n->locType);
         return true;
     } else {
         printf("Object %s not found\n", n->name);
@@ -180,7 +180,7 @@ bool exprNodeDotResolve(Node* n, Function* f, CompileUnit* u)
                     // found member
                     n->type = m->type;
                     if (tt == TYPE_struct) {
-                        n->location = elfDecodeLocation(f, m->location, &n->locType,
+                        n->location = CurrentGBA().elfDecodeLocation(f, m->location, &n->locType,
                             loc);
                         n->objLocation = loc;
                     } else {
@@ -241,7 +241,7 @@ bool exprNodeArrowResolve(Node* n, Function* f, CompileUnit* u)
                     // found member
                     n->type = m->type;
                     if (tt == TYPE_struct) {
-                        n->location = elfDecodeLocation(f, m->location, &n->locType,
+                        n->location = CurrentGBA().elfDecodeLocation(f, m->location, &n->locType,
                             loc);
                         n->objLocation = loc;
                     } else {
@@ -346,7 +346,7 @@ Node* exprNodeArray(Node* exp, Node* number)
     return n;
 }
 
-int exprNodeGetSize(Array* a, int index)
+int exprNodeGetSize(ElfArray* a, int index)
 {
     index++;
     if (index == a->maxBounds) {
@@ -371,7 +371,7 @@ bool exprNodeArrayResolve(Node* n, Function* f, CompileUnit* u)
         }
 
         if (tt == TYPE_array) {
-            Array* a = n->expression->type->array;
+            ElfArray* a = n->expression->type->array;
 
             uint32_t loc = n->expression->location;
             Type* t = a->type;

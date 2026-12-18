@@ -16,13 +16,13 @@ struct Opcodes {
 };
 
 #define debuggerReadMemory(addr) \
-    READ32LE(((uint32_t*)&gbaCurrent()->map[(addr) >> 24].address[(addr)&gbaCurrent()->map[(addr) >> 24].mask]))
+    READ32LE(((uint32_t*)&map[(addr) >> 24].address[(addr)&map[(addr) >> 24].mask]))
 
 #define debuggerReadHalfWord(addr) \
-    READ16LE(((uint16_t*)&gbaCurrent()->map[(addr) >> 24].address[(addr)&gbaCurrent()->map[(addr) >> 24].mask]))
+    READ16LE(((uint16_t*)&map[(addr) >> 24].address[(addr)&map[(addr) >> 24].mask]))
 
 #define debuggerReadByte(addr) \
-    gbaCurrent()->map[(addr) >> 24].address[(addr)&gbaCurrent()->map[(addr) >> 24].mask]
+    map[(addr) >> 24].address[(addr)&map[(addr) >> 24].mask]
 
 const char hdig[] = "0123456789abcdef";
 
@@ -191,7 +191,7 @@ const Opcodes armOpcodes[] = {
     { 0x00000000, 0x00000000, "[ ??? ]" }
 };
 
-char* addStr(char* dest, const char* src)
+char* GBA::addStr(char* dest, const char* src)
 {
     while (*src) {
         *dest++ = *src++;
@@ -199,7 +199,7 @@ char* addStr(char* dest, const char* src)
     return dest;
 }
 
-char* addHex(char* dest, int siz, uint32_t val)
+char* GBA::addHex(char* dest, int siz, uint32_t val)
 {
     if (siz == 0) {
         siz = 28;
@@ -214,7 +214,7 @@ char* addHex(char* dest, int siz, uint32_t val)
     return dest;
 }
 
-int disArm(uint32_t offset, char* dest, unsigned dest_sz, int flags)
+int GBA::disArm(uint32_t offset, char* dest, unsigned dest_sz, int flags)
 {
     if (dest_sz < 80) {
         *dest = '\0';
@@ -354,9 +354,9 @@ int disArm(uint32_t offset, char* dest, unsigned dest_sz, int flags)
                     dest = addHex(dest, 32, debuggerReadMemory(adr));
                     *dest++ = ')';
                 } else {
-                    int reg = (opcode >> 16) & 15;
+                    int regNo = (opcode >> 16) & 15;
                     *dest++ = '[';
-                    dest = addStr(dest, regs[reg]);
+                    dest = addStr(dest, regs[regNo]);
                     if (!(opcode & (1 << 24)))
                         *dest++ = ']';
                     if (((opcode & (1 << 25)) && (opcode & (1 << 26))) || (!(opcode & (1 << 22)) && !(opcode & (1 << 26)))) {
@@ -474,9 +474,9 @@ int disArm(uint32_t offset, char* dest, unsigned dest_sz, int flags)
                 break;
             case 'R': {
                 src++;
-                int reg = 4 * (*src - '0');
+                int regNo = 4 * (*src - '0');
                 *dest++ = 'c';
-                dest = addStr(dest, decVals[(opcode >> reg) & 15]);
+                dest = addStr(dest, decVals[(opcode >> regNo) & 15]);
             } break;
             case 'V': {
                 int val = (opcode >> 5) & 7;
@@ -528,7 +528,7 @@ int disArm(uint32_t offset, char* dest, unsigned dest_sz, int flags)
     return 4;
 }
 
-int disThumb(uint32_t offset, char* dest, unsigned dest_sz, int flags)
+int GBA::disThumb(uint32_t offset, char* dest, unsigned dest_sz, int flags)
 {
     if (dest_sz < 80) {
         *dest = '\0';
@@ -590,11 +590,11 @@ int disThumb(uint32_t offset, char* dest, unsigned dest_sz, int flags)
                 break;
             case 'h': {
                 src++;
-                int reg = (opcode >> (*src - '0')) & 7;
+                int regNo = (opcode >> (*src - '0')) & 7;
                 src++;
                 if (opcode & (1 << (*src - '0')))
-                    reg += 8;
-                dest = addStr(dest, regs[reg]);
+                    regNo += 8;
+                dest = addStr(dest, regs[regNo]);
             } break;
             case 'O':
                 dest = addStr(dest, "#0x");
