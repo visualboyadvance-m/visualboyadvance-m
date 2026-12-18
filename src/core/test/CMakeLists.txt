@@ -628,12 +628,14 @@ endif()
 # mooneye/README.md), so this runs by default; TEST_GB_MTS_ROMS
 # points it at another extracted mts-*/acceptance directory instead. The
 # runner's mooneye detection keys off the "mooneye" / "mts-" path
-# component and the Fibonacci serial-byte protocol.
+# component and the Fibonacci serial-byte protocol. The ROMs report their
+# result over the serial port, which is compiled out with ENABLE_LINK off,
+# so the suite only runs with the link.
 if(NOT TEST_GB_MTS_ROMS
         AND IS_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/mooneye/acceptance")
     set(TEST_GB_MTS_ROMS "${CMAKE_CURRENT_SOURCE_DIR}/mooneye/acceptance")
 endif()
-if(TEST_GB_MTS_ROMS AND IS_DIRECTORY "${TEST_GB_MTS_ROMS}")
+if(ENABLE_LINK AND TEST_GB_MTS_ROMS AND IS_DIRECTORY "${TEST_GB_MTS_ROMS}")
     add_test(NAME gb.mooneye
              COMMAND gb_suite_runner
                      "--min-pass" "${TEST_GB_MTS_MIN_PASS}"
@@ -649,7 +651,7 @@ if(TEST_GB_MTS_ROMS AND IS_DIRECTORY "${TEST_GB_MTS_ROMS}")
     # program on external clock: a connected link must not change how a
     # single console behaves (same floor), and every serial byte must make
     # the round trip to the peer and back intact.
-    if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID)
+    if((UNIX OR WIN32) AND NOT ANDROID)
         foreach(_mode ipc socket)
             add_test(NAME gb.mooneye.link.${_mode}
                      COMMAND gb_suite_runner
@@ -663,7 +665,7 @@ if(TEST_GB_MTS_ROMS AND IS_DIRECTORY "${TEST_GB_MTS_ROMS}")
     endif()
 else()
     message(VERBOSE
-        "vbam-core test: gb.mooneye SKIPPED — set TEST_GB_MTS_ROMS to enable")
+        "vbam-core test: gb.mooneye SKIPPED — needs ENABLE_LINK and TEST_GB_MTS_ROMS")
 endif()
 
 # Button press mode (src/core/gba/linkButtons.h): every scenario below that
