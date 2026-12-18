@@ -498,7 +498,7 @@ bool GB::ReadBatteryFile(const char* file_name) {
                     N_("Failed to read RTC from save game %s (continuing)"),
                     file_name);
                 ret = false;
-                (this->*vec.action_on_failure)();
+                vec.action_on_failure(*this);
             } else {
                 systemMessage(
                     MSG_FAILED_TO_READ_SGM,
@@ -771,19 +771,19 @@ bool GB::gbInitializeRom(size_t romSize) {
                 if (g_gbCartData.has_rtc()) {
                     g_vbamIoVecs.push_back({&gbDataMBC3.mapperSeconds,
                                             MBC3_RTC_DATA_SIZE, -4,
-                                            &GB::ResetMBC3RTC});
+                                            [](GB& gb) { gb.ResetMBC3RTC(); }});
                 }
                 break;
             case gbCartData::MapperType::kTama5:
                 g_vbamIoVecs.push_back({gbTAMA5ram, kTama5RamSize});
                 g_vbamIoVecs.push_back({&gbDataTAMA5.mapperSeconds,
                                         TAMA5_RTC_DATA_SIZE, -4,
-                                        &GB::ResetTama5RTC});
+                                        [](GB& gb) { gb.ResetTama5RTC(); }});
                 break;
             case gbCartData::MapperType::kHuC3:
                 g_vbamIoVecs.push_back({&gbRTCHuC3.mapperLastTime,
                                         HUC3_RTC_DATA_SIZE, -4,
-                                        &GB::ResetHuc3RTC});
+                                        [](GB& gb) { gb.ResetHuc3RTC(); }});
                 break;
             case gbCartData::MapperType::kNone:
             case gbCartData::MapperType::kMbc1:
@@ -841,7 +841,7 @@ bool GB::gbSetBattery(const std::vector<uint8_t>& battery) {
             memcpy(vec.data, battery.data() + at, vec.length);
             at += vec.length;
         } else if (vec.action_on_failure) {
-            (this->*vec.action_on_failure)();
+            vec.action_on_failure(*this);
         }
     }
     return true;

@@ -1304,9 +1304,9 @@ void CountMotion(const uint8_t* a, const uint8_t* b, const uint8_t* c, size_t n,
         }
         alignas(16) uint64_t lanes[2];
         _mm_store_si128(reinterpret_cast<__m128i*>(lanes), acc_moving);
-        mv += lanes[0] + lanes[1];
+        mv += static_cast<size_t>(lanes[0] + lanes[1]);
         _mm_store_si128(reinterpret_cast<__m128i*>(lanes), acc_mild);
-        ml += lanes[0] + lanes[1];
+        ml += static_cast<size_t>(lanes[0] + lanes[1]);
 #elif defined(VBAM_DLSSNR_NEON)
         const uint8x16_t hold = vdupq_n_u8(kHoldLevels);
         const uint8x16_t mild_top = vdupq_n_u8(kSceneMildLevels);

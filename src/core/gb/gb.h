@@ -69,8 +69,10 @@ struct VBamIoVec {
     // Optional leeway for compatibility with older versions.
     int leeway = 0;
     // Optional action to take on read failure.
-    // If this is set, `g_gbBatteryError` will not be set.
-    void (GB::*action_on_failure)() = nullptr;
+    // If this is set, `g_gbBatteryError` will not be set. A plain function
+    // rather than a pointer to member: GB is not complete here, and MSVC
+    // then warns that the member pointer's size depends on it (C4121).
+    void (*action_on_failure)(GB&) = nullptr;
 };
 
 // The Game Boy printer's buffers.
