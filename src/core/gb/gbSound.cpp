@@ -457,7 +457,11 @@ static variable_desc gb_state[] = {
     LOAD(int[3], state.apu.env_volume),
     LOAD(int[3], state.apu.env_enabled),
 
-    SKIP(int[13], room_for_expansion),
+    // Took the first expansion slot, which older states wrote as zero, so
+    // they load with the mixer grid restarting at the load point.
+    LOAD(int, state.apu.noise_mix_delay), // clocks to the next AGB mixer sample
+
+    SKIP(int[12], room_for_expansion),
 
     // Emulator
     LOAD(int, soundTicks),

@@ -47,7 +47,9 @@ inline const char* Gb_Apu::save_load( gb_apu_state_t* io, bool save )
 	if ( format != io->format0 )
 		return "Unsupported sound save state format";
 
-	int version = 0;
+	// Version 0 states lack everything after env_enabled; version 1 adds
+	// noise_mix_delay.
+	int version = 1;
 	REFLECT( version, version );
 
 	// Registers and wave RAM
@@ -68,6 +70,16 @@ inline const char* Gb_Apu::save_load( gb_apu_state_t* io, bool save )
 
 	REFLECT( noise.divider,         noise_divider );
 	REFLECT( wave.sample_buf,       wave_buf );
+
+	if ( save || version >= 1 )
+		REFLECT( noise.mix_delay, noise_mix_delay );
+	else
+		noise.mix_delay = 0; // older state: the mixer grid restarts here
+
+	// Only the phase within one mixer interval means anything; anything else
+	// would come from a damaged state and could stall the mixer sampling.
+	if ( !save && (unsigned) noise.mix_delay > (unsigned) Gb_Noise::mixer_interval )
+		noise.mix_delay = 0;
 
 	return 0;
 }

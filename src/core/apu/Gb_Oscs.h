@@ -142,6 +142,7 @@ class Gb_Noise : public Gb_Env
 {
         public:
         int divider; // noise has more complex frequency divider setup
+        enum { mixer_interval = 512 }; // AGB mixer sample period at the default SOUNDBIAS resolution
         int mix_delay; // clocks from the end of the last run to the next AGB mixer sample
         bool agb_mixer; // output goes through the AGB mixer (AGB hardware only, not just AGB mode)
 

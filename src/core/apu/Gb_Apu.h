@@ -208,7 +208,10 @@ struct gb_apu_state_t {
         val_t env_volume[3];
         val_t env_enabled[3];
 
-        val_t unused[13]; // for future expansion
+        // version 1
+        val_t noise_mix_delay; // clocks to the next AGB mixer sample
+
+        val_t unused[12]; // for future expansion
 };
 
 #endif

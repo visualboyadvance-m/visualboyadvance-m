@@ -488,7 +488,6 @@ void Gb_Noise::run( blip_time_t time, blip_time_t end_time )
 	// (32768 Hz at the default SOUNDBIAS resolution), on a grid of its own
 	// that runs on across calls. next_mix is the first sample instant at or
 	// after this run. DMG and CGB have no such mixer.
-	const int mixer_interval = 512;
 	blip_time_t next_mix = time + mix_delay;
 
 	// Reconstruction depends on which LFSR is selected.
