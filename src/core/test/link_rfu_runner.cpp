@@ -115,7 +115,7 @@ static void step(int ticks) {
             (int)GetLinkMode());
     CHECK(now_seconds() < g_deadline, "the session timed out");
     const double t0 = now_seconds();
-    LinkUpdate(ticks);
+    LinkUpdate(TestGBA(), ticks);
     const double took = now_seconds() - t0;
     g_longest_update = std::max(g_longest_update, took);
     CHECK(took < kMaxFreezeSeconds, "LinkUpdate held the emulation %.1f s",
@@ -128,7 +128,7 @@ static void step(int ticks) {
 static uint32_t xfer(uint32_t out, uint16_t cnt) {
     io_write16(COMM_SIODATA32_L, (uint16_t)out);
     io_write16(COMM_SIODATA32_H, (uint16_t)(out >> 16));
-    StartLink(cnt);
+    StartLink(TestGBA(), cnt);
     while (io_read16(COMM_SIOCNT) & 0x80)
         step(256);
     return io_read32(COMM_SIODATA32_L);

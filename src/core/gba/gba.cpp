@@ -4536,7 +4536,7 @@ void GBA::CPUUpdateRegister(uint32_t address, uint16_t value)
                              ((start_edge          ? 1 : 0) << 16) |
                              ((cycle_accurate_path ? 1 : 0) << 17)));
 #ifndef NO_LINK
-        const bool link_owns = LinkOwnsNormalSio(value);
+        const bool link_owns = LinkOwnsNormalSio(*this, value);
 #else
         const bool link_owns = false;
 #endif
@@ -4560,7 +4560,7 @@ void GBA::CPUUpdateRegister(uint32_t address, uint16_t value)
             gbaScheduler.Schedule(kSchedSio, sio_delay);
         }
 #ifndef NO_LINK
-        StartLink(value);
+        StartLink(*this, value);
 #else
         SioStandaloneSiocntWrite(value);
 #endif
@@ -4578,7 +4578,7 @@ void GBA::CPUUpdateRegister(uint32_t address, uint16_t value)
         if (sio_mode != 3) /* not UART */
             UPDATE_REG(COMM_SIODATA8, value);
 #ifndef NO_LINK
-        LinkObserveWrite(COMM_SIODATA8, value);
+        LinkObserveWrite(*this, COMM_SIODATA8, value);
 #endif
         break;
     }
@@ -4595,7 +4595,7 @@ void GBA::CPUUpdateRegister(uint32_t address, uint16_t value)
 
     case COMM_RCNT:
 #ifndef NO_LINK
-        StartGPLink(value);
+        StartGPLink(*this, value);
 #else
         SioStandaloneRcntWrite(value, 0);
 #endif
@@ -6142,7 +6142,7 @@ void GBA::CPULoop(int ticks)
 
 #ifndef NO_LINK
             if (GetLinkMode() != LINK_DISCONNECTED)
-                LinkUpdate(clockTicks);
+                LinkUpdate(*this, clockTicks);
 #endif
 
             cpuNextEvent = CPUUpdateTicks();

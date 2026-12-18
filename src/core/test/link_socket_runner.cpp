@@ -240,7 +240,7 @@ static void cable_slave(Barrier& b) {
     establish(b, true, LINK_CABLE_SOCKET, 0);
 
     io_write16(COMM_SIODATA8, 0xBEEF);
-    StartLink(0x2000); // MULTIPLAYER mode, slave
+    StartLink(TestGBA(), 0x2000); // MULTIPLAYER mode, slave
     // The master's word lands in SIOMULTI0 when the slave answers the
     // incoming frame (CheckConn -> Send).
     double deadline = now_seconds() + 15.0;
@@ -251,7 +251,7 @@ static void cable_slave(Barrier& b) {
             "slave timed out: SIOMULTI0=0x%04x",
             io_read16(COMM_SIOMULTI0));
         CheckLinkConnection();
-        LinkUpdate(80000);
+        LinkUpdate(TestGBA(), 80000);
     }
 
     b.sync(); // both sides verified before teardown
@@ -273,8 +273,8 @@ static int run_cable() {
         CHECK(now_seconds() < deadline,
             "master timed out: SIOMULTI1=0x%04x",
             io_read16(COMM_SIOMULTI1));
-        StartLink(0x2080); // MULTIPLAYER, start bit (no-op mid-transfer)
-        LinkUpdate(80000); // crosses the trtimeend pacing threshold
+        StartLink(TestGBA(), 0x2080); // MULTIPLAYER, start bit (no-op mid-transfer)
+        LinkUpdate(TestGBA(), 80000); // crosses the trtimeend pacing threshold
     }
 
     b.sync(); // both sides verified before teardown
@@ -296,7 +296,7 @@ static void slave_commit_slave(Barrier& b) {
     establish(b, true, LINK_CABLE_SOCKET, 0);
 
     io_write16(COMM_SIODATA8, 0xBEEF);
-    StartLink(0x6000); // MULTIPLAYER mode + IRQ enable, slave
+    StartLink(TestGBA(), 0x6000); // MULTIPLAYER mode + IRQ enable, slave
     b.sync();
     // The commit writes SIOMULTI1 and clears the busy bit; both must land
     // without a second master frame.
@@ -309,7 +309,7 @@ static void slave_commit_slave(Barrier& b) {
             "slave commit still pending: SIOCNT=0x%04x SIOMULTI1=0x%04x",
             io_read16(COMM_SIOCNT), io_read16(COMM_SIOMULTI1));
         CheckLinkConnection();
-        LinkUpdate(80000);
+        LinkUpdate(TestGBA(), 80000);
     }
     CHECK(io_read16(COMM_SIOMULTI0) == 0xCAFE,
         "slave: SIOMULTI0=0x%04x, want 0xCAFE", io_read16(COMM_SIOMULTI0));
@@ -334,7 +334,7 @@ static int run_slave_commit() {
 
     io_write16(COMM_SIODATA8, 0xCAFE);
     b.sync(); // slave is in multi mode and pumping
-    StartLink(0x2080); // exactly ONE transfer
+    StartLink(TestGBA(), 0x2080); // exactly ONE transfer
     double deadline = now_seconds() + 15.0;
     while (io_read16(COMM_SIOMULTI1) != 0xBEEF) {
         CHECK(GetLinkMode() == LINK_CABLE_SOCKET,
@@ -342,7 +342,7 @@ static int run_slave_commit() {
         CHECK(now_seconds() < deadline,
             "master timed out: SIOMULTI1=0x%04x",
             io_read16(COMM_SIOMULTI1));
-        LinkUpdate(80000);
+        LinkUpdate(TestGBA(), 80000);
     }
     // No further StartLink: the slave must commit on its own clock.
     b.sync(); // slave verified its commit
@@ -368,7 +368,7 @@ static void pause_slave(Barrier& b) {
     establish(b, true, LINK_CABLE_SOCKET, 0);
 
     io_write16(COMM_SIODATA8, 0xBEEF);
-    StartLink(0x6000); // MULTIPLAYER mode + IRQ enable, slave
+    StartLink(TestGBA(), 0x6000); // MULTIPLAYER mode + IRQ enable, slave
     double deadline = now_seconds() + 15.0;
     while (io_read16(COMM_SIOMULTI0) != 0xCAFE
         || (io_read16(COMM_SIOCNT) & 0x80) != 0) {
@@ -376,7 +376,7 @@ static void pause_slave(Barrier& b) {
             "slave: link dropped during exchange");
         CHECK(now_seconds() < deadline, "slave: first exchange timed out");
         CheckLinkConnection();
-        LinkUpdate(80000);
+        LinkUpdate(TestGBA(), 80000);
     }
     b.sync(); // the session is live; the master stalls now
 
@@ -392,7 +392,7 @@ static void pause_slave(Barrier& b) {
             now_seconds() - t0 - kPauseStallSeconds, total);
         if (now_seconds() < t0 + kPauseStallSeconds - 0.5)
             during_stall = total;
-        LinkUpdate(4096);
+        LinkUpdate(TestGBA(), 4096);
         total += 4096;
     }
     CHECK(during_stall < 5LL * kPauseFrameTicks,
@@ -414,8 +414,8 @@ static int run_pause() {
             "master: link dropped during exchange");
         CHECK(now_seconds() < deadline,
             "master timed out: SIOMULTI1=0x%04x", io_read16(COMM_SIOMULTI1));
-        StartLink(0x2080);
-        LinkUpdate(80000);
+        StartLink(TestGBA(), 0x2080);
+        LinkUpdate(TestGBA(), 80000);
     }
     b.sync();
 
@@ -424,7 +424,7 @@ static int run_pause() {
     // Running without transfers: ~57 frames, far past the keepalive's 4.
     for (int i = 0; i < 200; i++) {
         CHECK(GetLinkMode() == LINK_CABLE_SOCKET, "master: link dropped");
-        LinkUpdate(80000);
+        LinkUpdate(TestGBA(), 80000);
         sleep_us(1000);
     }
     b.sync(); // the slave ran on
@@ -442,10 +442,10 @@ static int run_pause() {
 static void idle_overflow_slave(Barrier& b) {
     establish(b, true, LINK_CABLE_SOCKET, 0);
 
-    StartLink(0x2000); // multi mode before idling
+    StartLink(TestGBA(), 0x2000); // multi mode before idling
     // 3 * 2^30 ticks of idle: linktime wraps negative after the second.
     for (int i = 0; i < 3; i++)
-        LinkUpdate(0x40000000);
+        LinkUpdate(TestGBA(), 0x40000000);
     b.sync(); // both sides idled past the overflow
 
     io_write16(COMM_SIODATA8, 0xBEEF);
@@ -457,7 +457,7 @@ static void idle_overflow_slave(Barrier& b) {
             "slave timed out after idle overflow: SIOMULTI0=0x%04x",
             io_read16(COMM_SIOMULTI0));
         CheckLinkConnection();
-        LinkUpdate(80000);
+        LinkUpdate(TestGBA(), 80000);
         // Pace to roughly real time: an unpaced loop advances emulated
         // ticks ~100x faster than a real emulator and would climb out
         // of the negative-linktime window before the master's
@@ -477,7 +477,7 @@ static int run_idle_overflow() {
 
     // 3 * 2^30 ticks of idle: linktime wraps negative after the second.
     for (int i = 0; i < 3; i++)
-        LinkUpdate(0x40000000);
+        LinkUpdate(TestGBA(), 0x40000000);
     b.sync(); // both sides idled past the overflow
 
     io_write16(COMM_SIODATA8, 0xCAFE);
@@ -488,8 +488,8 @@ static int run_idle_overflow() {
         CHECK(now_seconds() < deadline,
             "master timed out after idle overflow: SIOMULTI1=0x%04x",
             io_read16(COMM_SIOMULTI1));
-        StartLink(0x2080);
-        LinkUpdate(80000);
+        StartLink(TestGBA(), 0x2080);
+        LinkUpdate(TestGBA(), 80000);
     }
 
     b.sync();
@@ -690,8 +690,8 @@ static int run_disconnect(bool clean_goodbye) {
         CHECK(!clean_goodbye || !IsLinkResuming(),
             "the clean disconnect is held for a resume");
         if (!IsLinkResuming()) {
-            StartLink(0x2080);
-            LinkUpdate(80000);
+            StartLink(TestGBA(), 0x2080);
+            LinkUpdate(TestGBA(), 80000);
         }
         CheckLinkConnection();
     }
@@ -724,14 +724,14 @@ static void exchange_master(uint16_t mine, uint16_t theirs) {
             "master: link dropped during exchange");
         CHECK(now_seconds() < deadline, "master timed out: SIOMULTI1=0x%04x",
             io_read16(COMM_SIOMULTI1));
-        StartLink(0x2080);
-        LinkUpdate(80000);
+        StartLink(TestGBA(), 0x2080);
+        LinkUpdate(TestGBA(), 80000);
     }
 }
 
 static void exchange_slave(uint16_t mine, uint16_t theirs) {
     io_write16(COMM_SIODATA8, mine);
-    StartLink(0x2000);
+    StartLink(TestGBA(), 0x2000);
     double deadline = now_seconds() + 15.0;
     while (io_read16(COMM_SIOMULTI0) != theirs) {
         CHECK(GetLinkMode() == LINK_CABLE_SOCKET,
@@ -739,7 +739,7 @@ static void exchange_slave(uint16_t mine, uint16_t theirs) {
         CHECK(now_seconds() < deadline, "slave timed out: SIOMULTI0=0x%04x",
             io_read16(COMM_SIOMULTI0));
         CheckLinkConnection();
-        LinkUpdate(80000);
+        LinkUpdate(TestGBA(), 80000);
     }
 }
 
@@ -756,8 +756,8 @@ static void run_until_relinked(const char* who, bool master,
             "%s: never reconnected (last message \"%s\")", who,
             g_last_screen_message);
         if (master)
-            StartLink(0x2080);
-        LinkUpdate(80000);
+            StartLink(TestGBA(), 0x2080);
+        LinkUpdate(TestGBA(), 80000);
         CheckLinkConnection();
         sleep_us(16 * 1000);
     }
@@ -810,8 +810,8 @@ static int run_reconnect() {
     while (!IsLinkReconnecting()) {
         CHECK(now_seconds() < deadline,
             "server never noticed the client leave");
-        StartLink(0x2080);
-        LinkUpdate(80000);
+        StartLink(TestGBA(), 0x2080);
+        LinkUpdate(TestGBA(), 80000);
         CheckLinkConnection();
     }
     g_last_screen_message[0] = 0;
@@ -957,12 +957,12 @@ static void path_break_cable_slave(Barrier& b) {
         io_write16(COMM_SIODATA8, (uint16_t)(0x5000 + (n & 0xfff)));
         {
             HoldTimer t("slave", "StartLink");
-            StartLink(0x2000);
+            StartLink(TestGBA(), 0x2000);
         }
         {
             HoldTimer t("slave", "CheckLinkConnection/LinkUpdate");
             CheckLinkConnection();
-            LinkUpdate(80000);
+            LinkUpdate(TestGBA(), 80000);
         }
         const uint16_t got = io_read16(COMM_SIOMULTI0);
         const bool moved = got != last;
@@ -981,8 +981,8 @@ static int run_path_break_cable() {
     run_until_break(b, "master", LINK_CABLE_SOCKET, [&](int n) {
         io_write16(COMM_SIODATA8, (uint16_t)(0xA000 + (n & 0xfff)));
         HoldTimer t("master", "StartLink/LinkUpdate");
-        StartLink(0x2080);
-        LinkUpdate(80000);
+        StartLink(TestGBA(), 0x2080);
+        LinkUpdate(TestGBA(), 80000);
         CheckLinkConnection();
         const uint16_t got = io_read16(COMM_SIOMULTI1);
         const bool moved = got != last;
@@ -1069,7 +1069,7 @@ static void resume_cable_slave(Barrier& b) {
     ResumeCounter rc;
     int last = -1;
     io_write16(COMM_SIODATA8, 0xBFFF);
-    StartLink(0x2000);
+    StartLink(TestGBA(), 0x2000);
     const double deadline = now_seconds() + 90.0 + kResumeSeconds;
     while (last < kResumeCableRounds) {
         CHECK(now_seconds() < deadline, "slave stuck after value %d", last);
@@ -1078,7 +1078,7 @@ static void resume_cable_slave(Barrier& b) {
         if (rc.Hold("slave"))
             continue;
         CheckLinkConnection();
-        LinkUpdate(80000);
+        LinkUpdate(TestGBA(), 80000);
         const uint16_t v = io_read16(COMM_SIOMULTI0);
         if ((v & 0xf000) != 0xA000)
             continue;
@@ -1088,7 +1088,7 @@ static void resume_cable_slave(Barrier& b) {
         CHECK(k == last + 1, "slave: value %d after %d (lost or repeated)", k, last);
         last = k;
         io_write16(COMM_SIODATA8, (uint16_t)(0xB000 + k));
-        StartLink(0x2000);
+        StartLink(TestGBA(), 0x2000);
     }
     fprintf(stderr, "slave: %d values, %d resumes\n", last, rc.count);
     CHECK(rc.count >= 2, "slave: resumed %d times, want 2 or more", rc.count);
@@ -1116,8 +1116,8 @@ static int run_resume_cable() {
                 "master: link dropped at value %d", k);
             if (rc.Hold("master"))
                 continue;
-            StartLink(0x2080);
-            LinkUpdate(80000);
+            StartLink(TestGBA(), 0x2080);
+            LinkUpdate(TestGBA(), 80000);
             CheckLinkConnection();
         }
     }
@@ -1216,7 +1216,7 @@ static void gp_wait_nibble(const char* who, uint16_t want) {
             "%s: RCNT data nibble stuck at 0x%x, want 0x%x", who,
             io_read16(COMM_RCNT) & 0xF, want);
         CheckLinkConnection();
-        LinkUpdate(80000);
+        LinkUpdate(TestGBA(), 80000);
     }
 }
 
@@ -1225,7 +1225,7 @@ static void gp_client(Barrier& b) {
 
     // (a) All inputs: SI must follow the server's driven SO (low), the
     // other three lines read pull-up 1s.
-    StartGPLink(0x8000);
+    StartGPLink(TestGBA(), 0x8000);
     gp_wait_nibble("client", 0xB);
     b.sync();
 
@@ -1234,13 +1234,13 @@ static void gp_client(Barrier& b) {
     b.sync();
 
     // (c) Swap: drive our SO low, the server reads SI = 0.
-    StartGPLink(0x8080);
+    StartGPLink(TestGBA(), 0x8080);
     b.sync();
     b.sync(); // server verified nibble 0xB
 
     // (d) Arm the SI IRQ as all-input (the server is all-input from (c),
     // so SI reads 1), latch the high level, then wait for the falling edge.
-    StartGPLink(0x8100); // GP, all inputs, SI-IRQ enable
+    StartGPLink(TestGBA(), 0x8100); // GP, all inputs, SI-IRQ enable
     gp_wait_nibble("client", 0xF);
     CHECK((io_read16(IO_REG_IF) & 0x80) == 0, "IF.7 set before the edge");
     b.sync(); // tell the server to drive SO low
@@ -1252,7 +1252,7 @@ static void gp_client(Barrier& b) {
             "client: SI falling edge never raised the serial IRQ (RCNT=0x%04x)",
             io_read16(COMM_RCNT));
         CheckLinkConnection();
-        LinkUpdate(80000);
+        LinkUpdate(TestGBA(), 80000);
     }
     CHECK((io_read16(COMM_RCNT) & 4) == 0, "IRQ raised but SI still reads 1");
     b.sync();
@@ -1267,16 +1267,16 @@ static int run_gp() {
 
     // (a) Drive SO low; our own inputs read pull-up 1s (the all-input
     // client drives nothing) and our SO output reads back its latch.
-    StartGPLink(0x8080); // GP, SO output, SO = 0
+    StartGPLink(TestGBA(), 0x8080); // GP, SO output, SO = 0
     gp_wait_nibble("server", 0x7);
     b.sync(); // client saw SI = 0 (nibble 0xB)
 
     // (b) Raise SO; the client's SI must follow.
-    StartGPLink(0x8088);
+    StartGPLink(TestGBA(), 0x8088);
     b.sync(); // client saw nibble 0xF
 
     // (c) Swap directions: the client drives, we read SI = 0.
-    StartGPLink(0x8000); // all inputs
+    StartGPLink(TestGBA(), 0x8000); // all inputs
     b.sync(); // client now drives SO low
     gp_wait_nibble("server", 0xB);
     b.sync(); // direction swap verified
@@ -1285,7 +1285,7 @@ static int run_gp() {
     // with the SI IRQ enabled (SI reads pull-up 1); driving our SO low
     // is the falling edge that must raise its serial IRQ.
     b.sync(); // client latched SI = 1 with the IRQ enabled
-    StartGPLink(0x8080);
+    StartGPLink(TestGBA(), 0x8080);
     b.sync(); // client observed IF bit 7
 
     CloseLink();

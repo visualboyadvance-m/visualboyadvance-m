@@ -157,6 +157,13 @@ static inline bool LinkClockRunsInBarrier() {
     return m == LINK_CABLE_IPC || m == LINK_RFU_IPC || m == LINK_RFU_SOCKET;
 }
 
+// The GBA on this end of the link: the test passes it to the link's
+// StartLink(), LinkUpdate() & co.
+static GBA& TestGBA() {
+    static GBA* gba = new GBA();
+    return *gba;
+}
+
 // The barrier's swap across hosts: the same, over the TCP connection.
 static inline uint8_t RemoteSwap(uint8_t mine) {
     RemotePeer& r = RemotePeer::Get();
@@ -167,7 +174,7 @@ static inline uint8_t RemoteSwap(uint8_t mine) {
         if (n != 0)
             break;
         if (LinkClockRunsInBarrier())
-            LinkUpdate(4096);
+            LinkUpdate(TestGBA(), 4096);
         r.WaitReadable(1);
     }
     if (n < 0) {
@@ -244,7 +251,7 @@ class Barrier {
                 vanished();
             }
             if (LinkClockRunsInBarrier())
-                LinkUpdate(4096);
+                LinkUpdate(TestGBA(), 4096);
             Sleep(1);
         }
         uint8_t theirs = 0xee;
@@ -335,7 +342,7 @@ class Barrier {
                 _exit(1);
             }
             if (LinkClockRunsInBarrier())
-                LinkUpdate(4096);
+                LinkUpdate(TestGBA(), 4096);
         }
         return theirs;
     }
@@ -598,13 +605,6 @@ static inline void ChildProcessEndsHere() {
 static inline void ExpectRemoteChildSuccess() {
     const int k = RemotePeer::Get().ReadByte();
     CHECK(k == 'K', "the other host's player failed (see its output)");
-}
-
-// The GBA whose registers the link code works on (it finds the GBA made
-// last through gbaCurrent()).
-static GBA& TestGBA() {
-    static GBA* gba = new GBA();
-    return *gba;
 }
 
 // Allocate the I/O register block the link code reads and writes through

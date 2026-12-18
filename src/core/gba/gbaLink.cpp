@@ -233,8 +233,6 @@ typedef sem_t link_sem_t;
 #include "core/gba/internal/gbaSockClient.h"
 #include "core/gba/linkUpnp.h"
 
-// This file is not part of the GBA object yet: it works on the GBA made
-// last (gbaCurrent()).
 
 #ifdef _MSC_VER
 #if __STDC_WANT_SECURE_LIB__
@@ -247,7 +245,20 @@ typedef sem_t link_sem_t;
 #ifdef UPDATE_REG
 #undef UPDATE_REG
 #endif
-#define UPDATE_REG(address, value) WRITE16LE(((uint16_t*)&gbaCurrentIoMem()[address]), value)
+// The GBA on this end of the link. The GBA's calls into the link
+// (StartLink(*g_linkGBA, ), StartGPLink(*g_linkGBA, ), LinkOwnsNormalSio(*g_linkGBA, ), LinkObserveWrite(*g_linkGBA, ),
+// LinkUpdate(*g_linkGBA, )) make it the target; the link has one GBA per process.
+static GBA* g_linkGBA = nullptr;
+
+// Its I/O registers. Before a GBA with a game has called in, register work
+// started by the frontend lands in a scratch copy.
+static uint8_t* LinkIoMem()
+{
+    static uint8_t scratch[0x400];
+    return g_linkGBA && g_linkGBA->g_ioMem ? g_linkGBA->g_ioMem : scratch;
+}
+
+#define UPDATE_REG(address, value) WRITE16LE(((uint16_t*)&LinkIoMem()[address]), value)
 
 static int vbaid = 0;
 const char* MakeInstanceFilename(const char* Input)
@@ -1868,13 +1879,13 @@ static uint16_t GpMergeInputs(uint16_t my, const uint16_t* peers, int npeers)
 // IntrWait the game is just entering (see CPURaiseSioIRQ's contract).
 static void GpCommitMerged(uint16_t merged)
 {
-    if (merged != READ16LE(&gbaCurrentIoMem()[COMM_RCNT]))
+    if (merged != READ16LE(&LinkIoMem()[COMM_RCNT]))
         UPDATE_REG(COMM_RCNT, merged);
 
     const bool si = (merged >> 2) & 1;
     if ((merged & 0x0100) && !(merged & 0x40) // IRQ enabled, SI is an input
         && gp_prev_si_valid && gp_prev_si && !si)
-        gbaCurrent()->CPURaiseSioIRQ();
+        g_linkGBA->CPURaiseSioIRQ();
     gp_prev_si = si;
     gp_prev_si_valid = true;
 }
@@ -1909,7 +1920,7 @@ static void GpIpcRcntWritten(uint16_t value)
         uint16_t peers[4];
         const int n = GpIpcCollectPeers(peers);
         const uint16_t merged = GpMergeInputs(value, peers, n);
-        if (merged != READ16LE(&gbaCurrentIoMem()[COMM_RCNT]))
+        if (merged != READ16LE(&LinkIoMem()[COMM_RCNT]))
             UPDATE_REG(COMM_RCNT, merged);
     }
 }
@@ -1927,7 +1938,7 @@ static void GpIpcUpdate()
 
     uint16_t peers[4];
     const int n = GpIpcCollectPeers(peers);
-    GpCommitMerged(GpMergeInputs(READ16LE(&gbaCurrentIoMem()[COMM_RCNT]), peers, n));
+    GpCommitMerged(GpMergeInputs(READ16LE(&LinkIoMem()[COMM_RCNT]), peers, n));
 }
 
 LinkMode GetLinkMode()
@@ -2158,13 +2169,14 @@ ConnectionState InitLink(LinkMode mode)
     return gba_connection_state;
 }
 
-bool LinkOwnsNormalSio(uint16_t siocnt)
+bool LinkOwnsNormalSio(GBA& gba, uint16_t siocnt)
 {
+    g_linkGBA = &gba;
     if (!linkDriver || !linkDriver->start || gba_connection_state != LINK_OK)
         return false;
     if (linkDriver->mode != LINK_RFU_IPC && linkDriver->mode != LINK_RFU_SOCKET)
         return false;
-    return GetSIOMode(siocnt, READ16LE(&gbaCurrentIoMem()[COMM_RCNT])) == NORMAL32;
+    return GetSIOMode(siocnt, READ16LE(&LinkIoMem()[COMM_RCNT])) == NORMAL32;
 }
 
 // The link observer (gbaLink.h) and its clock.
@@ -2182,8 +2194,9 @@ uint64_t GetLinkObserverClock()
     return link_observer_clock;
 }
 
-void LinkObserveWrite(uint16_t addr, uint16_t value)
+void LinkObserveWrite(GBA& gba, uint16_t addr, uint16_t value)
 {
+    g_linkGBA = &gba;
     if (link_observer == nullptr)
         return;
     LinkObservation e = {};
@@ -2202,9 +2215,9 @@ static void LinkObserveCommit()
     LinkObservation e = {};
     e.kind = LINK_OBSERVED_COMMIT;
     e.clock = link_observer_clock;
-    e.value = READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]);
+    e.value = READ16LE(&LinkIoMem()[COMM_SIOCNT]);
     for (int i = 0; i < 4; i++)
-        e.multi[i] = READ16LE(&gbaCurrentIoMem()[COMM_SIOMULTI0 + 2 * i]);
+        e.multi[i] = READ16LE(&LinkIoMem()[COMM_SIOMULTI0 + 2 * i]);
     link_observer(e);
 }
 
@@ -2229,9 +2242,10 @@ static void LinkObserveGB(LinkObservedKind kind, uint8_t sent, uint8_t got,
     link_observer(e);
 }
 
-void StartLink(uint16_t siocnt)
+void StartLink(GBA& gba, uint16_t siocnt)
 {
-    LinkObserveWrite(COMM_SIOCNT, siocnt);
+    g_linkGBA = &gba;
+    LinkObserveWrite(*g_linkGBA, COMM_SIOCNT, siocnt);
 
     // Only drive a real transfer once the connection is fully established.
     // The socket connect handshake runs inside a modal dialog that pumps
@@ -2243,7 +2257,7 @@ void StartLink(uint16_t siocnt)
         // SIOCNT being updated so they don't hang; the shared helper
         // commits the write with proper hardware-side masking (also used
         // by the NO_LINK / libretro build — see gba.cpp).
-        gbaCurrent()->SioStandaloneSiocntWrite(siocnt);
+        g_linkGBA->SioStandaloneSiocntWrite(siocnt);
         return;
     }
 
@@ -2271,14 +2285,15 @@ ConnectionState ConnectLinkUpdate(char* const message, size_t size)
     return gba_connection_state;
 }
 
-void StartGPLink(uint16_t value)
+void StartGPLink(GBA& gba, uint16_t value)
 {
-    LinkObserveWrite(COMM_RCNT, value);
+    g_linkGBA = &gba;
+    LinkObserveWrite(*g_linkGBA, COMM_RCNT, value);
 
     // The register-commit part (RCNT masking + the multiplayer-mode SIOCNT
     // status bits) is shared with the NO_LINK / libretro build — see
     // SioStandaloneRcntWrite in gba.cpp.
-    value = gbaCurrent()->SioStandaloneRcntWrite(value, linkid);
+    value = g_linkGBA->SioStandaloneRcntWrite(value, linkid);
 
     // Publish the committed register to cable peers before the !value
     // early-out below: writing 0 *leaves* GP mode, and the peers must see
@@ -2302,7 +2317,7 @@ void StartGPLink(uint16_t value)
         return;
     }
 
-    const bool now_gp = GetSIOMode(READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]), value) == GP;
+    const bool now_gp = GetSIOMode(READ16LE(&LinkIoMem()[COMM_SIOCNT]), value) == GP;
     if (now_gp && !gp_mode_active)
         gp_prev_si_valid = false; // fresh GP entry: no phantom SI edge
     gp_mode_active = now_gp;
@@ -2389,8 +2404,9 @@ static bool WaitForLinkToken(int sem_index, uint8_t peer_mask)
     }
 }
 
-void LinkUpdate(int ticks)
+void LinkUpdate(GBA& gba, int ticks)
 {
+    g_linkGBA = &gba;
     // Perform any close requested by a socket helper on the previous step,
     // before touching linkDriver again.
     ProcessDeferredLinkClose();
@@ -3233,7 +3249,7 @@ void CableClient::CheckConn(int budget_ms)
         ++sock_master_gp_frames;
         return;
     }
-    if ((READ16LE(&gbaCurrentIoMem()[COMM_RCNT]) >> 14) == 2) {
+    if ((READ16LE(&LinkIoMem()[COMM_RCNT]) >> 14) == 2) {
         SendNotTakingPart(lanlink.tcpsocket);
         return;
     }
@@ -3864,7 +3880,7 @@ static ConnectionState ConnectUpdateSocket(char* const message, size_t size)
 
 void StartCableSocket(uint16_t value)
 {
-    switch (GetSIOMode(value, READ16LE(&gbaCurrentIoMem()[COMM_RCNT]))) {
+    switch (GetSIOMode(value, READ16LE(&LinkIoMem()[COMM_RCNT]))) {
     case MULTIPLAYER: {
         if (!linkid && lanlink.numslaves == 0) {
         // No session peer: nothing is attached, so this is the bare
@@ -3873,7 +3889,7 @@ void StartCableSocket(uint16_t value)
         // with no other unit driving it, so the start bit stays busy and
         // no serial IRQ fires (the suite's Multi timing tests
         // encode exactly this as their bare-hardware timeout).
-        gbaCurrent()->SioStandaloneSiocntWrite(value);
+        g_linkGBA->SioStandaloneSiocntWrite(value);
         break;
         }
         bool start = (value & 0x80) && !linkid && !transfer_direction;
@@ -3884,7 +3900,7 @@ void StartCableSocket(uint16_t value)
             if (!transfer_direction)
                 value |= 4;
             else
-                value |= READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]) & 4;
+                value |= READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 4;
         }
         if (start) {
             // linktime overflows negative after ~128 s of emulated idle; a
@@ -3898,10 +3914,10 @@ void StartCableSocket(uint16_t value)
             if (!sock_master_streamed) {
                 sock_master_streamed = true;
                 for (int i = 1; i <= lanlink.numslaves; i++)
-                    SendGpFrame(ls.tcpsocket[i], READ16LE(&gbaCurrentIoMem()[COMM_RCNT]));
+                    SendGpFrame(ls.tcpsocket[i], READ16LE(&LinkIoMem()[COMM_RCNT]));
             }
             sock_master_quiet_ticks = 0;
-            cable_data[0] = READ16LE(&gbaCurrentIoMem()[COMM_SIODATA8]);
+            cable_data[0] = READ16LE(&LinkIoMem()[COMM_SIODATA8]);
             transfer_start_time_from_master = linktime;
             tspeed = value & 3;
             CableTrace("sock[%d] master start data=%04x speed=%d start_time=%d",
@@ -3911,7 +3927,7 @@ void StartCableSocket(uint16_t value)
             linktime = 0;
             UPDATE_REG(COMM_SIOMULTI0, cable_data[0]);
             UPDATE_REG(COMM_SIOMULTI1, 0xffff);
-            WRITE32LE(&gbaCurrentIoMem()[COMM_SIOMULTI2], 0xffffffff);
+            WRITE32LE(&LinkIoMem()[COMM_SIOMULTI2], 0xffffffff);
             value &= ~0x40;
         }
         value |= (transfer_direction ? 1 : 0) << 7;
@@ -3936,7 +3952,7 @@ void StartCableSocket(uint16_t value)
         // No cable-driver transfer exists for these modes: behave as a
         // dangling cable (hardware-masked register commit; the
         // cycle-accurate kSchedSio event drives completion).
-        gbaCurrent()->SioStandaloneSiocntWrite(value);
+        g_linkGBA->SioStandaloneSiocntWrite(value);
         break;
     }
 }
@@ -3994,7 +4010,7 @@ static void GpSocketUpdate(int ticks)
     // dialog was still up) was never transmitted; publish it once.
     if (!gp_socket_sent_initial) {
         gp_socket_sent_initial = true;
-        GpSocketRcntWritten(READ16LE(&gbaCurrentIoMem()[COMM_RCNT]));
+        GpSocketRcntWritten(READ16LE(&LinkIoMem()[COMM_RCNT]));
     }
 
     // Throttle the receive poll: LinkUpdate runs every instruction batch,
@@ -4012,7 +4028,7 @@ static void GpSocketUpdate(int ticks)
         }
     }
 
-    GpCommitMerged(GpMergeInputs(READ16LE(&gbaCurrentIoMem()[COMM_RCNT]),
+    GpCommitMerged(GpMergeInputs(READ16LE(&LinkIoMem()[COMM_RCNT]),
                                  linkid ? gp_peer_rcnt : gp_peer_rcnt + 1,
                                  linkid ? 1 : lanlink.numslaves));
 }
@@ -4043,7 +4059,7 @@ static bool LinkAheadThrottleStepSocket(bool* woke_by_data)
 
 static void UpdateCableSocket(int ticks)
 {
-    if ((READ16LE(&gbaCurrentIoMem()[COMM_RCNT]) >> 14) == 2) {
+    if ((READ16LE(&LinkIoMem()[COMM_RCNT]) >> 14) == 2) {
         GpSocketUpdate(ticks);
         return;
     }
@@ -4054,7 +4070,7 @@ static void UpdateCableSocket(int ticks)
         if (sock_master_quiet_ticks >= kSockKeepaliveTicks) {
             sock_master_quiet_ticks = 0;
             for (int i = 1; i <= lanlink.numslaves; i++)
-                SendGpFrame(ls.tcpsocket[i], READ16LE(&gbaCurrentIoMem()[COMM_RCNT]));
+                SendGpFrame(ls.tcpsocket[i], READ16LE(&LinkIoMem()[COMM_RCNT]));
         }
     }
 
@@ -4123,7 +4139,7 @@ static void UpdateCableSocket(int ticks)
                 // silence instead, as it cannot tell.
                 if (linktime + sock_slave_lead > kMaxLinkClockAheadTicks
                     && sock_session_live && !sock_hold_released
-                    && (READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]) & 0x4000)) {
+                    && (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 0x4000)) {
                     int dry = 0;
                     sf::Clock quiet;
                     while (!LinkIsClosing() && !lc.transferring
@@ -4181,13 +4197,13 @@ static void UpdateCableSocket(int ticks)
             linktime = transfer_start_time_from_master;
         if (linktime < transfer_start_time_from_master)
             return;
-        cable_data[linkid] = READ16LE(&gbaCurrentIoMem()[COMM_SIODATA8]);
+        cable_data[linkid] = READ16LE(&LinkIoMem()[COMM_SIODATA8]);
 
         CableTrace("sock[%d] slave latch data=%04x linktime=%d start_time=%d",
             linkid, cable_data[linkid], linktime, transfer_start_time_from_master);
         (void)lc.Send();
         UPDATE_REG(COMM_SIODATA32_L, cable_data[0]);
-        UPDATE_REG(COMM_SIOCNT, READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]) | 0x80);
+        UPDATE_REG(COMM_SIOCNT, READ16LE(&LinkIoMem()[COMM_SIOCNT]) | 0x80);
         transfer_direction = RECEIVING;
         // What this side ran past the master's gap is its lead on the
         // master, and it is kept: the ahead hold above goes by the lead
@@ -4224,10 +4240,10 @@ static void UpdateCableSocket(int ticks)
         // is picked up by the tick-throttled poll above. 3-4 player
         // sessions keep the pipelined path below: the other slaves' words
         // genuinely travel in the master's next frame.
-        if (READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]) & 0x4000)
-            gbaCurrent()->CPURaiseSioIRQ();
+        if (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 0x4000)
+            g_linkGBA->CPURaiseSioIRQ();
 
-        UPDATE_REG(COMM_SIOCNT, (READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]) & 0xff0f) | (linkid << 4));
+        UPDATE_REG(COMM_SIOCNT, (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 0xff0f) | (linkid << 4));
         transfer_direction = SENDING;
         linktime -= trtimeend[0][tspeed];
 
@@ -4245,8 +4261,8 @@ static void UpdateCableSocket(int ticks)
         // transfer per probe (four frames), and no pacing at all.
         sock_session_live = true;
         CableTrace("sock[%d] commit M0=%04x M1=%04x M2=ffff M3=ffff irq=%d",
-            linkid, READ16LE(&gbaCurrentIoMem()[COMM_SIOMULTI0]), cable_data[1],
-            (READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]) & 0x4000) ? 1 : 0);
+            linkid, READ16LE(&LinkIoMem()[COMM_SIOMULTI0]), cable_data[1],
+            (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 0x4000) ? 1 : 0);
         LinkObserveCommit();
         return;
     }
@@ -4284,10 +4300,10 @@ static void UpdateCableSocket(int ticks)
         }
         missed_recv_ms = 0;
 
-        if (READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]) & 0x4000)
-            gbaCurrent()->CPURaiseSioIRQ();
+        if (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 0x4000)
+            g_linkGBA->CPURaiseSioIRQ();
 
-        UPDATE_REG(COMM_SIOCNT, (READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]) & 0xff0f) | (linkid << 4));
+        UPDATE_REG(COMM_SIOCNT, (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 0xff0f) | (linkid << 4));
         transfer_direction = SENDING;
         linktime -= trtimeend[lanlink.numslaves - 1][tspeed];
 
@@ -4295,9 +4311,9 @@ static void UpdateCableSocket(int ticks)
         UPDATE_REG(COMM_SIOMULTI2, cable_data[2]);
         UPDATE_REG(COMM_SIOMULTI3, cable_data[3]);
         CableTrace("sock[%d] commit M0=%04x M1=%04x M2=%04x M3=%04x irq=%d",
-            linkid, READ16LE(&gbaCurrentIoMem()[COMM_SIOMULTI0]), cable_data[1],
+            linkid, READ16LE(&LinkIoMem()[COMM_SIOMULTI0]), cable_data[1],
             cable_data[2], cable_data[3],
-            (READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]) & 0x4000) ? 1 : 0);
+            (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 0x4000) ? 1 : 0);
         LinkObserveCommit();
     }
 }
@@ -4876,8 +4892,8 @@ static void JoyBusUpdate(int ticks)
     lastjoybusupdate += ticks;
     lastcommand += ticks;
 
-    bool joybus_activated = ((READ16LE(&gbaCurrentIoMem()[COMM_RCNT])) >> 14) == 3;
-    GBA* gba = gbaCurrent();
+    bool joybus_activated = ((READ16LE(&LinkIoMem()[COMM_RCNT])) >> 14) == 3;
+    GBA* gba = g_linkGBA;
     gba->gba_joybus_active = dol && gba->gba_joybus_enabled && joybus_activated;
 
     if ((lastjoybusupdate > nextjoybusupdate)) {
@@ -4921,7 +4937,7 @@ static void JoyBusUpdate(int ticks)
 
         switch (cmd) {
         case JOY_CMD_RESET:
-            UPDATE_REG(COMM_JOYCNT, READ16LE(&gbaCurrentIoMem()[COMM_JOYCNT]) | JOYCNT_RESET);
+            UPDATE_REG(COMM_JOYCNT, READ16LE(&LinkIoMem()[COMM_JOYCNT]) | JOYCNT_RESET);
             resp.push_back(0x00); // GBA device ID
             resp.push_back(0x04);
             nextjoybusupdate = TICKS_PER_SECOND / BYTES_PER_SECOND;
@@ -4935,12 +4951,12 @@ static void JoyBusUpdate(int ticks)
             break;
 
         case JOY_CMD_READ:
-            resp.push_back((uint8_t)(READ16LE(&gbaCurrentIoMem()[COMM_JOY_TRANS_L]) & 0xff));
-            resp.push_back((uint8_t)(READ16LE(&gbaCurrentIoMem()[COMM_JOY_TRANS_L]) >> 8));
-            resp.push_back((uint8_t)(READ16LE(&gbaCurrentIoMem()[COMM_JOY_TRANS_H]) & 0xff));
-            resp.push_back((uint8_t)(READ16LE(&gbaCurrentIoMem()[COMM_JOY_TRANS_H]) >> 8));
+            resp.push_back((uint8_t)(READ16LE(&LinkIoMem()[COMM_JOY_TRANS_L]) & 0xff));
+            resp.push_back((uint8_t)(READ16LE(&LinkIoMem()[COMM_JOY_TRANS_L]) >> 8));
+            resp.push_back((uint8_t)(READ16LE(&LinkIoMem()[COMM_JOY_TRANS_H]) & 0xff));
+            resp.push_back((uint8_t)(READ16LE(&LinkIoMem()[COMM_JOY_TRANS_H]) >> 8));
 
-            UPDATE_REG(COMM_JOYCNT, READ16LE(&gbaCurrentIoMem()[COMM_JOYCNT]) | JOYCNT_SEND_COMPLETE);
+            UPDATE_REG(COMM_JOYCNT, READ16LE(&LinkIoMem()[COMM_JOYCNT]) | JOYCNT_SEND_COMPLETE);
             nextjoybusupdate = TICKS_PER_SECOND / BYTES_PER_SECOND;
             booted = true;
             break;
@@ -4948,8 +4964,8 @@ static void JoyBusUpdate(int ticks)
         case JOY_CMD_WRITE:
             UPDATE_REG(COMM_JOY_RECV_L, (uint16_t)((uint16_t)data[2] << 8) | (uint8_t)data[1]);
             UPDATE_REG(COMM_JOY_RECV_H, (uint16_t)((uint16_t)data[4] << 8) | (uint8_t)data[3]);
-            UPDATE_REG(COMM_JOYSTAT, READ16LE(&gbaCurrentIoMem()[COMM_JOYSTAT]) | JOYSTAT_RECV);
-            UPDATE_REG(COMM_JOYCNT, READ16LE(&gbaCurrentIoMem()[COMM_JOYCNT]) | JOYCNT_RECV_COMPLETE);
+            UPDATE_REG(COMM_JOYSTAT, READ16LE(&LinkIoMem()[COMM_JOYSTAT]) | JOYSTAT_RECV);
+            UPDATE_REG(COMM_JOYCNT, READ16LE(&LinkIoMem()[COMM_JOYCNT]) | JOYCNT_RECV_COMPLETE);
             nextjoybusupdate = TICKS_PER_SECOND / BYTES_PER_SECOND;
             booted = true;
             break;
@@ -4961,18 +4977,18 @@ static void JoyBusUpdate(int ticks)
         }
 
         lastjoybusupdate = 0;
-        resp.push_back((uint8_t)READ16LE(&gbaCurrentIoMem()[COMM_JOYSTAT]));
+        resp.push_back((uint8_t)READ16LE(&LinkIoMem()[COMM_JOYSTAT]));
 
         if (cmd == JOY_CMD_READ) {
-            UPDATE_REG(COMM_JOYSTAT, READ16LE(&gbaCurrentIoMem()[COMM_JOYSTAT]) & ~JOYSTAT_SEND);
+            UPDATE_REG(COMM_JOYSTAT, READ16LE(&LinkIoMem()[COMM_JOYSTAT]) & ~JOYSTAT_SEND);
         }
 
         dol->Send(resp);
 
         // Generate SIO interrupt if we can
         if (((cmd == JOY_CMD_RESET) || (cmd == JOY_CMD_READ) || (cmd == JOY_CMD_WRITE))
-            && (READ16LE(&gbaCurrentIoMem()[COMM_JOYCNT]) & JOYCNT_INT_ENABLE)) {
-            gbaCurrent()->CPURaiseSioIRQ();
+            && (READ16LE(&LinkIoMem()[COMM_JOYCNT]) & JOYCNT_INT_ENABLE)) {
+            g_linkGBA->CPURaiseSioIRQ();
         }
 
         lastcommand = 0;
@@ -5301,21 +5317,21 @@ static ConnectionState ConnectUpdateRFUSocket(char* const message, size_t size)
 // The GBA wireless RFU (see adapter3.txt)
 static void StartRFUSocket(uint16_t value)
 {
-    int siomode = GetSIOMode(value, READ16LE(&gbaCurrentIoMem()[COMM_RCNT]));
+    int siomode = GetSIOMode(value, READ16LE(&LinkIoMem()[COMM_RCNT]));
 
     if (value)
         rfu_enabled = (siomode == NORMAL32);
 
-    if (((READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]) & 0x5080) == SIO_TRANS_32BIT) && ((value & 0x5080) == (SIO_TRANS_32BIT | SIO_IRQ_ENABLE | SIO_TRANS_START))) { //RFU Reset, may also occur before cable link started
+    if (((READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 0x5080) == SIO_TRANS_32BIT) && ((value & 0x5080) == (SIO_TRANS_32BIT | SIO_IRQ_ENABLE | SIO_TRANS_START))) { //RFU Reset, may also occur before cable link started
         rfu_data.rfu_listfront[linkid] = 0;
         rfu_data.rfu_listback[linkid] = 0;
     }
 
     if (!rfu_enabled) {
         if ((value & 0x5080) == (SIO_TRANS_32BIT | SIO_IRQ_ENABLE | SIO_TRANS_START)) { //0x5083 //game tried to send wireless command but w/o the adapter
-            if (READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]) & SIO_IRQ_ENABLE) //IRQ Enable
+            if (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & SIO_IRQ_ENABLE) //IRQ Enable
             {
-                gbaCurrent()->CPURaiseSioIRQ(); //Serial Communication
+                g_linkGBA->CPURaiseSioIRQ(); //Serial Communication
             }
             value &= ~SIO_TRANS_START; //Start bit.7 reset //may cause the game to retry sending again
             value |= SIO_TRANS_FLAG_SEND_DISABLE; //SO bit.3 set automatically upon transfer completion
@@ -5326,16 +5342,16 @@ static void StartRFUSocket(uint16_t value)
 
     uint32_t CurCOM = 0, CurDAT = 0;
 
-    switch (GetSIOMode(value, READ16LE(&gbaCurrentIoMem()[COMM_RCNT]))) {
+    switch (GetSIOMode(value, READ16LE(&LinkIoMem()[COMM_RCNT]))) {
     case NORMAL8:
         rfu_polarity = 0;
-        gbaCurrent()->SioStandaloneSiocntWrite(value);
+        g_linkGBA->SioStandaloneSiocntWrite(value);
         return;
     case MULTIPLAYER:
     case UART:
         // The wireless adapter does not participate in Multi or UART
         // mode: bare-console stand-alone semantics.
-        gbaCurrent()->SioStandaloneSiocntWrite(value);
+        g_linkGBA->SioStandaloneSiocntWrite(value);
         return;
         break;
     case NORMAL32:
@@ -5362,37 +5378,37 @@ static void StartRFUSocket(uint16_t value)
             else
                 rfu_transfer_end = 256;
 
-            uint16_t siodata_h = READ16LE(&gbaCurrentIoMem()[COMM_SIODATA32_H]);
+            uint16_t siodata_h = READ16LE(&LinkIoMem()[COMM_SIODATA32_H]);
             RfuTrace("sock st=%d out=%08X cnt=%04X cmd=%02X pol=%d",
-                rfu_state, READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]), value,
+                rfu_state, READ32LE(&LinkIoMem()[COMM_SIODATA32_L]), value,
                 rfu_cmd, rfu_polarity);
             switch (rfu_state) {
             case RFU_INIT:
-                if (READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]) == 0xb0bb8001) {
+                if (READ32LE(&LinkIoMem()[COMM_SIODATA32_L]) == 0xb0bb8001) {
                     rfu_state = RFU_COMM; // end of startup
                     rfu_initialized = true;
                     value &= ~SIO_TRANS_FLAG_RECV_ENABLE; //0xff7b; //Bit.2 need to be 0 to indicate a finished initialization to fix MarioGolfAdv from occasionally Not Detecting wireless adapter (prevent it from sending 0x7FFE8001 comm)?
                     rfu_polarity = 0; //not needed?
                 }
-                rfu_buf = (READ16LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]) << 16) | siodata_h;
+                rfu_buf = (READ16LE(&LinkIoMem()[COMM_SIODATA32_L]) << 16) | siodata_h;
                 break;
             case RFU_COMM:
-                CurCOM = READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]);
+                CurCOM = READ32LE(&LinkIoMem()[COMM_SIODATA32_L]);
                 if (siodata_h == 0x9966) //initialize cmd
                 {
                     uint8_t tmpcmd = (uint8_t)CurCOM;
                     if (tmpcmd != 0x10 && tmpcmd != 0x11 && tmpcmd != 0x13 && tmpcmd != 0x14 && tmpcmd != 0x16 && tmpcmd != 0x17 && tmpcmd != 0x19 && tmpcmd != 0x1a && tmpcmd != 0x1b && tmpcmd != 0x1c && tmpcmd != 0x1d && tmpcmd != 0x1e && tmpcmd != 0x1f && tmpcmd != 0x20 && tmpcmd != 0x21 && tmpcmd != 0x24 && tmpcmd != 0x25 && tmpcmd != 0x26 && tmpcmd != 0x27 && tmpcmd != 0x30 && tmpcmd != 0x32 && tmpcmd != 0x33 && tmpcmd != 0x34 && tmpcmd != 0x3d && tmpcmd != 0xa8 && tmpcmd != 0xee) {
                     }
                     rfu_counter = 0;
-                    if ((rfu_qsend2 = rfu_qsend = gbaCurrentIoMem()[0x121]) != 0) { //COMM_SIODATA32_L+1, following data [to send]
+                    if ((rfu_qsend2 = rfu_qsend = LinkIoMem()[0x121]) != 0) { //COMM_SIODATA32_L+1, following data [to send]
                         rfu_state = RFU_SEND;
                     }
-                    if (gbaCurrentIoMem()[COMM_SIODATA32_L] == 0xee) { //0xee cmd shouldn't override previous cmd
+                    if (LinkIoMem()[COMM_SIODATA32_L] == 0xee) { //0xee cmd shouldn't override previous cmd
                         rfu_lastcmd = rfu_cmd2;
-                        rfu_cmd2 = gbaCurrentIoMem()[COMM_SIODATA32_L];
+                        rfu_cmd2 = LinkIoMem()[COMM_SIODATA32_L];
                     } else {
                         rfu_lastcmd = rfu_cmd;
-                        rfu_cmd = gbaCurrentIoMem()[COMM_SIODATA32_L];
+                        rfu_cmd = LinkIoMem()[COMM_SIODATA32_L];
                         rfu_cmd2 = 0;
                         if (rfu_cmd == 0x27 || rfu_cmd == 0x37) {
                             rfu_lastcmd2 = rfu_cmd;
@@ -5427,7 +5443,7 @@ static void StartRFUSocket(uint16_t value)
                         }
                     }
                     if (rfu_waiting)
-                        rfu_buf = READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]);
+                        rfu_buf = READ32LE(&LinkIoMem()[COMM_SIODATA32_L]);
                     else
                         rfu_buf = 0x80000000;
                 } else if (siodata_h == 0x8000) //finalize cmd, the game will send this when polarity reversed (expecting something)
@@ -5873,7 +5889,7 @@ static void StartRFUSocket(uint16_t value)
                         if (!rfu_waiting)
                             rfu_buf = 0x99660000 | (rfu_qrecv_broadcast_data_len << 8) | rfu_cmd;
                         else
-                            rfu_buf = READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]);
+                            rfu_buf = READ32LE(&LinkIoMem()[COMM_SIODATA32_L]);
                     }
                 } else { //unknown COMM word
                     // Three cases land here:
@@ -5893,7 +5909,7 @@ static void StartRFUSocket(uint16_t value)
                     //     (The old `>> 24 != 0x7ff` guard meant this but a
                     //     byte can never equal 0x7ff, so it always reset.)
                     //  3. Garbage: resync via a fresh login.
-                    const uint32_t com = READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]);
+                    const uint32_t com = READ32LE(&LinkIoMem()[COMM_SIODATA32_L]);
                     log("%09d: UnkCOM %08X  %04X  %08X %08X\n", linktime, com, PrevVAL, PrevCOM, PrevDAT);
                     if ((com & 0xFFFF) == 0x494E) { // login restart ("NI")
                         rfu_state = RFU_INIT;
@@ -5906,12 +5922,12 @@ static void StartRFUSocket(uint16_t value)
                     } else if ((com >> 20) != 0x7ff) {
                         rfu_state = RFU_INIT;
                     }
-                    rfu_buf = (READ16LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]) << 16) | siodata_h;
+                    rfu_buf = (READ16LE(&LinkIoMem()[COMM_SIODATA32_L]) << 16) | siodata_h;
                 }
                 break;
 
             case RFU_SEND: //data following after initialize cmd
-                CurDAT = READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]);
+                CurDAT = READ32LE(&LinkIoMem()[COMM_SIODATA32_L]);
                 if (--rfu_qsend == 0) {
                     rfu_state = RFU_COMM;
                 }
@@ -5920,28 +5936,28 @@ static void StartRFUSocket(uint16_t value)
                 case 0x16:
                     if (rfu_counter < kRfuBroadcastPayloadWords) {
                         rfu_data.rfu_broadcastdata[linkid][1 + rfu_counter] =
-                            READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]);
+                            READ32LE(&LinkIoMem()[COMM_SIODATA32_L]);
                     }
                     rfu_counter++;
                     break;
 
                 case 0x17:
-                    rfu_masterdata[rfu_counter++] = READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]);
+                    rfu_masterdata[rfu_counter++] = READ32LE(&LinkIoMem()[COMM_SIODATA32_L]);
                     break;
 
                 case 0x1f:
-                    rfu_masterdata[rfu_counter++] = READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]);
+                    rfu_masterdata[rfu_counter++] = READ32LE(&LinkIoMem()[COMM_SIODATA32_L]);
                     break;
 
                 case 0x24:
                 //if(rfu_data.rfu_proto[linkid]) break; //important data from 0x25 shouldn't be overwritten by 0x24
                 case 0x25:
                 case 0x35:
-                    rfu_masterdata[rfu_counter++] = READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]);
+                    rfu_masterdata[rfu_counter++] = READ32LE(&LinkIoMem()[COMM_SIODATA32_L]);
                     break;
 
                 default:
-                    rfu_masterdata[rfu_counter++] = READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]);
+                    rfu_masterdata[rfu_counter++] = READ32LE(&LinkIoMem()[COMM_SIODATA32_L]);
                     break;
                 }
                 rfu_buf = 0x80000000;
@@ -6065,7 +6081,7 @@ bool LinkRFUUpdateSocket()
                         else if (rfu_cmd == 0xb5 || rfu_cmd == 0xb7)
                             rfu_cmd = 0x36;
 
-                        if (READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]) == 0x80000000)
+                        if (READ32LE(&LinkIoMem()[COMM_SIODATA32_L]) == 0x80000000)
                             rfu_buf = 0x99660000 | (rfu_qrecv_broadcast_data_len << 8) | rfu_cmd;
                         else
                             rfu_buf = 0x80000000;
@@ -6127,12 +6143,12 @@ static void UpdateRFUSocket(int ticks)
         if (LinkRFUUpdateSocket()) {
             if (transfer_direction == RECEIVING && rfu_transfer_end <= 0) {
                 transfer_direction = SENDING;
-                uint16_t value = READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]);
+                uint16_t value = READ16LE(&LinkIoMem()[COMM_SIOCNT]);
                 RfuTrace("sock st=%d  in=%08X cnt=%04X cmd=%02X pol=%d done",
-                    rfu_state, READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]), value,
+                    rfu_state, READ32LE(&LinkIoMem()[COMM_SIODATA32_L]), value,
                     rfu_cmd, rfu_polarity);
                 if (value & SIO_IRQ_ENABLE) {
-                    gbaCurrent()->CPURaiseSioIRQ();
+                    g_linkGBA->CPURaiseSioIRQ();
                 }
 
                 //if (rfu_polarity) value ^= 4;
@@ -6580,7 +6596,7 @@ static ConnectionState InitIPC()
 
 static void StartCableIPC(uint16_t value)
 {
-    switch (GetSIOMode(value, READ16LE(&gbaCurrentIoMem()[COMM_RCNT]))) {
+    switch (GetSIOMode(value, READ16LE(&LinkIoMem()[COMM_RCNT]))) {
     case MULTIPLAYER: {
         if (linkmem->numgbas <= 1) {
         // No session peer: nothing is attached, so this is the bare
@@ -6589,7 +6605,7 @@ static void StartCableIPC(uint16_t value)
         // with no other unit driving it, so the start bit stays busy and
         // no serial IRQ fires (the suite's Multi timing tests
         // encode exactly this as their bare-hardware timeout).
-        gbaCurrent()->SioStandaloneSiocntWrite(value);
+        g_linkGBA->SioStandaloneSiocntWrite(value);
         break;
         }
         bool start = (value & 0x80) && !linkid && !transfer_direction;
@@ -6600,7 +6616,7 @@ static void StartCableIPC(uint16_t value)
             if (!transfer_direction)
                 value |= 4;
             else
-                value |= READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]) & 4;
+                value |= READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 4;
         }
         if (start) {
             // Reading the topology (numgbas/linkflags) to pick trgbas and
@@ -6632,7 +6648,7 @@ static void StartCableIPC(uint16_t value)
 
                 // transmit first value
                 linkmem->linkcmd[0] = ('M' << 8) + (value & 3);
-                linkmem->linkdata[0] = READ16LE(&gbaCurrentIoMem()[COMM_SIODATA8]);
+                linkmem->linkdata[0] = READ16LE(&LinkIoMem()[COMM_SIODATA8]);
 
                 // start up slaves & sync clocks
                 numtransfers = linkmem->numtransfers;
@@ -6663,8 +6679,8 @@ static void StartCableIPC(uint16_t value)
                 transfer_direction = 1;
                 linktime = 0;
                 tspeed = value & 3;
-                WRITE32LE(&gbaCurrentIoMem()[COMM_SIOMULTI0], 0xffffffff);
-                WRITE32LE(&gbaCurrentIoMem()[COMM_SIOMULTI2], 0xffffffff);
+                WRITE32LE(&LinkIoMem()[COMM_SIOMULTI0], 0xffffffff);
+                WRITE32LE(&LinkIoMem()[COMM_SIOMULTI2], 0xffffffff);
                 value &= ~0x40;
                 CableTrace("ipc[%d] start #%u data=%04x speed=%d trgbas=%d lastlinktime=%d",
                     linkid, (unsigned)numtransfers, linkmem->linkdata[0], tspeed,
@@ -6678,14 +6694,14 @@ static void StartCableIPC(uint16_t value)
                 // Setting only the error bit here left a game that starts
                 // a probe transfer and IntrWaits on the serial IRQ hanging
                 // at a white screen until a second instance appeared.
-                UPDATE_REG(COMM_SIOMULTI0, READ16LE(&gbaCurrentIoMem()[COMM_SIODATA8]));
+                UPDATE_REG(COMM_SIOMULTI0, READ16LE(&LinkIoMem()[COMM_SIODATA8]));
                 UPDATE_REG(COMM_SIOMULTI1, 0xffff);
-                WRITE32LE(&gbaCurrentIoMem()[COMM_SIOMULTI2], 0xffffffff);
+                WRITE32LE(&LinkIoMem()[COMM_SIOMULTI2], 0xffffffff);
                 value |= 0x40; // comm error: no slaves attached
                 value |= 0x80; // busy until the scheduled completion
                 CableTrace("ipc[%d] lone-master start data=%04x", linkid,
-                    READ16LE(&gbaCurrentIoMem()[COMM_SIODATA8]));
-                gbaCurrent()->CPUScheduleSioCompletion(trtimedata[0][value & 3]);
+                    READ16LE(&LinkIoMem()[COMM_SIODATA8]));
+                g_linkGBA->CPUScheduleSioCompletion(trtimedata[0][value & 3]);
             }
         }
         value |= (transfer_direction != 0) << 7;
@@ -6710,7 +6726,7 @@ static void StartCableIPC(uint16_t value)
         // No cable-driver transfer exists for these modes: behave as a
         // dangling cable (hardware-masked register commit; the
         // cycle-accurate kSchedSio event drives completion).
-        gbaCurrent()->SioStandaloneSiocntWrite(value);
+        g_linkGBA->SioStandaloneSiocntWrite(value);
         break;
     }
 }
@@ -6883,7 +6899,7 @@ static void UpdateCableIPC(int ticks)
         }
     }
 
-    const uint16_t rcnt = READ16LE(&gbaCurrentIoMem()[COMM_RCNT]);
+    const uint16_t rcnt = READ16LE(&LinkIoMem()[COMM_RCNT]);
     if ((rcnt >> 14) == 3) // JOY mode: pins belong to the JoyBus engine
         return;
     if ((rcnt >> 14) == 2) { // GP mode: GPIO exchange, no transfers
@@ -6962,9 +6978,9 @@ static void UpdateCableIPC(int ticks)
         tspeed = linkmem->linkcmd[0] & 3;
         transfer_direction = 1;
         ahead_throttle_budget_us = kAheadThrottleBudgetUs;
-        WRITE32LE(&gbaCurrentIoMem()[COMM_SIOMULTI0], 0xffffffff);
-        WRITE32LE(&gbaCurrentIoMem()[COMM_SIOMULTI2], 0xffffffff);
-        UPDATE_REG(COMM_SIOCNT, (READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]) & ~0x40) | 0x80);
+        WRITE32LE(&LinkIoMem()[COMM_SIOMULTI0], 0xffffffff);
+        WRITE32LE(&LinkIoMem()[COMM_SIOMULTI2], 0xffffffff);
+        UPDATE_REG(COMM_SIOCNT, (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & ~0x40) | 0x80);
     }
 
     if (!transfer_direction)
@@ -7023,9 +7039,9 @@ static void UpdateCableIPC(int ticks)
                 return;
             }
             // SI becomes low
-            UPDATE_REG(COMM_SIOCNT, READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]) & ~4);
+            UPDATE_REG(COMM_SIOCNT, READ16LE(&LinkIoMem()[COMM_SIOCNT]) & ~4);
             UPDATE_REG(COMM_RCNT, 10);
-            linkmem->linkdata[linkid] = READ16LE(&gbaCurrentIoMem()[COMM_SIODATA8]);
+            linkmem->linkdata[linkid] = READ16LE(&LinkIoMem()[COMM_SIODATA8]);
             CableTrace("ipc[%d] slave latch data=%04x linktime=%d", linkid,
                 linkmem->linkdata[linkid], linktime);
             // The waiters this transfer are the trgbas participants minus
@@ -7075,7 +7091,7 @@ static void UpdateCableIPC(int ticks)
             ReleaseSemaphore(linksync[0], 1, NULL);
         linktime -= trtimeend[tt][tspeed];
         transfer_direction = 0;
-        uint16_t value = READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]);
+        uint16_t value = READ16LE(&LinkIoMem()[COMM_SIOCNT]);
         // SI returns high on SLAVES after the transfer (the previous
         // device's SO idles high); the master's SI pin is hardwired low.
         // This condition used to be inverted (!linkid), which set SI on the
@@ -7091,25 +7107,25 @@ static void UpdateCableIPC(int ticks)
         // SC/SI high after transfer
         UPDATE_REG(COMM_RCNT, linkid ? 15 : 11);
         CableTrace("ipc[%d] commit M0=%04x M1=%04x M2=%04x M3=%04x irq=%d",
-            linkid, READ16LE(&gbaCurrentIoMem()[COMM_SIOMULTI0]),
-            READ16LE(&gbaCurrentIoMem()[COMM_SIOMULTI1]),
-            READ16LE(&gbaCurrentIoMem()[COMM_SIOMULTI2]),
-            READ16LE(&gbaCurrentIoMem()[COMM_SIOMULTI3]), (value & 0x4000) ? 1 : 0);
+            linkid, READ16LE(&LinkIoMem()[COMM_SIOMULTI0]),
+            READ16LE(&LinkIoMem()[COMM_SIOMULTI1]),
+            READ16LE(&LinkIoMem()[COMM_SIOMULTI2]),
+            READ16LE(&LinkIoMem()[COMM_SIOMULTI3]), (value & 0x4000) ? 1 : 0);
         LinkObserveCommit();
         if (value & 0x4000)
-            gbaCurrent()->CPURaiseSioIRQ();
+            g_linkGBA->CPURaiseSioIRQ();
     }
 }
 
 // The GBA wireless RFU (see adapter3.txt)
 static void StartRFU(uint16_t value)
 {
-    int siomode = GetSIOMode(value, READ16LE(&gbaCurrentIoMem()[COMM_RCNT]));
+    int siomode = GetSIOMode(value, READ16LE(&LinkIoMem()[COMM_RCNT]));
 
     if (value)
         rfu_enabled = (siomode == NORMAL32);
 
-    if (((READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]) & 0x5080) == 0x1000) && ((value & 0x5080) == 0x5080)) { //RFU Reset, may also occur before cable link started
+    if (((READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 0x5080) == 0x1000) && ((value & 0x5080) == 0x5080)) { //RFU Reset, may also occur before cable link started
         //log("RFU Reset2 : %04X  %04X  %d\n", READ16LE(&g_ioMem[COMM_RCNT]), READ16LE(&g_ioMem[COMM_SIOCNT]), GetTickCount());
         linkmem->rfu_listfront[vbaid] = 0;
         linkmem->rfu_listback[vbaid] = 0;
@@ -7121,9 +7137,9 @@ static void StartRFU(uint16_t value)
 			value &= 0xfffb; //Transfer enable flag receive (0=Enable Transfer/Ready, bit.2=bit.3 of otherside)	// A kind of acknowledge procedure
 			else //(Bit.3, 0=Enable Transfer/Ready)
 			value |= 4; //bit.2=1 (otherside is Not Ready)*/
-            if (READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]) & 0x4000) //IRQ Enable
+            if (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 0x4000) //IRQ Enable
             {
-                gbaCurrent()->CPURaiseSioIRQ(); //Serial Communication
+                g_linkGBA->CPURaiseSioIRQ(); //Serial Communication
             }
             value &= 0xff7f; //Start bit.7 reset //may cause the game to retry sending again
             //value |= 0x0008; //SO bit.3 set automatically upon transfer completion
@@ -7137,16 +7153,16 @@ static void StartRFU(uint16_t value)
     uint32_t CurCOM = 0, CurDAT = 0;
     // bool rfulogd = (READ16LE(&g_ioMem[COMM_SIOCNT]) != value);
 
-    switch (GetSIOMode(value, READ16LE(&gbaCurrentIoMem()[COMM_RCNT]))) {
+    switch (GetSIOMode(value, READ16LE(&LinkIoMem()[COMM_RCNT]))) {
     case NORMAL8:
         rfu_polarity = 0;
-        gbaCurrent()->SioStandaloneSiocntWrite(value);
+        g_linkGBA->SioStandaloneSiocntWrite(value);
         return;
     case MULTIPLAYER:
     case UART:
         // The wireless adapter does not participate in Multi or UART
         // mode: bare-console stand-alone semantics.
-        gbaCurrent()->SioStandaloneSiocntWrite(value);
+        g_linkGBA->SioStandaloneSiocntWrite(value);
         return;
         break;
     case NORMAL32:
@@ -7171,22 +7187,22 @@ static void StartRFU(uint16_t value)
                 rfu_transfer_end = 2048;
             else
                 rfu_transfer_end = 256;
-            uint16_t siodata_h = READ16LE(&gbaCurrentIoMem()[COMM_SIODATA32_H]);
+            uint16_t siodata_h = READ16LE(&LinkIoMem()[COMM_SIODATA32_H]);
             RfuTrace("ipc st=%d out=%08X cnt=%04X cmd=%02X pol=%d",
-                rfu_state, READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]), value,
+                rfu_state, READ32LE(&LinkIoMem()[COMM_SIODATA32_L]), value,
                 rfu_cmd, rfu_polarity);
             switch (rfu_state) {
             case RFU_INIT:
-                if (READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]) == 0xb0bb8001) {
+                if (READ32LE(&LinkIoMem()[COMM_SIODATA32_L]) == 0xb0bb8001) {
                     rfu_state = RFU_COMM; // end of startup
                     rfu_initialized = true;
                     value &= 0xfffb; //0xff7b; //Bit.2 need to be 0 to indicate a finished initialization to fix MarioGolfAdv from occasionally Not Detecting wireless adapter (prevent it from sending 0x7FFE8001 comm)?
                     rfu_polarity = 0; //not needed?
                 }
-                rfu_buf = (READ16LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]) << 16) | siodata_h;
+                rfu_buf = (READ16LE(&LinkIoMem()[COMM_SIODATA32_L]) << 16) | siodata_h;
                 break;
             case RFU_COMM:
-                CurCOM = READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]);
+                CurCOM = READ32LE(&LinkIoMem()[COMM_SIODATA32_L]);
                 if (siodata_h == 0x9966) //initialize cmd
                 {
                     uint8_t tmpcmd = (uint8_t)CurCOM;
@@ -7194,16 +7210,16 @@ static void StartRFU(uint16_t value)
                         log("%08X : UnkCMD %08X  %04X  %08X %08X\n", GetTickCount(), CurCOM, PrevVAL, PrevCOM, PrevDAT);
                     }
                     rfu_counter = 0;
-                    if ((rfu_qsend2 = rfu_qsend = gbaCurrentIoMem()[0x121]) != 0) { //COMM_SIODATA32_L+1, following data [to send]
+                    if ((rfu_qsend2 = rfu_qsend = LinkIoMem()[0x121]) != 0) { //COMM_SIODATA32_L+1, following data [to send]
                         rfu_state = RFU_SEND;
                     }
-                    if (gbaCurrentIoMem()[COMM_SIODATA32_L] == 0xee) { //0xee cmd shouldn't override previous cmd
+                    if (LinkIoMem()[COMM_SIODATA32_L] == 0xee) { //0xee cmd shouldn't override previous cmd
                         rfu_lastcmd = rfu_cmd2;
-                        rfu_cmd2 = gbaCurrentIoMem()[COMM_SIODATA32_L];
+                        rfu_cmd2 = LinkIoMem()[COMM_SIODATA32_L];
                         //rfu_polarity = 0; //when polarity back to normal the game can initiate a new cmd even when 0xee hasn't been finalized, but it looks improper isn't?
                     } else {
                         rfu_lastcmd = rfu_cmd;
-                        rfu_cmd = gbaCurrentIoMem()[COMM_SIODATA32_L];
+                        rfu_cmd = LinkIoMem()[COMM_SIODATA32_L];
                         rfu_cmd2 = 0;
                         if (rfu_cmd == 0x27 || rfu_cmd == 0x37) {
                             rfu_lastcmd2 = rfu_cmd;
@@ -7299,7 +7315,7 @@ static void StartRFU(uint16_t value)
                         }
                     }
                     if (rfu_waiting)
-                        rfu_buf = READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]);
+                        rfu_buf = READ32LE(&LinkIoMem()[COMM_SIODATA32_L]);
                     else
                         rfu_buf = 0x80000000;
                 } else if (siodata_h == 0x8000) //finalize cmd, the game will send this when polarity reversed (expecting something)
@@ -7934,7 +7950,7 @@ static void StartRFU(uint16_t value)
                         if (!rfu_waiting)
                             rfu_buf = 0x99660000 | (rfu_qrecv_broadcast_data_len << 8) | rfu_cmd;
                         else
-                            rfu_buf = READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]);
+                            rfu_buf = READ32LE(&LinkIoMem()[COMM_SIODATA32_L]);
                     }
                 } else { //unknown COMM word
                     // Same three-way handling as the socket path (see
@@ -7946,7 +7962,7 @@ static void StartRFU(uint16_t value)
                     // via a fresh login. This copy used to reset
                     // unconditionally, which broke the MarioGolfAdv case
                     // and carried stale polarity into re-logins.
-                    const uint32_t com = READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]);
+                    const uint32_t com = READ32LE(&LinkIoMem()[COMM_SIODATA32_L]);
                     log("%08X : UnkCOM %08X  %04X  %08X %08X\n", GetTickCount(), com, PrevVAL, PrevCOM, PrevDAT);
                     if ((com & 0xFFFF) == 0x494E) { // login restart ("NI")
                         rfu_state = RFU_INIT;
@@ -7959,13 +7975,13 @@ static void StartRFU(uint16_t value)
                     } else if ((com >> 20) != 0x7ff) {
                         rfu_state = RFU_INIT;
                     }
-                    rfu_buf = (READ16LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]) << 16) | siodata_h;
+                    rfu_buf = (READ16LE(&LinkIoMem()[COMM_SIODATA32_L]) << 16) | siodata_h;
                 }
                 break;
 
             case RFU_SEND: //data following after initialize cmd
                 //if(rfu_qsend==0) {rfu_state = RFU_COMM; break;}
-                CurDAT = READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]);
+                CurDAT = READ32LE(&LinkIoMem()[COMM_SIODATA32_L]);
                 if (--rfu_qsend == 0) {
                     rfu_state = RFU_COMM;
                 }
@@ -7974,18 +7990,18 @@ static void StartRFU(uint16_t value)
                 case 0x16:
                     if (rfu_counter < kRfuBroadcastPayloadWords) {
                         linkmem->rfu_broadcastdata[vbaid][1 + rfu_counter] =
-                            READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]);
+                            READ32LE(&LinkIoMem()[COMM_SIODATA32_L]);
                     }
                     rfu_counter++;
                     break;
 
                 case 0x17:
                     //linkid = 1;
-                    rfu_masterdata[rfu_counter++] = READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]);
+                    rfu_masterdata[rfu_counter++] = READ32LE(&LinkIoMem()[COMM_SIODATA32_L]);
                     break;
 
                 case 0x1f:
-                    rfu_masterdata[rfu_counter++] = READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]);
+                    rfu_masterdata[rfu_counter++] = READ32LE(&LinkIoMem()[COMM_SIODATA32_L]);
                     break;
 
                 case 0x24:
@@ -7994,11 +8010,11 @@ static void StartRFU(uint16_t value)
                 case 0x35:
                     //if(rfu_cansend)
                     //linkmem->rfu_data[vbaid][rfu_counter++] = READ32LE(&g_ioMem[COMM_SIODATA32_L]);
-                    rfu_masterdata[rfu_counter++] = READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]);
+                    rfu_masterdata[rfu_counter++] = READ32LE(&LinkIoMem()[COMM_SIODATA32_L]);
                     break;
 
                 default:
-                    rfu_masterdata[rfu_counter++] = READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]);
+                    rfu_masterdata[rfu_counter++] = READ32LE(&LinkIoMem()[COMM_SIODATA32_L]);
                     break;
                 }
                 rfu_buf = 0x80000000;
@@ -8142,7 +8158,7 @@ bool LinkRFUUpdate()
                         else if (rfu_cmd == 0xb5 || rfu_cmd == 0xb7)
                             rfu_cmd = 0x36;
 
-                        if (READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]) == 0x80000000)
+                        if (READ32LE(&LinkIoMem()[COMM_SIODATA32_L]) == 0x80000000)
                             rfu_buf = 0x99660000 | (rfu_qrecv_broadcast_data_len << 8) | rfu_cmd;
                         else
                             rfu_buf = 0x80000000;
@@ -8274,12 +8290,12 @@ static void UpdateRFUIPC(int ticks)
         if (LinkRFUUpdate()) {
             if (transfer_direction && rfu_transfer_end <= 0) {
                 transfer_direction = 0;
-                uint16_t value = READ16LE(&gbaCurrentIoMem()[COMM_SIOCNT]);
+                uint16_t value = READ16LE(&LinkIoMem()[COMM_SIOCNT]);
                 RfuTrace("ipc st=%d  in=%08X cnt=%04X cmd=%02X pol=%d done",
-                    rfu_state, READ32LE(&gbaCurrentIoMem()[COMM_SIODATA32_L]), value,
+                    rfu_state, READ32LE(&LinkIoMem()[COMM_SIODATA32_L]), value,
                     rfu_cmd, rfu_polarity);
                 if (value & 0x4000) {
-                    gbaCurrent()->CPURaiseSioIRQ();
+                    g_linkGBA->CPURaiseSioIRQ();
                 }
 
                 //if (rfu_polarity) value ^= 4;

@@ -242,7 +242,7 @@ static void cable_slave(Barrier& b) {
     CHECK(st == LINK_OK, "slave InitLink returned %d", (int)st);
     CHECK(is_slot1(), "slave did not get slot 1");
     io_write16(COMM_SIODATA8, 0x5678);
-    StartLink(0x2000); // MULTIPLAYER mode, no start bit (slave)
+    StartLink(TestGBA(), 0x2000); // MULTIPLAYER mode, no start bit (slave)
     b.sync();
 
     double deadline = now_seconds() + 10.0;
@@ -251,7 +251,7 @@ static void cable_slave(Barrier& b) {
         CHECK(now_seconds() < deadline,
             "slave timed out: SIOMULTI0=0x%04x SIOMULTI1=0x%04x",
             io_read16(COMM_SIOMULTI0), io_read16(COMM_SIOMULTI1));
-        LinkUpdate(4096);
+        LinkUpdate(TestGBA(), 4096);
     }
     b.sync();
     CloseLink();
@@ -273,7 +273,7 @@ static int run_gba_cable_2p() {
     // per-transfer handshake waits are bounded by linktimeout.
     sleep_us(50 * 1000);
     io_write16(COMM_SIODATA8, 0x1234);
-    StartLink(0x2080); // MULTIPLAYER, start bit, 9600 baud
+    StartLink(TestGBA(), 0x2080); // MULTIPLAYER, start bit, 9600 baud
 
     double deadline = now_seconds() + 10.0;
     while (io_read16(COMM_SIOMULTI0) != 0x1234
@@ -281,7 +281,7 @@ static int run_gba_cable_2p() {
         CHECK(now_seconds() < deadline,
             "master timed out: SIOMULTI0=0x%04x SIOMULTI1=0x%04x",
             io_read16(COMM_SIOMULTI0), io_read16(COMM_SIOMULTI1));
-        LinkUpdate(4096);
+        LinkUpdate(TestGBA(), 4096);
     }
     b.sync(); // both sides verified
     CloseLink();
@@ -305,9 +305,9 @@ static void idle_slave(Barrier& b) {
     ConnectionState st = InitLink(LINK_CABLE_IPC);
     CHECK(st == LINK_OK, "slave InitLink returned %d", (int)st);
     io_write16(COMM_SIODATA8, 0x5678);
-    StartLink(0x2000);
+    StartLink(TestGBA(), 0x2000);
     for (int i = 0; i < 3; i++)
-        LinkUpdate(0x40000000);
+        LinkUpdate(TestGBA(), 0x40000000);
     b.sync();
     b.sync();
 
@@ -318,7 +318,7 @@ static void idle_slave(Barrier& b) {
             "slave timed out after idle overflow: "
             "SIOMULTI0=0x%04x SIOMULTI1=0x%04x",
             io_read16(COMM_SIOMULTI0), io_read16(COMM_SIOMULTI1));
-        LinkUpdate(4096);
+        LinkUpdate(TestGBA(), 4096);
         // Pace to roughly real time: an unpaced loop advances emulated
         // ticks ~100x faster than a real emulator and would climb out of
         // the negative-linktime window before the master's wall-clock
@@ -340,13 +340,13 @@ static int run_idle_overflow() {
     b.sync(); // slave attached
     // 3 * 2^30 ticks of idle: linktime wraps negative after the second.
     for (int i = 0; i < 3; i++)
-        LinkUpdate(0x40000000);
+        LinkUpdate(TestGBA(), 0x40000000);
     b.sync(); // both sides idled past the overflow
     b.sync(); // slave is pumping its update loop
 
     sleep_us(50 * 1000);
     io_write16(COMM_SIODATA8, 0x1234);
-    StartLink(0x2080);
+    StartLink(TestGBA(), 0x2080);
 
     double deadline = now_seconds() + 10.0;
     while (io_read16(COMM_SIOMULTI0) != 0x1234
@@ -355,7 +355,7 @@ static int run_idle_overflow() {
             "master timed out after idle overflow: "
             "SIOMULTI0=0x%04x SIOMULTI1=0x%04x",
             io_read16(COMM_SIOMULTI0), io_read16(COMM_SIOMULTI1));
-        LinkUpdate(4096);
+        LinkUpdate(TestGBA(), 4096);
     }
     b.sync();
     CloseLink();
@@ -377,7 +377,7 @@ static void gp_wait_nibble(const char* who, uint16_t want) {
         CHECK(now_seconds() < deadline,
             "%s: RCNT data nibble stuck at 0x%x, want 0x%x", who,
             io_read16(COMM_RCNT) & 0xF, want);
-        LinkUpdate(4096);
+        LinkUpdate(TestGBA(), 4096);
     }
 }
 
@@ -391,7 +391,7 @@ static void gp_slave(Barrier& b) {
 
     // (a) All inputs: SI must follow the master's driven SO (low), the
     // other three lines read pull-up 1s.
-    StartGPLink(0x8000);
+    StartGPLink(TestGBA(), 0x8000);
     gp_wait_nibble("slave", 0xB);
     b.sync();
 
@@ -400,14 +400,14 @@ static void gp_slave(Barrier& b) {
     b.sync();
 
     // (c) Swap: drive our SO low, the master reads SI = 0.
-    StartGPLink(0x8080);
+    StartGPLink(TestGBA(), 0x8080);
     b.sync();
     b.sync(); // master verified nibble 0xB
 
     // (d) Arm the SI IRQ as all-input (SI reads 1: the master stopped
     // driving in (c)... it is still all-input from (c)); latch the high
     // level, then wait for the master's falling edge to raise IF bit 7.
-    StartGPLink(0x8100); // GP, all inputs, SI-IRQ enable
+    StartGPLink(TestGBA(), 0x8100); // GP, all inputs, SI-IRQ enable
     gp_wait_nibble("slave", 0xF); // SI = 1 latched by the update path
     CHECK((io_read16(IO_REG_IF) & 0x80) == 0, "IF.7 set before the edge");
     b.sync(); // tell the master to drive SO low
@@ -416,15 +416,15 @@ static void gp_slave(Barrier& b) {
         CHECK(now_seconds() < deadline,
             "slave: SI falling edge never raised the serial IRQ (RCNT=0x%04x)",
             io_read16(COMM_RCNT));
-        LinkUpdate(4096);
+        LinkUpdate(TestGBA(), 4096);
     }
     CHECK((io_read16(COMM_RCNT) & 4) == 0, "IRQ raised but SI still reads 1");
     b.sync();
 
     // (e) Multiplayer transfer after GP.
-    StartGPLink(0);
+    StartGPLink(TestGBA(), 0);
     io_write16(COMM_SIODATA8, 0x5678);
-    StartLink(0x2000); // MULTIPLAYER mode, no start bit (slave)
+    StartLink(TestGBA(), 0x2000); // MULTIPLAYER mode, no start bit (slave)
     b.sync();
 
     deadline = now_seconds() + 10.0;
@@ -433,7 +433,7 @@ static void gp_slave(Barrier& b) {
         CHECK(now_seconds() < deadline,
             "slave timed out after GP: SIOMULTI0=0x%04x SIOMULTI1=0x%04x",
             io_read16(COMM_SIOMULTI0), io_read16(COMM_SIOMULTI1));
-        LinkUpdate(4096);
+        LinkUpdate(TestGBA(), 4096);
     }
     b.sync();
     CloseLink();
@@ -452,16 +452,16 @@ static int run_gp_exchange() {
 
     // (a) Drive SO low; our own inputs read pull-up 1s (the all-input
     // slave drives nothing) and our SO output reads back its latch.
-    StartGPLink(0x8080); // GP, SO output, SO = 0
+    StartGPLink(TestGBA(), 0x8080); // GP, SO output, SO = 0
     gp_wait_nibble("master", 0x7);
     b.sync(); // slave saw SI = 0 (nibble 0xB)
 
     // (b) Raise SO; the slave's SI must follow.
-    StartGPLink(0x8088);
+    StartGPLink(TestGBA(), 0x8088);
     b.sync(); // slave saw nibble 0xF
 
     // (c) Swap directions: the slave drives, we read SI = 0.
-    StartGPLink(0x8000); // all inputs
+    StartGPLink(TestGBA(), 0x8000); // all inputs
     b.sync(); // slave now drives SO low
     gp_wait_nibble("master", 0xB);
     b.sync(); // direction swap verified
@@ -470,16 +470,16 @@ static int run_gp_exchange() {
     // SI IRQ enabled (its SI reads pull-up 1); driving our SO low is
     // the falling edge that must raise its serial IRQ.
     b.sync(); // slave latched SI = 1 with the IRQ enabled
-    StartGPLink(0x8080);
+    StartGPLink(TestGBA(), 0x8080);
     b.sync(); // slave observed IF bit 7
 
     // (e) Leave GP mode and run one multiplayer transfer; GP state must
     // not leak into it (mirrors gba_cable_2p).
-    StartGPLink(0);
+    StartGPLink(TestGBA(), 0);
     b.sync(); // both left GP mode; slave armed its transfer reply
     sleep_us(50 * 1000); // slave head start into its LinkUpdate loop
     io_write16(COMM_SIODATA8, 0x1234);
-    StartLink(0x2080); // MULTIPLAYER, start bit, 9600 baud
+    StartLink(TestGBA(), 0x2080); // MULTIPLAYER, start bit, 9600 baud
 
     double deadline = now_seconds() + 10.0;
     while (io_read16(COMM_SIOMULTI0) != 0x1234
@@ -487,7 +487,7 @@ static int run_gp_exchange() {
         CHECK(now_seconds() < deadline,
             "master timed out after GP: SIOMULTI0=0x%04x SIOMULTI1=0x%04x",
             io_read16(COMM_SIOMULTI0), io_read16(COMM_SIOMULTI1));
-        LinkUpdate(4096);
+        LinkUpdate(TestGBA(), 4096);
     }
     b.sync(); // both sides verified
     CloseLink();

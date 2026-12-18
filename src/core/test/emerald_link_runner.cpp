@@ -956,7 +956,7 @@ class Barrier {
         while (!take_sync()) {
             wait_readable();
             if (GetLinkMode() == LINK_CABLE_IPC)
-                LinkUpdate(4096);
+                LinkUpdate(CurrentGBA(), 4096);
         }
     }
 
@@ -1400,7 +1400,7 @@ static constexpr uint64_t kReplaySlice = 256;
 
 static void replay_step(uint64_t ticks) {
     const uint64_t frame_before = g_replay_clock / TICKS_PER_FRAME;
-    LinkUpdate((int)ticks);
+    LinkUpdate(CurrentGBA(), (int)ticks);
     g_replay_clock += ticks;
     if (g_replay_clock / TICKS_PER_FRAME != frame_before) {
         // What the core does at the end of every frame (CPULoop).
@@ -1424,7 +1424,7 @@ static void replay_frame() {
 static void replay_write(char which, uint16_t value) {
     switch (which) {
     case 'c':
-        StartLink(value);
+        StartLink(CurrentGBA(), value);
         break;
     case 'd':
         if (((io16(COMM_SIOCNT) >> 12) & 3) != 3) { // not UART
@@ -1433,7 +1433,7 @@ static void replay_write(char which, uint16_t value) {
         }
         break;
     case 'r':
-        StartGPLink(value);
+        StartGPLink(CurrentGBA(), value);
         break;
     }
 }

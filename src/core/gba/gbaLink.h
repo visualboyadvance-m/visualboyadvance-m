@@ -2,6 +2,8 @@
 #define VBAM_CORE_GBA_GBALINK_H_
 
 #include <cstdint>
+
+class GBA;
 #include <string>
 
 #if defined(NO_LINK)
@@ -157,26 +159,26 @@ extern int GetLinkPlayerId();
  *
  * @param siocnt the value of SIOCNT to be written
  */
-extern void StartLink(uint16_t siocnt);
+extern void StartLink(GBA& gba, uint16_t siocnt);
 // True when the active link driver itself drives the Normal-mode transfer
 // this SIOCNT write starts (currently only the wireless adapter in
 // Normal-32, whose emulated adapter is the far end). The caller skips the
 // stand-alone cycle-accurate completion event in that case; every other
 // configuration -- no driver, cable drivers, RFU in Normal-8 -- behaves as
 // a dangling cable and takes the stand-alone path.
-extern bool LinkOwnsNormalSio(uint16_t siocnt);
+extern bool LinkOwnsNormalSio(GBA& gba, uint16_t siocnt);
 
 /**
  * Start a general purpose link transfer
  *
  * @param rcnt the value of RCNT to be written
  */
-extern void StartGPLink(uint16_t rcnt);
+extern void StartGPLink(GBA& gba, uint16_t rcnt);
 
 /**
  * Emulate the linked device
  */
-extern void LinkUpdate(int);
+extern void LinkUpdate(GBA& gba, int);
 
 /**
  * Clean up IPC shared memory
@@ -215,7 +217,7 @@ extern void SetLinkObserver(LinkObserver observer);
 extern uint64_t GetLinkObserverClock();
 // The core reports SIODATA8 writes here (StartLink and StartGPLink see the
 // other two registers themselves).
-extern void LinkObserveWrite(uint16_t addr, uint16_t value);
+extern void LinkObserveWrite(GBA& gba, uint16_t addr, uint16_t value);
 
 /**
  * For the link tests: how many of the socket link's connected sockets there
