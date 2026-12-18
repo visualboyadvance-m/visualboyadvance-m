@@ -1,80 +1,26 @@
 #include "core/base/system.h"
 
-void systemMessage(int, const char*, ...) {}
+namespace {
+class TestHost : public EmulatorHost {
+public:
+    bool ReadJoypads() override;
+    std::unique_ptr<SoundDriver> SoundInit() override;
+};
+}  // namespace
 
-void log(const char*, ...) {}
-
-bool systemPauseOnFrame() {
+bool TestHost::ReadJoypads() {
     return false;
 }
 
-void systemGbPrint(uint8_t*, int, int, int, int, int) {}
-
-void systemScreenCapture(int) {}
-
-void systemDrawScreen() {}
-
-void systemSendScreen() {}
-
-bool systemReadJoypads() {
-    return false;
-}
-
-uint32_t systemReadJoypad(int) {
-    return 0;
-}
-
-uint32_t systemGetClock() {
-    return 0;
-}
-
-void systemSetTitle(const char*) {}
-
-std::unique_ptr<SoundDriver> systemSoundInit() {
+std::unique_ptr<SoundDriver> TestHost::SoundInit() {
     return NULL;
 }
 
-void systemOnWriteDataToSoundBuffer(const uint16_t* /*finalWave*/, int /*length*/) {}
+namespace {
+TestHost g_host_instance;
+const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
+}  // namespace
 
-void systemOnSoundShutdown() {}
-
-void systemScreenMessage(const char*) {}
-
-void systemUpdateMotionSensor() {}
-
-int systemGetSensorX() {
-    return 0;
-}
-
-int systemGetSensorY() {
-    return 0;
-}
-
-int systemGetSensorZ() {
-    return 0;
-}
-
-uint8_t systemGetSensorDarkness() {
-    return 0;
-}
-
-void systemCartridgeRumble(bool) {}
-
-void systemPossibleCartridgeRumble(bool) {}
-
-void updateRumbleFrame() {}
-
-bool systemCanChangeSoundQuality() {
-    return false;
-}
-
-void systemShowSpeed(int) {}
-
-void system10Frames() {}
-
-void systemFrame() {}
-
-void systemGbBorderOn() {}
 
 void (*dbgOutput)(const char* s, uint32_t addr);
 void (*dbgSignal)(int sig, int number);

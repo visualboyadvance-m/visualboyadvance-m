@@ -34,6 +34,7 @@ target_sources(vbam-core-base
     null_sound_driver.cpp
     patch.cpp
     script_hooks.cpp
+    system.cpp
     version.cpp
 
     PUBLIC

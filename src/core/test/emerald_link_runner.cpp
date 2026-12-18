@@ -247,30 +247,22 @@ static bool g_buttons_server = false;
 
 struct CoreOptions coreOptions;
 
-void systemMessage(int, const char* fmt, ...) {
-    va_list args;
-    va_start(args, fmt);
-    fprintf(stderr, "[P%d f%06ld] systemMessage: ", g_player, g_frame);
-    vfprintf(stderr, fmt, args);
-    fprintf(stderr, "\n");
-    va_end(args);
-}
-void log(const char* fmt, ...) {
-    va_list args;
-    va_start(args, fmt);
-    fprintf(stderr, "[P%d f%06ld] corelog: ", g_player, g_frame);
-    vfprintf(stderr, fmt, args);
-    va_end(args);
-}
-bool systemPauseOnFrame() { return false; }
-void systemGbPrint(uint8_t*, int, int, int, int, int) {}
-void systemScreenCapture(int) {}
-void systemDrawScreen() {}
-void systemSendScreen() {}
-bool systemReadJoypads() { return true; }
-uint32_t systemReadJoypad(int) { return g_joy_mask; }
-uint32_t systemGetClock() { return 0; }
-void systemSetTitle(const char*) {}
+namespace {
+class TestHost : public EmulatorHost {
+public:
+    void Message(int, const char* text) override {
+        fprintf(stderr, "[P%d f%06ld] systemMessage: %s\n", g_player, g_frame, text);
+    }
+    void Log(const char* text) override {
+        fprintf(stderr, "[P%d f%06ld] corelog: %s", g_player, g_frame, text);
+    }
+    uint32_t ReadJoypad(int) override;
+    std::unique_ptr<SoundDriver> SoundInit() override;
+    void ScreenMessage(const char* msg) override;
+};
+}  // namespace
+
+uint32_t TestHost::ReadJoypad(int) { return g_joy_mask; }
 namespace {
 class NullSoundDriver : public SoundDriver {
   public:
@@ -282,27 +274,18 @@ class NullSoundDriver : public SoundDriver {
     void setThrottle(unsigned short) override {}
 };
 } // namespace
-std::unique_ptr<SoundDriver> systemSoundInit() {
+std::unique_ptr<SoundDriver> TestHost::SoundInit() {
     return std::unique_ptr<SoundDriver>(new NullSoundDriver);
 }
-void systemOnWriteDataToSoundBuffer(const uint16_t*, int) {}
-void systemOnSoundShutdown() {}
-void systemScreenMessage(const char* msg) {
+void TestHost::ScreenMessage(const char* msg) {
     fprintf(stderr, "[P%d f%06ld] screenMessage: %s\n", g_player, g_frame, msg);
 }
-void systemUpdateMotionSensor() {}
-int systemGetSensorX() { return 0; }
-int systemGetSensorY() { return 0; }
-int systemGetSensorZ() { return 0; }
-uint8_t systemGetSensorDarkness() { return 0; }
-void systemCartridgeRumble(bool) {}
-void systemPossibleCartridgeRumble(bool) {}
-void updateRumbleFrame() {}
-bool systemCanChangeSoundQuality() { return false; }
-void systemShowSpeed(int) {}
-void system10Frames() {}
-void systemFrame() {}
-void systemGbBorderOn() {}
+
+namespace {
+TestHost g_host_instance;
+const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
+}  // namespace
+
 void (*dbgOutput)(const char* s, uint32_t addr) = nullptr;
 void (*dbgSignal)(int sig, int number) = nullptr;
 

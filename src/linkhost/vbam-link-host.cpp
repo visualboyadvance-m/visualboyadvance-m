@@ -93,45 +93,28 @@ uint16_t systemGbPalette[24];
 static uint32_t g_buttons = 0;
 static int g_frames = 0;
 
-void systemMessage(int, const char* fmt, ...)
-{
-    va_list ap;
-    va_start(ap, fmt);
-    fprintf(stderr, "vbam-link-host: ");
-    vfprintf(stderr, fmt, ap);
-    fprintf(stderr, "\n");
-    va_end(ap);
-}
-void log(const char*, ...) {}
-bool systemPauseOnFrame() { return false; }
-void systemGbPrint(uint8_t*, int, int, int, int, int) {}
-void systemScreenCapture(int) {}
-void systemDrawScreen() {}
-void systemSendScreen() {}
-bool systemReadJoypads() { return true; }
-uint32_t systemReadJoypad(int) { return g_buttons; }
-uint32_t systemGetClock()
+namespace {
+class HelperHost : public EmulatorHost {
+public:
+    void Message(int, const char* text) override {
+        fprintf(stderr, "vbam-link-host: %s\n", text);
+    }
+    uint32_t ReadJoypad(int) override;
+    uint32_t GetClock() override;
+    void ScreenMessage(const char* msg) override;
+    void Frame() override;
+    std::unique_ptr<SoundDriver> SoundInit() override;
+};
+}  // namespace
+
+uint32_t HelperHost::ReadJoypad(int) { return g_buttons; }
+uint32_t HelperHost::GetClock()
 {
     return (uint32_t)std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count();
 }
-void systemSetTitle(const char*) {}
-void systemOnWriteDataToSoundBuffer(const uint16_t*, int) {}
-void systemOnSoundShutdown() {}
-void systemScreenMessage(const char* msg) { fprintf(stderr, "vbam-link-host: %s\n", msg); }
-void systemUpdateMotionSensor() {}
-int systemGetSensorX() { return 0; }
-int systemGetSensorY() { return 0; }
-int systemGetSensorZ() { return 0; }
-uint8_t systemGetSensorDarkness() { return 0; }
-void systemCartridgeRumble(bool) {}
-void systemPossibleCartridgeRumble(bool) {}
-void updateRumbleFrame() {}
-bool systemCanChangeSoundQuality() { return false; }
-void systemShowSpeed(int) {}
-void system10Frames() {}
-void systemFrame() { ++g_frames; }
-void systemGbBorderOn() {}
+void HelperHost::ScreenMessage(const char* msg) { fprintf(stderr, "vbam-link-host: %s\n", msg); }
+void HelperHost::Frame() { ++g_frames; }
 void (*dbgOutput)(const char* s, uint32_t addr);
 void (*dbgSignal)(int sig, int number);
 
@@ -160,11 +143,17 @@ public:
 
 }  // namespace
 
-std::unique_ptr<SoundDriver> systemSoundInit()
+std::unique_ptr<SoundDriver> HelperHost::SoundInit()
 {
     soundShutdown();
     return std::make_unique<CaptureSoundDriver>();
 }
+
+namespace {
+HelperHost g_host_instance;
+const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
+}  // namespace
+
 
 namespace {
 

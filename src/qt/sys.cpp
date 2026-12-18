@@ -102,42 +102,40 @@ GameArea* CurrentPanel() {
 
 }  // namespace
 
-void systemMessage(int id, const char* fmt, ...)
-{
-    (void)id; // unused params
-    static char* buf = nullptr;
-    static int buflen = 80;
-    va_list args;
+#ifndef NO_FFMPEG
+extern int emulating;
+#endif
 
-    if (!buf) {
-        buf = (char*)malloc(buflen);
+namespace {
+class QtHost : public EmulatorHost {
+public:
+    void Message(int, const char* text) override { vbam::LogError(QString::fromUtf8(text)); }
+    void Log(const char* text) override;
+    void SendScreen() override;
+    void DrawScreen() override;
+    uint32_t ReadJoypad(int joy) override;
+    void ShowSpeed(int speed) override;
+    void TenFrames() override;
+    void Frame() override;
+    void ScreenCapture(int num) override;
+    uint32_t GetClock() override;
+    void CartridgeRumble(bool b) override;
+    uint8_t GetSensorDarkness() override;
+    void UpdateMotionSensor() override;
+    int GetSensorX() override;
+    int GetSensorY() override;
+    int GetSensorZ() override;
+    void GbPrint(uint8_t* data, int len, int pages, int feed, int pal, int cont) override;
+    void ScreenMessage(const char* msg) override;
+    bool CanChangeSoundQuality() override;
+    bool PauseOnFrame() override;
+    void GbBorderOn() override;
+    std::unique_ptr<SoundDriver> SoundInit() override;
+    void OnWriteDataToSoundBuffer(const uint16_t* finalWave, int length) override;
+};
+}  // namespace
 
-        if (!buf)
-            exit(1);
-    }
-
-    while (1) {
-        va_start(args, fmt);
-        int needsz = vsnprintf(buf, buflen, fmt, args);
-        va_end(args);
-
-        if (needsz < buflen)
-            break;
-
-        while (buflen <= needsz)
-            buflen *= 2;
-
-        free(buf);
-        buf = (char*)malloc(buflen);
-
-        if (!buf)
-            exit(1);
-    }
-
-    vbam::LogError(QString::fromUtf8(buf));
-}
-
-void systemSendScreen()
+void QtHost::SendScreen()
 {
 #ifndef NO_FFMPEG
     GameArea* ga = CurrentPanel();
@@ -147,7 +145,7 @@ void systemSendScreen()
 
 static int frames = 0;
 
-void systemDrawScreen()
+void QtHost::DrawScreen()
 {
     frames++;
     MainWindow* mf = vbamApp().frame;
@@ -497,14 +495,8 @@ static uint32_t AutoInputMask(int joy)
     return mask;
 }
 
-// updates the joystick data (done in background by the SDL poller)
-bool systemReadJoypads()
-{
-    return true;
-}
-
 // return information about the given joystick, -1 for default joystick
-uint32_t systemReadJoypad(int joy)
+uint32_t QtHost::ReadJoypad(int joy)
 {
     if (joy < 0 || joy > 3)
         joy = OPTION(kJoyDefault) - 1;
@@ -622,7 +614,7 @@ uint32_t systemReadJoypad(int joy)
     return ret;
 }
 
-void systemShowSpeed(int speed)
+void QtHost::ShowSpeed(int speed)
 {
     MainWindow* f = vbamApp().frame;
     if (!f || !f->GetPanel())
@@ -649,7 +641,7 @@ void systemShowSpeed(int speed)
 
 int systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
 
-void system10Frames() {
+void QtHost::TenFrames() {
     GameArea* panel = CurrentPanel();
     if (!panel)
         return;
@@ -715,7 +707,7 @@ void system10Frames() {
         systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
 }
 
-void systemFrame()
+void QtHost::Frame()
 {
     if (game_recording || game_playback)
         game_frame++;
@@ -723,7 +715,7 @@ void systemFrame()
 
 // technically, num is ignored in favor of finding the first
 // available slot
-void systemScreenCapture(int num)
+void QtHost::ScreenCapture(int num)
 {
     GameArea* panel = CurrentPanel();
     if (!panel || !panel->emusys)
@@ -764,14 +756,14 @@ void systemLoadRecent()
     // I need to be implemented
 }
 
-uint32_t systemGetClock()
+uint32_t QtHost::GetClock()
 {
     if (!QCoreApplication::instance())
         return 0;
     return static_cast<uint32_t>(vbamApp().timer.elapsed());
 }
 
-void systemCartridgeRumble(bool b)
+void QtHost::CartridgeRumble(bool b)
 {
     if (QCoreApplication::instance() && vbamApp().sdl_poller())
         vbamApp().sdl_poller()->SetRumble(b);
@@ -779,7 +771,7 @@ void systemCartridgeRumble(bool b)
 
 static uint8_t sensorDarkness = 0xE8; // total darkness (including daylight on rainy days)
 
-uint8_t systemGetSensorDarkness()
+uint8_t QtHost::GetSensorDarkness()
 {
     return sensorDarkness;
 }
@@ -837,7 +829,7 @@ void systemUpdateSolarSensor()
     sensorDarkness = 0xE8 - sun;
 }
 
-void systemUpdateMotionSensor()
+void QtHost::UpdateMotionSensor()
 {
     // First poll the SDL gamepad motion sensor (if any). When the user's
     // controller has a usable accelerometer/gyro, its readouts replace the
@@ -965,17 +957,17 @@ void systemUpdateMotionSensor()
     systemUpdateSolarSensor();
 }
 
-int systemGetSensorX()
+int QtHost::GetSensorX()
 {
     return sensorx[OPTION(kJoyDefault) - 1];
 }
 
-int systemGetSensorY()
+int QtHost::GetSensorY()
 {
     return sensory[OPTION(kJoyDefault) - 1];
 }
 
-int systemGetSensorZ()
+int QtHost::GetSensorZ()
 {
     return sensorz[OPTION(kJoyDefault) - 1] / 10;
 }
@@ -1131,7 +1123,7 @@ private:
 
 }  // namespace
 
-void systemGbPrint(uint8_t* data, int len, int pages, int feed, int pal, int cont)
+void QtHost::GbPrint(uint8_t* data, int len, int pages, int feed, int pal, int cont)
 {
     (void)pages; // unused params
     (void)cont; // unused params
@@ -1292,15 +1284,14 @@ void systemScreenMessage(const QString& msg)
     }
 }
 
-void systemScreenMessage(const char* msg)
+void QtHost::ScreenMessage(const char* msg)
 {
     systemScreenMessage(QString::fromUtf8(msg));
 }
 
-bool systemCanChangeSoundQuality()
+bool QtHost::CanChangeSoundQuality()
 {
 #ifndef NO_FFMPEG
-    extern int emulating;
     if (emulating) {
         GameArea* panel = CurrentPanel();
 
@@ -1311,7 +1302,7 @@ bool systemCanChangeSoundQuality()
     return GuiAlive();
 }
 
-bool systemPauseOnFrame()
+bool QtHost::PauseOnFrame()
 {
     if (pause_next) {
         pause_next = false;
@@ -1323,7 +1314,7 @@ bool systemPauseOnFrame()
     return false;
 }
 
-void systemGbBorderOn()
+void QtHost::GbBorderOn()
 {
     GameArea* panel = CurrentPanel();
 
@@ -1332,13 +1323,13 @@ void systemGbBorderOn()
 }
 
 class SoundDriver;
-std::unique_ptr<SoundDriver> systemSoundInit()
+std::unique_ptr<SoundDriver> QtHost::SoundInit()
 {
     soundShutdown();
     return audio::CreateSoundDriver(OPTION(kSoundAudioAPI));
 }
 
-void systemOnWriteDataToSoundBuffer(const uint16_t* finalWave, int length)
+void QtHost::OnWriteDataToSoundBuffer(const uint16_t* finalWave, int length)
 {
     (void)finalWave; // unused params
     (void)length; // unused params
@@ -1350,9 +1341,11 @@ void systemOnWriteDataToSoundBuffer(const uint16_t* finalWave, int length)
 #endif
 }
 
-void systemOnSoundShutdown()
-{
-}
+namespace {
+QtHost g_host_instance;
+const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
+}  // namespace
+
 
 // ---------------------------------------------------------------------------
 // GDB stub transports
@@ -1551,14 +1544,9 @@ bool debugWaitSocket()
 
 #endif  // defined(VBAM_ENABLE_DEBUGGER)
 
-void log(const char* defaultMsg, ...)
+void QtHost::Log(const char* text)
 {
-    va_list valist;
-    char buf[2048];
-    va_start(valist, defaultMsg);
-    vsnprintf(buf, 2048, defaultMsg, valist);
-    QString msg = QString::fromUtf8(buf);
-    va_end(valist);
+    QString msg = QString::fromUtf8(text);
 
     if (!QCoreApplication::instance())
         return;

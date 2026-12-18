@@ -1,7 +1,7 @@
 #ifndef VBAM_CORE_BASE_MESSAGE_H_
 #define VBAM_CORE_BASE_MESSAGE_H_
 
-// Display a message to the user. To be implemented by the frontend.
+// Display a message to the user, through the EmulatorHost (system.h).
 void systemMessage(int, const char *, ...);
 
 #if !defined(N_)

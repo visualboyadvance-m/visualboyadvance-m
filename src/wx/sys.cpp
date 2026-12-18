@@ -61,42 +61,36 @@ bool turbo;
 // and this is from MFC interface
 bool soundBufferLow;
 
-void systemMessage(int id, const char* fmt, ...)
-{
-    (void)id; // unused params
-    static char* buf = NULL;
-    static int buflen = 80;
-    va_list args;
+namespace {
+class WxHost : public EmulatorHost {
+public:
+    void Message(int, const char* text) override { wxLogError(wxT("%s"), wxString(text, wxConvUTF8).c_str()); }
+    void Log(const char* text) override;
+    void SendScreen() override;
+    void DrawScreen() override;
+    uint32_t ReadJoypad(int joy) override;
+    void ShowSpeed(int speed) override;
+    void TenFrames() override;
+    void Frame() override;
+    void ScreenCapture(int num) override;
+    uint32_t GetClock() override;
+    void CartridgeRumble(bool b) override;
+    uint8_t GetSensorDarkness() override;
+    void UpdateMotionSensor() override;
+    int GetSensorX() override;
+    int GetSensorY() override;
+    int GetSensorZ() override;
+    void GbPrint(uint8_t* data, int len, int pages, int feed, int pal, int cont) override;
+    void ScreenMessage(const char* msg) override;
+    bool CanChangeSoundQuality() override;
+    bool PauseOnFrame() override;
+    void GbBorderOn() override;
+    std::unique_ptr<SoundDriver> SoundInit() override;
+    void OnWriteDataToSoundBuffer(const uint16_t* finalWave, int length) override;
+};
+}  // namespace
 
-    if (!buf) {
-        buf = (char*)malloc(buflen);
-
-        if (!buf)
-            exit(1);
-    }
-
-    while (1) {
-        va_start(args, fmt);
-        int needsz = vsnprintf(buf, buflen, fmt, args);
-        va_end(args);
-
-        if (needsz < buflen)
-            break;
-
-        while (buflen <= needsz)
-            buflen *= 2;
-
-        free(buf);
-        buf = (char*)malloc(buflen);
-
-        if (!buf)
-            exit(1);
-    }
-
-    wxLogError(wxT("%s"), wxString(buf, wxConvUTF8).c_str());
-}
-
-void systemSendScreen()
+void WxHost::SendScreen()
 {
 #ifndef NO_FFMPEG
     GameArea* ga = wxGetApp().frame->GetPanel();
@@ -106,7 +100,7 @@ void systemSendScreen()
 
 static int frames = 0;
 
-void systemDrawScreen()
+void WxHost::DrawScreen()
 {
     frames++;
     MainFrame* mf = wxGetApp().frame;
@@ -461,14 +455,8 @@ static uint32_t AutoInputMask(int joy)
     return mask;
 }
 
-// updates the joystick data (done in background using wxJoyPoller)
-bool systemReadJoypads()
-{
-    return true;
-}
-
 // return information about the given joystick, -1 for default joystick
-uint32_t systemReadJoypad(int joy)
+uint32_t WxHost::ReadJoypad(int joy)
 {
     if (joy < 0 || joy > 3)
         joy = OPTION(kJoyDefault) - 1;
@@ -596,7 +584,7 @@ uint32_t systemReadJoypad(int joy)
     return ret;
 }
 
-void systemShowSpeed(int speed)
+void WxHost::ShowSpeed(int speed)
 {
     MainFrame* f = wxGetApp().frame;
     wxString s;
@@ -622,7 +610,7 @@ void systemShowSpeed(int speed)
 
 int systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
 
-void system10Frames() {
+void WxHost::TenFrames() {
     GameArea* panel = wxGetApp().frame->GetPanel();
 
     if (OPTION(kPrefFrameSkip) == -1) {
@@ -686,7 +674,7 @@ void system10Frames() {
         systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
 }
 
-void systemFrame()
+void WxHost::Frame()
 {
     if (game_recording || game_playback)
         game_frame++;
@@ -694,7 +682,7 @@ void systemFrame()
 
 // technically, num is ignored in favor of finding the first
 // available slot
-void systemScreenCapture(int num)
+void WxHost::ScreenCapture(int num)
 {
     GameArea* panel = wxGetApp().frame->GetPanel();
     wxFileName fn = wxFileName(wxGetApp().frame->GetGamePath(OPTION(kGenScreenshotDir)), wxEmptyString);
@@ -735,19 +723,19 @@ void systemLoadRecent()
     // I need to be implemented
 }
 
-uint32_t systemGetClock()
+uint32_t WxHost::GetClock()
 {
     return wxGetApp().timer.Time();
 }
 
-void systemCartridgeRumble(bool b)
+void WxHost::CartridgeRumble(bool b)
 {
     wxGetApp().sdl_poller()->SetRumble(b);
 }
 
 static uint8_t sensorDarkness = 0xE8; // total darkness (including daylight on rainy days)
 
-uint8_t systemGetSensorDarkness()
+uint8_t WxHost::GetSensorDarkness()
 {
     return sensorDarkness;
 }
@@ -805,7 +793,7 @@ void systemUpdateSolarSensor()
     sensorDarkness = 0xE8 - sun;
 }
 
-void systemUpdateMotionSensor()
+void WxHost::UpdateMotionSensor()
 {
     // First poll the SDL gamepad motion sensor (if any). When the
     // user's controller has a usable accelerometer/gyro, its readouts
@@ -940,17 +928,17 @@ void systemUpdateMotionSensor()
     systemUpdateSolarSensor();
 }
 
-int systemGetSensorX()
+int WxHost::GetSensorX()
 {
     return sensorx[OPTION(kJoyDefault) - 1];
 }
 
-int systemGetSensorY()
+int WxHost::GetSensorY()
 {
     return sensory[OPTION(kJoyDefault) - 1];
 }
 
-int systemGetSensorZ()
+int WxHost::GetSensorZ()
 {
     return sensorz[OPTION(kJoyDefault) - 1] / 10;
 }
@@ -1227,7 +1215,7 @@ void PrintDialog::DoPrint(wxCommandEvent&)
 }
 #endif  // wxUSE_PRINTING_ARCHITECTURE
 
-void systemGbPrint(uint8_t* data, int len, int pages, int feed, int pal, int cont)
+void WxHost::GbPrint(uint8_t* data, int len, int pages, int feed, int pal, int cont)
 {
     (void)pages; // unused params
     (void)cont; // unused params
@@ -1398,12 +1386,12 @@ void systemScreenMessage(const wxString& msg)
     }
 }
 
-void systemScreenMessage(const char* msg)
+void WxHost::ScreenMessage(const char* msg)
 {
     systemScreenMessage(wxString(msg, wxConvUTF8));
 }
 
-bool systemCanChangeSoundQuality()
+bool WxHost::CanChangeSoundQuality()
 {
 #ifndef NO_FFMPEG
 
@@ -1418,7 +1406,7 @@ bool systemCanChangeSoundQuality()
     return wxGetApp().IsMainLoopRunning();
 }
 
-bool systemPauseOnFrame()
+bool WxHost::PauseOnFrame()
 {
     if (pause_next) {
         pause_next = false;
@@ -1430,7 +1418,7 @@ bool systemPauseOnFrame()
     return false;
 }
 
-void systemGbBorderOn()
+void WxHost::GbBorderOn()
 {
     GameArea* panel = wxGetApp().frame->GetPanel();
 
@@ -1439,13 +1427,13 @@ void systemGbBorderOn()
 }
 
 class SoundDriver;
-std::unique_ptr<SoundDriver> systemSoundInit()
+std::unique_ptr<SoundDriver> WxHost::SoundInit()
 {
     soundShutdown();
     return audio::CreateSoundDriver(OPTION(kSoundAudioAPI));
 }
 
-void systemOnWriteDataToSoundBuffer(const uint16_t* finalWave, int length)
+void WxHost::OnWriteDataToSoundBuffer(const uint16_t* finalWave, int length)
 {
     (void)finalWave; // unused params
     (void)length; // unused params
@@ -1458,9 +1446,11 @@ void systemOnWriteDataToSoundBuffer(const uint16_t* finalWave, int length)
 #endif
 }
 
-void systemOnSoundShutdown()
-{
-}
+namespace {
+WxHost g_host_instance;
+const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
+}  // namespace
+
 
 #if defined(VBAM_ENABLE_DEBUGGER)
 
@@ -1641,14 +1631,9 @@ bool debugWaitSocket()
 
 #endif  // defined(VBAM_ENABLE_DEBUGGER)
 
-void log(const char* defaultMsg, ...)
+void WxHost::Log(const char* text)
 {
-    va_list valist;
-    char buf[2048];
-    va_start(valist, defaultMsg);
-    vsnprintf(buf, 2048, defaultMsg, valist);
-    wxString msg = wxString(buf, wxConvUTF8);
-    va_end(valist);
+    wxString msg = wxString(text, wxConvUTF8);
 
     // Collapse runs of identical consecutive messages. Without this, a caller
     // that logs the same line every frame blows up the log buffer and the

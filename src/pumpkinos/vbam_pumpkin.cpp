@@ -155,14 +155,6 @@ static bool find_string(const uint8_t* buf, size_t size, const char* str) {
 // Helpers
 // ---------------------------------------------------------------------------
 
-void log(const char* fmt, ...) {
-    sys_va_list ap;
-
-    sys_va_start(ap, fmt);
-    debugva_full("vbam", "log", 0, DEBUG_INFO, VBAM_TAG, fmt, ap);
-    sys_va_end(ap);
-}
-
 static void buildColorMap16(void) {
     // The renderers emit raw BGR555 pixels and look the final value up here.
     // The display window bitmap is big-endian RGB565, so the swap is baked
@@ -271,7 +263,32 @@ static void updateScale(void) {
              (screenHeight - TITLE_H) >= (UInt32)(emuHeight * 2)) ? 2 : 1;
 }
 
-void systemDrawScreen(void) {
+namespace {
+class PumpkinHost : public EmulatorHost {
+public:
+    void Message(int, const char* text) override { debug(DEBUG_ERROR, VBAM_TAG, "%s", text); }
+    void Log(const char* text) override { debug(DEBUG_INFO, VBAM_TAG, "%s", text); }
+    void DrawScreen(void) override;
+    void GbBorderOn(void) override;
+    uint32_t ReadJoypad(int which) override;
+    void Frame(void) override;
+    void SetTitle(const char* title) override;
+    void ScreenCapture(int a) override;
+    void ScreenMessage(const char* msg) override;
+    void ShowSpeed(int speed) override;
+    void GbPrint(uint8_t* data, int len, int pages, int feed, int palette, int contrast) override;
+    uint32_t GetClock(void) override;
+    std::unique_ptr<SoundDriver> SoundInit(void) override;
+    bool CanChangeSoundQuality(void) override;
+    void OnWriteDataToSoundBuffer(const uint16_t* finalWave, int length) override;
+    int GetSensorX(void) override;
+    int GetSensorY(void) override;
+    uint8_t GetSensorDarkness(void) override;
+    void CartridgeRumble(bool e) override;
+};
+}  // namespace
+
+void PumpkinHost::DrawScreen(void) {
     WinHandle wh;
     BitmapType* bmp;
     uint16_t *dst, c16;
@@ -318,7 +335,7 @@ void systemDrawScreen(void) {
     pumpkin_dirty_region_mode(dirtyRegionEnd);
 }
 
-void systemGbBorderOn(void) {
+void PumpkinHost::GbBorderOn(void) {
     gbBorderOn = true;
     emuWidth = gbBorderLineSkip = (int)kSGBWidth;
     emuHeight = (int)kSGBHeight;
@@ -361,13 +378,9 @@ static uint32_t readKeypad(void) {
     return j;
 }
 
-uint32_t systemReadJoypad(int which) {
+uint32_t PumpkinHost::ReadJoypad(int which) {
     (void)which;
     return joyMask;
-}
-
-bool systemReadJoypads(void) {
-    return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -887,7 +900,7 @@ static Boolean chooserLoop(void) {
 // Frame loop
 // ---------------------------------------------------------------------------
 
-void systemFrame(void) {
+void PumpkinHost::Frame(void) {
     frameDone = 1;
 }
 
@@ -986,47 +999,38 @@ static void runEmulator(void) {
 // Remaining system callbacks
 // ---------------------------------------------------------------------------
 
-void systemMessage(int id, const char* fmt, ...) {
-    sys_va_list ap;
-
-    (void)id;
-    sys_va_start(ap, fmt);
-    debugva_full("vbam", "systemMessage", 0, DEBUG_ERROR, VBAM_TAG, fmt, ap);
-    sys_va_end(ap);
-}
-
-void systemSendScreen(void) {}
-void systemSetTitle(const char* title) { (void)title; }
-void systemScreenCapture(int a) { (void)a; }
-void systemScreenMessage(const char* msg) {
+void PumpkinHost::SetTitle(const char* title) { (void)title; }
+void PumpkinHost::ScreenCapture(int a) { (void)a; }
+void PumpkinHost::ScreenMessage(const char* msg) {
     debug(DEBUG_INFO, VBAM_TAG, "%s", msg);
 }
-void systemShowSpeed(int speed) { (void)speed; }
-void system10Frames(void) {}
-bool systemPauseOnFrame(void) { return false; }
-void systemGbPrint(uint8_t* data, int len, int pages, int feed, int palette, int contrast) {
+void PumpkinHost::ShowSpeed(int speed) { (void)speed; }
+void PumpkinHost::GbPrint(uint8_t* data, int len, int pages, int feed, int palette, int contrast) {
     (void)data; (void)len; (void)pages; (void)feed; (void)palette; (void)contrast;
 }
-uint32_t systemGetClock(void) {
+uint32_t PumpkinHost::GetClock(void) {
     return (uint32_t)(sys_get_clock() / 1000);
 }
 
-std::unique_ptr<SoundDriver> systemSoundInit(void) {
+std::unique_ptr<SoundDriver> PumpkinHost::SoundInit(void) {
     soundShutdown();
     return std::make_unique<SoundPumpkin>();
 }
-bool systemCanChangeSoundQuality(void) { return true; }
-void systemOnWriteDataToSoundBuffer(const uint16_t* finalWave, int length) {
+bool PumpkinHost::CanChangeSoundQuality(void) { return true; }
+void PumpkinHost::OnWriteDataToSoundBuffer(const uint16_t* finalWave, int length) {
     (void)finalWave; (void)length;
 }
-void systemOnSoundShutdown(void) {}
 
-void systemUpdateMotionSensor(void) {}
-int systemGetSensorX(void) { return 2047; }
-int systemGetSensorY(void) { return 2047; }
-int systemGetSensorZ(void) { return 0; }
-uint8_t systemGetSensorDarkness(void) { return 0xE8; }
-void systemCartridgeRumble(bool e) { (void)e; }
+int PumpkinHost::GetSensorX(void) { return 2047; }
+int PumpkinHost::GetSensorY(void) { return 2047; }
+uint8_t PumpkinHost::GetSensorDarkness(void) { return 0xE8; }
+void PumpkinHost::CartridgeRumble(bool e) { (void)e; }
+
+namespace {
+PumpkinHost g_host_instance;
+const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
+}  // namespace
+
 
 // ---------------------------------------------------------------------------
 // PilotMain

@@ -83,36 +83,97 @@ extern struct CoreOptions {
     const char* saveDotCodeFile = NULL;
 } coreOptions;
 
-// The following functions must be implemented by the emulator.
-extern void log(const char*, ...);
-extern bool systemPauseOnFrame();
-extern void systemGbPrint(uint8_t*, int, int, int, int, int);
-extern void systemScreenCapture(int);
-extern void systemDrawScreen();
-extern void systemSendScreen();
-// updates the joystick data
-extern bool systemReadJoypads();
-// return information about the given joystick, -1 for default joystick
-extern uint32_t systemReadJoypad(int);
-extern uint32_t systemGetClock();
-extern void systemSetTitle(const char*);
-extern std::unique_ptr<SoundDriver> systemSoundInit();
-extern void systemOnWriteDataToSoundBuffer(const uint16_t* finalWave, int length);
-extern void systemOnSoundShutdown();
-extern void systemScreenMessage(const char*);
-extern void systemUpdateMotionSensor();
-extern int systemGetSensorX();
-extern int systemGetSensorY();
-extern int systemGetSensorZ();
-extern uint8_t systemGetSensorDarkness();
-extern void systemCartridgeRumble(bool);
-extern void systemPossibleCartridgeRumble(bool);
-extern void updateRumbleFrame();
-extern bool systemCanChangeSoundQuality();
-extern void systemShowSpeed(int);
-extern void system10Frames();
-extern void systemFrame();
-extern void systemGbBorderOn();
+// What the emulator needs from the program running it: the screen, input,
+// sound, sensors and messages. A frontend subclasses this and overrides what
+// it supports; everything has a harmless default, so a test needs only the
+// few it cares about.
+class EmulatorHost {
+public:
+    virtual ~EmulatorHost() = default;
+
+    // A debug log line, already formatted.
+    virtual void Log(const char* /*text*/) {}
+    // An error or warning for the user (one of the MSG_ ids in message.h),
+    // already formatted.
+    virtual void Message(int /*id*/, const char* /*text*/) {}
+    // A short message shown on screen.
+    virtual void ScreenMessage(const char* /*text*/) {}
+    virtual void SetTitle(const char* /*title*/) {}
+
+    // Called once per frame; true pauses emulation after it.
+    virtual bool PauseOnFrame() { return false; }
+    // The frame in the pixel buffer is finished: show it.
+    virtual void DrawScreen() {}
+    // A frame that is not shown (frame skip) is finished, for recordings.
+    virtual void SendScreen() {}
+    virtual void ScreenCapture(int /*number*/) {}
+    virtual void ShowSpeed(int /*percent*/) {}
+    // Called every frame.
+    virtual void Frame() {}
+    // Called every 10 frames; also writes the battery save when it changed.
+    virtual void TenFrames() {}
+    virtual void GbBorderOn() {}
+    virtual void GbPrint(uint8_t* /*data*/, int /*len*/, int /*pages*/, int /*feed*/,
+                         int /*palette*/, int /*contrast*/) {}
+
+    // Updates the buttons; false means the frame should not be run.
+    virtual bool ReadJoypads() { return true; }
+    // The buttons of the given joypad, -1 for the default one.
+    virtual uint32_t ReadJoypad(int /*which*/) { return 0; }
+    // Milliseconds, for speed measurement.
+    virtual uint32_t GetClock() { return 0; }
+
+    // Sound output. The default plays nothing and does not wait.
+    virtual std::unique_ptr<SoundDriver> SoundInit();
+    virtual void OnWriteDataToSoundBuffer(const uint16_t* /*finalWave*/, int /*length*/) {}
+    virtual void OnSoundShutdown() {}
+    virtual bool CanChangeSoundQuality() { return false; }
+
+    // Cartridge sensors and rumble.
+    virtual void UpdateMotionSensor() {}
+    virtual int GetSensorX() { return 0; }
+    virtual int GetSensorY() { return 0; }
+    virtual int GetSensorZ() { return 0; }
+    virtual uint8_t GetSensorDarkness() { return 0; }
+    virtual void CartridgeRumble(bool /*on*/) {}
+    virtual void PossibleCartridgeRumble(bool /*on*/) {}
+    virtual void UpdateRumbleFrame() {}
+};
+
+// The host the emulator talks to. Set it before using the emulator; until
+// then a host with the defaults above is used.
+void SetEmulatorHost(EmulatorHost* host);
+EmulatorHost* GetEmulatorHost();
+
+// What the core calls; they forward to the host.
+void log(const char*, ...);
+void systemMessage(int, const char*, ...);
+bool systemPauseOnFrame();
+void systemGbPrint(uint8_t*, int, int, int, int, int);
+void systemScreenCapture(int);
+void systemDrawScreen();
+void systemSendScreen();
+bool systemReadJoypads();
+uint32_t systemReadJoypad(int);
+uint32_t systemGetClock();
+void systemSetTitle(const char*);
+std::unique_ptr<SoundDriver> systemSoundInit();
+void systemOnWriteDataToSoundBuffer(const uint16_t* finalWave, int length);
+void systemOnSoundShutdown();
+void systemScreenMessage(const char*);
+void systemUpdateMotionSensor();
+int systemGetSensorX();
+int systemGetSensorY();
+int systemGetSensorZ();
+uint8_t systemGetSensorDarkness();
+void systemCartridgeRumble(bool);
+void systemPossibleCartridgeRumble(bool);
+void updateRumbleFrame();
+bool systemCanChangeSoundQuality();
+void systemShowSpeed(int);
+void system10Frames();
+void systemFrame();
+void systemGbBorderOn();
 extern void (*dbgOutput)(const char* s, uint32_t addr);
 extern void (*dbgSignal)(int sig, int number);
 extern uint8_t  systemColorMap8[0x10000];

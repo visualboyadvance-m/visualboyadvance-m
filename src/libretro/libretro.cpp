@@ -2140,20 +2140,39 @@ unsigned retro_get_region(void)
 
 // system callbacks
 
-void systemOnWriteDataToSoundBuffer(const uint16_t*, int)
-{
-}
+namespace {
+class RetroHost : public EmulatorHost {
+public:
+    void Message(int, const char* text) override {
+        if (log_cb)
+            log_cb(RETRO_LOG_INFO, "%s\n", text);
+    }
+    void Log(const char* text) override {
+        if (log_cb)
+            log_cb(RETRO_LOG_INFO, "%s", text);
+    }
+    bool CanChangeSoundQuality(void) override;
+    void DrawScreen(void) override;
+    void Frame(void) override;
+    void GbBorderOn(void) override;
+    uint32_t ReadJoypad(int which) override;
+    int GetSensorX() override;
+    int GetSensorY() override;
+    int GetSensorZ() override;
+    uint8_t GetSensorDarkness(void) override;
+    void UpdateMotionSensor(void) override;
+    void CartridgeRumble(bool e) override;
+    void ScreenMessage(const char* msg) override;
+    std::unique_ptr<SoundDriver> SoundInit(void) override;
+};
+}  // namespace
 
-void systemOnSoundShutdown(void)
-{
-}
-
-bool systemCanChangeSoundQuality(void)
+bool RetroHost::CanChangeSoundQuality(void)
 {
     return true;
 }
 
-void systemDrawScreen(void)
+void RetroHost::DrawScreen(void)
 {
     unsigned pitch = systemWidth * (systemColorDepth >> 3);
     
@@ -2163,16 +2182,12 @@ void systemDrawScreen(void)
     video_cb(g_pix, systemWidth, systemHeight, pitch);
 }
 
-void systemSendScreen(void)
-{
-}
-
-void systemFrame(void)
+void RetroHost::Frame(void)
 {
     has_frame = 1;
 }
 
-void systemGbBorderOn(void)
+void RetroHost::GbBorderOn(void)
 {
     SetGBBorder(1);
     gbUpdateGeometry = true;
@@ -2189,18 +2204,7 @@ void systemMessage(const char* fmt, ...)
     va_end(ap);
 }
 
-void systemMessage(int, const char* fmt, ...)
-{
-    char buffer[256];
-    va_list ap;
-    va_start(ap, fmt);
-    vsnprintf(buffer, sizeof(buffer), fmt, ap);
-    if (log_cb)
-        log_cb(RETRO_LOG_INFO, "%s\n", buffer);
-    va_end(ap);
-}
-
-uint32_t systemReadJoypad(int which)
+uint32_t RetroHost::ReadJoypad(int which)
 {
     if (which == -1)
         which = 0;
@@ -2227,34 +2231,29 @@ static void systemUpdateSolarSensor(int v)
     sensorDarkness = static_cast<uint8_t>(0xE8 - value);
 }
 
-bool systemReadJoypads(void)
-{
-    return true;
-}
-
 static int sensor_tilt[2], sensor_gyro;
 
-int systemGetSensorX()
+int RetroHost::GetSensorX()
 {
     return sensor_tilt[0];
 }
 
-int systemGetSensorY()
+int RetroHost::GetSensorY()
 {
     return sensor_tilt[1];
 }
 
-int systemGetSensorZ()
+int RetroHost::GetSensorZ()
 {
     return sensor_gyro / 10;
 }
 
-uint8_t systemGetSensorDarkness(void)
+uint8_t RetroHost::GetSensorDarkness(void)
 {
     return sensorDarkness;
 }
 
-void systemUpdateMotionSensor(void)
+void RetroHost::UpdateMotionSensor(void)
 {
     // Max ranges as set in VBAM
     static const int tilt_max    = 2197;
@@ -2327,7 +2326,7 @@ void systemUpdateMotionSensor(void)
         sensor_gyro = -gyro_thresh;
 }
 
-void systemCartridgeRumble(bool e)
+void RetroHost::CartridgeRumble(bool e)
 {
     if (!rumble_cb)
         return;
@@ -2341,43 +2340,13 @@ void systemCartridgeRumble(bool e)
     }
 }
 
-bool systemPauseOnFrame(void)
-{
-    return false;
-}
-
-void systemGbPrint(uint8_t*, int, int, int, int)
-{
-}
-
-void systemScreenCapture(int)
-{
-}
-
-void systemScreenMessage(const char* msg)
+void RetroHost::ScreenMessage(const char* msg)
 {
     if (log_cb)
         log_cb(RETRO_LOG_INFO, "%s\n", msg);
 }
 
-void systemSetTitle(const char*)
-{
-}
-
-void systemShowSpeed(int)
-{
-}
-
-void system10Frames()
-{
-}
-
-uint32_t systemGetClock(void)
-{
-    return 0;
-}
-
-std::unique_ptr<SoundDriver> systemSoundInit(void)
+std::unique_ptr<SoundDriver> RetroHost::SoundInit(void)
 {
     soundShutdown();
     struct retro_variable var = { "vbam_audio_driver", NULL };
@@ -2387,14 +2356,9 @@ std::unique_ptr<SoundDriver> systemSoundInit(void)
     return std::make_unique<SoundRetro>();
 }
 
-void log(const char* defaultMsg, ...)
-{
-    va_list valist;
-    char buf[2048];
-    va_start(valist, defaultMsg);
-    vsnprintf(buf, 2048, defaultMsg, valist);
-    va_end(valist);
+namespace {
+RetroHost g_host_instance;
+const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
+}  // namespace
 
-    if (log_cb)
-        log_cb(RETRO_LOG_INFO, "%s", buf);
-}
+

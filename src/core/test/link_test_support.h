@@ -67,22 +67,6 @@ struct CoreOptions coreOptions;
 
 // Record the last message so tests can assert on the error the core reports.
 static char g_last_system_message[512];
-void systemMessage(int, const char* fmt, ...) {
-    va_list args;
-    va_start(args, fmt);
-    vsnprintf(g_last_system_message, sizeof(g_last_system_message), fmt, args);
-    va_end(args);
-}
-void log(const char*, ...) {}
-bool systemPauseOnFrame() { return false; }
-void systemGbPrint(uint8_t*, int, int, int, int, int) {}
-void systemScreenCapture(int) {}
-void systemDrawScreen() {}
-void systemSendScreen() {}
-bool systemReadJoypads() { return true; }
-uint32_t systemReadJoypad(int) { return 0; }
-uint32_t systemGetClock() { return 0; }
-void systemSetTitle(const char*) {}
 namespace {
 class NullSoundDriver : public SoundDriver {
   public:
@@ -94,36 +78,38 @@ class NullSoundDriver : public SoundDriver {
     void setThrottle(unsigned short) override {}
 };
 } // namespace
-std::unique_ptr<SoundDriver> systemSoundInit() {
+namespace {
+class TestHost : public EmulatorHost {
+public:
+    void Message(int, const char* text) override {
+        snprintf(g_last_system_message, sizeof(g_last_system_message), "%s", text);
+    }
+    std::unique_ptr<SoundDriver> SoundInit() override;
+    void ScreenMessage(const char* msg) override;
+};
+}  // namespace
+
+std::unique_ptr<SoundDriver> TestHost::SoundInit() {
     return std::unique_ptr<SoundDriver>(new NullSoundDriver);
 }
-void systemOnWriteDataToSoundBuffer(const uint16_t*, int) {}
-void systemOnSoundShutdown() {}
 // The last on-screen message, for the tests that wait for one.
 static char g_last_screen_message[256];
 // How many times a dropped connection was resumed: the link says so on
 // screen, also when it was resumed inside a call into it (a transfer that
 // met the break waits for it), where IsLinkResuming() is never seen.
 static int g_resumes_seen = 0;
-void systemScreenMessage(const char* msg) {
+void TestHost::ScreenMessage(const char* msg) {
     snprintf(g_last_screen_message, sizeof(g_last_screen_message), "%s", msg);
     if (strcmp(msg, "Reconnected to the server.") == 0
         || strcmp(msg, "All players reconnected.") == 0)
         g_resumes_seen++;
 }
-void systemUpdateMotionSensor() {}
-int systemGetSensorX() { return 0; }
-int systemGetSensorY() { return 0; }
-int systemGetSensorZ() { return 0; }
-uint8_t systemGetSensorDarkness() { return 0; }
-void systemCartridgeRumble(bool) {}
-void systemPossibleCartridgeRumble(bool) {}
-void updateRumbleFrame() {}
-bool systemCanChangeSoundQuality() { return false; }
-void systemShowSpeed(int) {}
-void system10Frames() {}
-void systemFrame() {}
-void systemGbBorderOn() {}
+
+namespace {
+TestHost g_host_instance;
+const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
+}  // namespace
+
 void (*dbgOutput)(const char* s, uint32_t addr) = nullptr;
 void (*dbgSignal)(int sig, int number) = nullptr;
 

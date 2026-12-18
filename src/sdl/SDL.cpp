@@ -2650,17 +2650,6 @@ int main(int argc, char** argv)
     return 0;
 }
 
-void systemMessage(int num, const char* msg, ...)
-{
-    (void)num; // unused params
-    va_list valist;
-
-    va_start(valist, msg);
-    vfprintf(stderr, msg, valist);
-    fprintf(stderr, "\n");
-    va_end(valist);
-}
-
 void drawScreenMessage(uint8_t* screen, int pitch, int x, int y, unsigned int duration)
 {
     if (screenMessage) {
@@ -2689,7 +2678,33 @@ void drawSpeed(uint8_t* screen, int pitch, int x, int y)
     drawText(screen, pitch, x, y, buffer, showSpeedTransparent);
 }
 
-void systemDrawScreen()
+namespace {
+class SdlHost : public EmulatorHost {
+public:
+    void Message(int, const char* text) override { fprintf(stderr, "%s\n", text); }
+    void Log(const char* text) override;
+    void DrawScreen() override;
+    void SetTitle(const char* title) override;
+    void ShowSpeed(int speed) override;
+    void TenFrames() override;
+    void ScreenCapture(int a) override;
+    uint32_t GetClock() override;
+    void GbPrint(uint8_t* data, int len, int pages, int feed, int palette, int contrast) override;
+    void ScreenMessage(const char* msg) override;
+    bool PauseOnFrame() override;
+    void GbBorderOn() override;
+    uint32_t ReadJoypad(int which) override;
+    void UpdateMotionSensor() override;
+    int GetSensorX() override;
+    int GetSensorY() override;
+    int GetSensorZ() override;
+    uint8_t GetSensorDarkness() override;
+    std::unique_ptr<SoundDriver> SoundInit() override;
+    void OnWriteDataToSoundBuffer(const uint16_t* finalWave, int length) override;
+};
+}  // namespace
+
+void SdlHost::DrawScreen()
 {
     unsigned int destPitch = destWidth * (systemColorDepth >> 3);
     uint8_t* screen;
@@ -2772,16 +2787,12 @@ void systemDrawScreen()
 #endif
 }
 
-void systemSendScreen()
-{
-}
-
-void systemSetTitle(const char* title)
+void SdlHost::SetTitle(const char* title)
 {
     SDL_SetWindowTitle(window, title);
 }
 
-void systemShowSpeed(int speed)
+void SdlHost::ShowSpeed(int speed)
 {
     systemSpeed = speed;
 
@@ -2801,11 +2812,7 @@ void systemShowSpeed(int speed)
     }
 }
 
-void systemFrame()
-{
-}
-
-void system10Frames()
+void SdlHost::TenFrames()
 {
     uint32_t time = systemGetClock();
     if (!wasPaused && autoFrameSkip) {
@@ -2854,7 +2861,7 @@ void system10Frames()
     autoFrameSkipLastTime = time;
 }
 
-void systemScreenCapture(int a)
+void SdlHost::ScreenCapture(int a)
 {
     char buffer[2048];
     bool result = false;
@@ -2898,12 +2905,12 @@ void systemLoadRecent()
     // I need to be implemented
 }
 
-uint32_t systemGetClock()
+uint32_t SdlHost::GetClock()
 {
     return (uint32_t)SDL_GetTicks();
 }
 
-void systemGbPrint(uint8_t* data, int len, int pages, int feed, int palette, int contrast)
+void SdlHost::GbPrint(uint8_t* data, int len, int pages, int feed, int palette, int contrast)
 {
     (void)data; // unused params
     (void)len; // unused params
@@ -2937,7 +2944,7 @@ void systemConsoleMessage(const char* msg)
         msg);
 }
 
-void systemScreenMessage(const char* msg)
+void SdlHost::ScreenMessage(const char* msg)
 {
 
     screenMessage = true;
@@ -2959,12 +2966,7 @@ void systemScreenMessage(const char* msg)
     systemConsoleMessage(msg);
 }
 
-bool systemCanChangeSoundQuality()
-{
-    return false;
-}
-
-bool systemPauseOnFrame()
+bool SdlHost::PauseOnFrame()
 {
     if (pauseNextFrame) {
         paused = true;
@@ -2974,7 +2976,7 @@ bool systemPauseOnFrame()
     return false;
 }
 
-void systemGbBorderOn()
+void SdlHost::GbBorderOn()
 {
     sizeX = 256;
     sizeY = 224;
@@ -2987,12 +2989,7 @@ void systemGbBorderOn()
     filterFunction = initFilter(filter, systemColorDepth, sizeX);
 }
 
-bool systemReadJoypads()
-{
-    return true;
-}
-
-uint32_t systemReadJoypad(int which)
+uint32_t SdlHost::ReadJoypad(int which)
 {
     return inputReadJoypad(which);
 }
@@ -3002,27 +2999,23 @@ void systemUpdateSolarSensor()
 {
 }
 
-void systemCartridgeRumble(bool)
-{
-}
-
-void systemUpdateMotionSensor()
+void SdlHost::UpdateMotionSensor()
 {
     inputUpdateMotionSensor();
     systemUpdateSolarSensor();
 }
 
-int systemGetSensorX()
+int SdlHost::GetSensorX()
 {
     return inputGetSensorX();
 }
 
-int systemGetSensorY()
+int SdlHost::GetSensorY()
 {
     return inputGetSensorY();
 }
 
-int systemGetSensorZ()
+int SdlHost::GetSensorZ()
 {
     // /10 to match the systemGetSensorZ contract used elsewhere in
     // the core (see gbaRtc.cpp / gbaInline.h reads); the inputSDL
@@ -3030,12 +3023,12 @@ int systemGetSensorZ()
     return inputGetSensorZ() / 10;
 }
 
-uint8_t systemGetSensorDarkness()
+uint8_t SdlHost::GetSensorDarkness()
 {
     return 0xE8;
 }
 
-std::unique_ptr<SoundDriver> systemSoundInit() {
+std::unique_ptr<SoundDriver> SdlHost::SoundInit() {
     soundShutdown();
 
     if (useNullSoundDriver)
@@ -3044,17 +3037,19 @@ std::unique_ptr<SoundDriver> systemSoundInit() {
     return std::make_unique<SoundSDL>();
 }
 
-void systemOnSoundShutdown()
-{
-}
-
-void systemOnWriteDataToSoundBuffer(const uint16_t* finalWave, int length)
+void SdlHost::OnWriteDataToSoundBuffer(const uint16_t* finalWave, int length)
 {
     (void)finalWave; // unused params
     (void)length; // unused params
 }
 
-void log(const char* defaultMsg, ...)
+namespace {
+SdlHost g_host_instance;
+const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
+}  // namespace
+
+
+void SdlHost::Log(const char* text)
 {
     static FILE* out = NULL;
 
@@ -3066,9 +3061,6 @@ void log(const char* defaultMsg, ...)
 #endif
     }
 
-    va_list valist;
-
-    va_start(valist, defaultMsg);
-    vfprintf(out, defaultMsg, valist);
-    va_end(valist);
+    if (out)
+        fputs(text, out);
 }

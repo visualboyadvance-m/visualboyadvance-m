@@ -22,17 +22,6 @@
 // ---- frontend stubs ----
 struct CoreOptions coreOptions;
 
-void systemMessage(int, const char*, ...) {}
-void log(const char*, ...) {}
-bool systemPauseOnFrame() { return false; }
-void systemGbPrint(uint8_t*, int, int, int, int, int) {}
-void systemScreenCapture(int) {}
-void systemDrawScreen() {}
-void systemSendScreen() {}
-bool systemReadJoypads() { return true; }
-uint32_t systemReadJoypad(int) { return 0; }
-uint32_t systemGetClock() { return 0; }
-void systemSetTitle(const char*) {}
 namespace {
 class NullSoundDriver : public SoundDriver {
   public:
@@ -44,26 +33,25 @@ class NullSoundDriver : public SoundDriver {
     void setThrottle(unsigned short) override {}
 };
 } // namespace
-std::unique_ptr<SoundDriver> systemSoundInit() {
+namespace {
+class TestHost : public EmulatorHost {
+public:
+    std::unique_ptr<SoundDriver> SoundInit() override;
+    void Frame() override;
+};
+}  // namespace
+
+std::unique_ptr<SoundDriver> TestHost::SoundInit() {
     return std::unique_ptr<SoundDriver>(new NullSoundDriver);
 }
-void systemOnWriteDataToSoundBuffer(const uint16_t*, int) {}
-void systemOnSoundShutdown() {}
-void systemScreenMessage(const char*) {}
-void systemUpdateMotionSensor() {}
-int systemGetSensorX() { return 0; }
-int systemGetSensorY() { return 0; }
-int systemGetSensorZ() { return 0; }
-uint8_t systemGetSensorDarkness() { return 0; }
-void systemCartridgeRumble(bool) {}
-void systemPossibleCartridgeRumble(bool) {}
-void updateRumbleFrame() {}
-bool systemCanChangeSoundQuality() { return false; }
-void systemShowSpeed(int) {}
-void system10Frames() {}
 static int g_framesDone = 0;
-void systemFrame() { ++g_framesDone; }
-void systemGbBorderOn() {}
+void TestHost::Frame() { ++g_framesDone; }
+
+namespace {
+TestHost g_host_instance;
+const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
+}  // namespace
+
 void (*dbgOutput)(const char* s, uint32_t addr) = nullptr;
 void (*dbgSignal)(int sig, int number) = nullptr;
 

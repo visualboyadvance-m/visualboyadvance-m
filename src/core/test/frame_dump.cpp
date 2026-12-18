@@ -69,17 +69,16 @@ int systemSpeed = 0;
 int emulating = 0;
 uint16_t systemGbPalette[24];
 
-void systemMessage(int, const char*, ...) {}
-void log(const char*, ...) {}
-bool systemPauseOnFrame() { return false; }
-void systemGbPrint(uint8_t*, int, int, int, int, int) {}
-void systemScreenCapture(int) {}
-void systemDrawScreen() {}
-void systemSendScreen() {}
-bool systemReadJoypads() { return true; }
-uint32_t systemReadJoypad(int) { return g_joy_mask; }
-uint32_t systemGetClock() { return 0; }
-void systemSetTitle(const char*) {}
+namespace {
+class TestHost : public EmulatorHost {
+public:
+    uint32_t ReadJoypad(int) override;
+    std::unique_ptr<SoundDriver> SoundInit() override;
+    void Frame() override;
+};
+}  // namespace
+
+uint32_t TestHost::ReadJoypad(int) { return g_joy_mask; }
 namespace {
 class NullSoundDriver : public SoundDriver {
   public:
@@ -91,27 +90,18 @@ class NullSoundDriver : public SoundDriver {
     void setThrottle(unsigned short) override {}
 };
 }
-std::unique_ptr<SoundDriver> systemSoundInit() {
+std::unique_ptr<SoundDriver> TestHost::SoundInit() {
     soundShutdown();
     return std::make_unique<NullSoundDriver>();
 }
-void systemOnWriteDataToSoundBuffer(const uint16_t*, int) {}
-void systemOnSoundShutdown() {}
-void systemScreenMessage(const char*) {}
-void systemUpdateMotionSensor() {}
-int systemGetSensorX() { return 0; }
-int systemGetSensorY() { return 0; }
-int systemGetSensorZ() { return 0; }
-uint8_t systemGetSensorDarkness() { return 0; }
-void systemCartridgeRumble(bool) {}
-void systemPossibleCartridgeRumble(bool) {}
-void updateRumbleFrame() {}
-bool systemCanChangeSoundQuality() { return false; }
-void systemShowSpeed(int) {}
-void system10Frames() {}
 static int g_frames_done = 0;
-void systemFrame() { ++g_frames_done; }
-void systemGbBorderOn() {}
+void TestHost::Frame() { ++g_frames_done; }
+
+namespace {
+TestHost g_host_instance;
+const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
+}  // namespace
+
 void (*dbgOutput)(const char* s, uint32_t addr);
 void (*dbgSignal)(int sig, int number);
 
