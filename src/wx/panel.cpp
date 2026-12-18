@@ -2575,9 +2575,8 @@ void GameArea::OnIdle(wxIdleEvent& event)
 
     if (!paused && panel) {
         // Defensive check: ensure g_pix is valid before running emulation
-        extern uint8_t* g_pix;
-        if (!g_pix) {
-            wxLogDebug(wxT("g_pix is NULL, skipping emulation frame"));
+        if (!ActivePix()) {
+            wxLogDebug(wxT("ActivePix() is NULL, skipping emulation frame"));
             return;
         }
 
@@ -4486,8 +4485,7 @@ void DrawingPanelBase::ApplyPendingFilterChange()
     // the processor, the stage and the panel's size, all settled by now.
     filter_scale_ = scale;
     SetDlssNrDisplayScale(DlssNrDisplayFactor());
-    extern uint8_t* g_pix;
-    if (pixbuf2 && pixbuf2 != g_pix && pixbuf1 != pixbuf2)
+    if (pixbuf2 && pixbuf2 != ActivePix() && pixbuf1 != pixbuf2)
         free(pixbuf2);
     pixbuf2 = nullptr;
     // Interframe motion-blur delta history is keyed to the old geometry.
@@ -4764,8 +4762,7 @@ DrawingPanelBase::~DrawingPanelBase()
     // value of pixbuf2 - either way, we don't free it here.
     // pixbuf2 may be our allocated filter output buffer, OR it may point
     // to g_pix when no filters are used. Only free if it's our buffer.
-    extern uint8_t* g_pix;
-    if (pixbuf2 && pixbuf2 != g_pix && pixbuf1 != pixbuf2)
+    if (pixbuf2 && pixbuf2 != ActivePix() && pixbuf1 != pixbuf2)
     {
         free(pixbuf2);
         pixbuf2 = NULL;

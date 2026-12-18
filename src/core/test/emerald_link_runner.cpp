@@ -389,12 +389,12 @@ static void png_chunk(FILE* f, const char* type, const uint8_t* data, uint32_t l
 }
 
 static void dump_png(const char* path) {
-    if (!g_pix)
+    if (!CurrentGBA().g_pix)
         return;
     const int W = kW * 2, H = kH * 2;
     // Raw image: per-row filter byte + RGB triples.
     std::vector<uint8_t> raw((size_t)H * (1 + W * 3));
-    const uint32_t* src = (const uint32_t*)g_pix + 241; // skip pad row
+    const uint32_t* src = (const uint32_t*)CurrentGBA().g_pix + 241; // skip pad row
     for (int y = 0; y < H; ++y) {
         uint8_t* out = raw.data() + (size_t)y * (1 + W * 3);
         *out++ = 0; // filter: none
@@ -666,7 +666,7 @@ static void run_frames(long n) {
     for (long i = 0; i < n; ++i) {
         if (g_buttons_client) {
             pace_frame();
-            if (!LinkButtonsClientStep(g_joy_mask))
+            if (!LinkButtonsClientStep(CurrentGBA(), g_joy_mask))
                 die("the button press server is gone");
             ++g_frame;
             check_watches();
@@ -1849,7 +1849,7 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
         } else if (!strcmp(cmd, "expectpicture")) {
             // The screen shows something, not one colour all over: in
             // button press mode, the server's frames arrive and are drawn.
-            const uint32_t* px = g_pix ? (const uint32_t*)g_pix + 241 : nullptr;
+            const uint32_t* px = CurrentGBA().g_pix ? (const uint32_t*)CurrentGBA().g_pix + 241 : nullptr;
             bool varied = false;
             for (int y = 0; px && y < 160 && !varied; ++y)
                 for (int x = 0; x < 240 && !varied; ++x)

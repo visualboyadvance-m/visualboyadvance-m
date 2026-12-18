@@ -1,6 +1,7 @@
 #include "core/base/system.h"
 
 #include <cstdarg>
+#include <cstdlib>
 #include <cstdio>
 #include <string>
 
@@ -102,7 +103,10 @@ void systemGbBorderOn() { g_host->GbBorderOn(); }
 
 Emulator::Emulator(EmulatorHost* host) : host_(host ? host : g_host) {}
 
-Emulator::~Emulator() = default;
+Emulator::~Emulator()
+{
+    free(g_pix);
+}
 
 void Emulator::log(const char* fmt, ...) {
     va_list args;

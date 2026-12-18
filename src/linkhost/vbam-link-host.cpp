@@ -315,12 +315,12 @@ void RunFrame()
 void CopyScreen(std::vector<uint16_t>& out)
 {
     out.assign((size_t)g_width * g_height, 0);
-    if (!g_pix)
+    if (!(g_gb ? CurrentGB().g_pix : CurrentGBA().g_pix))
         return;
     for (int y = 0; y < g_height; y++) {
         const uint16_t* src = g_gb
-            ? (const uint16_t*)g_pix + (CurrentGB().gbBorderLineSkip + 2) * (y + CurrentGB().gbBorderRowSkip + 1) + CurrentGB().gbBorderColumnSkip
-            : (const uint16_t*)g_pix + 242 * (y + 1);
+            ? (const uint16_t*)(g_gb ? CurrentGB().g_pix : CurrentGBA().g_pix) + (CurrentGB().gbBorderLineSkip + 2) * (y + CurrentGB().gbBorderRowSkip + 1) + CurrentGB().gbBorderColumnSkip
+            : (const uint16_t*)(g_gb ? CurrentGB().g_pix : CurrentGBA().g_pix) + 242 * (y + 1);
         memcpy(&out[(size_t)y * g_width], src, 2 * (size_t)g_width);
     }
 }

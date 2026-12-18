@@ -70,6 +70,11 @@ public:
     bool emuHasDebugger = false;
     // Clock ticks to emulate per emuMain() call.
     int emuCount = 0;
+    // The picture: the core allocates it when it loads a game, draws each
+    // frame into it and frees it in emuCleanUp(); the frontend shows it when
+    // the host's DrawScreen() is called. The layout is the core's (a spare
+    // row above and a spare pixel after each row; see the frontends).
+    uint8_t* g_pix = nullptr;
 
 protected:
     // What the core calls; they forward to the host. They have the names of

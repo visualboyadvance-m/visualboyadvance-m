@@ -58,12 +58,12 @@
 #include "core/gba/gbaRemote.h"
 #include "core/gba/internal/gbaBreakpoint.h"
 
-// This file is not part of the GBA object yet: it works on the GBA made
-// last (gbaCurrent()), so the core's macros are redefined to reach it.
+// The debugger works on g_debuggerGBA (gbaRemote.h), so the core's macros
+// are redefined to reach it.
 #undef UPDATE_REG
 #define UPDATE_REG(address, value)                 \
     {                                              \
-        WRITE16LE(((uint16_t*)&gbaCurrentIoMem()[address]), value); \
+        WRITE16LE(((uint16_t*)&g_debuggerGBA->g_ioMem[address]), value); \
     }
 #undef ARM_PREFETCH
 #define ARM_PREFETCH                                                       \
@@ -861,8 +861,8 @@ unsigned int AddressToGBA(uint8_t* mem)
         return (unsigned int)(0x02000000 + (mem - &g_debuggerGBA->g_workRAM[0]));
     else if (mem >= &g_debuggerGBA->g_internalRAM[0] && mem <= &g_debuggerGBA->g_internalRAM[0x7fff])
         return (unsigned int)(0x03000000 + (mem - &g_debuggerGBA->g_internalRAM[0]));
-    else if (mem >= &gbaCurrentIoMem()[0] && mem <= &gbaCurrentIoMem()[0x3ff])
-        return (unsigned int)(0x04000000 + (mem - &gbaCurrentIoMem()[0]));
+    else if (mem >= &g_debuggerGBA->g_ioMem[0] && mem <= &g_debuggerGBA->g_ioMem[0x3ff])
+        return (unsigned int)(0x04000000 + (mem - &g_debuggerGBA->g_ioMem[0]));
     else if (mem >= &g_debuggerGBA->g_paletteRAM[0] && mem <= &g_debuggerGBA->g_paletteRAM[0x3ff])
         return (unsigned int)(0x05000000 + (mem - &g_debuggerGBA->g_paletteRAM[0]));
     else if (mem >= &g_debuggerGBA->g_vram[0] && mem <= &g_debuggerGBA->g_vram[0x1ffff])
@@ -917,8 +917,8 @@ void debuggerDoSearch()
                 SearchStart = 0x05000000;
                 continue;
             } else {
-                start = gbaCurrentIoMem() + (SearchStart & 0x3FF);
-                end = gbaCurrentIoMem() + 0x3FF;
+                start = g_debuggerGBA->g_ioMem + (SearchStart & 0x3FF);
+                end = g_debuggerGBA->g_ioMem + 0x3FF;
                 break;
             };
         case 5:

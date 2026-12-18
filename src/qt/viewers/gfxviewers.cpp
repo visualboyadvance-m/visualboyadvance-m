@@ -45,7 +45,7 @@ void utilReadScreenPixels(uint8_t* dest, int w, int h) {
     int sizeY = h;
     switch (systemColorDepth) {
         case 8: {
-            uint8_t* p = (uint8_t*)(g_pix + (w + 2));  // skip first black line
+            uint8_t* p = (uint8_t*)(ActivePix() + (w + 2));  // skip first black line
             for (int y = 0; y < sizeY; y++) {
                 for (int x = 0; x < sizeX; x++) {
                     uint8_t v = *p++;
@@ -66,7 +66,7 @@ void utilReadScreenPixels(uint8_t* dest, int w, int h) {
             }
         } break;
         case 16: {
-            uint16_t* p = (uint16_t*)(g_pix + (w + 2) * 2);  // skip first black line
+            uint16_t* p = (uint16_t*)(ActivePix() + (w + 2) * 2);  // skip first black line
             for (int y = 0; y < sizeY; y++) {
                 for (int x = 0; x < sizeX; x++) {
                     uint16_t v = *p++;
@@ -80,7 +80,7 @@ void utilReadScreenPixels(uint8_t* dest, int w, int h) {
             }
         } break;
         case 24: {
-            uint8_t* pixU8 = (uint8_t*)g_pix;
+            uint8_t* pixU8 = (uint8_t*)ActivePix();
             for (int y = 0; y < sizeY; y++) {
                 for (int x = 0; x < sizeX; x++) {
                     if (systemRedShift < systemBlueShift) {
@@ -100,7 +100,7 @@ void utilReadScreenPixels(uint8_t* dest, int w, int h) {
             }
         } break;
         case 32: {
-            uint32_t* pixU32 = (uint32_t*)(g_pix + 4 * (w + 1));
+            uint32_t* pixU32 = (uint32_t*)(ActivePix() + 4 * (w + 1));
             for (int y = 0; y < sizeY; y++) {
                 for (int x = 0; x < sizeX; x++) {
                     uint32_t v = *pixU32++;

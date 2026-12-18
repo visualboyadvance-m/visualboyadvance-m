@@ -2180,9 +2180,9 @@ void RetroHost::DrawScreen(void)
     unsigned pitch = systemWidth * (systemColorDepth >> 3);
     
     if (ifb_filter_func)
-        ifb_filter_func(g_pix, pitch, systemWidth, systemHeight);
+        ifb_filter_func(core->g_pix, pitch, systemWidth, systemHeight);
 
-    video_cb(g_pix, systemWidth, systemHeight, pitch);
+    video_cb(core->g_pix, systemWidth, systemHeight, pitch);
 }
 
 void RetroHost::Frame(void)

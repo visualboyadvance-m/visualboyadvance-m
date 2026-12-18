@@ -1327,7 +1327,7 @@ void DrawingPanelBase::ApplyPendingFilterChange() {
     // the processor, the stage and the panel's size, all settled by now.
     filter_scale_ = scale;
     SetDlssNrDisplayScale(DlssNrDisplayFactor());
-    if (pixbuf2 && pixbuf2 != g_pix && pixbuf1 != pixbuf2)
+    if (pixbuf2 && pixbuf2 != ActivePix() && pixbuf1 != pixbuf2)
         free(pixbuf2);
     pixbuf2 = nullptr;
     memset(delta, 0xff, sizeof(delta));
@@ -1587,7 +1587,7 @@ DrawingPanelBase::~DrawingPanelBase() {
 
     // pixbuf2 may be our allocated filter output buffer, or point to g_pix when
     // no filters are used. Only free if it's our buffer.
-    if (pixbuf2 && pixbuf2 != g_pix && pixbuf1 != pixbuf2) {
+    if (pixbuf2 && pixbuf2 != ActivePix() && pixbuf1 != pixbuf2) {
         free(pixbuf2);
         pixbuf2 = nullptr;
     }

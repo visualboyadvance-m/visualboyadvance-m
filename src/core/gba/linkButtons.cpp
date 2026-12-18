@@ -359,16 +359,16 @@ bool ClientWait(bool for_peek, int timeout_ms)
     }
 }
 
-// The picture, into the frame buffer the frontend shows, in the layout the
-// core that called (gb) writes it in: the server's console's screen in the
-// middle of this one's, and what does not fit left out.
-void ClientDraw(bool gb)
+// The picture, into the emulator's frame buffer, which the frontend shows,
+// in the layout that core writes it in (gb: the Game Boy's): the server's
+// console's screen in the middle of this one's, and what does not fit left
+// out.
+void ClientDraw(Emulator& emu, bool gb)
 {
+    uint8_t* const g_pix = emu.g_pix;
     if (!g_pix || client.shown.empty())
         return;
-    GB* gbo = gbCurrent();
-    if (gb && !gbo)
-        return;
+    GB* gbo = gb ? static_cast<GB*>(&emu) : nullptr;
     const int screen_w = gb ? 160 : 240;
     const int screen_h = gb ? 144 : 160;
     const int w = client.width < screen_w ? client.width : screen_w;
@@ -459,11 +459,11 @@ void ClientShowNext()
     ClientPlay(frame.sound);
 }
 
-void ClientPresent(bool gb)
+void ClientPresent(Emulator& emu, bool gb)
 {
-    ClientDraw(gb);
-    systemFrame();
-    systemDrawScreen();
+    ClientDraw(emu, gb);
+    emu.host()->Frame();
+    emu.host()->DrawScreen();
 }
 
 // ---- The server's helper ---------------------------------------------------
@@ -829,7 +829,7 @@ bool LinkButtonsClientActive()
     return client.active;
 }
 
-void LinkButtonsClientFrame(bool gb)
+void LinkButtonsClientFrame(Emulator& emu, bool gb)
 {
     if (!client.active)
         return;
@@ -842,10 +842,10 @@ void LinkButtonsClientFrame(bool gb)
     }
     // The cores' own frames call this, for the frontend to write the save.
     if (systemSaveUpdateCounter > SYSTEM_SAVE_NOT_UPDATED)
-        system10Frames();
+        emu.host()->TenFrames();
     uint32_t buttons = 0;
-    if (systemReadJoypads())
-        buttons = systemReadJoypad(-1) & kButtonMask;
+    if (emu.host()->ReadJoypads())
+        buttons = emu.host()->ReadJoypad(-1) & kButtonMask;
     if (buttons != client.buttons_sent) {
         sf::Packet packet;
         packet << (uint8_t)kButtons << buttons;
@@ -864,7 +864,7 @@ void LinkButtonsClientFrame(bool gb)
         client.queue.pop_front();
     }
     ClientShowNext();
-    ClientPresent(gb);
+    ClientPresent(emu, gb);
 }
 
 bool LinkButtonsClientPoll()
@@ -910,7 +910,7 @@ void LinkButtonsClientRestartGame()
     systemScreenMessage(_("The game restarted with the save from the link."));
 }
 
-bool LinkButtonsClientStep(uint32_t keys)
+bool LinkButtonsClientStep(Emulator& emu, uint32_t keys)
 {
     if (!client.active || client.gone)
         return false;
@@ -921,7 +921,7 @@ bool LinkButtonsClientStep(uint32_t keys)
     if (!ClientWait(false, 30000))
         return false;
     ClientShowNext();
-    ClientPresent(client.platform == kGb);
+    ClientPresent(emu, client.platform == kGb);
     return true;
 }
 

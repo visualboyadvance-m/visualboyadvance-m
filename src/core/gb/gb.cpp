@@ -4949,7 +4949,7 @@ void GB::gbEmulate(int ticksToStop)
 #ifndef NO_LINK
     // Connected to a button press server: its game runs instead.
     if (LinkButtonsClientActive()) {
-        LinkButtonsClientFrame(true);
+        LinkButtonsClientFrame(*this, true);
         return;
     }
 #endif

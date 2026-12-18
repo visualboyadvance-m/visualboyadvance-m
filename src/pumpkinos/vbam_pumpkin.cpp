@@ -303,7 +303,7 @@ void PumpkinHost::DrawScreen(void) {
     wh = WinGetDisplayWindow();
     bmp = WinGetBitmap(wh);
     dst = (uint16_t*)BmpGetBits(bmp);
-    src = (const uint16_t*)g_pix;
+    src = (const uint16_t*)core->g_pix;
 
     x0 = ((int)screenWidth - emuWidth * scale) / 2;
     if (x0 < 0) x0 = 0;

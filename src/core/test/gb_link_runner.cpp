@@ -183,7 +183,6 @@ static void sleep_us(unsigned us) { usleep(us); }
 GB& CurrentGB();
 GBA& CurrentGBA();
 
-extern uint8_t* g_pix; // the GB/GBA framebuffer (gbaGlobals.cpp)
 
 // ---- System-callback stubs --------------------------------------------------
 
@@ -339,13 +338,13 @@ static void png_chunk(FILE* f, const char* type, const uint8_t* data, uint32_t l
 // The GB core draws a line into g_pix at a pitch of gbBorderLineSkip + 1
 // pixels, one row and one column in (gb_suite_runner's fb_px).
 static uint32_t fb_px(int x, int y) {
-    const uint32_t* fb = (const uint32_t*)g_pix;
+    const uint32_t* fb = (const uint32_t*)CurrentGB().g_pix;
     return fb[(CurrentGB().gbBorderLineSkip + 1) * (y + CurrentGB().gbBorderRowSkip + 1)
         + CurrentGB().gbBorderColumnSkip + x];
 }
 
 static void dump_png(const char* path) {
-    if (!g_pix)
+    if (!CurrentGB().g_pix)
         return;
     const uint32_t W = kW * 2, H = kH * 2;
     std::vector<uint8_t> raw((size_t)H * (1 + W * 3));
@@ -579,7 +578,7 @@ static void run_frames(long n) {
     for (long i = 0; i < n; ++i) {
         if (g_buttons_client) {
             pace_frame();
-            if (!LinkButtonsClientStep(g_joy_mask))
+            if (!LinkButtonsClientStep(CurrentGB(), g_joy_mask))
                 die("the button press server is gone");
             ++g_frame;
             continue;
@@ -1356,7 +1355,7 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             // The screen shows something, not one colour all over: in
             // button press mode, the server's frames arrive and are drawn.
             bool varied = false;
-            for (int y = 0; g_pix && y < (int)kH && !varied; ++y)
+            for (int y = 0; CurrentGB().g_pix && y < (int)kH && !varied; ++y)
                 for (int x = 0; x < (int)kW && !varied; ++x)
                     varied = ((fb_px(x, y) ^ fb_px(0, 0)) & 0xffffff) != 0;
             if (!varied)

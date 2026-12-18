@@ -139,11 +139,11 @@ static constexpr int kPixFirstRow = 1;
 // The visible frame, top-left pixel first, 4 bytes per pixel. With the shifts
 // set in main() each pixel is R, G, B, A in memory order.
 static void copy_framebuffer(uint8_t* dst) {
-    if (!g_pix) {
+    if (!(g_is_gb ? CurrentGB().g_pix : CurrentGBA().g_pix)) {
         std::memset(dst, 0, kFrameBytes);
         return;
     }
-    const uint32_t* src = (const uint32_t*)g_pix + kPixStride * kPixFirstRow;
+    const uint32_t* src = (const uint32_t*)(g_is_gb ? CurrentGB().g_pix : CurrentGBA().g_pix) + kPixStride * kPixFirstRow;
     uint8_t* out = dst;
     for (int y = 0; y < kH; ++y) {
         std::memcpy(out, src + kPixStride * y, 4 * kW);

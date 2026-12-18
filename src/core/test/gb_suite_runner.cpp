@@ -735,10 +735,9 @@ static std::string read_screen_text() {
 // against reference images with each channel masked to its top 5 bits
 // (& 0xF8F8F8) — that makes the comparison independent of how 5-bit
 // channels were expanded to 8 bits (X<<3 vs (X<<3)|(X>>2)).
-extern uint8_t* g_pix;  // shared GB/GBA framebuffer (gbaGlobals.h)
 
 static inline uint32_t fb_px(int x, int y) {
-    const uint32_t* fb = (const uint32_t*)g_pix;
+    const uint32_t* fb = (const uint32_t*)CurrentGB().g_pix;
     return fb[(CurrentGB().gbBorderLineSkip + 1) * (y + CurrentGB().gbBorderRowSkip + 1) +
               CurrentGB().gbBorderColumnSkip + x] & 0xF8F8F8u;
 }

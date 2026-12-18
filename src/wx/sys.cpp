@@ -105,7 +105,7 @@ void WxHost::SendScreen()
 {
 #ifndef NO_FFMPEG
     GameArea* ga = wxGetApp().frame->GetPanel();
-    if (ga) ga->AddFrame(g_pix);
+    if (ga) ga->AddFrame(ActivePix());
 #endif
 }
 
@@ -122,7 +122,7 @@ void WxHost::DrawScreen()
 #ifndef NO_FFMPEG
 
     if (ga)
-        ga->AddFrame(g_pix);
+        ga->AddFrame(ActivePix());
 
 #endif
 
@@ -149,13 +149,13 @@ void WxHost::DrawScreen()
         const int height = CurrentGB().gbRom ? 144 : 160;
         const int pitch  = (CurrentGB().gbRom ? 161 : 241) * (systemColorDepth / 8);
         vbam::wx::LuaInstance().RenderOverlay(
-            g_pix, width, height, pitch,
+            ActivePix(), width, height, pitch,
             systemColorDepth, systemRedShift, systemGreenShift, systemBlueShift);
     }
 #endif
 
     if (ga && ga->panel) {
-        ga->panel->DrawArea(&g_pix);
+        ga->panel->DrawArea(&ActivePix());
     }
 
 #ifdef ENABLE_LUA
@@ -1690,4 +1690,14 @@ GBA& CurrentGBA()
 {
     static GBA* gba = new GBA(&g_host_instance);
     return *gba;
+}
+
+uint8_t*& ActivePix()
+{
+    static uint8_t* none;
+    GameArea* ga = wxGetApp().frame ? wxGetApp().frame->GetPanel() : nullptr;
+    if (ga && ga->emusys)
+        return ga->emusys->g_pix;
+    none = nullptr;
+    return none;
 }

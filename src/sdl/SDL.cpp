@@ -2433,7 +2433,7 @@ int main(int argc, char** argv)
         CurrentGBA().g_paletteRAM = (uint8_t*)calloc(1, 0x400);
         CurrentGBA().g_vram = (uint8_t*)calloc(1, 0x20000);
         CurrentGBA().g_oam = (uint8_t*)calloc(1, 0x400);
-        g_pix = (uint8_t*)calloc(1, 4 * 241 * 162);
+        CurrentGBA().g_pix = (uint8_t*)calloc(1, 4 * 241 * 162);
         CurrentGBA().g_ioMem = (uint8_t*)calloc(1, 0x400);
 
         emulator = &CurrentGBA();
@@ -2726,9 +2726,9 @@ void SdlHost::DrawScreen()
 #endif
 
     if (ifbFunction)
-        ifbFunction(g_pix + srcPitch, srcPitch, sizeX, sizeY);
+        ifbFunction(emulator->g_pix + srcPitch, srcPitch, sizeX, sizeY);
 
-    filterFunction(g_pix + srcPitch, srcPitch, delta, screen, destPitch, sizeX, sizeY);
+    filterFunction(emulator->g_pix + srcPitch, srcPitch, delta, screen, destPitch, sizeX, sizeY);
 
     // No byte swizzling is needed for OpenGL: the 24/32-bit buffers are
     // already R,G,B[,X] in memory, which is exactly what GL_RGB/GL_RGBA with

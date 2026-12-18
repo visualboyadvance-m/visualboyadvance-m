@@ -151,7 +151,7 @@ void QtHost::SendScreen()
 {
 #ifndef NO_FFMPEG
     GameArea* ga = CurrentPanel();
-    if (ga) ga->AddFrame(g_pix);
+    if (ga) ga->AddFrame(ActivePix());
 #endif
 }
 
@@ -168,18 +168,18 @@ void QtHost::DrawScreen()
 
 #ifndef NO_FFMPEG
     if (ga)
-        ga->AddFrame(g_pix);
+        ga->AddFrame(ActivePix());
 #endif
 
     // FCEUX-style per-frame Lua hooks (no-ops without VBAM_ENABLE_LUA): run the
     // script's frame step and registerbefore() callbacks, and compose the gui.*
     // overlay into g_pix so every renderer shows it.
-    vbam::lua::LuaOnFrameBegin(g_pix, CurrentGB().gbRom ? 160 : 240, CurrentGB().gbRom ? 144 : 160,
+    vbam::lua::LuaOnFrameBegin(ActivePix(), CurrentGB().gbRom ? 160 : 240, CurrentGB().gbRom ? 144 : 160,
                                (CurrentGB().gbRom ? 161 : 241) * (systemColorDepth / 8), systemColorDepth,
                                systemRedShift, systemGreenShift, systemBlueShift);
 
     if (ga && ga->panel) {
-        ga->panel->DrawArea(&g_pix);
+        ga->panel->DrawArea(&ActivePix());
     }
 
     vbam::lua::LuaOnFrameEnd();
@@ -1600,4 +1600,14 @@ GBA& CurrentGBA()
 {
     static GBA* gba = new GBA(&g_host_instance);
     return *gba;
+}
+
+uint8_t*& ActivePix()
+{
+    static uint8_t* none;
+    GameArea* ga = CurrentPanel();
+    if (ga && ga->emusys)
+        return ga->emusys->g_pix;
+    none = nullptr;
+    return none;
 }

@@ -9,6 +9,8 @@
 #include <cstdint>
 #include <string>
 
+class Emulator;
+
 // Button press link mode (doc/link-protocol.md, "Button press mode").
 //
 // In the network link's usual mode, "link", each player's game runs on the
@@ -48,17 +50,17 @@ inline constexpr char kLinkButtonsHelperName[] = "vbam-link-host";
 
 // The client's side: true while connected to a button press server. The
 // game the frontend has loaded does not run then; the cores' emuMain hands
-// each frame to LinkButtonsClientFrame instead, which shows the server's in
-// the screen layout of the core that called (gb: the Game Boy's).
+// each frame to LinkButtonsClientFrame instead, which draws the server's into
+// the calling emulator's picture, in its layout (gb: the Game Boy's).
 bool LinkButtonsClientActive();
-void LinkButtonsClientFrame(bool gb);
+void LinkButtonsClientFrame(Emulator& emu, bool gb);
 
 // For tests: a client that sets lockstep before it connects has the server
 // run the game a frame at a time, when it asks (LinkButtonsClientStep), and
 // can read the game's memory (LinkButtonsClientPeek). Both return false when
 // the connection is gone.
 void SetLinkButtonsClientLockstep(bool lockstep);
-bool LinkButtonsClientStep(uint32_t keys);
+bool LinkButtonsClientStep(Emulator& emu, uint32_t keys);
 bool LinkButtonsClientPeek(uint32_t address, uint16_t length, uint8_t* out);
 
 #endif  // VBAM_CORE_GBA_LINKBUTTONS_H_

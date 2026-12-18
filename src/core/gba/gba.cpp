@@ -6238,7 +6238,7 @@ void GBA::GBAEmulate(int ticks)
 #ifndef NO_LINK
     // Connected to a button press server: its game runs instead.
     if (LinkButtonsClientActive()) {
-        LinkButtonsClientFrame(false);
+        LinkButtonsClientFrame(*this, false);
         return;
     }
 #endif

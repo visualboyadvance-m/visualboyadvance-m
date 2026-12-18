@@ -18,7 +18,6 @@ uint8_t* g_bios = 0;
 
 
 
-uint8_t* g_pix = 0;
 
 
 

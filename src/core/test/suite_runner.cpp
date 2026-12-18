@@ -584,11 +584,11 @@ static void copy_framebuffer(uint8_t* dst) {
     // column — see `uint32_t* dest = g_pix + 241 * (VCOUNT + 1)` in gba.cpp.
     // We copy the visible 240×160 region row-by-row, skipping the leading
     // padding row and the trailing-column padding byte.
-    if (!g_pix) {
+    if (!CurrentGBA().g_pix) {
         std::memset(dst, 0, kFrameBytes);
         return;
     }
-    const uint32_t* src_rows = (const uint32_t*)g_pix + 241 /* skip pad row */;
+    const uint32_t* src_rows = (const uint32_t*)CurrentGBA().g_pix + 241 /* skip pad row */;
     uint8_t* out = dst;
     for (int y = 0; y < kGbaPixH; ++y) {
         std::memcpy(out, src_rows + 241 * y, 4 * kGbaPixW);

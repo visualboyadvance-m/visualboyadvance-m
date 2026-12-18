@@ -1557,8 +1557,8 @@ void GameArea::OnIdle()
     }
 
     if (!paused && panel) {
-        if (!g_pix) {
-            vbam::LogDebug(QStringLiteral("g_pix is NULL, skipping emulation frame"));
+        if (!ActivePix()) {
+            vbam::LogDebug(QStringLiteral("ActivePix() is NULL, skipping emulation frame"));
             return;
         }
 
