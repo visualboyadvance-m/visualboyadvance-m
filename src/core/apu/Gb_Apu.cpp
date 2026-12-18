@@ -2,6 +2,8 @@
 
 #include "core/apu/Gb_Apu.h"
 
+#include <string.h>
+
 /* Copyright (C) 2003-2007 Shay Green. This module is free software; you
 can redistribute it and/or modify it under the terms of the GNU Lesser
 General Public License as published by the Free Software Foundation; either
@@ -176,6 +178,9 @@ void Gb_Apu::set_tempo( double t )
 
 Gb_Apu::Gb_Apu()
 {
+	// All of them: reset() leaves the second wave bank, which only AGB mode
+	// writes, and it is saved in states.
+	memset( regs, 0, sizeof regs );
 	wave.wave_ram = &regs [wave_ram - start_addr];
 
 	oscs [0] = &square1;

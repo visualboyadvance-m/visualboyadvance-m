@@ -3503,7 +3503,7 @@ void GB::gbReset()
     // clean Pix
     if (g_pix != NULL) {
         free(g_pix);
-        g_pix = (uint8_t *)malloc(kGBPixSize);
+        g_pix = (uint8_t *)calloc(1, kGBPixSize);
     }
     // Post-boot VRAM: zeros plus the boot ROM's Nintendo logo tiles.
     if (gbVram != NULL) {
