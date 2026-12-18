@@ -2,7 +2,7 @@
 
 #include "core/gba/gbaGlobals.h"
 
-void mode5RenderLine()
+void GBA::mode5RenderLine()
 {
     if (DISPCNT & 0x0080) {
         for (int x = 0; x < 240; x++) {
@@ -76,7 +76,7 @@ void mode5RenderLine()
     }
 }
 
-void mode5RenderLineNoWindow()
+void GBA::mode5RenderLineNoWindow()
 {
     if (DISPCNT & 0x0080) {
         for (int x = 0; x < 240; x++) {
@@ -188,7 +188,7 @@ void mode5RenderLineNoWindow()
     }
 }
 
-void mode5RenderLineAll()
+void GBA::mode5RenderLineAll()
 {
     if (DISPCNT & 0x0080) {
         for (int x = 0; x < 240; x++) {

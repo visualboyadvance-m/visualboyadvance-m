@@ -101,7 +101,7 @@
 #  ifdef _WIN32
 #    define WIN32_LEAN_AND_MEAN
 #    include <windows.h>
-void vbam_dbg_trace(int cat, const char* tag, long long cyc, int extra) {
+void GBA::vbam_dbg_trace(int cat, const char* tag, long long cyc, int extra) {
     const char* prefix = (cat == VBAM_CAT_IRQ) ? "[IRQ]"
                        : (cat == VBAM_CAT_SIO) ? "[SIO]"
                        :                         "[HB]";
@@ -120,7 +120,7 @@ void vbam_dbg_trace(int cat, const char* tag, long long cyc, int extra) {
 // authoritative answer for that category (even if the legacy var is
 // also set). If the per-category var is unset, fall back to the legacy
 // var for HB and IRQ only; SIO has no legacy alias.
-static int vbam_dbg_trace_cat_enabled(int cat) {
+int GBA::vbam_dbg_trace_cat_enabled(int cat) {
     static int cached_hb  = -1;
     static int cached_irq = -1;
     static int cached_sio = -1;
@@ -158,7 +158,7 @@ static int vbam_dbg_trace_cat_enabled(int cat) {
     }
     return *slot;
 }
-void vbam_dbg_trace(int cat, const char* tag, long long cyc, int extra) {
+void GBA::vbam_dbg_trace(int cat, const char* tag, long long cyc, int extra) {
     if (!vbam_dbg_trace_cat_enabled(cat)) return;
     const char* prefix = (cat == VBAM_CAT_IRQ) ? "[IRQ]"
                        : (cat == VBAM_CAT_SIO) ? "[SIO]"
@@ -170,14 +170,8 @@ void vbam_dbg_trace(int cat, const char* tag, long long cyc, int extra) {
 #endif
 
 extern int emulating;
-bool debugger = false;
 
-int SWITicks = 0;
-int IRQTicks = 0;
-// "Recent IRQ" window: counts down after CPUInterrupt fires. While > 0,
-// the next IRQ delivery uses a shorter delay (real HW: back-to-back
-// IRQs in tight handler loops have minimal inter-IRQ latency).
-int IRQRecentTicks = 0;
+
 
 // LCD HDraw phase length: where the per-line HBlank event (DISPSTAT flag,
 // HBlank DMA trigger, IRQ-raise chain, scanline render) fires. Hardware
@@ -193,87 +187,29 @@ static constexpr int kRomBufferSize = SIZE_ROM;
 static constexpr int kRomBufferSize = SIZE_ROM * 4;
 #endif
 
-static int lcdHDrawLen()
+int GBA::lcdHDrawLen()
 {
     return 1008;
 }
 
 
-uint32_t mastercode = 0;
-int layerEnableDelay = 0;
-bool busPrefetch = false;
-bool busPrefetchEnable = false;
-uint32_t busPrefetchCount = 0;
-// Fractional prefetcher progress (see busPrefetchRomFloor in gbaCpu.h):
-// busPrefetchAccum holds the cycles the prefetcher got into its next
-// halfword during the current instruction's surplus; the CPU cores hand
-// it off to busPrefetchHalfwords at the start of the next instruction,
-// where a cart-bus data access turns it into an abort stall
-// (busPrefetchRomStall).
-int busPrefetchHalfwords = 0;
-int busPrefetchAccum = 0;
-// Persistent prefetch-buffer depth carry (mGBA lastPrefetchedPc model): the
-// fractional prefetch progress each ROM code-fetch leaves behind accumulates
-// here instead of being discarded, and completes an extra buffered halfword
-// once it reaches a full sequential fetch. Reset wherever busPrefetchCount is
-// hard-reset (branches, cart-bus data aborts, prefetch disable).
-int busPrefetchFrac = 0;
-int cpuDmaTicksToUpdate = 0;
-int cpuDmaCount = 0;
-bool cpuDmaRunning = false;
-uint32_t cpuDmaPC = 0;
-int dummyAddress = 0;
-uint32_t cpuDmaLatchData[4];
-uint32_t cpuDmaBusValue = 0;
-// PC of the instruction pending when the last DMA ran: the DMA's last
-// bus word is visible to open-bus reads for exactly one instruction
-// slot after the transfer (the reading pc sits one instruction width
-// past this one).
-uint32_t g_dmaOpenBusPC = 0xFFFFFFFF;
-// Attribution the generic doDMA path added to cpuAbsCycle for the current
-// transfer; the event-triggered charging revokes it (see the unified-clock
-// stall block).
-int g_dmaEventAttrib = 0;
-// Absolute-time (cpuAbsCycle-domain) stamp of the pending HBlank-DMA
-// activation, for the open-bus visibility window.
-int64_t g_hdmaActAbs = -1;
-// DMA3 video capture (start timing 3) is latched at the end of line 162.
-// While latched, lines 2..161 each trigger one transfer and line 162 clears
-// DMA3's enable bit; a capture armed mid-frame starts with the next frame.
-bool g_dma3VideoRunning = false;
-// Event-batch bookkeeping for the DMA bus-release window: g_eventBatchId
-// increments at each event service; a DMA that ran during event processing
-// tags the batch, and an open-bus read early in that batch (within the
-// bus-release window) still observes the DMA's last bus value.
-uint64_t g_eventBatchId = 0;
-uint64_t g_dmaFireBatchId = ~0ull;
-// Set when a DMA transfer ran; the first subsequent cart-bus access is
-// forced non-sequential (the DMA disturbed the cart address latch).
-bool g_dmaBrokeBurst = false;
-// Overshoot of the instruction in flight across the last event boundary.
-int g_eventBatchOvershoot = 0;
-// Set by CPUCheckDMA for event-triggered (HBlank/VBlank) DMA dispatch:
-// the DMA's bus grant waits for the in-flight instruction to complete.
-bool g_dmaEventTriggered = false;
-// Set by CPUCheckDMA() for a transfer started by a write to its control
-// register (start timing "immediately"): see the end of doDMA().
-static bool g_dmaRegisterArmed = false;
-// The first post-DMA fetch slipped in before the DMA's bus grant; the
-// burst break applies to the following cart access instead.
-bool g_dmaBreakSkipOne = false;
 
 
 
-// PPU/CPU VRAM bus contention. During active display the PPU fetches BG
-// tile, map and affine data over the VRAM bus; a CPU access to the same
-// region is held until the PPU releases it. bgFetchMask records which of the
-// 32 fetch slots the PPU occupies for the current DISPCNT configuration;
-// vramContentionCycles accumulates the stall for the in-flight instruction.
-// See gbaInline.h for computeVramContentionStall/chargeVramContention. This is
-// what lets games that race a VRAM write against the PPU fetch pattern (e.g.
-// the Madden coin-toss screen) compose correctly.
-unsigned bgFetchMask = 0;
-int vramContentionCycles = 0;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 const uint16_t kVramFetchSlots[32] = {
     VRAM_FETCH_T4(0) | VRAM_FETCH_AFF3,
@@ -310,7 +246,7 @@ const uint16_t kVramFetchSlots[32] = {
     VRAM_FETCH_T8(3) | VRAM_FETCH_AFF2 | VRAM_FETCH_BMP,
 };
 
-static unsigned computeBgFetchMask(uint16_t dispcnt) {
+unsigned GBA::computeBgFetchMask(uint16_t dispcnt) {
     if (dispcnt & 0x0080) return 0;
     unsigned mask = 0;
     const unsigned mode = dispcnt & 7;
@@ -348,92 +284,27 @@ static unsigned computeBgFetchMask(uint16_t dispcnt) {
 const uint32_t cpuDmaSrcMask[4] = { 0x07ffffff, 0x0fffffff, 0x0fffffff, 0x0fffffff };
 const uint32_t cpuDmaDstMask[4] = { 0x07ffffff, 0x07ffffff, 0x07ffffff, 0x0fffffff };
 
-bool cpuBreakLoop = false;
-int cpuNextEvent = 0;
 
-bool intState = false;
-bool stopState = false;
-bool holdState = false;
-int holdType = 0;
-// Cycle of the most recent live DISPSTAT read -- see gbaInline.h.
-// Explicit "armed" boolean rather than an INT64_MIN sentinel: avoids any
-// compiler-specific edge case around min-value sentinels (MSVC has been
-// particular historically about how `-9223372036854775808` is parsed as
-// negative-of-positive vs true negative literal). All arithmetic on the
-// cycle stamp happens on always-positive values.
-int64_t g_lastDispstatPollCycle = 0;
-bool    g_haveLastDispstatPoll  = false;
-bool cpuSramEnabled = true;
-bool cpuFlashEnabled = true;
-bool cpuEEPROMEnabled = true;
-bool cpuEEPROMSensorEnabled = false;
 
-uint32_t cpuPrefetch[2];
 
-int cpuTotalTicks = 0;
-// Monotonically-increasing absolute cycle count across the whole run.
-// Unlike cpuTotalTicks (which is reset to 0 at each dispatch boundary),
-// cpuAbsCycle accumulates forever. This gives live-read code, the
-// scheduler, and the new timer-model a single wall-clock source so
-// cycles between a "force-dispatch" TMxCNT_H write and the subsequent
-// live read aren't lost. Updated wherever cpuTotalTicks is.
-int64_t cpuAbsCycle = 0;
-// Absolute cycle at the start of the most recent HBlank-IRQ flag raise
-// (i.e. when DISPSTAT bit 1 was set during a scanline). Used by the
-// DISPCNT write handler to detect "spillover" cases where the HBlank
-// IRQ handler ran past the end of HBlank into HDraw of the next line --
-// in that case the write should be treated as if it had happened during
-// the original line's HBlank for BG-enable-delay-latch purposes.
-int64_t hblankIrqRaiseAbsCycle = -1;
-int hblankIrqRaiseVCount = -1;
-// cpuAbsCycle of the most recent live DISPSTAT read that observed the
-// HBlank flag set. A DISPCNT-enable write whose IRQ handler busy-waited
-// on the HBlank flag (`while (DISPSTAT & LCDC_HBL_FLAG)`) will have polled
-// after the current line's HBlank-IRQ raise; an "immediate" handler that
-// writes DISPCNT without polling will not. This distinction is physical
-// and latency-independent, unlike cycSinceIrq (which bakes in the IRQ
-// delivery latency). Used to classify the mid-frame BG-enable latch delay
-// and the wait+enable glitch in the video "Layer toggle 2" test.
-int64_t lastHblankPollCycle = -1;
-// Sub-cycle DISPSTAT alignment: cpuAbsCycle at which the next lcdTicks
-// transition is scheduled. When a DISPSTAT read happens after this
-// boundary but before the dispatch loop has processed the event, the
-// live read returns the post-transition value (HBlank flip / VCOUNT
-// advance) so polling loops detect the bit flip at the exact cycle
-// real HW would. Updated whenever lcdTicks is set/added.
-int64_t lcdNextEventAbsCycle = 0;
-// Wait+enable BG-glitch tracking. Set when a wait+enable HBlank-IRQ
-// handler writes DISPCNT during early HDraw of the next scanline.
-// Applied at render time as a per-pixel SPLICE: pixels left of the
-// computed splice column keep the backdrop output of the normal
-// render; pixels right of it are taken from a second BG-enabled
-// render. This avoids cross-call layerEnable state leakage.
-int pendingBgGlitchBits = 0;
-int pendingBgGlitchVCount = -1;
-int pendingBgGlitchSpliceCol = 0;
-// VCount of the most recent DISPCNT write that DISABLED a BG bit.
-// The wait+enable glitch only fires on real HW when the BG-enable
-// latch is still mid-drain from a recent disable (write line within
-// 2 of last disable).
-int lastBgDisableVCount = -100;
-// For each timer, the absolute cycle at which start(0->1) on TMxCNT_H last
-// happened, plus the reload value latched into the counter at that moment.
-// Live-reads compute counter = (reloadAtEnable + cycles_since_enable) mod
-// 0x10000 against these. Unset (and irrelevant) when the timer is off.
-int64_t timerEnableAbsCycle[4] = {0, 0, 0, 0};
-uint16_t timerReloadAtEnable[4] = {0, 0, 0, 0};
-// Absolute cycle of a TMxCNT_H disable write. The eager loop only
-// refreshes TMxD at dispatch boundaries, so the value it leaves behind
-// when a timer stops can be stale by up to the width of the stopping
-// instruction; the freeze must instead be computed from the live model
-// at the write commit point (see the disable paths in applyTimer).
-int64_t timerDisableAbsCycle[4] = {0, 0, 0, 0};
+
+
+
+
+
+
+
+
+
+
+
+
 // GBA timers with prescale > 1 tick on a free-running global prescaler: the
 // first tick after enable lands on the next prescale-aligned absolute cycle,
 // not a full prescale period after the enable. timerPhaseBias calibrates our
 // cycle-attribution skew (relative to hardware) at the enable instant, mod
 // the prescale period. Temporary env knob VBAM_TIMER_PHASE for sweeping.
-static int timerPhaseBias()
+int GBA::timerPhaseBias()
 {
     static int v = [] {
         const char* e = getenv("VBAM_TIMER_PHASE");
@@ -447,7 +318,7 @@ static int timerPhaseBias()
 // the timer count-up tests, whose free-running-prescaler phases observe
 // this segment mod the prescale period; includes the halted-wake entry
 // discount absorbed back into this residual.
-static int haltWakeCycles()
+int GBA::haltWakeCycles()
 {
     static int v = [] {
         const char* e = getenv("VBAM_HALT_WAKE");
@@ -455,25 +326,8 @@ static int haltWakeCycles()
     }();
     return v;
 }
-// Pending post-handler charge armed by a halt-wake IRQ delivery; applied at
-// the handler's exception return (armIrqEnable false->true transition).
-static int pendingWakeCharge = 0;
-// True while the innermost CPUUpdateFlags call originates from a real
-// mode switch (exception entry/return), as opposed to an MSR that only
-// alters flags/IRQ-disable within the current mode. Lets the halt-wake
-// epilogue charge distinguish a handler's true exception return from a
-// mid-handler nested-IRQ MSR enable.
-static bool cpuModeSwitching = false;
-// A kSchedIrq dispatch that found IF&IE pending but could not deliver
-// (CPSR I-flag set inside a handler, or IME off) means the hardware IRQ
-// synchronization delay has already elapsed while delivery was blocked.
-// When the block lifts (exception return / IME write), the pending IRQ
-// is taken with only the short re-synchronization latency below (2, the
-// value at which every chained configuration of the suite's Timer
-// count-up tests matches hardware), not a fresh full delivery delay.
-//
-static bool irqDelayMatured = false;
-static int irqMaturedDelay()
+
+int GBA::irqMaturedDelay()
 {
     static int v = [] {
         const char* e = getenv("VBAM_IRQ_RETURN");
@@ -481,18 +335,11 @@ static int irqMaturedDelay()
     }();
     return v;
 }
-// Period-1 enable edge case: a timer enabled with reload 0xFFFF (prescale 1)
-// overflows one cycle after enable, BEFORE a back-to-back reload rewrite
-// commits. The IRQ comes from that first overflow while the counter's zero
-// anchor is the second overflow (with the new reload), so the handler sees
-// the counter one tick lower than the normal IRQ latency. Armed per timer
-// at enable, consumed at the first overflow.
-uint8_t timerPeriod1Armed = 0;
 // ARM exception-entry cost charged inside CPUInterrupt (the rest of the
 // total hardware IRQ latency is the scheduled delay in CPUTestIRQ; the
 // split keeps the total constant while moving the preemption point
 // earlier).
-static int irqEntryCost()
+int GBA::irqEntryCost()
 {
     static int v = [] {
         const char* e = getenv("VBAM_IRQ_ENTRY");
@@ -507,7 +354,7 @@ static int irqEntryCost()
 // on the commit cycle itself before it stops (sharp calibration optimum
 // -- the suite's short-period count-up configs freeze exactly on period
 // boundaries).
-static int timerFreezeOffset()
+int GBA::timerFreezeOffset()
 {
     static int v = [] {
         const char* e = getenv("VBAM_TIMER_FREEZE");
@@ -519,7 +366,7 @@ static int timerFreezeOffset()
 // Subtracting this from the first countdown period aligns the first tick to
 // the global prescaler edge; adding it to a live-read's elapsed time anchors
 // the read to the same edge.
-int gbaTimerEnablePhase(int n)
+int GBA::gbaTimerEnablePhase(int n)
 {
     int prescale;
     switch (n) {
@@ -534,82 +381,41 @@ int gbaTimerEnablePhase(int n)
                  & (((int64_t)1 << prescale) - 1));
 }
 #ifdef PROFILING
-int profilingTicks = 0;
-int profilingTicksReload = 0;
-static profile_segment* profilSegment = NULL;
+
 #endif
 
 #ifdef VBAM_ENABLE_DEBUGGER
-uint8_t freezeWorkRAM[SIZE_WRAM];
-uint8_t freezeInternalRAM[SIZE_IRAM];
-uint8_t freezeVRAM[0x18000];
-uint8_t freezePRAM[SIZE_PRAM];
-uint8_t freezeOAM[SIZE_OAM];
-bool debugger_last;
+
+
+
 #endif
 
-int lcdTicks = (coreOptions.useBios && !coreOptions.skipBios) ? 1008 : 208;
-uint8_t timerOnOffDelay = 0;
-uint16_t timer0Value = 0;
-bool timer0On = false;
-int timer0Ticks = 0;
-int timer0Reload = 0;
-int timer0ClockReload = 0;
-uint16_t timer1Value = 0;
-bool timer1On = false;
-int timer1Ticks = 0;
-int timer1Reload = 0;
-int timer1ClockReload = 0;
-uint16_t timer2Value = 0;
-bool timer2On = false;
-int timer2Ticks = 0;
-int timer2Reload = 0;
-int timer2ClockReload = 0;
-uint16_t timer3Value = 0;
-bool timer3On = false;
-int timer3Ticks = 0;
-int timer3Reload = 0;
-int timer3ClockReload = 0;
-uint32_t dma0Source = 0;
-uint32_t dma0Dest = 0;
-uint32_t dma1Source = 0;
-uint32_t dma1Dest = 0;
-uint32_t dma2Source = 0;
-uint32_t dma2Dest = 0;
-uint32_t dma3Source = 0;
-uint32_t dma3Dest = 0;
-// Counts latched at the moment DMAxCTL is written with the enable bit set.
-// GBA hardware latches source, destination, *and* count when a transfer is
-// scheduled, so later writes to DMAxCNT_L from an IRQ handler do not affect
-// a queued vblank/hblank DMA. Using the live DMxCNT_L register at run time
-// lets such writes corrupt the queued count (observed as partial portrait
-// tile copies in Sangokushi Eiketsuden).
-uint32_t dma0Count = 0;
-uint32_t dma1Count = 0;
-uint32_t dma2Count = 0;
-uint32_t dma3Count = 0;
-void (*cpuSaveGameFunc)(uint32_t, uint8_t) = flashSaveDecide;
-void (*renderLine)() = mode0RenderLine;
-bool fxOn = false;
-bool windowOn = false;
-// Per-window vertical activation state. Set true when VCOUNT reaches
-// WINxV's Y1 (top), cleared when VCOUNT reaches Y2 (bottom). Persists
-// across scanlines AND across frames -- if Y2 is offscreen (> 227) the
-// window stays active indefinitely until Y2 is finally reached on some
-// future frame. This is the "window offscreen reset" hardware quirk.
-bool winYActive0 = false;
-bool winYActive1 = false;
-int frameCount = 0;
-char g_buffer[1024];
-uint32_t lastTime = 0;
-int g_count = 0;
 
-int capture = 0;
-int capturePrevious = 0;
-int captureNumber = 0;
 
-int armOpcodeCount = 0;
-int thumbOpcodeCount = 0;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 const int TIMER_TICKS[4] = {
     0,
@@ -625,412 +431,23 @@ const uint8_t gamepakWaitState0[2] = { 2, 1 };
 const uint8_t gamepakWaitState1[2] = { 4, 1 };
 const uint8_t gamepakWaitState2[2] = { 8, 1 };
 
-uint8_t memoryWait[16] = { 0, 0, 2, 0, 0, 0, 0, 0, 4, 4, 4, 4, 4, 4, 4, 0 };
-uint8_t memoryWait32[16] = { 0, 0, 5, 0, 0, 1, 1, 0, 7, 7, 9, 9, 13, 13, 4, 0 };
-uint8_t memoryWaitSeq[16] = { 0, 0, 2, 0, 0, 0, 0, 0, 2, 2, 4, 4, 8, 8, 4, 0 };
-uint8_t memoryWaitSeq32[16] = { 0, 0, 5, 0, 0, 1, 1, 0, 5, 5, 9, 9, 17, 17, 4, 0 };
 
-GBAMatrix_t stateMatrix;
 
-// The videoMemoryWait constants are used to add some waitstates
-// if the opcode access video memory data outside of vblank/hblank
-// It seems to happen on only one ticks for each pixel.
-// Not used for now (too problematic with current code).
-//const uint8_t videoMemoryWait[16] =
-//  {0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-uint8_t biosProtected[4];
+
 
 #ifdef WORDS_BIGENDIAN
-bool cpuBiosSwapped = false;
 #endif
 
-uint32_t myROM[] = {
-    0xEA000006,
-    0xEA000093,
-    0xEA000006,
-    0x00000000,
-    0x00000000,
-    0x00000000,
-    0xEA000088,
-    0x00000000,
-    0xE3A00302,
-    0xE1A0F000,
-    0xE92D5800,
-    0xE55EC002,
-    0xE28FB03C,
-    0xE79BC10C,
-    0xE14FB000,
-    0xE92D0800,
-    0xE20BB080,
-    0xE38BB01F,
-    0xE129F00B,
-    0xE92D4004,
-    0xE1A0E00F,
-    0xE12FFF1C,
-    0xE8BD4004,
-    0xE3A0C0D3,
-    0xE129F00C,
-    0xE8BD0800,
-    0xE169F00B,
-    0xE8BD5800,
-    0xE1B0F00E,
-    0x0000009C,
-    0x0000009C,
-    0x0000009C,
-    0x0000009C,
-    0x000001F8,
-    0x000001F0,
-    0x000000AC,
-    0x000000A0,
-    0x000000FC,
-    0x00000168,
-    0xE12FFF1E,
-    0xE1A03000,
-    0xE1A00001,
-    0xE1A01003,
-    0xE2113102,
-    0x42611000,
-    0xE033C040,
-    0x22600000,
-    0xE1B02001,
-    0xE15200A0,
-    0x91A02082,
-    0x3AFFFFFC,
-    0xE1500002,
-    0xE0A33003,
-    0x20400002,
-    0xE1320001,
-    0x11A020A2,
-    0x1AFFFFF9,
-    0xE1A01000,
-    0xE1A00003,
-    0xE1B0C08C,
-    0x22600000,
-    0x42611000,
-    0xE12FFF1E,
-    0xE92D0010,
-    0xE1A0C000,
-    0xE3A01001,
-    0xE1500001,
-    0x81A000A0,
-    0x81A01081,
-    0x8AFFFFFB,
-    0xE1A0000C,
-    0xE1A04001,
-    0xE3A03000,
-    0xE1A02001,
-    0xE15200A0,
-    0x91A02082,
-    0x3AFFFFFC,
-    0xE1500002,
-    0xE0A33003,
-    0x20400002,
-    0xE1320001,
-    0x11A020A2,
-    0x1AFFFFF9,
-    0xE0811003,
-    0xE1B010A1,
-    0xE1510004,
-    0x3AFFFFEE,
-    0xE1A00004,
-    0xE8BD0010,
-    0xE12FFF1E,
-    0xE0010090,
-    0xE1A01741,
-    0xE2611000,
-    0xE3A030A9,
-    0xE0030391,
-    0xE1A03743,
-    0xE2833E39,
-    0xE0030391,
-    0xE1A03743,
-    0xE2833C09,
-    0xE283301C,
-    0xE0030391,
-    0xE1A03743,
-    0xE2833C0F,
-    0xE28330B6,
-    0xE0030391,
-    0xE1A03743,
-    0xE2833C16,
-    0xE28330AA,
-    0xE0030391,
-    0xE1A03743,
-    0xE2833A02,
-    0xE2833081,
-    0xE0030391,
-    0xE1A03743,
-    0xE2833C36,
-    0xE2833051,
-    0xE0030391,
-    0xE1A03743,
-    0xE2833CA2,
-    0xE28330F9,
-    0xE0000093,
-    0xE1A00840,
-    0xE12FFF1E,
-    0xE3A00001,
-    0xE3A01001,
-    0xE92D4010,
-    0xE3A03000,
-    0xE3A04001,
-    0xE3500000,
-    0x1B000004,
-    0xE5CC3301,
-    0xEB000002,
-    0x0AFFFFFC,
-    0xE8BD4010,
-    0xE12FFF1E,
-    0xE3A0C301,
-    0xE5CC3208,
-    0xE15C20B8,
-    0xE0110002,
-    0x10222000,
-    0x114C20B8,
-    0xE5CC4208,
-    0xE12FFF1E,
-    0xE92D500F,
-    0xE3A00301,
-    0xE1A0E00F,
-    0xE510F004,
-    0xE8BD500F,
-    0xE25EF004,
-    0xE59FD044,
-    0xE92D5000,
-    0xE14FC000,
-    0xE10FE000,
-    0xE92D5000,
-    0xE3A0C302,
-    0xE5DCE09C,
-    0xE35E00A5,
-    0x1A000004,
-    0x05DCE0B4,
-    0x021EE080,
-    0xE28FE004,
-    0x159FF018,
-    0x059FF018,
-    0xE59FD018,
-    0xE8BD5000,
-    0xE169F00C,
-    0xE8BD5000,
-    0xE25EF004,
-    0x03007FF0,
-    0x09FE2000,
-    0x09FFC000,
-    0x03007FE0
-};
 
-variable_desc saveGameStruct[] = {
-    { &DISPCNT, sizeof(uint16_t) },
-    { &DISPSTAT, sizeof(uint16_t) },
-    { &VCOUNT, sizeof(uint16_t) },
-    { &BG0CNT, sizeof(uint16_t) },
-    { &BG1CNT, sizeof(uint16_t) },
-    { &BG2CNT, sizeof(uint16_t) },
-    { &BG3CNT, sizeof(uint16_t) },
-    { &BG0HOFS, sizeof(uint16_t) },
-    { &BG0VOFS, sizeof(uint16_t) },
-    { &BG1HOFS, sizeof(uint16_t) },
-    { &BG1VOFS, sizeof(uint16_t) },
-    { &BG2HOFS, sizeof(uint16_t) },
-    { &BG2VOFS, sizeof(uint16_t) },
-    { &BG3HOFS, sizeof(uint16_t) },
-    { &BG3VOFS, sizeof(uint16_t) },
-    { &BG2PA, sizeof(uint16_t) },
-    { &BG2PB, sizeof(uint16_t) },
-    { &BG2PC, sizeof(uint16_t) },
-    { &BG2PD, sizeof(uint16_t) },
-    { &BG2X_L, sizeof(uint16_t) },
-    { &BG2X_H, sizeof(uint16_t) },
-    { &BG2Y_L, sizeof(uint16_t) },
-    { &BG2Y_H, sizeof(uint16_t) },
-    { &BG3PA, sizeof(uint16_t) },
-    { &BG3PB, sizeof(uint16_t) },
-    { &BG3PC, sizeof(uint16_t) },
-    { &BG3PD, sizeof(uint16_t) },
-    { &BG3X_L, sizeof(uint16_t) },
-    { &BG3X_H, sizeof(uint16_t) },
-    { &BG3Y_L, sizeof(uint16_t) },
-    { &BG3Y_H, sizeof(uint16_t) },
-    { &WIN0H, sizeof(uint16_t) },
-    { &WIN1H, sizeof(uint16_t) },
-    { &WIN0V, sizeof(uint16_t) },
-    { &WIN1V, sizeof(uint16_t) },
-    { &WININ, sizeof(uint16_t) },
-    { &WINOUT, sizeof(uint16_t) },
-    { &MOSAIC, sizeof(uint16_t) },
-    { &BLDMOD, sizeof(uint16_t) },
-    { &COLEV, sizeof(uint16_t) },
-    { &COLY, sizeof(uint16_t) },
-    { &DM0SAD_L, sizeof(uint16_t) },
-    { &DM0SAD_H, sizeof(uint16_t) },
-    { &DM0DAD_L, sizeof(uint16_t) },
-    { &DM0DAD_H, sizeof(uint16_t) },
-    { &DM0CNT_L, sizeof(uint16_t) },
-    { &DM0CNT_H, sizeof(uint16_t) },
-    { &DM1SAD_L, sizeof(uint16_t) },
-    { &DM1SAD_H, sizeof(uint16_t) },
-    { &DM1DAD_L, sizeof(uint16_t) },
-    { &DM1DAD_H, sizeof(uint16_t) },
-    { &DM1CNT_L, sizeof(uint16_t) },
-    { &DM1CNT_H, sizeof(uint16_t) },
-    { &DM2SAD_L, sizeof(uint16_t) },
-    { &DM2SAD_H, sizeof(uint16_t) },
-    { &DM2DAD_L, sizeof(uint16_t) },
-    { &DM2DAD_H, sizeof(uint16_t) },
-    { &DM2CNT_L, sizeof(uint16_t) },
-    { &DM2CNT_H, sizeof(uint16_t) },
-    { &DM3SAD_L, sizeof(uint16_t) },
-    { &DM3SAD_H, sizeof(uint16_t) },
-    { &DM3DAD_L, sizeof(uint16_t) },
-    { &DM3DAD_H, sizeof(uint16_t) },
-    { &DM3CNT_L, sizeof(uint16_t) },
-    { &DM3CNT_H, sizeof(uint16_t) },
-    { &TM0D, sizeof(uint16_t) },
-    { &TM0CNT, sizeof(uint16_t) },
-    { &TM1D, sizeof(uint16_t) },
-    { &TM1CNT, sizeof(uint16_t) },
-    { &TM2D, sizeof(uint16_t) },
-    { &TM2CNT, sizeof(uint16_t) },
-    { &TM3D, sizeof(uint16_t) },
-    { &TM3CNT, sizeof(uint16_t) },
-    { &P1, sizeof(uint16_t) },
-    { &IE, sizeof(uint16_t) },
-    { &IF, sizeof(uint16_t) },
-    { &IME, sizeof(uint16_t) },
-    { &holdState, sizeof(bool) },
-    { &holdType, sizeof(int) },
-    { &lcdTicks, sizeof(int) },
-    { &timer0On, sizeof(bool) },
-    { &timer0Ticks, sizeof(int) },
-    { &timer0Reload, sizeof(int) },
-    { &timer0ClockReload, sizeof(int) },
-    { &timer1On, sizeof(bool) },
-    { &timer1Ticks, sizeof(int) },
-    { &timer1Reload, sizeof(int) },
-    { &timer1ClockReload, sizeof(int) },
-    { &timer2On, sizeof(bool) },
-    { &timer2Ticks, sizeof(int) },
-    { &timer2Reload, sizeof(int) },
-    { &timer2ClockReload, sizeof(int) },
-    { &timer3On, sizeof(bool) },
-    { &timer3Ticks, sizeof(int) },
-    { &timer3Reload, sizeof(int) },
-    { &timer3ClockReload, sizeof(int) },
-    { &dma0Source, sizeof(uint32_t) },
-    { &dma0Dest, sizeof(uint32_t) },
-    { &dma1Source, sizeof(uint32_t) },
-    { &dma1Dest, sizeof(uint32_t) },
-    { &dma2Source, sizeof(uint32_t) },
-    { &dma2Dest, sizeof(uint32_t) },
-    { &dma3Source, sizeof(uint32_t) },
-    { &dma3Dest, sizeof(uint32_t) },
-    { &fxOn, sizeof(bool) },
-    { &windowOn, sizeof(bool) },
-    { &N_FLAG, sizeof(bool) },
-    { &C_FLAG, sizeof(bool) },
-    { &Z_FLAG, sizeof(bool) },
-    { &V_FLAG, sizeof(bool) },
-    { &armState, sizeof(bool) },
-    { &armIrqEnable, sizeof(bool) },
-    { &armNextPC, sizeof(uint32_t) },
-    { &armMode, sizeof(int) },
-    { &coreOptions.saveType, sizeof(int) },
-    { NULL, 0 }
-};
 
-// The timing state a state from version 13 on also holds: the event
-// scheduler, the absolute cycle counter and what is stamped from it, the
-// prefetch, the DMA, timer and IRQ bookkeeping, and the renderer's latched
-// affine and window state. Without it a loaded state ran a few cycles
-// differently from the same game played straight through, which a link
-// that rolls back to correct a guess cannot have: the replay must be the
-// same game.
-extern uint32_t g_line0[240];
-extern uint32_t g_line1[240];
-extern uint32_t g_line2[240];
-extern uint32_t g_line3[240];
 
-static variable_desc saveGameTimingStruct[] = {
-    { &cpuNextEvent, sizeof(int) },
-    { &cpuTotalTicks, sizeof(int) },
-    { &cpuAbsCycle, sizeof(int64_t) },
-    { &cpuDmaTicksToUpdate, sizeof(int) },
-    { &cpuPrefetch[0], sizeof(uint32_t) * 2 },
-    { &intState, sizeof(bool) },
-    { &irqDelayMatured, sizeof(bool) },
-    { &cpuModeSwitching, sizeof(bool) },
-    { &IRQRecentTicks, sizeof(int) },
-    { &SWITicks, sizeof(int) },
-    { &pendingWakeCharge, sizeof(int) },
-    { &busPrefetch, sizeof(bool) },
-    { &busPrefetchEnable, sizeof(bool) },
-    { &busPrefetchCount, sizeof(uint32_t) },
-    { &busPrefetchHalfwords, sizeof(int) },
-    { &busPrefetchAccum, sizeof(int) },
-    { &busPrefetchFrac, sizeof(int) },
-    { &layerEnableDelay, sizeof(int) },
-    { &bgFetchMask, sizeof(unsigned) },
-    { &vramContentionCycles, sizeof(int) },
-    { &g_dmaRegisterArmed, sizeof(bool) },
-    { &g_dmaBreakSkipOne, sizeof(bool) },
-    { &g_dmaBrokeBurst, sizeof(bool) },
-    { &g_dmaEventTriggered, sizeof(bool) },
-    { &g_dmaEventAttrib, sizeof(int) },
-    { &g_dmaOpenBusPC, sizeof(uint32_t) },
-    { &g_eventBatchOvershoot, sizeof(int) },
-    { &g_dmaFireBatchId, sizeof(uint64_t) },
-    { &g_eventBatchId, sizeof(uint64_t) },
-    { &g_hdmaActAbs, sizeof(int64_t) },
-    { &dma0Count, sizeof(uint32_t) },
-    { &dma1Count, sizeof(uint32_t) },
-    { &dma2Count, sizeof(uint32_t) },
-    { &dma3Count, sizeof(uint32_t) },
-    { &g_haveLastDispstatPoll, sizeof(bool) },
-    { &g_lastDispstatPollCycle, sizeof(int64_t) },
-    { &hblankIrqRaiseVCount, sizeof(int) },
-    { &hblankIrqRaiseAbsCycle, sizeof(int64_t) },
-    { &lastHblankPollCycle, sizeof(int64_t) },
-    { &lcdNextEventAbsCycle, sizeof(int64_t) },
-    { &lastBgDisableVCount, sizeof(int) },
-    { &pendingBgGlitchBits, sizeof(int) },
-    { &pendingBgGlitchVCount, sizeof(int) },
-    { &pendingBgGlitchSpliceCol, sizeof(int) },
-    { &timerOnOffDelay, sizeof(uint8_t) },
-    { &timerPeriod1Armed, sizeof(uint8_t) },
-    { &timer0Value, sizeof(uint16_t) },
-    { &timer1Value, sizeof(uint16_t) },
-    { &timer2Value, sizeof(uint16_t) },
-    { &timer3Value, sizeof(uint16_t) },
-    { &timerReloadAtEnable[0], sizeof(uint16_t) * 4 },
-    { &timerEnableAbsCycle[0], sizeof(int64_t) * 4 },
-    { &timerDisableAbsCycle[0], sizeof(int64_t) * 4 },
-    { &winYActive0, sizeof(bool) },
-    { &winYActive1, sizeof(bool) },
-    { &gfxBG2X, sizeof(int) },
-    { &gfxBG2Y, sizeof(int) },
-    { &gfxBG3X, sizeof(int) },
-    { &gfxBG3Y, sizeof(int) },
-    { &frameCount, sizeof(int) },
-    // The renderer's line buffers: a layer turned off keeps its last line,
-    // which a load would otherwise clear.
-    { &g_line0[0], sizeof(uint32_t) * 240 },
-    { &g_line1[0], sizeof(uint32_t) * 240 },
-    { &g_line2[0], sizeof(uint32_t) * 240 },
-    { &g_line3[0], sizeof(uint32_t) * 240 },
-    { &g_lineOBJ[0], sizeof(uint32_t) * 240 },
-    { &g_lineOBJWin[0], sizeof(uint32_t) * 240 },
-    { &g_lineMix[0], sizeof(uint32_t) * 240 },
-    { &gfxInWin0[0], sizeof(bool) * 240 },
-    { &gfxInWin1[0], sizeof(bool) * 240 },
-    { &lineOBJpixleft[0], sizeof(int) * 128 },
-    { NULL, 0 }
-};
+
+
 
 // The version 13 block: the variables above, the scheduler, the shadow OAM
 // and the sound timing, as one length-prefixed run of bytes.
-static std::vector<uint8_t> CPUTimingState()
+std::vector<uint8_t> GBA::CPUTimingState()
 {
     std::vector<uint8_t> out;
     for (const variable_desc* d = saveGameTimingStruct; d->address; d++) {
@@ -1038,8 +455,8 @@ static std::vector<uint8_t> CPUTimingState()
         out.insert(out.end(), p, p + d->size);
     }
     const size_t at = out.size();
-    out.resize(at + gbaScheduler::SaveStateSize());
-    gbaScheduler::SaveState(out.data() + at);
+    out.resize(at + gbaScheduler.SaveStateSize());
+    gbaScheduler.SaveState(out.data() + at);
     if (g_oamShadow)
         out.insert(out.end(), g_oamShadow, g_oamShadow + SIZE_OAM);
     else
@@ -1050,17 +467,17 @@ static std::vector<uint8_t> CPUTimingState()
     return out;
 }
 
-static size_t CPUTimingStateSize()
+size_t GBA::CPUTimingStateSize()
 {
     size_t n = 0;
     for (const variable_desc* d = saveGameTimingStruct; d->address; d++)
         n += d->size;
-    return n + gbaScheduler::SaveStateSize() + SIZE_OAM + soundTimingStateSize();
+    return n + gbaScheduler.SaveStateSize() + SIZE_OAM + soundTimingStateSize();
 }
 
 // Applied last, after the load's own fix-ups (the prefetch refill among
 // them), which would otherwise overwrite what was saved.
-static void CPUApplyTimingState(const std::vector<uint8_t>& in)
+void GBA::CPUApplyTimingState(const std::vector<uint8_t>& in)
 {
     if (in.size() != CPUTimingStateSize())
         return;
@@ -1069,20 +486,19 @@ static void CPUApplyTimingState(const std::vector<uint8_t>& in)
         memcpy(d->address, p, d->size);
         p += d->size;
     }
-    gbaScheduler::LoadState(p);
-    p += gbaScheduler::SaveStateSize();
+    gbaScheduler.LoadState(p);
+    p += gbaScheduler.SaveStateSize();
     if (g_oamShadow)
         memcpy(g_oamShadow, p, SIZE_OAM);
     p += SIZE_OAM;
     soundTimingStateLoad(p);
 }
 
-static int romSize = SIZE_ROM;
-static int pristineRomSize = 0;
+
 
 #define MAPPING_MASK (GBA_MATRIX_MAPPINGS_MAX - 1)
 
-static void _remapMatrix(GBAMatrix_t *matrix)
+void GBA::_remapMatrix(GBAMatrix_t *matrix)
 {
     if (matrix == NULL) {
         log("Matrix is NULL");
@@ -1128,7 +544,7 @@ static void _remapMatrix(GBAMatrix_t *matrix)
     }
 }
 
-void gbaUpdateRomSize(int size)
+void GBA::gbaUpdateRomSize(int size)
 {
     // Only change memory block if new size is larger
     if (size > romSize) {
@@ -1139,17 +555,17 @@ void gbaUpdateRomSize(int size)
     }
 }
 
-size_t gbaGetRomSize() {
+size_t GBA::gbaGetRomSize() {
     return romSize;
 }
 
 #ifdef PROFILING
-void cpuProfil(profile_segment* seg)
+void GBA::cpuProfil(profile_segment* seg)
 {
     profilSegment = seg;
 }
 
-void cpuEnableProfiling(int hz)
+void GBA::cpuEnableProfiling(int hz)
 {
     if (hz == 0)
         hz = 100;
@@ -1186,15 +602,15 @@ void cpuEnableProfiling(int hz)
 // Note: IME is NOT consulted for the schedule decision -- it gates
 // DELIVERY at kSchedIrq dispatch time, but a pending IRQ should still
 // wake from halt unconditionally on (IF & IE) per GBATEK.
-static inline void CPUTestIRQ(bool software_unmask = false, int delay_bias = 0,
-                              bool matured_return = false)
+void GBA::CPUTestIRQ(bool software_unmask, int delay_bias,
+                              bool matured_return)
 {
     if (!(IF & IE)) {
-        if (gbaScheduler::IsScheduled(kSchedIrq)) {
+        if (gbaScheduler.IsScheduled(kSchedIrq)) {
             vbam_irq_trace("cancel-irq", cpuAbsCycle,
                            (int)(IF | (IE << 16)));
         }
-        gbaScheduler::Cancel(kSchedIrq);
+        gbaScheduler.Cancel(kSchedIrq);
         irqDelayMatured = false;
         return;
     }
@@ -1204,19 +620,19 @@ static inline void CPUTestIRQ(bool software_unmask = false, int delay_bias = 0,
         // already elapsed while the handler had it blocked (see
         // irqDelayMatured); take it with the short matured latency.
         delay = irqMaturedDelay();
-        gbaScheduler::Cancel(kSchedIrq);
+        gbaScheduler.Cancel(kSchedIrq);
     } else if (holdState && (IME & 1) && armIrqEnable) {
         // Halt-wake: 0 cycles. Supersede any pending longer-delay
         // schedule -- the wake-from-halt is the minimum-latency path.
         delay = 0;
-        gbaScheduler::Cancel(kSchedIrq);
+        gbaScheduler.Cancel(kSchedIrq);
     } else if (software_unmask && (IME & 1) && armIrqEnable) {
         // Software-unmask: 1 cycle. Supersede any pending longer-delay
         // schedule (re-arming the unmask path is intentional).
         delay = 1;
-        gbaScheduler::Cancel(kSchedIrq);
+        gbaScheduler.Cancel(kSchedIrq);
     } else {
-        if (gbaScheduler::IsScheduled(kSchedIrq))
+        if (gbaScheduler.IsScheduled(kSchedIrq))
             return;
         static const int hwDelay = [] {
             const char* e = getenv("VBAM_IRQ_DELAY");
@@ -1240,7 +656,7 @@ static inline void CPUTestIRQ(bool software_unmask = false, int delay_bias = 0,
         if (delay < 0)
             delay = 0;
     }
-    gbaScheduler::Schedule(kSchedIrq, delay);
+    gbaScheduler.Schedule(kSchedIrq, delay);
     int when = cpuTotalTicks + delay;
     if (cpuNextEvent > when)
         cpuNextEvent = when;
@@ -1259,7 +675,7 @@ static inline void CPUTestIRQ(bool software_unmask = false, int delay_bias = 0,
 // done, and fire the serial IRQ if SIOCNT.14 was set at request time. We
 // re-check IRQ-enable now (not at schedule time) since games occasionally
 // toggle it mid-transfer -- the same behavior as the real SIO hardware.
-static inline void gbaScheduler_OnSioComplete() {
+void GBA::gbaScheduler_OnSioComplete() {
     if (!g_ioMem) return;
     uint16_t siocnt = READ16LE(&g_ioMem[COMM_SIOCNT]);
     if (!(siocnt & 0x80)) return; // CPU already cleared it
@@ -1291,7 +707,7 @@ static inline void gbaScheduler_OnSioComplete() {
 // setting IF without re-arming the scheduler delivers nothing: a game
 // halted in IntrWait waiting on the serial IRQ stays halted forever
 // (white-screen hang at link-game boot on every platform).
-void CPURaiseSioIRQ()
+void GBA::CPURaiseSioIRQ()
 {
     if (!g_ioMem)
         return;
@@ -1307,12 +723,12 @@ void CPURaiseSioIRQ()
 // already-pending flags when called with r0=1, so an IRQ delivered
 // before the halt is a lost wakeup. Scheduling it at a realistic
 // transfer duration (like real hardware) sidesteps that entirely.
-void CPUScheduleSioCompletion(int cycles)
+void GBA::CPUScheduleSioCompletion(int cycles)
 {
-    gbaScheduler::Schedule(kSchedSio, cycles);
+    gbaScheduler.Schedule(kSchedSio, cycles);
 }
 
-inline int CPUUpdateTicks()
+int GBA::CPUUpdateTicks()
 {
     int cpuLoopTicks = lcdTicks;
 
@@ -1320,8 +736,8 @@ inline int CPUUpdateTicks()
         //cpuLoopTicks = soundTicks;
 
     // Include the cycle-accurate scheduler's next event as a ceiling.
-    if (gbaScheduler::HasPending()) {
-        int32_t schedDelta = gbaScheduler::NextDelta();
+    if (gbaScheduler.HasPending()) {
+        int32_t schedDelta = gbaScheduler.NextDelta();
         if (schedDelta < cpuLoopTicks) cpuLoopTicks = schedDelta;
     }
 
@@ -1358,27 +774,27 @@ inline int CPUUpdateTicks()
     return cpuLoopTicks;
 }
 
-void gfxUpdateBG2X() {
+void GBA::gfxUpdateBG2X() {
     gfxBG2X = (BG2X_L) | ((BG2X_H & 0x07FF) << 16);
     if (BG2X_H & 0x0800) gfxBG2X |= 0xF8000000;
 }
 
-void gfxUpdateBG2Y() {
+void GBA::gfxUpdateBG2Y() {
     gfxBG2Y = (BG2Y_L) | ((BG2Y_H & 0x07FF) << 16);
     if (BG2Y_H & 0x0800) gfxBG2Y |= 0xF8000000;
 }
 
-void gfxUpdateBG3X() {
+void GBA::gfxUpdateBG3X() {
     gfxBG3X = (BG3X_L) | ((BG3X_H & 0x07FF) << 16);
     if (BG3X_H & 0x0800) gfxBG3X |= 0xF8000000;
 }
 
-void gfxUpdateBG3Y() {
+void GBA::gfxUpdateBG3Y() {
     gfxBG3Y = (BG3Y_L) | ((BG3Y_H & 0x07FF) << 16);
     if (BG3Y_H & 0x0800) gfxBG3Y |= 0xF8000000;
 }
 
-void gfxNewFrame() {
+void GBA::gfxNewFrame() {
     gfxUpdateBG2X();
     gfxUpdateBG2Y();
     gfxUpdateBG3X();
@@ -1390,7 +806,7 @@ void gfxNewFrame() {
 // the same value real hardware would see. When Y2 is past the last scanline
 // (> 227), the deactivation never fires and the window remains active into
 // the next frame -- the "window offscreen reset" quirk.
-static inline void gfxUpdateWindowY() {
+void GBA::gfxUpdateWindowY() {
     // Skip the transient VCOUNT==228 value that appears between VCOUNT++ and
     // the frame-wrap to 0. Real hardware scanlines only ever take values 0..227,
     // so a window Y2 of 228 must never trigger deactivation (that's the whole
@@ -1408,7 +824,7 @@ static inline void gfxUpdateWindowY() {
     if (VCOUNT == v1_bot) winYActive1 = false;
 }
 
-void CPUUpdateWindow0()
+void GBA::CPUUpdateWindow0()
 {
     int x00 = WIN0H >> 8;
     int x01 = WIN0H & 255;
@@ -1424,7 +840,7 @@ void CPUUpdateWindow0()
     }
 }
 
-void CPUUpdateWindow1()
+void GBA::CPUUpdateWindow1()
 {
     int x00 = WIN1H >> 8;
     int x01 = WIN1H & 255;
@@ -1440,10 +856,8 @@ void CPUUpdateWindow1()
     }
 }
 
-extern uint32_t g_line0[240];
-extern uint32_t g_line1[240];
-extern uint32_t g_line2[240];
-extern uint32_t g_line3[240];
+
+
 
 #define CLEAR_ARRAY(a)                  \
     {                                   \
@@ -1453,7 +867,7 @@ extern uint32_t g_line3[240];
         }                               \
     }
 
-void CPUUpdateRenderBuffers(bool force)
+void GBA::CPUUpdateRenderBuffers(bool force)
 {
     if (!(coreOptions.layerEnable & 0x0100) || force) {
         CLEAR_ARRAY(g_line0);
@@ -1472,7 +886,7 @@ void CPUUpdateRenderBuffers(bool force)
 #ifdef __LIBRETRO__
 #include <stddef.h>
 
-unsigned int CPUWriteState(uint8_t* data)
+unsigned int GBA::CPUWriteState(uint8_t* data)
 {
     const uint8_t* orig = data;
 
@@ -1523,7 +937,7 @@ unsigned int CPUWriteState(uint8_t* data)
     return static_cast<unsigned int>(data - orig);
 }
 
-bool CPUReadState(const uint8_t* data)
+bool GBA::CPUReadState(const uint8_t* data)
 {
     // Don't really care about version.
     int version = utilReadIntMem(data);
@@ -1650,7 +1064,7 @@ bool CPUReadState(const uint8_t* data)
 
 #else // !__LIBRETRO__
 
-static bool CPUWriteState(gzFile gzFile)
+bool GBA::CPUWriteState(gzFile gzFile)
 {
     utilWriteInt(gzFile, SAVE_GAME_VERSION);
 
@@ -1709,7 +1123,7 @@ static bool CPUWriteState(gzFile gzFile)
     return true;
 }
 
-bool CPUWriteState(const char* file)
+bool GBA::CPUWriteState(const char* file)
 {
     gzFile gzFile = utilGzOpen(file, "wb");
 
@@ -1725,7 +1139,7 @@ bool CPUWriteState(const char* file)
     return res;
 }
 
-bool CPUWriteMemState(char* memory, int available, long& reserved)
+bool GBA::CPUWriteMemState(char* memory, int available, long& reserved)
 {
     gzFile gzFile = utilMemGzOpen(memory, available, "w");
 
@@ -1745,7 +1159,7 @@ bool CPUWriteMemState(char* memory, int available, long& reserved)
     return res;
 }
 
-static bool CPUReadState(gzFile gzFile)
+bool GBA::CPUReadState(gzFile gzFile)
 {
     int version = utilReadInt(gzFile);
 
@@ -1943,7 +1357,7 @@ static bool CPUReadState(gzFile gzFile)
     return true;
 }
 
-bool CPUReadMemState(char* memory, int available)
+bool GBA::CPUReadMemState(char* memory, int available)
 {
     gzFile gzFile = utilMemGzOpen(memory, available, "r");
 
@@ -1954,7 +1368,7 @@ bool CPUReadMemState(char* memory, int available)
     return res;
 }
 
-bool CPUReadState(const char* file)
+bool GBA::CPUReadState(const char* file)
 {
     gzFile gzFile = utilGzOpen(file, "rb");
 
@@ -1969,7 +1383,7 @@ bool CPUReadState(const char* file)
 }
 #endif
 
-bool CPUExportEepromFile(const char* fileName)
+bool GBA::CPUExportEepromFile(const char* fileName)
 {
     if (eepromInUse) {
         FILE* file = utilOpenFile(fileName, "wb");
@@ -1994,7 +1408,7 @@ bool CPUExportEepromFile(const char* fileName)
     return true;
 }
 
-bool CPUWriteBatteryFile(const char* fileName)
+bool GBA::CPUWriteBatteryFile(const char* fileName)
 {
     if ((coreOptions.saveType) && (coreOptions.saveType != GBA_SAVE_NONE)) {
         FILE* file = utilOpenFile(fileName, "wb");
@@ -2029,7 +1443,7 @@ bool CPUWriteBatteryFile(const char* fileName)
     return true;
 }
 
-bool CPUReadGSASnapshot(const char* fileName)
+bool GBA::CPUReadGSASnapshot(const char* fileName)
 {
     int i;
     FILE* file = utilOpenFile(fileName, "rb");
@@ -2094,7 +1508,7 @@ bool CPUReadGSASnapshot(const char* fileName)
     return true;
 }
 
-bool CPUReadGSASPSnapshot(const char* fileName)
+bool GBA::CPUReadGSASPSnapshot(const char* fileName)
 {
     const char gsvfooter[] = "xV4\x12";
     const size_t namepos = 0x0c, namesz = 12;
@@ -2150,7 +1564,7 @@ bool CPUReadGSASPSnapshot(const char* fileName)
     return true;
 }
 
-bool CPUWriteGSASnapshot(const char* fileName,
+bool GBA::CPUWriteGSASnapshot(const char* fileName,
     const char* title,
     const char* desc,
     const char* notes)
@@ -2210,7 +1624,7 @@ bool CPUWriteGSASnapshot(const char* fileName,
     return true;
 }
 
-bool CPUImportEepromFile(const char* fileName)
+bool GBA::CPUImportEepromFile(const char* fileName)
 {
     FILE* file = utilOpenFile(fileName, "rb");
 
@@ -2254,7 +1668,7 @@ bool CPUImportEepromFile(const char* fileName)
     return true;
 }
 
-bool CPUReadBatteryFile(const char* fileName)
+bool GBA::CPUReadBatteryFile(const char* fileName)
 {
     FILE* file = utilOpenFile(fileName, "rb");
 
@@ -2298,18 +1712,18 @@ bool CPUReadBatteryFile(const char* fileName)
 }
 
 #ifndef __LIBRETRO__
-bool CPUWritePNGFile(const char* fileName)
+bool GBA::CPUWritePNGFile(const char* fileName)
 {
     return utilWritePNGFile(fileName, 240, 160, g_pix);
 }
 
-bool CPUWriteBMPFile(const char* fileName)
+bool GBA::CPUWriteBMPFile(const char* fileName)
 {
     return utilWriteBMPFile(fileName, 240, 160, g_pix);
 }
 #endif /* !__LIBRETRO__ */
 
-bool CPUIsZipFile(const char* file)
+bool GBA::CPUIsZipFile(const char* file)
 {
     if (strlen(file) > 4) {
         const char* p = strrchr(file, '.');
@@ -2323,7 +1737,7 @@ bool CPUIsZipFile(const char* file)
     return false;
 }
 
-bool CPUIsGBAImage(const char* file)
+bool GBA::CPUIsGBAImage(const char* file)
 {
     coreOptions.cpuIsMultiBoot = false;
     if (strlen(file) > 4) {
@@ -2348,7 +1762,7 @@ bool CPUIsGBAImage(const char* file)
     return false;
 }
 
-bool CPUIsGBABios(const char* file)
+bool GBA::CPUIsGBABios(const char* file)
 {
     if (strlen(file) > 4) {
         const char* p = strrchr(file, '.');
@@ -2370,7 +1784,7 @@ bool CPUIsGBABios(const char* file)
     return false;
 }
 
-bool CPUIsELF(const char* file)
+bool GBA::CPUIsELF(const char* file)
 {
     if (file == NULL)
         return false;
@@ -2386,7 +1800,7 @@ bool CPUIsELF(const char* file)
     return false;
 }
 
-void CPUCleanUp()
+void GBA::CPUCleanUp()
 {
 #ifdef PROFILING
     if (profilingTicksReload) {
@@ -2474,7 +1888,7 @@ void CPUCleanUp()
     emulating = 0;
 }
 
-void SetMapMasks()
+void GBA::SetMapMasks()
 {
     map[0].mask = 0x3FFF;
     map[2].mask = 0x3FFFF;
@@ -2524,7 +1938,7 @@ void SetMapMasks()
 #endif
 }
 
-void GBAMatrixReset(GBAMatrix_t *matrix) {
+void GBA::GBAMatrixReset(GBAMatrix_t *matrix) {
     if (matrix == NULL) {
         log("Matrix is NULL");
         return;
@@ -2541,7 +1955,7 @@ void GBAMatrixReset(GBAMatrix_t *matrix) {
     _remapMatrix(matrix);
 }
 
-void GBAMatrixWrite(GBAMatrix_t *matrix, uint32_t address, uint32_t value)
+void GBA::GBAMatrixWrite(GBAMatrix_t *matrix, uint32_t address, uint32_t value)
 {
     if (matrix == NULL) {
         log("Matrix is NULL");
@@ -2578,7 +1992,7 @@ void GBAMatrixWrite(GBAMatrix_t *matrix, uint32_t address, uint32_t value)
     log("Unknown Matrix write: %08X:%04X", address, value);
 }
 
-void GBAMatrixWrite16(GBAMatrix_t *matrix, uint32_t address, uint16_t value)
+void GBA::GBAMatrixWrite16(GBAMatrix_t *matrix, uint32_t address, uint16_t value)
 {
     if (matrix == NULL) {
         log("Matrix is NULL");
@@ -2601,7 +2015,7 @@ void GBAMatrixWrite16(GBAMatrix_t *matrix, uint32_t address, uint16_t value)
     }
 }
 
-int CPULoadRom(const char* szFile)
+int GBA::CPULoadRom(const char* szFile)
 {
     romSize = kRomBufferSize;
     if (g_rom != NULL) {
@@ -2753,7 +2167,7 @@ int CPULoadRom(const char* szFile)
     return romSize;
 }
 
-int CPULoadRomData(const char* data, int size)
+int GBA::CPULoadRomData(const char* data, int size)
 {
     const int maxSize = coreOptions.cpuIsMultiBoot ? SIZE_WRAM : kRomBufferSize;
     if (data == NULL || size <= 0 || size > maxSize) {
@@ -2874,7 +2288,7 @@ int CPULoadRomData(const char* data, int size)
     return romSize;
 }
 
-void doMirroring(bool b)
+void GBA::doMirroring(bool b)
 {
     if (static_cast<size_t>(romSize) > k32MiB)
         return;
@@ -2899,17 +2313,17 @@ void doMirroring(bool b)
     }
 }
 
-const char* GetLoadDotCodeFile()
+const char* GBA::GetLoadDotCodeFile()
 {
     return coreOptions.loadDotCodeFile;
 }
 
-const char* GetSaveDotCodeFile()
+const char* GBA::GetSaveDotCodeFile()
 {
     return coreOptions.saveDotCodeFile;
 }
 
-void ResetLoadDotCodeFile()
+void GBA::ResetLoadDotCodeFile()
 {
     if (coreOptions.loadDotCodeFile) {
         free((char*)coreOptions.loadDotCodeFile);
@@ -2918,12 +2332,12 @@ void ResetLoadDotCodeFile()
     coreOptions.loadDotCodeFile = strdup("");
 }
 
-void SetLoadDotCodeFile(const char* szFile)
+void GBA::SetLoadDotCodeFile(const char* szFile)
 {
     coreOptions.loadDotCodeFile = strdup(szFile);
 }
 
-void ResetSaveDotCodeFile()
+void GBA::ResetSaveDotCodeFile()
 {
     if (coreOptions.saveDotCodeFile) {
         free((char*)coreOptions.saveDotCodeFile);
@@ -2932,67 +2346,67 @@ void ResetSaveDotCodeFile()
     coreOptions.saveDotCodeFile = strdup("");
 }
 
-void SetSaveDotCodeFile(const char* szFile)
+void GBA::SetSaveDotCodeFile(const char* szFile)
 {
     coreOptions.saveDotCodeFile = strdup(szFile);
 }
 
-void CPUUpdateRender()
+void GBA::CPUUpdateRender()
 {
     switch (DISPCNT & 7) {
     case 0:
         if ((!fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000)) || coreOptions.cpuDisableSfx)
-            renderLine = mode0RenderLine;
+            renderLine = &GBA::mode0RenderLine;
         else if (fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000))
-            renderLine = mode0RenderLineNoWindow;
+            renderLine = &GBA::mode0RenderLineNoWindow;
         else
-            renderLine = mode0RenderLineAll;
+            renderLine = &GBA::mode0RenderLineAll;
         break;
     case 1:
         if ((!fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000)) || coreOptions.cpuDisableSfx)
-            renderLine = mode1RenderLine;
+            renderLine = &GBA::mode1RenderLine;
         else if (fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000))
-            renderLine = mode1RenderLineNoWindow;
+            renderLine = &GBA::mode1RenderLineNoWindow;
         else
-            renderLine = mode1RenderLineAll;
+            renderLine = &GBA::mode1RenderLineAll;
         break;
     case 2:
         if ((!fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000)) || coreOptions.cpuDisableSfx)
-            renderLine = mode2RenderLine;
+            renderLine = &GBA::mode2RenderLine;
         else if (fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000))
-            renderLine = mode2RenderLineNoWindow;
+            renderLine = &GBA::mode2RenderLineNoWindow;
         else
-            renderLine = mode2RenderLineAll;
+            renderLine = &GBA::mode2RenderLineAll;
         break;
     case 3:
         if ((!fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000)) || coreOptions.cpuDisableSfx)
-            renderLine = mode3RenderLine;
+            renderLine = &GBA::mode3RenderLine;
         else if (fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000))
-            renderLine = mode3RenderLineNoWindow;
+            renderLine = &GBA::mode3RenderLineNoWindow;
         else
-            renderLine = mode3RenderLineAll;
+            renderLine = &GBA::mode3RenderLineAll;
         break;
     case 4:
         if ((!fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000)) || coreOptions.cpuDisableSfx)
-            renderLine = mode4RenderLine;
+            renderLine = &GBA::mode4RenderLine;
         else if (fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000))
-            renderLine = mode4RenderLineNoWindow;
+            renderLine = &GBA::mode4RenderLineNoWindow;
         else
-            renderLine = mode4RenderLineAll;
+            renderLine = &GBA::mode4RenderLineAll;
         break;
     case 5:
         if ((!fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000)) || coreOptions.cpuDisableSfx)
-            renderLine = mode5RenderLine;
+            renderLine = &GBA::mode5RenderLine;
         else if (fxOn && !windowOn && !(coreOptions.layerEnable & 0x8000))
-            renderLine = mode5RenderLineNoWindow;
+            renderLine = &GBA::mode5RenderLineNoWindow;
         else
-            renderLine = mode5RenderLineAll;
+            renderLine = &GBA::mode5RenderLineAll;
     default:
         break;
     }
 }
 
-void CPUUpdateCPSR()
+void GBA::CPUUpdateCPSR()
 {
     uint32_t CPSR = reg[16].I & 0x40;
     if (N_FLAG)
@@ -3011,7 +2425,7 @@ void CPUUpdateCPSR()
     reg[16].I = CPSR;
 }
 
-void CPUUpdateFlags(bool breakLoop)
+void GBA::CPUUpdateFlags(bool breakLoop)
 {
     uint32_t CPSR = reg[16].I;
 
@@ -3060,20 +2474,20 @@ void CPUUpdateFlags(bool breakLoop)
     }
 }
 
-void CPUUpdateFlags()
+void GBA::CPUUpdateFlags()
 {
     CPUUpdateFlags(true);
 }
 
 #ifdef WORDS_BIGENDIAN
-static void CPUSwap(volatile uint32_t* a, volatile uint32_t* b)
+void GBA::CPUSwap(volatile uint32_t* a, volatile uint32_t* b)
 {
     volatile uint32_t c = *b;
     *b = *a;
     *a = c;
 }
 #else
-static void CPUSwap(uint32_t* a, uint32_t* b)
+void GBA::CPUSwap(uint32_t* a, uint32_t* b)
 {
     uint32_t c = *b;
     *b = *a;
@@ -3081,7 +2495,7 @@ static void CPUSwap(uint32_t* a, uint32_t* b)
 }
 #endif
 
-void CPUSwitchMode(int mode, bool saveState, bool breakLoop)
+void GBA::CPUSwitchMode(int mode, bool saveState, bool breakLoop)
 {
     //  if(armMode == mode)
     //    return;
@@ -3198,12 +2612,12 @@ void CPUSwitchMode(int mode, bool saveState, bool breakLoop)
     cpuModeSwitching = false;
 }
 
-void CPUSwitchMode(int mode, bool saveState)
+void GBA::CPUSwitchMode(int mode, bool saveState)
 {
     CPUSwitchMode(mode, saveState, true);
 }
 
-void CPUUndefinedException()
+void GBA::CPUUndefinedException()
 {
     uint32_t PC = reg[15].I;
     bool savedArmState = armState;
@@ -3217,7 +2631,7 @@ void CPUUndefinedException()
     reg[15].I += 4;
 }
 
-void CPUSoftwareInterrupt()
+void GBA::CPUSoftwareInterrupt()
 {
     uint32_t PC = reg[15].I;
     bool savedArmState = armState;
@@ -3231,7 +2645,7 @@ void CPUSoftwareInterrupt()
     reg[15].I += 4;
 }
 
-void CPUSoftwareInterrupt(int comment)
+void GBA::CPUSoftwareInterrupt(int comment)
 {
     static bool disableMessage = false;
     if (armState)
@@ -3740,7 +3154,7 @@ void CPUSoftwareInterrupt(int comment)
     }
 }
 
-void CPUCompareVCOUNT()
+void GBA::CPUCompareVCOUNT()
 {
     if (VCOUNT == (DISPSTAT >> 8)) {
         DISPSTAT |= 4;
@@ -3762,7 +3176,7 @@ void CPUCompareVCOUNT()
     }
 }
 
-void doDMA(int ch, uint32_t& s, uint32_t& d, uint32_t si, uint32_t di, uint32_t c, int transfer32, bool isFIFO)
+void GBA::doDMA(int ch, uint32_t& s, uint32_t& d, uint32_t si, uint32_t di, uint32_t c, int transfer32, bool isFIFO)
 {
     // Open-bus persistence anchor (see g_dmaOpenBusPC): armNextPC is the
     // instruction that resumes after this (atomic) transfer.
@@ -4130,7 +3544,7 @@ void doDMA(int ch, uint32_t& s, uint32_t& d, uint32_t si, uint32_t di, uint32_t 
 }
 
 // Called at the start of every scanline, after VCOUNT has advanced.
-static void videoCaptureLineStart()
+void GBA::videoCaptureLineStart()
 {
     if (!g_dma3VideoRunning)
         return;
@@ -4146,18 +3560,18 @@ static void videoCaptureLineStart()
         int d = captureDelay - (int)g_eventBatchOvershoot;
         if (d < 0)
             d = 0;
-        gbaScheduler::Schedule(kSchedVideoDma, d);
+        gbaScheduler.Schedule(kSchedVideoDma, d);
     }
 }
 
 // Called at the start of every scanline, before VCOUNT advances.
-static void videoCaptureLatch()
+void GBA::videoCaptureLatch()
 {
     if (VCOUNT == 162)
         g_dma3VideoRunning = (DM3CNT_H & 0xB000) == 0xB000;
 }
 
-void CPUCheckDMA(int reason, int dmamask)
+void GBA::CPUCheckDMA(int reason, int dmamask)
 {
     g_dmaEventTriggered = (reason == 1 || reason == 2 || (reason == 3 && dmamask == 8));
     g_dmaRegisterArmed = reason == 0;
@@ -4443,7 +3857,7 @@ void CPUCheckDMA(int reason, int dmamask)
 // CPUUpdateRegister. Keeping one implementation means both builds pass the
 // same mGBA suite sio-read / sio-timing tests.
 
-void SioStandaloneSiocntWrite(uint16_t siocnt)
+void GBA::SioStandaloneSiocntWrite(uint16_t siocnt)
 {
     if (!g_ioMem)
         return;
@@ -4469,7 +3883,7 @@ void SioStandaloneSiocntWrite(uint16_t siocnt)
     UPDATE_REG(COMM_SIOCNT, siocnt);
 }
 
-uint16_t SioStandaloneRcntWrite(uint16_t value, int multi_id)
+uint16_t GBA::SioStandaloneRcntWrite(uint16_t value, int multi_id)
 {
     if (!g_ioMem)
         return 0;
@@ -4508,7 +3922,7 @@ uint16_t SioStandaloneRcntWrite(uint16_t value, int multi_id)
     return value;
 }
 
-void CPUUpdateRegister(uint32_t address, uint16_t value)
+void GBA::CPUUpdateRegister(uint32_t address, uint16_t value)
 {
     switch (address) {
     case IO_REG_DISPCNT: { // we need to place the following code in { } because we declare & initialize variables in a case statement
@@ -4624,7 +4038,7 @@ void CPUUpdateRegister(uint32_t address, uint16_t value)
                 UPDATE_REG(IO_REG_DISPSTAT, DISPSTAT);
                 CPUCompareVCOUNT();
             }
-            //        (*renderLine)();
+            //        (this->*renderLine)();
         }
         CPUUpdateRender();
         // we only care about changes in BG0-BG3
@@ -5145,7 +4559,7 @@ void CPUUpdateRegister(uint32_t address, uint16_t value)
             // sio-complete (cyc) and against the CPU's own
             // [HB] tm0-read post-IRQ to bisect where any drift creeps in.
             vbam_sio_trace("sio-sched", cpuAbsCycle, sio_delay);
-            gbaScheduler::Schedule(kSchedSio, sio_delay);
+            gbaScheduler.Schedule(kSchedSio, sio_delay);
         }
 #ifndef NO_LINK
         StartLink(value);
@@ -5308,7 +4722,7 @@ void CPUUpdateRegister(uint32_t address, uint16_t value)
     }
 }
 
-void applyTimer()
+void GBA::applyTimer()
 {
     if (timerOnOffDelay & 1) {
         if (timer0On && !(timer0Value & 0x80)) {
@@ -5410,10 +4824,9 @@ void applyTimer()
     timerOnOffDelay = 0;
 }
 
-uint8_t cpuBitsSet[256];
-uint8_t cpuLowestBitSet[256];
 
-void CPUInit(const char* biosFileName, bool useBiosFile)
+
+void GBA::CPUInit(const char* biosFileName, bool useBiosFile)
 {
 #ifdef WORDS_BIGENDIAN
     if (!cpuBiosSwapped) {
@@ -5517,7 +4930,7 @@ void CPUInit(const char* biosFileName, bool useBiosFile)
     }
 }
 
-void SetSaveType(int st)
+void GBA::SetSaveType(int st)
 {
     switch (st) {
     case GBA_SAVE_AUTO:
@@ -5525,35 +4938,35 @@ void SetSaveType(int st)
         cpuFlashEnabled = true;
         cpuEEPROMEnabled = true;
         cpuEEPROMSensorEnabled = false;
-        cpuSaveGameFunc = flashSaveDecide;
+        cpuSaveGameFunc = &GBA::flashSaveDecide;
         break;
     case GBA_SAVE_EEPROM:
         cpuSramEnabled = false;
         cpuFlashEnabled = false;
         cpuEEPROMEnabled = true;
         cpuEEPROMSensorEnabled = false;
-        cpuSaveGameFunc = flashSaveDecide; // to insure we're not still in F/SRAM mode when starting the next rom		
+        cpuSaveGameFunc = &GBA::flashSaveDecide; // to insure we're not still in F/SRAM mode when starting the next rom		
         break;
     case GBA_SAVE_SRAM:
         cpuSramEnabled = true;
         cpuFlashEnabled = false;
         cpuEEPROMEnabled = false;
         cpuEEPROMSensorEnabled = false;
-        cpuSaveGameFunc = sramDelayedWrite; // to insure we detect the write
+        cpuSaveGameFunc = &GBA::sramDelayedWrite; // to insure we detect the write
         break;
     case GBA_SAVE_FLASH:
         cpuSramEnabled = false;
         cpuFlashEnabled = true;
         cpuEEPROMEnabled = false;
         cpuEEPROMSensorEnabled = false;
-        cpuSaveGameFunc = flashDelayedWrite; // to insure we detect the write
+        cpuSaveGameFunc = &GBA::flashDelayedWrite; // to insure we detect the write
         break;
     case GBA_SAVE_EEPROM_SENSOR:
         cpuSramEnabled = false;
         cpuFlashEnabled = false;
         cpuEEPROMEnabled = true;
         cpuEEPROMSensorEnabled = true;
-        cpuSaveGameFunc = flashSaveDecide; // to insure we're not still in F/SRAM mode when starting the next rom		
+        cpuSaveGameFunc = &GBA::flashSaveDecide; // to insure we're not still in F/SRAM mode when starting the next rom		
         break;
     case GBA_SAVE_NONE:
         cpuSramEnabled = false;
@@ -5564,7 +4977,7 @@ void SetSaveType(int st)
     }
 }
 
-void CPUReset()
+void GBA::CPUReset()
 {
     switch (CheckEReaderRegion()) {
     case 1: //US
@@ -5578,8 +4991,8 @@ void CPUReset()
         break;
     }
     rtcReset();
-    gbaMgbaLog::Reset();
-    gbaScheduler::Reset();
+    mgbaLogReset();
+    gbaScheduler.Reset();
     g_dma3VideoRunning = false;
     cpuAbsCycle = 0;
     // clean registers
@@ -5752,7 +5165,7 @@ void CPUReset()
     dma2Dest = 0;
     dma3Source = 0;
     dma3Dest = 0;
-    renderLine = mode0RenderLine;
+    renderLine = &GBA::mode0RenderLine;
     fxOn = false;
     windowOn = false;
     frameCount = 0;
@@ -5820,7 +5233,7 @@ void CPUReset()
     }
 }
 
-void CPUInterrupt()
+void GBA::CPUInterrupt()
 {
     uint32_t PC = reg[15].I;
     bool savedState = armState;
@@ -5858,10 +5271,9 @@ void CPUInterrupt()
     }
 }
 
-static uint32_t joy;
-static bool has_frames;
 
-void CPULoop(int ticks)
+
+void GBA::CPULoop(int ticks)
 {
     int clockTicks;
     int timerOverflow = 0;
@@ -5924,9 +5336,9 @@ void CPULoop(int ticks)
             // Advance the cycle-accurate scheduler by the same "snapped"
             // clockTicks the legacy XXXTicks counters use below, then pop
             // any expired events.
-            gbaScheduler::AdvanceCycles(clockTicks);
+            gbaScheduler.AdvanceCycles(clockTicks);
             for (;;) {
-                SchedulerEventType ev = gbaScheduler::PopExpired();
+                SchedulerEventType ev = gbaScheduler.PopExpired();
                 if (ev == kSchedCount) break;
                 switch (ev) {
                 case kSchedSio:
@@ -6113,7 +5525,7 @@ void CPULoop(int ticks)
                             // edge signal and the IRQ controller makes
                             // the IRQ-to-IRQ scanline period 1233, even
                             // though the DISPSTAT bit toggles at 1232.
-                            gbaScheduler::Schedule(kSchedHblankIrqDelay, 1);
+                            gbaScheduler.Schedule(kSchedHblankIrqDelay, 1);
                             hblankIrqRaiseAbsCycle = cpuAbsCycle + 1;
                             hblankIrqRaiseVCount = VCOUNT;
                         }
@@ -6132,12 +5544,8 @@ void CPULoop(int ticks)
                 } else {
                     int framesToSkip = systemFrameSkip;
 
-                    static bool speedup_throttle_set = false;
                     bool turbo_button_pressed        = (joy >> 10) & 1;
 #ifndef __LIBRETRO__
-                    static uint32_t last_throttle;
-                    static bool current_volume_saved = false;
-                    static float current_volume;
 
                     if (turbo_button_pressed) {
                         if (coreOptions.speedup_frame_skip)
@@ -6231,7 +5639,7 @@ void CPULoop(int ticks)
 
                     } else {
                         if (frameCount >= framesToSkip) {
-                            (*renderLine)();
+                            (this->*renderLine)();
                             // Per-pixel splice for the wait+enable BG-glitch:
                             // re-render with the BG bits ORed in (BG-on
                             // version), then copy pixels at and right of
@@ -6242,12 +5650,6 @@ void CPULoop(int ticks)
                                 && pendingBgGlitchVCount == (int)VCOUNT) {
                                 int splice = pendingBgGlitchSpliceCol;
                                 if (splice < 240) {
-                                    static uint32_t backdropSnapshot[240];
-                                    static uint32_t prevLineRender[240];
-                                    static uint32_t line0Snapshot[240];
-                                    static uint32_t line1Snapshot[240];
-                                    static uint32_t line2Snapshot[240];
-                                    static uint32_t line3Snapshot[240];
                                     // Snapshot backdrop pixels and per-layer
                                     // line buffers (the no-window mode0
                                     // compositor reads g_lineN
@@ -6269,13 +5671,13 @@ void CPULoop(int ticks)
                                     // the wait+enable scanline.
                                     uint16_t savedVCount = VCOUNT;
                                     VCOUNT = (savedVCount > 0) ? (savedVCount - 1) : 0;
-                                    (*renderLine)();
+                                    (this->*renderLine)();
                                     std::memcpy(prevLineRender, g_lineMix, sizeof(prevLineRender));
                                     // Second render at the actual VCOUNT:
                                     // subsequent tiles after the first one
                                     // use this scanline's tile data.
                                     VCOUNT = savedVCount;
-                                    (*renderLine)();
+                                    (this->*renderLine)();
                                     coreOptions.layerEnable = saved;
                                     // Restore per-layer line buffers so
                                     // stale BG doesn't leak to next lines.
@@ -6482,12 +5884,12 @@ void CPULoop(int ticks)
                             // below carries the transfer itself.
                             g_hdmaActAbs = cpuAbsCycle
                                 - (int64_t)g_eventBatchOvershoot + hdmaDelay;
-                            gbaScheduler::Schedule(kSchedHdma, d);
+                            gbaScheduler.Schedule(kSchedHdma, d);
                         }
                         if (DISPSTAT & 16) {
                             // See HBlank IRQ defer note in the matching
                             // V-Blank scanline path above.
-                            gbaScheduler::Schedule(kSchedHblankIrqDelay, 1);
+                            gbaScheduler.Schedule(kSchedHblankIrqDelay, 1);
                             hblankIrqRaiseAbsCycle = cpuAbsCycle + 1;
                             hblankIrqRaiseVCount = VCOUNT;
                         }
@@ -6835,7 +6237,7 @@ void CPULoop(int ticks)
 #endif
 }
 
-void GBAEmulate(int ticks)
+void GBA::GBAEmulate(int ticks)
 {
 #ifndef NO_LINK
     // Connected to a button press server: its game runs instead.
@@ -6862,8 +6264,18 @@ void GBAEmulate(int ticks)
     psoundTickfn();
 }
 
+namespace {
+GBA* g_current_gba = nullptr;
+}  // namespace
+
+GBA* gbaCurrent()
+{
+    return g_current_gba;
+}
+
 GBA::GBA(EmulatorHost* host) : Emulator(host)
 {
+    g_current_gba = this;
     emuHasDebugger = true;
 #ifdef FINAL_VERSION
     emuCount = 300000;
@@ -6872,7 +6284,13 @@ GBA::GBA(EmulatorHost* host) : Emulator(host)
 #endif
 }
 
-GBA::~GBA() = default;
+GBA::~GBA()
+{
+    if (g_rom)
+        CPUCleanUp();
+    if (g_current_gba == this)
+        g_current_gba = nullptr;
+}
 
 void GBA::emuMain(int ticks) { GBAEmulate(ticks); }
 void GBA::emuReset() { CPUReset(); }

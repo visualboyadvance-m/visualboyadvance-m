@@ -757,12 +757,12 @@ GameArea::GameArea()
 static wxString gbaGetOverrideId() {
     bool valid = true;
     for (int i = 0; i < 4; i++) {
-        uint8_t c = g_rom[0xac + i];
+        uint8_t c = CurrentGBA().g_rom[0xac + i];
         if (c < 0x21 || c > 0x7e) { valid = false; break; }
     }
     if (valid)
-        return wxString((const char*)&g_rom[0xac], wxConvLibc, 4);
-    uint32_t romcrc = crc32(0L, g_rom, gbaGetRomSize());
+        return wxString((const char*)&CurrentGBA().g_rom[0xac], wxConvLibc, 4);
+    uint32_t romcrc = crc32(0L, CurrentGBA().g_rom, CurrentGBA().gbaGetRomSize());
     return wxString::Format(wxT("CRC_%08X"), romcrc);
 }
 
@@ -984,7 +984,7 @@ void GameArea::LoadGame(const wxString& load_path)
         emusys = &CurrentGB();
     } else /* if(t == IMAGE_GBA) */
     {
-        if (!(rom_size = CPULoadRom(fn))) {
+        if (!(rom_size = CurrentGBA().CPULoadRom(fn))) {
             wxString s;
             s.Printf(_("Unable to load Game Boy Advance ROM %s"), name.mb_str());
             wxMessageDialog dlg(GetParent(), s, _("Problem loading file"), wxOK | wxICON_ERROR);
@@ -992,16 +992,16 @@ void GameArea::LoadGame(const wxString& load_path)
             return;
         }
 
-        rom_crc32 = crc32(0L, g_rom, rom_size);
+        rom_crc32 = crc32(0L, CurrentGBA().g_rom, rom_size);
 
         if (loadpatch) {
             // don't use real rom size or it might try to resize rom[]
             // instead, use known size of rom[]
             int size = 0x2000000 < rom_size ? 0x2000000 : rom_size;
-            applyPatch(UTF8(pfn.GetFullPath()), &g_rom, &size);
+            applyPatch(UTF8(pfn.GetFullPath()), &CurrentGBA().g_rom, &size);
             // that means we no longer really know rom_size either <sigh>
 
-            gbaUpdateRomSize(size);
+            CurrentGBA().gbaUpdateRomSize(size);
         }
 
 
@@ -1013,7 +1013,7 @@ void GameArea::LoadGame(const wxString& load_path)
             cfg->SetPath(id);
             // Apply RTC override
             bool enable_rtc = cfg->Read(wxT("rtcEnabled"), coreOptions.rtcEnabled);
-            rtcEnable(enable_rtc);
+            CurrentGBA().rtcEnable(enable_rtc);
 
             // Set Flash size from config; fallback to global preference
             int fsz = cfg->Read(wxT("flashSize"), (long)0);
@@ -1021,7 +1021,7 @@ void GameArea::LoadGame(const wxString& load_path)
             if (fsz != 0x10000 && fsz != 0x20000)
                 fsz = 0x10000 << OPTION(kPrefFlashSize);
 
-            flashSetSize(fsz);
+            CurrentGBA().flashSetSize(fsz);
             // Set save type from override; fallback to detection if set to Auto (0)
             ovSaveType = cfg->Read(wxT("saveType"), coreOptions.cpuSaveType);
 
@@ -1029,14 +1029,14 @@ void GameArea::LoadGame(const wxString& load_path)
                 ovSaveType = 0;
 
             if (ovSaveType == 0) {
-                flashDetectSaveType(rom_size);
+                CurrentGBA().flashDetectSaveType(rom_size);
             } else {
                 coreOptions.saveType = ovSaveType;
             }
 
             // Initialize eepromMask to prevent DMA freeze on un-initialized battery
             if (coreOptions.saveType == GBA_SAVE_EEPROM) {
-                eepromSetSize(SIZE_EEPROM_512);
+                CurrentGBA().eepromSetSize(SIZE_EEPROM_512);
             }
 
             // Apply ROM mirroring and reset path
@@ -1044,29 +1044,29 @@ void GameArea::LoadGame(const wxString& load_path)
             cfg->SetPath(wxT("/"));
         } else {
             // Apply global defaults for games without specific overrides
-            rtcEnable(coreOptions.rtcEnabled);
-            flashSetSize(0x10000 << OPTION(kPrefFlashSize));
+            CurrentGBA().rtcEnable(coreOptions.rtcEnabled);
+            CurrentGBA().flashSetSize(0x10000 << OPTION(kPrefFlashSize));
 
             // Determine save type based on global preference or internal detection
             if (coreOptions.cpuSaveType < 0 || coreOptions.cpuSaveType > 5)
                 coreOptions.cpuSaveType = 0;
 
             if (coreOptions.cpuSaveType == 0) {
-                flashDetectSaveType(rom_size);
+                CurrentGBA().flashDetectSaveType(rom_size);
             } else {
                 coreOptions.saveType = coreOptions.cpuSaveType;
             }
 
             // Initialize eepromMask to prevent DMA freeze on un-initialized battery
             if (coreOptions.saveType == GBA_SAVE_EEPROM) {
-                eepromSetSize(SIZE_EEPROM_512);
+                CurrentGBA().eepromSetSize(SIZE_EEPROM_512);
             }
 
             // Disable mirroring by default
             coreOptions.mirroringEnable = false;
         }
 
-        doMirroring(coreOptions.mirroringEnable);
+        CurrentGBA().doMirroring(coreOptions.mirroringEnable);
         // start sound; this must happen before CPU stuff
         // soundInit() silently falls back to the null (timer-paced) driver when
         // the selected driver can't initialize, so a failed audio device is not
@@ -1082,13 +1082,13 @@ void GameArea::LoadGame(const wxString& load_path)
         soundSetThrottle(coreOptions.throttle);
         soundFiltering = (float)OPTION(kSoundGBAFiltering) / 100.0f;
 
-        rtcEnableRumble(true);
+        CurrentGBA().rtcEnableRumble(true);
 
         // The Android file picker hands back Storage-Access-Framework content://
         // URIs; resolve them to a real local file the stdio loader can open.
         const wxString bios_file = VbamResolveAndroidContentUri(gopts.gba_bios);
 
-        CPUInit(UTF8(bios_file), OPTION(kPrefUseBiosGBA));
+        CurrentGBA().CPUInit(UTF8(bios_file), OPTION(kPrefUseBiosGBA));
 
         if (OPTION(kPrefUseBiosGBA) && !coreOptions.useBios) {
             wxLogError(_("Could not load BIOS %s"), gopts.gba_bios.mb_str());
@@ -1096,7 +1096,7 @@ void GameArea::LoadGame(const wxString& load_path)
             // user to do it
         }
 
-        CPUReset();
+        CurrentGBA().CPUReset();
         basic_width = GBAWidth;
         basic_height = GBAHeight;
         emusys = &CurrentGBA();
@@ -1175,7 +1175,7 @@ void GameArea::LoadGame(const wxString& load_path)
         CurrentGB().gbSerialFunction = [](uint8_t b) { return CurrentGB().gbPrinterSend(b); };
 
     // probably only need to do this for GBA carts
-    agbPrintEnable(OPTION(kPrefAgbPrint));
+    CurrentGBA().agbPrintEnable(OPTION(kPrefAgbPrint));
 
     // set frame skip based on ROM type
     const int frame_skip = OPTION(kPrefFrameSkip);
@@ -1213,7 +1213,7 @@ void GameArea::LoadGame(const wxString& load_path)
                 case 0x200:
                 case 0x2000:
                     coreOptions.saveType = GBA_SAVE_EEPROM;
-                    eepromSetSize(bat.GetSize().GetValue());
+                    CurrentGBA().eepromSetSize(bat.GetSize().GetValue());
                     break;
 
                 case 0x8000:
@@ -1227,14 +1227,14 @@ void GameArea::LoadGame(const wxString& load_path)
 
                 case 0x20000:
                     coreOptions.saveType = GBA_SAVE_FLASH;
-                    flashSetSize(bat.GetSize().GetValue());
+                    CurrentGBA().flashSetSize(bat.GetSize().GetValue());
                     break;
 
                 default:
                     break;
                 }
 
-                SetSaveType(coreOptions.saveType);
+                CurrentGBA().SetSaveType(coreOptions.saveType);
             }
         }
 
@@ -1247,7 +1247,7 @@ void GameArea::LoadGame(const wxString& load_path)
     // do a reset or load from state file when # rewinds == 0
     do_rewind = gopts.rewind_interval > 0;
     // FIXME: backup battery file (useful if game name conflict)
-    cheats_dirty = (did_autoload && !coreOptions.skipSaveGameCheats) || (loaded == IMAGE_GB ? CurrentGB().gbCheatNumber > 0 : cheatsNumber > 0);
+    cheats_dirty = (did_autoload && !coreOptions.skipSaveGameCheats) || (loaded == IMAGE_GB ? CurrentGB().gbCheatNumber > 0 : CurrentGBA().cheatsNumber > 0);
 
     if (OPTION(kPrefAutoSaveLoadCheatList) && (!did_autoload || coreOptions.skipSaveGameCheats)) {
         wxFileName cfn = loaded_game;
@@ -1260,7 +1260,7 @@ void GameArea::LoadGame(const wxString& load_path)
             if (loaded == IMAGE_GB)
                 cld = CurrentGB().gbCheatsLoadCheatList(UTF8(cfn.GetFullPath()));
             else
-                cld = cheatsLoadCheatList(UTF8(cfn.GetFullPath()));
+                cld = CurrentGBA().cheatsLoadCheatList(UTF8(cfn.GetFullPath()));
 
             if (cld) {
                 systemScreenMessage(_("Loaded cheats"));
@@ -1412,10 +1412,10 @@ void GameArea::UnloadGame(bool destruct)
             else
                 CurrentGB().gbCheatsSaveCheatList(UTF8(cfn.GetFullPath()));
         } else {
-            if (!cheatsNumber)
+            if (!CurrentGBA().cheatsNumber)
                 wxRemoveFile(cfn.GetFullPath());
             else
-                cheatsSaveCheatList(UTF8(cfn.GetFullPath()));
+                CurrentGBA().cheatsSaveCheatList(UTF8(cfn.GetFullPath()));
         }
     }
 
@@ -1438,7 +1438,7 @@ void GameArea::UnloadGame(bool destruct)
     systemStopGamePlayback();
 
 #if defined(VBAM_ENABLE_DEBUGGER)
-    debugger = false;
+    CurrentGBA().debugger = false;
     remoteCleanUp();
     mf->cmd_enable |= CMDEN_NGDB_ANY;
 #endif  // VBAM_ENABLE_DEBUGGER
@@ -1450,8 +1450,8 @@ void GameArea::UnloadGame(bool destruct)
         // Reset overrides.
         coreOptions.gbPrinterEnabled = OPTION(kPrefGBPrinter);
     } else if (loaded == IMAGE_GBA) {
-        CPUCleanUp();
-        cheatsDeleteAll(false);
+        CurrentGBA().CPUCleanUp();
+        CurrentGBA().cheatsDeleteAll(false);
     }
 
     UnsuspendScreenSaver();
@@ -2340,7 +2340,7 @@ void GameArea::OnIdle(wxIdleEvent& event)
             mf->GDBBreak();
         }
 
-        if (debugger && loaded != IMAGE_GBA) {
+        if (CurrentGBA().debugger && loaded != IMAGE_GBA) {
             wxLogError(_("Not a valid Game Boy Advance cartridge"));
             UnloadGame();
         }
@@ -2586,7 +2586,7 @@ void GameArea::OnIdle(wxIdleEvent& event)
         event.RequestMore();
 
 #if defined(VBAM_ENABLE_DEBUGGER)
-        if (debugger) {
+        if (CurrentGBA().debugger) {
             was_paused = true;
             dbgMain();
 

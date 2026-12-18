@@ -41,6 +41,8 @@
 #include "core/gba/gbaGlobals.h"
 #include "core/gba/gbaSound.h"
 #include "wx/config/option-proxy.h"
+#include "core/gba/gba.h"
+#include "wx/emulators.h"
 
 #ifndef LOGALL
 // replace logging functions with comments
@@ -392,7 +394,7 @@ void SDLAudio::write(uint16_t* finalWave, int length) {
         const size_t pace_bytes = kQueueFrames * audio.channels * sizeof(uint16_t);
         const bool drained = SDL_GetQueuedAudioSize(sound_device) == 0;
 #endif
-        if (drained && stalled && !coreOptions.speedup && coreOptions.throttle && !gba_joybus_active) {
+        if (drained && stalled && !coreOptions.speedup && coreOptions.throttle && !CurrentGBA().gba_joybus_active) {
             silence_.assign(pace_bytes, 0);
 #ifdef ENABLE_SDL3
             SDL_PutAudioStreamData(sound_stream, silence_.data(), (int)pace_bytes);

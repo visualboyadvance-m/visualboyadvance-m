@@ -24,6 +24,7 @@
 #include "core/gba/gbaGlobals.h"
 #include "core/gba/gbaSound.h"
 #include "core/test/save_state_test_util.h"
+#include "core/test/test_emulators.h"
 
 // Defined in gbaSound.cpp but not declared in gbaSound.h. Brings up the APU
 // and mixing buffers, which is all soundSaveGame/soundReadGame need. Going
@@ -54,9 +55,9 @@ protected:
     {
         // soundReadGame reads SGCNT0_H out of the I/O register block, and
         // remake_stereo_buffer() refuses to run without it.
-        if (g_ioMem == nullptr)
-            g_ioMem = static_cast<uint8_t*>(calloc(1, 0x400));
-        ASSERT_NE(g_ioMem, nullptr);
+        if (CurrentGBA().g_ioMem == nullptr)
+            CurrentGBA().g_ioMem = static_cast<uint8_t*>(calloc(1, 0x400));
+        ASSERT_NE(CurrentGBA().g_ioMem, nullptr);
     }
 
     void SetUp() override { remake_stereo_buffer(); }

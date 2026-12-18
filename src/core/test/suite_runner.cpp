@@ -122,28 +122,28 @@ static uint32_t mem_read32(uint32_t addr) {
     switch (addr >> 24) {
     case 0x02: { // EWRAM
         uint32_t off = (addr - 0x02000000u) & 0x3FFFFu;
-        if (!g_workRAM) return 0;
-        return (uint32_t)g_workRAM[off] |
-               ((uint32_t)g_workRAM[off + 1] << 8) |
-               ((uint32_t)g_workRAM[off + 2] << 16) |
-               ((uint32_t)g_workRAM[off + 3] << 24);
+        if (!CurrentGBA().g_workRAM) return 0;
+        return (uint32_t)CurrentGBA().g_workRAM[off] |
+               ((uint32_t)CurrentGBA().g_workRAM[off + 1] << 8) |
+               ((uint32_t)CurrentGBA().g_workRAM[off + 2] << 16) |
+               ((uint32_t)CurrentGBA().g_workRAM[off + 3] << 24);
     }
     case 0x03: { // IWRAM
         uint32_t off = (addr - 0x03000000u) & 0x7FFFu;
-        if (!g_internalRAM) return 0;
-        return (uint32_t)g_internalRAM[off] |
-               ((uint32_t)g_internalRAM[off + 1] << 8) |
-               ((uint32_t)g_internalRAM[off + 2] << 16) |
-               ((uint32_t)g_internalRAM[off + 3] << 24);
+        if (!CurrentGBA().g_internalRAM) return 0;
+        return (uint32_t)CurrentGBA().g_internalRAM[off] |
+               ((uint32_t)CurrentGBA().g_internalRAM[off + 1] << 8) |
+               ((uint32_t)CurrentGBA().g_internalRAM[off + 2] << 16) |
+               ((uint32_t)CurrentGBA().g_internalRAM[off + 3] << 24);
     }
     case 0x08: case 0x09: case 0x0A: case 0x0B:
     case 0x0C: case 0x0D: { // ROM mirrors
         uint32_t off = (addr - 0x08000000u) & 0x01FFFFFFu;
-        if (!g_rom) return 0;
-        return (uint32_t)g_rom[off] |
-               ((uint32_t)g_rom[off + 1] << 8) |
-               ((uint32_t)g_rom[off + 2] << 16) |
-               ((uint32_t)g_rom[off + 3] << 24);
+        if (!CurrentGBA().g_rom) return 0;
+        return (uint32_t)CurrentGBA().g_rom[off] |
+               ((uint32_t)CurrentGBA().g_rom[off + 1] << 8) |
+               ((uint32_t)CurrentGBA().g_rom[off + 2] << 16) |
+               ((uint32_t)CurrentGBA().g_rom[off + 3] << 24);
     }
     default:
         return 0;
@@ -346,10 +346,10 @@ struct DiscoveredSuite {
 
 // Read 4 bytes from a ROM file offset (g_rom is little-endian).
 static inline uint32_t rom_off_read32(uint32_t off) {
-    return (uint32_t)g_rom[off]
-         | ((uint32_t)g_rom[off + 1] << 8)
-         | ((uint32_t)g_rom[off + 2] << 16)
-         | ((uint32_t)g_rom[off + 3] << 24);
+    return (uint32_t)CurrentGBA().g_rom[off]
+         | ((uint32_t)CurrentGBA().g_rom[off + 1] << 8)
+         | ((uint32_t)CurrentGBA().g_rom[off + 2] << 16)
+         | ((uint32_t)CurrentGBA().g_rom[off + 3] << 24);
 }
 
 // One pass over ROM. For every 4-byte-aligned offset, treat the word as a
@@ -359,8 +359,8 @@ static inline uint32_t rom_off_read32(uint32_t off) {
 // name) are dropped because we already filled that slot.
 static std::vector<DiscoveredSuite> discover_suites_in_rom() {
     std::vector<DiscoveredSuite> found(kCanonicalNumSuites);
-    if (!g_rom) return found;
-    const uint32_t romSize = (uint32_t)gbaGetRomSize();
+    if (!CurrentGBA().g_rom) return found;
+    const uint32_t romSize = (uint32_t)CurrentGBA().gbaGetRomSize();
     if (romSize < 32) return found;
 
     for (uint32_t off = 0; off + 28 <= romSize; off += 4) {
@@ -378,7 +378,7 @@ static std::vector<DiscoveredSuite> discover_suites_in_rom() {
             if (name_off + nlen + 1 > romSize) continue;
             // Compare including trailing NUL so we don't match e.g. "timing"
             // against the start of "timings" or "timing-stuff".
-            if (std::memcmp(g_rom + name_off, n, nlen + 1) == 0) {
+            if (std::memcmp(CurrentGBA().g_rom + name_off, n, nlen + 1) == 0) {
                 slot = k;
                 break;
             }
@@ -448,11 +448,11 @@ static uint32_t g_active_info_addr = 0;
 
 // FNV-1a 64 over the loaded ROM image, used to key per-build constants.
 static uint64_t rom_fnv1a64() {
-    if (!g_rom) return 0;
-    const uint32_t size = (uint32_t)gbaGetRomSize();
+    if (!CurrentGBA().g_rom) return 0;
+    const uint32_t size = (uint32_t)CurrentGBA().gbaGetRomSize();
     uint64_t h = 0xcbf29ce484222325ull;
     for (uint32_t i = 0; i < size; ++i) {
-        h ^= g_rom[i];
+        h ^= CurrentGBA().g_rom[i];
         h *= 0x100000001b3ull;
     }
     return h;
@@ -521,8 +521,8 @@ static bool locate_active_info() {
 // subtestId/testId and produces garbage like 0x0DFFFFFF (confirmed under
 // LLDB: IWRAM[0xb0..0xb3] = FF FF FF 0D when suiteId == 13).
 static uint8_t iwram_read_u8(uint32_t addr) {
-    if (!g_internalRAM) return 0;
-    return g_internalRAM[(addr - 0x03000000u) & 0x7FFFu];
+    if (!CurrentGBA().g_internalRAM) return 0;
+    return CurrentGBA().g_internalRAM[(addr - 0x03000000u) & 0x7FFFu];
 }
 
 static int32_t active_suite_id() {
@@ -742,7 +742,7 @@ static void dump_sram_log(FILE* out, SramDumpMode mode) {
     // as invalid UTF-8 in the CI log). This makes the output safe to
     // print regardless of which SRAM regions the suite happened to touch.
     static constexpr int kSramSize = 0x8000;
-    const uint8_t* sram = flashSaveMemory;
+    const uint8_t* sram = CurrentGBA().flashSaveMemory;
     std::string text;
     text.reserve(kSramSize);
     for (int i = 0; i < kSramSize; ++i) {
@@ -895,14 +895,14 @@ int main(int argc, char** argv) {
     coreOptions.skipBios = true; // start at cart entry; real BIOS still
                                  // services SWI/IRQ vectors.
 
-    if (!CPULoadRomData(rom_buf.data(), (int)rom_bytes)) {
+    if (!CurrentGBA().CPULoadRomData(rom_buf.data(), (int)rom_bytes)) {
         fprintf(stderr, "suite_runner: CPULoadRomData failed\n");
         return 1;
     }
     if (bios_path) {
         fprintf(stderr, "suite_runner: BIOS = real (%s, 16384 bytes)\n",
                 bios_path);
-        CPUInit(bios_path, true);
+        CurrentGBA().CPUInit(bios_path, true);
         // CPUInit may reset useBios to 0 on load failure; re-check.
         if (!coreOptions.useBios) {
             fprintf(stderr,
@@ -911,9 +911,9 @@ int main(int argc, char** argv) {
         }
     } else {
         fprintf(stderr, "suite_runner: BIOS = HLE (myROM[])\n");
-        CPUInit("", false);
+        CurrentGBA().CPUInit("", false);
     }
-    SetSaveType(2);
+    CurrentGBA().SetSaveType(2);
     soundInit();
 #ifndef NO_LINK
     if (link_mode) {
@@ -928,7 +928,7 @@ int main(int argc, char** argv) {
         return 2;
     }
 #endif
-    CPUReset();
+    CurrentGBA().CPUReset();
     emulating = 1;
 
     // Initialize the BGR555 → RGBA8888 lookup table so the renderer can

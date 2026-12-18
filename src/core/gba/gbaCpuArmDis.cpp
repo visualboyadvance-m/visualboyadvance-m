@@ -16,13 +16,13 @@ struct Opcodes {
 };
 
 #define debuggerReadMemory(addr) \
-    READ32LE(((uint32_t*)&map[(addr) >> 24].address[(addr)&map[(addr) >> 24].mask]))
+    READ32LE(((uint32_t*)&gbaCurrent()->map[(addr) >> 24].address[(addr)&gbaCurrent()->map[(addr) >> 24].mask]))
 
 #define debuggerReadHalfWord(addr) \
-    READ16LE(((uint16_t*)&map[(addr) >> 24].address[(addr)&map[(addr) >> 24].mask]))
+    READ16LE(((uint16_t*)&gbaCurrent()->map[(addr) >> 24].address[(addr)&gbaCurrent()->map[(addr) >> 24].mask]))
 
 #define debuggerReadByte(addr) \
-    map[(addr) >> 24].address[(addr)&map[(addr) >> 24].mask]
+    gbaCurrent()->map[(addr) >> 24].address[(addr)&gbaCurrent()->map[(addr) >> 24].mask]
 
 const char hdig[] = "0123456789abcdef";
 

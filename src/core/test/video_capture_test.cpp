@@ -19,6 +19,8 @@
 #include "core/gba/gbaGlobals.h"
 #include "core/gba/gbaSound.h"
 
+GBA& CurrentGBA();
+
 // ---- frontend stubs ----
 struct CoreOptions coreOptions;
 
@@ -51,6 +53,12 @@ namespace {
 TestHost g_host_instance;
 const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
 }  // namespace
+
+GBA& CurrentGBA()
+{
+    static GBA* gba = new GBA(&g_host_instance);
+    return *gba;
+}
 
 void (*dbgOutput)(const char* s, uint32_t addr) = nullptr;
 void (*dbgSignal)(int sig, int number) = nullptr;
@@ -137,19 +145,19 @@ std::vector<uint8_t> buildRom(uint32_t dmaCnt)
 void boot(const std::vector<uint8_t>& rom)
 {
     static bool inited = false;
-    if (CPULoadRomData((const char*)rom.data(), (int)rom.size()) == 0) {
+    if (CurrentGBA().CPULoadRomData((const char*)rom.data(), (int)rom.size()) == 0) {
         fprintf(stderr, "video_capture_test: synthetic ROM load failed\n");
         exit(2);
     }
     // No save hardware: with the type left on auto, ROM data reads hit the
     // EEPROM window and return 0.
     coreOptions.saveType = GBA_SAVE_NONE;
-    CPUInit("", false);
+    CurrentGBA().CPUInit("", false);
     if (!inited) {
         soundInit();
         inited = true;
     }
-    CPUReset();
+    CurrentGBA().CPUReset();
     emulating = 1;
 }
 
@@ -158,13 +166,13 @@ void runFrames(int n)
 {
     const int target = g_framesDone + n;
     for (int i = 0; i < n * 4 && g_framesDone < target; i++)
-        CPULoop(kFrameCycles);
+        CurrentGBA().CPULoop(kFrameCycles);
 }
 
 uint16_t vram16(uint32_t off)
 {
     uint16_t v;
-    memcpy(&v, g_vram + off, 2);
+    memcpy(&v, CurrentGBA().g_vram + off, 2);
     return v;
 }
 
@@ -204,7 +212,7 @@ int main()
                 tailClear = false;
         expect(tailClear, "no transfer on line 162 (row past the frame untouched)");
         uint16_t cnt;
-        memcpy(&cnt, g_ioMem + 0xDE, 2);  // DMA3CNT_H as the CPU reads it
+        memcpy(&cnt, CurrentGBA().g_ioMem + 0xDE, 2);  // DMA3CNT_H as the CPU reads it
         expect((cnt & 0x8000) == 0, "line 162 clears DMA3 enable by itself");
         expect((cnt & 0x3200) == 0x3200, "  ...leaving the rest of DMA3CNT_H intact");
     }

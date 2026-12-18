@@ -5,25 +5,8 @@
 #include <cstring>
 #include <climits>
 
-namespace {
 
-// Since there are only a handful of event types (bounded by kSchedCount)
-// and typical pending count is <= 4, a flat array keyed by type is simpler
-// and faster than a binary heap. A "slot" is either unused (active=false)
-// or holds the absolute cycle at which the event fires.
-struct Slot {
-    bool    active;
-    int64_t when;   // absolute cycle
-};
-
-Slot    g_slots[kSchedCount];
-int64_t g_now;      // current cycle cursor
-
-} // namespace
-
-namespace gbaScheduler {
-
-void Reset() {
+void GbaScheduler::Reset() {
     for (uint32_t i = 0; i < kSchedCount; ++i) {
         g_slots[i].active = false;
         g_slots[i].when   = 0;
@@ -31,34 +14,34 @@ void Reset() {
     g_now = 0;
 }
 
-void AdvanceCycles(int32_t cycles) {
+void GbaScheduler::AdvanceCycles(int32_t cycles) {
     g_now += cycles;
 }
 
-void Schedule(SchedulerEventType type, int32_t fromNow) {
+void GbaScheduler::Schedule(SchedulerEventType type, int32_t fromNow) {
     if ((uint32_t)type >= (uint32_t)kSchedCount) return;
     g_slots[type].active = true;
     g_slots[type].when   = g_now + (int64_t)fromNow;
 }
 
-void Cancel(SchedulerEventType type) {
+void GbaScheduler::Cancel(SchedulerEventType type) {
     if ((uint32_t)type >= (uint32_t)kSchedCount) return;
     g_slots[type].active = false;
 }
 
-bool IsScheduled(SchedulerEventType type) {
+bool GbaScheduler::IsScheduled(SchedulerEventType type) {
     if ((uint32_t)type >= (uint32_t)kSchedCount) return false;
     return g_slots[type].active;
 }
 
-bool HasPending() {
+bool GbaScheduler::HasPending() {
     for (uint32_t i = 0; i < kSchedCount; ++i) {
         if (g_slots[i].active) return true;
     }
     return false;
 }
 
-int32_t NextDelta() {
+int32_t GbaScheduler::NextDelta() {
     int64_t best = INT64_MAX;
     for (uint32_t i = 0; i < kSchedCount; ++i) {
         if (g_slots[i].active && g_slots[i].when < best) best = g_slots[i].when;
@@ -70,7 +53,7 @@ int32_t NextDelta() {
     return (int32_t)d;
 }
 
-int32_t NextDeltaClamping() {
+int32_t GbaScheduler::NextDeltaClamping() {
     // Like NextDelta() but excludes lazy event types: kSchedHdma and
     // kSchedVideoDma must
     // not end CPU batches at its due time -- hardware's DMA bus grant
@@ -89,7 +72,7 @@ int32_t NextDeltaClamping() {
     return (int32_t)d;
 }
 
-int32_t DeltaOf(SchedulerEventType type) {
+int32_t GbaScheduler::DeltaOf(SchedulerEventType type) {
     if (!g_slots[type].active) return INT32_MAX;
     int64_t d = g_slots[type].when - g_now;
     if (d < 0)         return 0;
@@ -97,7 +80,7 @@ int32_t DeltaOf(SchedulerEventType type) {
     return (int32_t)d;
 }
 
-SchedulerEventType PopExpired() {
+SchedulerEventType GbaScheduler::PopExpired() {
     int64_t          best_when = INT64_MAX;
     uint32_t         best_idx  = kSchedCount;
     for (uint32_t i = 0; i < kSchedCount; ++i) {
@@ -119,9 +102,9 @@ SchedulerEventType PopExpired() {
 
 static constexpr size_t kSavedBytes = 8 + (size_t)kSchedCount * 9;
 
-size_t SaveStateSize() { return kSavedBytes; }
+size_t GbaScheduler::SaveStateSize() { return kSavedBytes; }
 
-void SaveState(void* buf) {
+void GbaScheduler::SaveState(void* buf) {
     uint8_t* p = (uint8_t*)buf;
     uint64_t now_u = (uint64_t)g_now;
     std::memcpy(p, &now_u, 8);
@@ -134,7 +117,7 @@ void SaveState(void* buf) {
     }
 }
 
-void LoadState(const void* buf) {
+void GbaScheduler::LoadState(const void* buf) {
     const uint8_t* p = (const uint8_t*)buf;
     uint64_t now_u = 0;
     std::memcpy(&now_u, p, 8);
@@ -148,5 +131,3 @@ void LoadState(const void* buf) {
         p += 8;
     }
 }
-
-} // namespace gbaScheduler

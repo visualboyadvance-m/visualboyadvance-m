@@ -10,16 +10,10 @@
 #include "core/gba/gbaCheats.h"
 #include "core/gba/gbaGlobals.h"
 
-extern int armExecute();
-extern int thumbExecute();
-
-// regparm only has an effect on 32-bit x86; on x86_64 it is ignored by the
-// compiler and emits a -Wattributes warning, so restrict it to __i386__.
-#if defined(__i386__)
-#define INSN_REGPARM __attribute__((regparm(1)))
-#else
+// The instruction handlers are GBA members called through tables of member
+// pointers, so they take the default calling convention (regparm(1) used
+// to pass the opcode in a register on 32-bit x86).
 #define INSN_REGPARM /*nothing*/
-#endif
 
 #ifdef __GNUC__
 #define LIKELY(x) __builtin_expect(!!(x), 1)
@@ -53,45 +47,23 @@ extern int thumbExecute();
 
 #define THUMB_PREFETCH_NEXT cpuPrefetch[1] = CPUReadHalfWordQuick(armNextPC + 2);
 
-extern int SWITicks;
-extern uint32_t mastercode;
-extern bool busPrefetch;
-extern bool busPrefetchEnable;
-extern uint32_t busPrefetchCount;     // legacy bitmask (kept for save/restore)
-extern int busPrefetchHalfwords;       // previous instruction's fractional prefetch progress
-extern int busPrefetchAccum;           // cycles accumulated toward next halfword
-extern int busPrefetchFrac;            // persistent prefetch-depth carry (mGBA model)
-extern int cpuNextEvent;
-extern bool holdState;
-extern uint32_t cpuPrefetch[2];
-extern int cpuTotalTicks;
-extern uint8_t memoryWait[16];
-extern uint8_t memoryWait32[16];
-extern uint8_t memoryWaitSeq[16];
-extern uint8_t memoryWaitSeq32[16];
-extern uint8_t cpuBitsSet[256];
-extern uint8_t cpuLowestBitSet[256];
 
-// Per-cycle bus-state simulator helpers (scaffolding for a future
-// halfword-FIFO prefetch model). See project_dma_cycle_rework.md for the
-// roadmap and the hill-climbing iteration log demonstrating why the
-// rewrite cannot complete in a single session.
 
-extern void CPUSwitchMode(int mode, bool saveState, bool breakLoop);
-extern void CPUSwitchMode(int mode, bool saveState);
-extern void CPUUpdateCPSR();
-extern void CPUUpdateFlags(bool breakLoop);
-extern void CPUUpdateFlags();
-extern void CPUUndefinedException();
-extern void CPUSoftwareInterrupt();
-extern void CPUSoftwareInterrupt(int comment);
 
-extern bool g_dmaBrokeBurst;  // first cart access after a DMA is non-seq
-extern bool g_dmaBreakSkipOne; // that access slipped in pre-DMA; skip it
+
+
+
+
+
+
+
+
+
+
+ // that access slipped in pre-DMA; skip it
 
 // Waitstates when accessing data
-inline int dataTicksAccess16(uint32_t address) // DATA 8/16bits NON SEQ
-{
+inline int GBA::dataTicksAccess16(uint32_t address) {
     if ((address >> 24) >= 0x10) {
         return 0;  // unmapped: no cart bus activity (see dataTicksAccess32)
     }
@@ -112,8 +84,7 @@ inline int dataTicksAccess16(uint32_t address) // DATA 8/16bits NON SEQ
     return value;
 }
 
-inline int dataTicksAccess32(uint32_t address) // DATA 32bits NON SEQ
-{
+inline int GBA::dataTicksAccess32(uint32_t address) {
     if ((address >> 24) >= 0x10) {
         // True unmapped region (open bus): the access never reaches the
         // cart bus, so it costs no waitstates AND leaves the GamePak
@@ -144,8 +115,7 @@ inline int dataTicksAccess32(uint32_t address) // DATA 32bits NON SEQ
     return value;
 }
 
-inline int dataTicksAccessSeq16(uint32_t address) // DATA 8/16bits SEQ
-{
+inline int GBA::dataTicksAccessSeq16(uint32_t address) {
     if ((address >> 24) >= 0x10) {
         return 0;  // unmapped: no cart bus activity (see dataTicksAccess32)
     }
@@ -166,8 +136,7 @@ inline int dataTicksAccessSeq16(uint32_t address) // DATA 8/16bits SEQ
     return value;
 }
 
-inline int dataTicksAccessSeq32(uint32_t address) // DATA 32bits SEQ
-{
+inline int GBA::dataTicksAccessSeq32(uint32_t address) {
     if ((address >> 24) >= 0x10) {
         return 0;  // unmapped: no cart bus activity (see dataTicksAccess32)
     }
@@ -189,8 +158,7 @@ inline int dataTicksAccessSeq32(uint32_t address) // DATA 32bits SEQ
 }
 
 // Waitstates when executing opcode
-inline int codeTicksAccess16(uint32_t address) // THUMB NON SEQ
-{
+inline int GBA::codeTicksAccess16(uint32_t address) {
     int addr = (address >> 24) & 15;
 
     if ((addr >= 0x08) && (addr <= 0x0D)) {
@@ -215,8 +183,7 @@ inline int codeTicksAccess16(uint32_t address) // THUMB NON SEQ
     }
 }
 
-inline int codeTicksAccess32(uint32_t address) // ARM NON SEQ
-{
+inline int GBA::codeTicksAccess32(uint32_t address) {
     int addr = (address >> 24) & 15;
 
     if ((addr >= 0x08) && (addr <= 0x0D)) {
@@ -241,8 +208,7 @@ inline int codeTicksAccess32(uint32_t address) // ARM NON SEQ
     }
 }
 
-inline int codeTicksAccessSeq16(uint32_t address) // THUMB SEQ
-{
+inline int GBA::codeTicksAccessSeq16(uint32_t address) {
     int addr = (address >> 24) & 15;
 
     if ((addr >= 0x08) && (addr <= 0x0D)) {
@@ -276,8 +242,7 @@ inline int codeTicksAccessSeq16(uint32_t address) // THUMB SEQ
     }
 }
 
-inline int codeTicksAccessSeq32(uint32_t address) // ARM SEQ
-{
+inline int GBA::codeTicksAccessSeq32(uint32_t address) {
     int addr = (address >> 24) & 15;
 
     if ((addr >= 0x08) && (addr <= 0x0D)) {
@@ -321,8 +286,7 @@ inline int codeTicksAccessSeq32(uint32_t address) // ARM SEQ
 // `pure` the instruction cost assuming zero-wait code fetches (internal
 // cycles + data cycles + 1S), `halfwords` the opcode fetch width
 // (Thumb 1, ARM 2).
-inline int busPrefetchRomFloor(int legacy, int pure, int halfwords, bool cartData)
-{
+inline int GBA::busPrefetchRomFloor(int legacy, int pure, int halfwords, bool cartData) {
     int addr = (armNextPC >> 24) & 15;
     if (cartData || !busPrefetchEnable || (addr < 0x08) || (addr > 0x0D))
         return legacy;
@@ -361,8 +325,7 @@ inline int busPrefetchRomFloor(int legacy, int pure, int halfwords, bool cartDat
 // finish before it gets the bus. busPrefetchHalfwords carries the
 // fractional progress left over by the previous instruction's surplus
 // (see busPrefetchRomFloor).
-inline int busPrefetchRomStall()
-{
+inline int GBA::busPrefetchRomStall() {
     int addr = (armNextPC >> 24) & 15;
     if (!busPrefetchEnable || (addr < 0x08) || (addr > 0x0D)
         || busPrefetchHalfwords == 0)
@@ -376,8 +339,7 @@ inline int busPrefetchRomStall()
 // started fetching a new halfword, the CPU stalls one extra cycle
 // waiting for the bus (GBATEK "GamePak Prefetch"). `elapsed` is the
 // cycle count the current instruction has consumed so far.
-inline int busPrefetchAbortStall(uint32_t dataAddr, int elapsed)
-{
+inline int GBA::busPrefetchAbortStall(uint32_t dataAddr, int elapsed) {
     int addr = (armNextPC >> 24) & 15;
     uint32_t dr = (dataAddr >> 24) & 15;
     if (!busPrefetchEnable || (addr < 0x08) || (addr > 0x0D) || (dr < 0x08))
@@ -386,13 +348,12 @@ inline int busPrefetchAbortStall(uint32_t dataAddr, int elapsed)
 }
 
 // Emulates the Cheat System (m) code
-inline void cpuMasterCodeCheck()
-{
+inline void GBA::cpuMasterCodeCheck() {
     if ((mastercode) && (mastercode == armNextPC)) {
-        uint32_t joy = 0;
+        uint32_t pad = 0;
         if (systemReadJoypads())
-            joy = systemReadJoypad(-1);
-        uint32_t ext = (joy >> 10);
+            pad = systemReadJoypad(-1);
+        uint32_t ext = (pad >> 10);
         cpuTotalTicks += cheatsCheckKeys(P1 ^ 0x3FF, ext);
     }
 }

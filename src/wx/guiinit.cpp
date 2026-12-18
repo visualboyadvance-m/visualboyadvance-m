@@ -578,14 +578,14 @@ public:
                 list->Check(i, CurrentGB().gbCheatList[i].enabled);
             }
         } else {
-            for (int i = start; i < cheatsNumber; i++) {
+            for (int i = start; i < CurrentGBA().cheatsNumber; i++) {
                 item0.SetId(i);
-                item0.SetText(wxString(cheatsList[i].codestring, wxConvLibc));
+                item0.SetText(wxString(CurrentGBA().cheatsList[i].codestring, wxConvLibc));
                 list->InsertItem(item0);
                 item1.SetId(i);
-                item1.SetText(wxString(cheatsList[i].desc, wxConvUTF8));
+                item1.SetText(wxString(CurrentGBA().cheatsList[i].desc, wxConvUTF8));
                 list->SetItem(item1);
-                list->Check(i, cheatsList[i].enabled);
+                list->Check(i, CurrentGBA().cheatsList[i].enabled);
             }
         }
 
@@ -615,7 +615,7 @@ public:
                 cld = CurrentGB().gbCheatsLoadCheatList(UTF8(cheatfn));
             else {
                 if (cheatfn.EndsWith(wxT(".clt"))) {
-                    cld = cheatsLoadCheatList(UTF8(cheatfn));
+                    cld = CurrentGBA().cheatsLoadCheatList(UTF8(cheatfn));
 
                     if (cld) {
                         *dirty = cheatfn != deffn;
@@ -669,7 +669,7 @@ public:
             if (isgb)
                 CurrentGB().gbCheatsSaveCheatList(UTF8(cheatfn));
             else
-                cheatsSaveCheatList(UTF8(cheatfn));
+                CurrentGBA().cheatsSaveCheatList(UTF8(cheatfn));
 
             if (cheatfn == deffn)
                 *dirty = false;
@@ -678,7 +678,7 @@ public:
         } break;
 
         case wxID_ADD: {
-            int ncheats = isgb ? CurrentGB().gbCheatNumber : cheatsNumber;
+            int ncheats = isgb ? CurrentGB().gbCheatNumber : CurrentGBA().cheatsNumber;
             ce_codes = wxEmptyString;
             wxDialog* subdlg = GetXRCDialog("CheatEdit");
             dlg->SetWindowStyle(wxCAPTION | wxRESIZE_BORDER);
@@ -708,7 +708,7 @@ public:
                                 == wxYES;
                         }
 
-                        cheatsDelete(i, restore);
+                        CurrentGBA().cheatsDelete(i, restore);
                     }
                 }
         } break;
@@ -720,13 +720,13 @@ public:
                     CurrentGB().gbCheatRemoveAll();
                 }
             } else {
-                if (cheatsNumber) {
+                if (CurrentGBA().cheatsNumber) {
                     bool restore = wxMessageBox(_("Restore old values?"),
                                        _("Removing cheats"),
                                        wxYES_NO | wxICON_QUESTION)
                         == wxYES;
                     *dirty = true;
-                    cheatsDeleteAll(restore);
+                    CurrentGBA().cheatsDeleteAll(restore);
                 }
             }
 
@@ -758,18 +758,18 @@ public:
             } else {
                 int i;
 
-                for (i = 0; i < cheatsNumber; i++)
-                    if (!cheatsList[i].enabled)
+                for (i = 0; i < CurrentGBA().cheatsNumber; i++)
+                    if (!CurrentGBA().cheatsList[i].enabled)
                         break;
 
-                if (i < cheatsNumber)
-                    for (; i < cheatsNumber; i++) {
-                        cheatsEnable(i);
+                if (i < CurrentGBA().cheatsNumber)
+                    for (; i < CurrentGBA().cheatsNumber; i++) {
+                        CurrentGBA().cheatsEnable(i);
                         list->Check(i, true);
                     }
                 else
-                    for (i = 0; i < cheatsNumber; i++) {
-                        cheatsDisable(i);
+                    for (i = 0; i < CurrentGBA().cheatsNumber; i++) {
+                        CurrentGBA().cheatsDisable(i);
                         list->Check(i, false);
                     }
             }
@@ -788,8 +788,8 @@ public:
                 *dirty = true;
             }
         } else {
-            if (!cheatsList[ch].enabled) {
-                cheatsEnable(ev.GetIndex());
+            if (!CurrentGBA().cheatsList[ch].enabled) {
+                CurrentGBA().cheatsEnable(ev.GetIndex());
                 *dirty = true;
             }
         }
@@ -805,8 +805,8 @@ public:
                 *dirty = true;
             }
         } else {
-            if (cheatsList[ch].enabled) {
-                cheatsDisable(ev.GetIndex());
+            if (CurrentGBA().cheatsList[ch].enabled) {
+                CurrentGBA().cheatsDisable(ev.GetIndex());
                 *dirty = true;
             }
         }
@@ -831,16 +831,16 @@ public:
                 }
                 // Generic Code
                 else if (tok.Contains(wxT(":")))
-                    cheatsAddCheatCode(tok.utf8_str(), ce_desc.utf8_str());
+                    CurrentGBA().cheatsAddCheatCode(tok.utf8_str(), ce_desc.utf8_str());
                 // following determination of type by lengths is
                 // same used by win32 and gtk code
                 // and like win32/gtk code, user-chosen fmt is ignored
                 else if (tok.size() == 12) {
                     tok = tok.substr(0, 8) + wxT(' ') + tok.substr(8);
-                    cheatsAddCBACode(tok.utf8_str(), ce_desc.utf8_str());
+                    CurrentGBA().cheatsAddCBACode(tok.utf8_str(), ce_desc.utf8_str());
                 } else if (tok.size() == 16)
                     // not sure why 1-tok is !v3 and 2-tok is v3..
-                    cheatsAddGSACode(tok.utf8_str(), ce_desc.utf8_str(), false);
+                    CurrentGBA().cheatsAddGSACode(tok.utf8_str(), ce_desc.utf8_str(), false);
                 // CBA codes are assumed to be N+4, and anything else
                 // is assumed to be GSA v3 (although I assume the
                 // actual formats should be 8+4 and 8+8)
@@ -848,18 +848,18 @@ public:
                     if (!tk.HasMoreTokens()) {
                         // throw an error appropriate to chosen type
                         if (ce_type == 1) // GSA
-                            cheatsAddGSACode(tok.utf8_str(), ce_desc.utf8_str(), false);
+                            CurrentGBA().cheatsAddGSACode(tok.utf8_str(), ce_desc.utf8_str(), false);
                         else
-                            cheatsAddCBACode(tok.utf8_str(), ce_desc.utf8_str());
+                            CurrentGBA().cheatsAddCBACode(tok.utf8_str(), ce_desc.utf8_str());
                     } else {
                         wxString tok2 = tk.GetNextToken();
 
                         if (tok2.size() == 4) {
                             tok += wxT(' ') + tok2;
-                            cheatsAddCBACode(tok.utf8_str(), ce_desc.utf8_str());
+                            CurrentGBA().cheatsAddCBACode(tok.utf8_str(), ce_desc.utf8_str());
                         } else {
                             tok += tok2;
-                            cheatsAddGSACode(tok.utf8_str(), ce_desc.utf8_str(), true);
+                            CurrentGBA().cheatsAddGSACode(tok.utf8_str(), ce_desc.utf8_str(), true);
                         }
                     }
                 }
@@ -888,9 +888,9 @@ public:
             else
                 otype = ce_type = 1;
         } else {
-            ochecked = cheatsList[id].enabled;
-            ce_codes = ocode = wxString(cheatsList[id].codestring, wxConvLibc);
-            ce_desc = odesc = wxString(cheatsList[id].desc, wxConvUTF8);
+            ochecked = CurrentGBA().cheatsList[id].enabled;
+            ce_codes = ocode = wxString(CurrentGBA().cheatsList[id].codestring, wxConvLibc);
+            ce_desc = odesc = wxString(CurrentGBA().cheatsList[id].desc, wxConvUTF8);
 
             if (ce_codes.find(wxT(':')) != wxString::npos)
                 otype = ce_type = 0;
@@ -918,7 +918,7 @@ public:
             // edited codes to the rear on gb codes.
             // It might be safest to only support desc edits, and force the
             // user to re-enter codes to change them
-            int ncodes = isgb ? CurrentGB().gbCheatNumber : cheatsNumber;
+            int ncodes = isgb ? CurrentGB().gbCheatNumber : CurrentGBA().cheatsNumber;
 
             if (ncodes > id + 1) {
                 wxString codes[MAX_CHEATS];
@@ -927,12 +927,12 @@ public:
                 bool v3[MAX_CHEATS];
 
                 for (int i = id + 1; i < ncodes; i++) {
-                    codes[i - id - 1] = wxString(isgb ? CurrentGB().gbCheatList[i].cheatCode : cheatsList[i].codestring,
+                    codes[i - id - 1] = wxString(isgb ? CurrentGB().gbCheatList[i].cheatCode : CurrentGBA().cheatsList[i].codestring,
                         wxConvLibc);
-                    descs[i - id - 1] = wxString(isgb ? CurrentGB().gbCheatList[i].cheatDesc : cheatsList[i].desc,
+                    descs[i - id - 1] = wxString(isgb ? CurrentGB().gbCheatList[i].cheatDesc : CurrentGBA().cheatsList[i].desc,
                         wxConvUTF8);
-                    checked[i - id - 1] = isgb ? CurrentGB().gbCheatList[i].enabled : cheatsList[i].enabled;
-                    v3[i - id - 1] = isgb ? false : cheatsList[i].code == 257;
+                    checked[i - id - 1] = isgb ? CurrentGB().gbCheatList[i].enabled : CurrentGBA().cheatsList[i].enabled;
+                    v3[i - id - 1] = isgb ? false : CurrentGBA().cheatsList[i].code == 257;
                 }
 
                 for (int i = ncodes - 1; i >= id; i--) {
@@ -941,7 +941,7 @@ public:
                     if (isgb)
                         CurrentGB().gbCheatRemove(i);
                     else
-                        cheatsDelete(i, cheatsList[i].enabled);
+                        CurrentGBA().cheatsDelete(i, CurrentGBA().cheatsList[i].enabled);
                 }
 
                 AddCheat();
@@ -950,7 +950,7 @@ public:
                     if (isgb)
                         CurrentGB().gbCheatDisable(id);
                     else
-                        cheatsDisable(id);
+                        CurrentGBA().cheatsDisable(id);
                 }
 
                 for (int i = id + 1; i < ncodes; i++) {
@@ -981,7 +981,7 @@ public:
                         if (isgb)
                             CurrentGB().gbCheatDisable(i);
                         else
-                            cheatsDisable(i);
+                            CurrentGBA().cheatsDisable(i);
                     }
                 }
             } else {
@@ -990,7 +990,7 @@ public:
                 if (isgb)
                     CurrentGB().gbCheatRemove(id);
                 else
-                    cheatsDelete(id, cheatsList[id].enabled);
+                    CurrentGBA().cheatsDelete(id, CurrentGBA().cheatsList[id].enabled);
 
                 AddCheat();
 
@@ -998,20 +998,20 @@ public:
                     if (isgb)
                         CurrentGB().gbCheatDisable(id);
                     else
-                        cheatsDisable(id);
+                        CurrentGBA().cheatsDisable(id);
                 }
             }
 
             Reload(id);
         } else if (ce_desc != odesc) {
             *dirty = true;
-            char* p = isgb ? CurrentGB().gbCheatList[id].cheatDesc : cheatsList[id].desc;
+            char* p = isgb ? CurrentGB().gbCheatList[id].cheatDesc : CurrentGBA().cheatsList[id].desc;
 #if __STDC_WANT_SECURE_LIB__
-            strncpy_s(p, sizeof(cheatsList[0].desc), ce_desc.utf8_str(), sizeof(cheatsList[0].desc));
+            strncpy_s(p, sizeof(CurrentGBA().cheatsList[0].desc), ce_desc.utf8_str(), sizeof(CurrentGBA().cheatsList[0].desc));
 #else
-            strncpy(p, ce_desc.utf8_str(), sizeof(cheatsList[0].desc));
+            strncpy(p, ce_desc.utf8_str(), sizeof(CurrentGBA().cheatsList[0].desc));
 #endif
-            p[sizeof(cheatsList[0].desc) - 1] = 0;
+            p[sizeof(CurrentGBA().cheatsList[0].desc) - 1] = 0;
             item1.SetId(id);
             item1.SetText(wxString(p, wxConvUTF8));
             list->SetItem(item1);
@@ -1075,7 +1075,7 @@ void CheatList_t::ParseChtLine(wxString desc, wxString tok)
             cheat_line.Printf(wxT("%08X"), address);
             cheat_value.Printf(wxT("%02X"), value);
             cheat_line = cheat_line + wxT(":") + cheat_value;
-            cheatsAddCheatCode(cheat_line.utf8_str(), cheat_desc.utf8_str());
+            CurrentGBA().cheatsAddCheatCode(cheat_line.utf8_str(), cheat_desc.utf8_str());
             address++;
         }
     }
@@ -1343,13 +1343,13 @@ public:
                 block->size = 0x40000;
                 block->offset = 0x2000000;
                 block->bits = (uint8_t*)malloc(0x40000 >> 3);
-                block->data = g_workRAM;
+                block->data = CurrentGBA().g_workRAM;
                 block->saved = (uint8_t*)malloc(0x40000);
                 block++;
                 block->size = 0x8000;
                 block->offset = 0x3000000;
                 block->bits = (uint8_t*)malloc(0x8000 >> 3);
-                block->data = g_internalRAM;
+                block->data = CurrentGBA().g_internalRAM;
                 block->saved = (uint8_t*)malloc(0x8000);
             }
 
@@ -1503,7 +1503,7 @@ public:
             }
 
             addr_s.append(_s);
-            cheatsAddCheatCode(addr_s.utf8_str(), ca_desc.utf8_str());
+            CurrentGBA().cheatsAddCheatCode(addr_s.utf8_str(), ca_desc.utf8_str());
         }
 
         // CheatFind_t doesn't share CheatList_t's `dirty` pointer, so
@@ -1831,11 +1831,11 @@ public:
     {
         (void)ev; // unused params
         uint32_t sz = wxGetApp().frame->GetPanel()->game_size();
-        flashDetectSaveType(sz);
+        CurrentGBA().flashDetectSaveType(sz);
         type->SetSelection(coreOptions.saveType);
 
         if (coreOptions.saveType == GBA_SAVE_FLASH) {
-            size->SetSelection(g_flashSize == 0x20000 ? 1 : 0);
+            size->SetSelection(CurrentGBA().g_flashSize == 0x20000 ? 1 : 0);
             size->Enable();
         } else {
             size->Disable();
@@ -2684,7 +2684,7 @@ wxDialog* MainFrame::LoadDialog(const wxString& name)
             ch = GetValidatedChild<wxChoice, wxGenericValidator>(d, "Type", wxGenericValidator(&cheat_list_handler.ce_type));
             cheat_list_handler.ce_type_ch = ch;
             gettc("Desc", cheat_list_handler.ce_desc);
-            tc->SetMaxLength(sizeof(cheatsList[0].desc) - 1);
+            tc->SetMaxLength(sizeof(CurrentGBA().cheatsList[0].desc) - 1);
             gettc("Codes", cheat_list_handler.ce_codes);
             cheat_list_handler.ce_codes_tc = tc;
             d->Fit();
@@ -2766,7 +2766,7 @@ wxDialog* MainFrame::LoadDialog(const wxString& name)
         else if (name == "CheatAdd") {
             d = LoadXRCDialog("CheatAdd");
             gettc("Desc", cheat_find_handler.ca_desc);
-            tc->SetMaxLength(sizeof(cheatsList[0].desc) - 1);
+            tc->SetMaxLength(sizeof(CurrentGBA().cheatsList[0].desc) - 1);
             gettc("Value", cheat_find_handler.ca_val);
             cheat_find_handler.ca_val_tc = tc;
             getlab("Format");

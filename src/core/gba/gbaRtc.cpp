@@ -10,52 +10,27 @@
 #include "core/gba/gbaInline.h"
 
 
-enum RTCSTATE {
-    IDLE = 0,
-    COMMAND,
-    DATA,
-    READDATA
-};
-
-typedef struct
-{
-    uint8_t byte0;
-    uint8_t select;
-    uint8_t enable;
-    uint8_t command;
-    int dataLen;
-    int bits;
-    RTCSTATE state;
-    uint8_t data[12];
-    // reserved variables for future
-    uint8_t reserved[12];
-    bool reserved2;
-    uint32_t reserved3;
-} RTCCLOCKDATA;
 
 struct tm gba_time;
-static RTCCLOCKDATA rtcClockData;
-static bool rtcClockEnabled = true;
-static bool rtcRumbleEnabled = false;
 
-uint32_t countTicks = 0;
 
-void rtcEnable(bool e)
+
+void GBA::rtcEnable(bool e)
 {
     rtcClockEnabled = e;
 }
 
-bool rtcIsEnabled()
+bool GBA::rtcIsEnabled()
 {
     return rtcClockEnabled;
 }
 
-void rtcEnableRumble(bool e)
+void GBA::rtcEnableRumble(bool e)
 {
     rtcRumbleEnabled = e;
 }
 
-uint16_t rtcRead(uint32_t address)
+uint16_t GBA::rtcRead(uint32_t address)
 {
     uint16_t res = 0;
 
@@ -99,7 +74,7 @@ uint16_t rtcRead(uint32_t address)
     return READ16LE((&g_rom[address & 0x1FFFFFE]));
 }
 
-static uint8_t toBCD(uint8_t value)
+uint8_t GBA::toBCD(uint8_t value)
 {
     value = value % 100;
     uint8_t l = value % 10;
@@ -107,7 +82,7 @@ static uint8_t toBCD(uint8_t value)
     return h * 16 + l;
 }
 
-void SetGBATime()
+void GBA::SetGBATime()
 {
     time_t long_time;
     time(&long_time); /* Get time as long integer. */
@@ -118,7 +93,7 @@ void SetGBATime()
 #endif
 }
 
-void rtcUpdateTime(int ticks)
+void GBA::rtcUpdateTime(int ticks)
 {
     countTicks += ticks;
 
@@ -129,7 +104,7 @@ void rtcUpdateTime(int ticks)
     }
 }
 
-bool rtcWrite(uint32_t address, uint16_t value)
+bool GBA::rtcWrite(uint32_t address, uint16_t value)
 {
     if (address == 0x80000c8) {
         rtcClockData.enable = (uint8_t)value; // bit 0 = enable reading from 0x80000c4 c6 and c8
@@ -297,7 +272,7 @@ bool rtcWrite(uint32_t address, uint16_t value)
     return true;
 }
 
-void rtcReset()
+void GBA::rtcReset()
 {
     memset(&rtcClockData, 0, sizeof(rtcClockData));
     rtcClockData.byte0 = 0;
@@ -312,22 +287,22 @@ void rtcReset()
 }
 
 #ifdef __LIBRETRO__
-void rtcSaveGame(uint8_t*& data)
+void GBA::rtcSaveGame(uint8_t*& data)
 {
     utilWriteMem(data, &rtcClockData, sizeof(rtcClockData));
 }
 
-void rtcReadGame(const uint8_t*& data)
+void GBA::rtcReadGame(const uint8_t*& data)
 {
     utilReadMem(&rtcClockData, data, sizeof(rtcClockData));
 }
 #else
-void rtcSaveGame(gzFile gzFile)
+void GBA::rtcSaveGame(gzFile gzFile)
 {
     utilGzWrite(gzFile, &rtcClockData, sizeof(rtcClockData));
 }
 
-void rtcReadGame(gzFile gzFile)
+void GBA::rtcReadGame(gzFile gzFile)
 {
     utilGzRead(gzFile, &rtcClockData, sizeof(rtcClockData));
 }

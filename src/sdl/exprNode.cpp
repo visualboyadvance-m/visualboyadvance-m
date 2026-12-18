@@ -26,6 +26,7 @@
 #include "core/gba/gba.h"
 #include "core/gba/gbaElf.h"
 #include "core/gba/gbaGlobals.h"
+#include "sdl/ConfigManager.h"
 
 #ifndef __GNUC__
 #define strdup _strdup
@@ -34,7 +35,7 @@
 extern char* yytext;
 
 #define debuggerReadMemory(addr) \
-    READ32LE((&map[(addr) >> 24].address[(addr)&map[(addr) >> 24].mask]))
+    READ32LE((&CurrentGBA().map[(addr) >> 24].address[(addr)&CurrentGBA().map[(addr) >> 24].mask]))
 
 const void* exprNodeCleanUpList[100];
 int exprNodeCleanUpCount = 0;
@@ -130,7 +131,7 @@ bool exprNodeStarResolve(Node* n, Function* f, CompileUnit* u)
             if (n->expression->locType == LOCATION_memory) {
                 n->location = debuggerReadMemory(n->location);
             } else if (n->expression->locType == LOCATION_register) {
-                n->location = reg[n->expression->location].I;
+                n->location = CurrentGBA().reg[n->expression->location].I;
             } else {
                 n->location = n->expression->location;
             }
@@ -397,7 +398,7 @@ bool exprNodeArrayResolve(Node* n, Function* f, CompileUnit* u)
             Type* t = n->expression->type->pointer;
             uint32_t loc = n->expression->location;
             if (n->expression->locType == LOCATION_register)
-                loc = reg[loc].I;
+                loc = CurrentGBA().reg[loc].I;
             else
                 loc = debuggerReadMemory(loc);
             n->type = t;

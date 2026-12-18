@@ -230,7 +230,7 @@ MASKED_HANDLER(ImportGamesharkCodeFile, CMDEN_GB | CMDEN_GBA) {
         const bool v3 = fn.endsWith(".xpc", Qt::CaseInsensitive);
         // FIXME: this routine will not work on big-endian systems if the
         // underlying file format is little-endian (fix in gba/Cheats.cpp)
-        res = cheatsImportGSACodeFile(vbam::ToPath(fn).c_str(), game, v3);
+        res = CurrentGBA().cheatsImportGSACodeFile(vbam::ToPath(fn).c_str(), game, v3);
     }
 
     if (res)
@@ -272,9 +272,9 @@ MASKED_HANDLER(ImportGamesharkActionReplaySnapshot, CMDEN_GB | CMDEN_GBA) {
             if (gsv)
                 // FIXME: this will fail on big-endian machines if file format
                 // is little-endian; fix in GBA.cpp
-                res = CPUReadGSASPSnapshot(vbam::ToPath(fn).c_str());
+                res = CurrentGBA().CPUReadGSASPSnapshot(vbam::ToPath(fn).c_str());
             else
-                res = CPUReadGSASnapshot(vbam::ToPath(fn).c_str());
+                res = CurrentGBA().CPUReadGSASnapshot(vbam::ToPath(fn).c_str());
         }
 
         if (res)
@@ -311,7 +311,7 @@ MASKED_HANDLER(ExportBatteryFile, CMDEN_GB | CMDEN_GBA) {
 }
 
 MASKED_HANDLER(ExportGamesharkSnapshot, CMDEN_GBA) {
-    if (eepromInUse) {
+    if (CurrentGBA().eepromInUse) {
         vbam::LogError(tr("EEPROM saves cannot be exported"));
         return;
     }
@@ -330,8 +330,8 @@ MASKED_HANDLER(ExportGamesharkSnapshot, CMDEN_GBA) {
     gss_path = QFileInfo(fn).absolutePath();
 
     auto* infodlg = static_cast<dialogs::ExportSps*>(LoadDialog("ExportSPS"));
-    infodlg->SetTitle(QString::fromLatin1(reinterpret_cast<const char*>(&g_rom[0xa0]),
-                                          qstrnlen(reinterpret_cast<const char*>(&g_rom[0xa0]), 12)));
+    infodlg->SetTitle(QString::fromLatin1(reinterpret_cast<const char*>(&CurrentGBA().g_rom[0xa0]),
+                                          qstrnlen(reinterpret_cast<const char*>(&CurrentGBA().g_rom[0xa0]), 12)));
     infodlg->SetDescription(QDateTime::currentDateTime().toString(Qt::TextDate));
     infodlg->SetNotes(tr("Exported from Visual Boy Advance-M"));
 
@@ -342,7 +342,7 @@ MASKED_HANDLER(ExportGamesharkSnapshot, CMDEN_GBA) {
 
     // FIXME: this will fail on big-endian machines if file format is
     // little-endian; fix in GBA.cpp
-    if (CPUWriteGSASnapshot(vbam::ToPath(fn).c_str(), infodlg->title().toUtf8().constData(),
+    if (CurrentGBA().CPUWriteGSASnapshot(vbam::ToPath(fn).c_str(), infodlg->title().toUtf8().constData(),
                             infodlg->description().toUtf8().constData(),
                             infodlg->notes().toUtf8().constData()))
         msg = tr("Saved snapshot file %1").arg(fn);

@@ -506,7 +506,7 @@ int main(int argc, char** argv) {
         fclose(rf);
 
         coreOptions.skipBios = skip_bios != 0;
-        if (!CPULoadRomData((const char*)rom_buf.data(), (int)rom_bytes)) {
+        if (!CurrentGBA().CPULoadRomData((const char*)rom_buf.data(), (int)rom_bytes)) {
             fprintf(stderr, "frame_dump: CPULoadRomData failed\n");
             return 2;
         }
@@ -519,20 +519,20 @@ int main(int argc, char** argv) {
         // coreOptions.saveType, and CPUInit() decides coreOptions.useBios from
         // whether the BIOS file loaded.
         if (save_type == GBA_SAVE_AUTO) {
-            flashDetectSaveType((int)rom_bytes);
+            CurrentGBA().flashDetectSaveType((int)rom_bytes);
             fprintf(stderr, "frame_dump: detected save type %d\n", coreOptions.saveType);
         } else {
             coreOptions.saveType = save_type;
-            flashSetSize(0x10000);
+            CurrentGBA().flashSetSize(0x10000);
         }
         if (coreOptions.saveType == GBA_SAVE_EEPROM)
-            eepromSetSize(SIZE_EEPROM_512);
+            CurrentGBA().eepromSetSize(SIZE_EEPROM_512);
 
-        CPUInit(bios_path, bios_path[0] != '\0');
+        CurrentGBA().CPUInit(bios_path, bios_path[0] != '\0');
         if (bios_path[0] && !coreOptions.useBios)
             fprintf(stderr, "frame_dump: BIOS %s not loaded, using HLE\n", bios_path);
         soundInit();
-        CPUReset();
+        CurrentGBA().CPUReset();
         emulating = 1;
     }
 

@@ -33,7 +33,7 @@ inline uint8_t* ActiveRom(uint32_t* size) {
         return CurrentGB().gbRom;
     }
     if (size) *size = (uint32_t)0x02000000u;  // Up to 32 MiB GBA ROM.
-    return g_rom;
+    return CurrentGBA().g_rom;
 }
 
 int l_readbyte(lua_State* L) {

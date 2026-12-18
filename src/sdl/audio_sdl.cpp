@@ -26,6 +26,8 @@
 
 #include "core/gba/gbaGlobals.h"
 #include "core/gba/gbaSound.h"
+#include "core/gba/gba.h"
+#include "sdl/ConfigManager.h"
 
 extern int emulating;
 
@@ -58,7 +60,7 @@ void SoundSDL::soundCallback(void* data, SDL_AudioStream *stream, int additional
 #endif
 
 bool SoundSDL::should_wait() {
-    return emulating && !coreOptions.speedup && current_rate && !gba_joybus_active;
+    return emulating && !coreOptions.speedup && current_rate && !CurrentGBA().gba_joybus_active;
 }
 
 std::size_t SoundSDL::buffer_size() {

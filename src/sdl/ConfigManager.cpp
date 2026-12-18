@@ -401,12 +401,12 @@ void LoadConfig()
 	}
 
 	if (optFlashSize == 0)
-		flashSetSize(0x10000);
+		CurrentGBA().flashSetSize(0x10000);
 	else
-		flashSetSize(0x20000);
+		CurrentGBA().flashSetSize(0x20000);
 
-	rtcEnable(coreOptions.rtcEnabled ? true : false);
-	agbPrintEnable(agbPrint ? true : false);
+	CurrentGBA().rtcEnable(coreOptions.rtcEnabled ? true : false);
+	CurrentGBA().agbPrintEnable(agbPrint ? true : false);
 
 	for (int i = 0; i < 24;) {
 		systemGbPalette[i++] = (0x1f) | (0x1f << 5) | (0x1f << 10);
@@ -756,7 +756,7 @@ int ReadOpts(int argc, char ** argv)
 		}
 		break;
 		case 'd':
-			debugger = true;
+			CurrentGBA().debugger = true;
 			break;
 		case 'h':
 			optPrintUsage = 1;
@@ -784,7 +784,7 @@ int ReadOpts(int argc, char ** argv)
 			dbgMain = remoteStubMain;
 			dbgSignal = remoteStubSignal;
 			dbgOutput = remoteOutput;
-			debugger = true;
+			CurrentGBA().debugger = true;
 			if (optarg) {
 				char *s = optarg;
 				if (strncmp(s, "tcp:", 4) == 0) {

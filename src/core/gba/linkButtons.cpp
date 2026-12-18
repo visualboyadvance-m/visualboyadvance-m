@@ -66,8 +66,9 @@ std::string GameId()
     GB* gb = gbCurrent();
     if (gb && gb->gbRom)
         return "GB " + std::string((const char*)gb->gbRom + 0x134, 16);
-    if (g_rom)
-        return "GBA " + std::string((const char*)g_rom + 0xa0, 16);
+    GBA* gba = gbaCurrent();
+    if (gba && gba->g_rom)
+        return "GBA " + std::string((const char*)gba->g_rom + 0xa0, 16);
     return std::string();
 }
 
@@ -76,23 +77,24 @@ std::vector<uint8_t> GetBattery()
     GB* gb = gbCurrent();
     if (gb && gb->gbRom)
         return gb->gbGetBattery();
-    if (!g_rom)
+    GBA* gba = gbaCurrent();
+    if (!gba || !gba->g_rom)
         return {};
     const int type = coreOptions.saveType;
-    if (eepromInUse || type == GBA_SAVE_EEPROM || type == GBA_SAVE_EEPROM_SENSOR) {
+    if (gba->eepromInUse || type == GBA_SAVE_EEPROM || type == GBA_SAVE_EEPROM_SENSOR) {
         // Until the game has used it the EEPROM's size is a guess: send all
         // of it if there is anything past the smaller size.
-        int size = eepromSize;
-        for (int i = SIZE_EEPROM_512; !eepromInUse && i < SIZE_EEPROM_8K; i++) {
-            if (eepromData[i] != 0xff)
+        int size = gba->eepromSize;
+        for (int i = SIZE_EEPROM_512; !gba->eepromInUse && i < SIZE_EEPROM_8K; i++) {
+            if (gba->eepromData[i] != 0xff)
                 size = SIZE_EEPROM_8K;
         }
-        return std::vector<uint8_t>(eepromData, eepromData + size);
+        return std::vector<uint8_t>(gba->eepromData, gba->eepromData + size);
     }
     if (type == GBA_SAVE_FLASH)
-        return std::vector<uint8_t>(flashSaveMemory, flashSaveMemory + g_flashSize);
+        return std::vector<uint8_t>(gba->flashSaveMemory, gba->flashSaveMemory + gba->g_flashSize);
     if (type == GBA_SAVE_SRAM)
-        return std::vector<uint8_t>(flashSaveMemory, flashSaveMemory + SIZE_SRAM);
+        return std::vector<uint8_t>(gba->flashSaveMemory, gba->flashSaveMemory + SIZE_SRAM);
     return {};
 }
 
@@ -101,7 +103,8 @@ bool SetBattery(const std::vector<uint8_t>& battery, bool in_use)
     GB* gb = gbCurrent();
     if (gb && gb->gbRom)
         return gb->gbSetBattery(battery);
-    if (!g_rom)
+    GBA* gba = gbaCurrent();
+    if (!gba || !gba->g_rom)
         return false;
     // The size says what kind of memory it is, as it does for a battery file.
     const int size = (int)battery.size();
@@ -110,27 +113,27 @@ bool SetBattery(const std::vector<uint8_t>& battery, bool in_use)
     case SIZE_EEPROM_8K:
         if (coreOptions.saveType != GBA_SAVE_EEPROM_SENSOR)
             coreOptions.saveType = GBA_SAVE_EEPROM;
-        eepromSetSize(size);
-        memset(eepromData, 0xff, SIZE_EEPROM_8K);
-        memcpy(eepromData, battery.data(), battery.size());
+        gba->eepromSetSize(size);
+        memset(gba->eepromData, 0xff, SIZE_EEPROM_8K);
+        memcpy(gba->eepromData, battery.data(), battery.size());
         if (in_use)
-            eepromInUse = true;
+            gba->eepromInUse = true;
         break;
     case SIZE_SRAM:
         coreOptions.saveType = GBA_SAVE_SRAM;
-        memcpy(flashSaveMemory, battery.data(), battery.size());
+        memcpy(gba->flashSaveMemory, battery.data(), battery.size());
         break;
     case SIZE_FLASH512:
     case SIZE_FLASH1M:
         coreOptions.saveType = GBA_SAVE_FLASH;
         // Before the data: it copies one half over the other.
-        flashSetSize(size);
-        memcpy(flashSaveMemory, battery.data(), battery.size());
+        gba->flashSetSize(size);
+        memcpy(gba->flashSaveMemory, battery.data(), battery.size());
         break;
     default:
         return false;
     }
-    SetSaveType(coreOptions.saveType);
+    gba->SetSaveType(coreOptions.saveType);
     return true;
 }
 
@@ -901,8 +904,8 @@ void LinkButtonsClientRestartGame()
     GB* gb = gbCurrent();
     if (gb && gb->gbRom)
         gb->emuReset();
-    else
-        CPUReset();
+    else if (GBA* gba = gbaCurrent())
+        gba->CPUReset();
     systemSaveUpdateCounter = save_counter;
     systemScreenMessage(_("The game restarted with the save from the link."));
 }

@@ -1181,7 +1181,6 @@ private:
 #include "wx/emulators.h"
 
 #if defined(VBAM_ENABLE_DEBUGGER)
-extern bool debugger;
 extern void (*dbgMain)();
 extern void (*dbgSignal)(int, int);
 extern void (*dbgOutput)(const char*, uint32_t);

@@ -335,15 +335,15 @@ void* retro_get_memory_data(unsigned id)
         switch (id) {
         case RETRO_MEMORY_SAVE_RAM:
             if ((coreOptions.saveType == GBA_SAVE_EEPROM) | (coreOptions.saveType == GBA_SAVE_EEPROM_SENSOR))
-                data =  eepromData;
+                data =  CurrentGBA().eepromData;
             else if ((coreOptions.saveType == GBA_SAVE_SRAM) | (coreOptions.saveType == GBA_SAVE_FLASH))
-                data = flashSaveMemory;
+                data = CurrentGBA().flashSaveMemory;
             break;
         case RETRO_MEMORY_SYSTEM_RAM:
-            data = g_workRAM;
+            data = CurrentGBA().g_workRAM;
             break;
         case RETRO_MEMORY_VIDEO_RAM:
-            data = g_vram;
+            data = CurrentGBA().g_vram;
             break;
         }
         break;
@@ -381,9 +381,9 @@ size_t retro_get_memory_size(unsigned id)
         switch (id) {
         case RETRO_MEMORY_SAVE_RAM:
             if ((coreOptions.saveType == GBA_SAVE_EEPROM) | (coreOptions.saveType == GBA_SAVE_EEPROM_SENSOR))
-                size = eepromSize;
+                size = CurrentGBA().eepromSize;
             else if (coreOptions.saveType == GBA_SAVE_FLASH)
-                size = g_flashSize;
+                size = CurrentGBA().g_flashSize;
             else if (coreOptions.saveType == GBA_SAVE_SRAM)
                 size = SIZE_SRAM;
             break;
@@ -886,11 +886,11 @@ static void load_image_preferences(void)
     bool hasRumble = false;
     char buffer[12 + 1];
     unsigned i = 0, found_no = 0;
-    unsigned long romCrc32 = crc32(0, g_rom, romSize);
+    unsigned long romCrc32 = crc32(0, CurrentGBA().g_rom, romSize);
 
     coreOptions.saveType = GBA_SAVE_AUTO;
-    g_flashSize = SIZE_FLASH1M;
-    eepromSize = SIZE_EEPROM_512;
+    CurrentGBA().g_flashSize = SIZE_FLASH1M;
+    CurrentGBA().eepromSize = SIZE_EEPROM_512;
     coreOptions.rtcEnabled = false;
     coreOptions.mirroringEnable = false;
 
@@ -898,18 +898,18 @@ static void load_image_preferences(void)
 
     buffer[0] = 0;
     for (i = 0; i < 12; i++) {
-        if (g_rom[0xa0 + i] == 0)
+        if (CurrentGBA().g_rom[0xa0 + i] == 0)
             break;
-        buffer[i] = g_rom[0xa0 + i];
+        buffer[i] = CurrentGBA().g_rom[0xa0 + i];
     }
 
     buffer[i] = 0;
     log("Game Title      : %s\n", buffer);
 
-    buffer[0] = g_rom[0xac];
-    buffer[1] = g_rom[0xad];
-    buffer[2] = g_rom[0xae];
-    buffer[3] = g_rom[0xaf];
+    buffer[0] = CurrentGBA().g_rom[0xac];
+    buffer[1] = CurrentGBA().g_rom[0xad];
+    buffer[2] = CurrentGBA().g_rom[0xae];
+    buffer[3] = CurrentGBA().g_rom[0xaf];
     buffer[4] = 0;
     log("Game Code       : %s\n", buffer);
 
@@ -942,8 +942,8 @@ static void load_image_preferences(void)
        Does NOT contain standard save signatures, mostly detected to be
        using EEPROM.
        -------------------------------------------------------------- */
-    if (find_string(g_rom, romSize, "Shantae Advance") ||
-        find_string(g_rom, romSize, "Shantae") /* fallback */ )
+    if (find_string(CurrentGBA().g_rom, romSize, "Shantae Advance") ||
+        find_string(CurrentGBA().g_rom, romSize, "Shantae") /* fallback */ )
     {
         saveType = GBA_SAVE_SRAM; /* SRAM */
     }
@@ -952,7 +952,7 @@ static void load_image_preferences(void)
     if (saveType == GBA_SAVE_AUTO) {
         log("Autodetecting save type...\n");
         // FLASH 1M Sanyo
-        if (find_string(g_rom, romSize, "FLASH1M_"))
+        if (find_string(CurrentGBA().g_rom, romSize, "FLASH1M_"))
         {
             log("Found FLASH1M_\n");
             saveType = GBA_SAVE_FLASH;
@@ -960,8 +960,8 @@ static void load_image_preferences(void)
         } else
         
         // FLASH 512K Panasonic
-        if (find_string(g_rom, romSize, "FLASH_") ||
-            find_string(g_rom, romSize, "FLASH512_"))
+        if (find_string(CurrentGBA().g_rom, romSize, "FLASH_") ||
+            find_string(CurrentGBA().g_rom, romSize, "FLASH512_"))
         {
             log("Found FLASH512_\n");
             saveType = GBA_SAVE_FLASH;
@@ -969,7 +969,7 @@ static void load_image_preferences(void)
         } else
 
         // EEPROM
-        if (find_string(g_rom, romSize, "EEPROM_"))
+        if (find_string(CurrentGBA().g_rom, romSize, "EEPROM_"))
         {
             log("Found EEPROM_ (8K default)\n");
             saveType = GBA_SAVE_EEPROM;
@@ -977,8 +977,8 @@ static void load_image_preferences(void)
         } else
 
         // SRAM
-        if (find_string(g_rom, romSize, "SRAM_F") ||
-            find_string(g_rom, romSize, "SRAM_"))
+        if (find_string(CurrentGBA().g_rom, romSize, "SRAM_F") ||
+            find_string(CurrentGBA().g_rom, romSize, "SRAM_"))
         {
             log("Found SRAM_\n");
             saveType = GBA_SAVE_SRAM;
@@ -990,7 +990,7 @@ static void load_image_preferences(void)
         }
 
         // RTC flag
-        if (find_string(g_rom, romSize, "SIIRTC_V")) {
+        if (find_string(CurrentGBA().g_rom, romSize, "SIIRTC_V")) {
             log("Found RTC\n");
             hasRtc = true;
         }
@@ -999,16 +999,16 @@ static void load_image_preferences(void)
     switch (saveType) {
     case GBA_SAVE_SRAM:
         coreOptions.saveType = GBA_SAVE_SRAM;
-        g_flashSize = SIZE_SRAM;
+        CurrentGBA().g_flashSize = SIZE_SRAM;
         break;
     case GBA_SAVE_FLASH:
         coreOptions.saveType = GBA_SAVE_FLASH;
-        flashSetSize(saveSize);
+        CurrentGBA().flashSetSize(saveSize);
         break;
     case GBA_SAVE_EEPROM:
     case GBA_SAVE_EEPROM_SENSOR:
         coreOptions.saveType = saveType;
-        eepromSetSize(saveSize);
+        CurrentGBA().eepromSetSize(saveSize);
         break;
     case GBA_SAVE_NONE:
         coreOptions.saveType = GBA_SAVE_NONE;
@@ -1023,23 +1023,23 @@ static void load_image_preferences(void)
         hasRtc = true;
     
     coreOptions.rtcEnabled = hasRtc;
-    rtcEnable(coreOptions.rtcEnabled);
+    CurrentGBA().rtcEnable(coreOptions.rtcEnabled);
 
     // game code starting with 'R' or 'V' has rumble support
     if ((buffer[0] == 'R') || (buffer[0] == 'V')) hasRumble = true;
-    rtcEnableRumble(!coreOptions.rtcEnabled && hasRumble);
+    CurrentGBA().rtcEnableRumble(!coreOptions.rtcEnabled && hasRumble);
 
     // gameID that starts with 'F' are classic/famicom games
     coreOptions.mirroringEnable = (buffer[0] == 'F') ? true : false;
-    doMirroring(coreOptions.mirroringEnable);
+    CurrentGBA().doMirroring(coreOptions.mirroringEnable);
 
     log("romSize         : %dKB\n", (romSize + 1023) / 1024);
     log("has RTC         : %s.\n", coreOptions.rtcEnabled ? "Yes" : "No");
     log("saveType        : %s.\n", savetype[coreOptions.saveType]);
     if (coreOptions.saveType == 3)
-        log("flashSize       : %d.\n", g_flashSize);
+        log("flashSize       : %d.\n", CurrentGBA().g_flashSize);
     else if (coreOptions.saveType == 1)
-        log("eepromSize      : %d.\n", eepromSize);
+        log("CurrentGBA().eepromSize      : %d.\n", CurrentGBA().eepromSize);
     log("mirroringEnable : %s.\n", coreOptions.mirroringEnable ? "Yes" : "No");
 }
 
@@ -1060,12 +1060,12 @@ static void gba_init(void)
         snprintf(biosfile, sizeof(biosfile), "%s%c%s", retro_system_directory, SLASH, "gba_bios.bin");
         log("Loading bios: %s\n", biosfile);
     }
-    CPUInit(biosfile, option_useBios);
+    CurrentGBA().CPUInit(biosfile, option_useBios);
 
     systemWidth = gbaWidth;
     systemHeight = gbaHeight;
 
-    CPUReset();
+    CurrentGBA().CPUReset();
 }
 
 static void gb_init(void)
@@ -1270,8 +1270,8 @@ static void ApplyLayerAndSoundSettings(void)
     }
 
     coreOptions.layerSettings = ~disabled_layers & 0xFF00;
-    coreOptions.layerEnable   = DISPCNT & coreOptions.layerSettings;
-    CPUUpdateRenderBuffers(false);
+    coreOptions.layerEnable   = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+    CurrentGBA().CPUUpdateRenderBuffers(false);
 
     /* --- SOUND --- */
     uint16_t sound_enabled = 0x3FF; /* assume all on by default */
@@ -1882,7 +1882,7 @@ void retro_cheat_reset(void)
 {
     coreOptions.cheatsEnabled = 1;
     if (type == IMAGE_GBA)
-        cheatsDeleteAll(false);
+        CurrentGBA().cheatsDeleteAll(false);
     else if (type == IMAGE_GB)
         CurrentGB().gbCheatRemoveAll();
 }
@@ -1937,11 +1937,11 @@ void retro_cheat_set(unsigned index, [[maybe_unused]] bool enabled, const char* 
                             codeLine[codePos - i] = codeLine[(codePos - i) - 1];
                         codeLine[8] = ' ';
                         codeLine[13] = '\0';
-                        cheatsAddCBACode(codeLine, name);
+                        CurrentGBA().cheatsAddCBACode(codeLine, name);
                         log("Cheat code added: '%s'\n", codeLine);
                     } else if (codePos == 16) {
                         codeLine[16] = '\0';
-                        cheatsAddGSACode(codeLine, name, true);
+                        CurrentGBA().cheatsAddGSACode(codeLine, name, true);
                         log("Cheat code added: '%s'\n", codeLine);
                     } else {
                         codeLine[codePos] = '\0';
@@ -1990,7 +1990,7 @@ bool retro_load_game(const struct retro_game_info *game)
    soundInit();
 
    if (type == IMAGE_GBA) {
-      romSize = CPULoadRomData((const char*)game->data, static_cast<int>(game->size));
+      romSize = CurrentGBA().CPULoadRomData((const char*)game->data, static_cast<int>(game->size));
 
       if (!romSize)
          return false;
@@ -2002,36 +2002,36 @@ bool retro_load_game(const struct retro_game_info *game)
       struct retro_memory_descriptor desc[11];
       memset(desc, 0, sizeof(desc));
 
-      desc[0].start=0x03000000; desc[0].select=0xFF000000; desc[0].len=0x8000;    desc[0].ptr=g_internalRAM;//fast WRAM
-      desc[1].start=0x02000000; desc[1].select=0xFF000000; desc[1].len=0x40000;   desc[1].ptr=g_workRAM;//slow WRAM
+      desc[0].start=0x03000000; desc[0].select=0xFF000000; desc[0].len=0x8000;    desc[0].ptr=CurrentGBA().g_internalRAM;//fast WRAM
+      desc[1].start=0x02000000; desc[1].select=0xFF000000; desc[1].len=0x40000;   desc[1].ptr=CurrentGBA().g_workRAM;//slow WRAM
       /* TODO: if SRAM is flash, use start=0 addrspace="S" instead */
-      desc[2].start=0x0E000000; desc[2].select=0;          desc[2].len=g_flashSize; desc[2].ptr=flashSaveMemory;//SRAM
+      desc[2].start=0x0E000000; desc[2].select=0;          desc[2].len=CurrentGBA().g_flashSize; desc[2].ptr=CurrentGBA().flashSaveMemory;//SRAM
 
       char ident = 0;
-      memcpy(&ident, &g_rom[0xAC], 1);
+      memcpy(&ident, &CurrentGBA().g_rom[0xAC], 1);
 
       if (ident == 'M') {
-         desc[3].start=0x08000000; desc[3].select=0;          desc[3].len=SIZE_ROM;  desc[3].ptr=g_rom;//ROM
+         desc[3].start=0x08000000; desc[3].select=0;          desc[3].len=SIZE_ROM;  desc[3].ptr=CurrentGBA().g_rom;//ROM
          desc[3].flags=RETRO_MEMDESC_CONST;
-         desc[4].start=0x0A000000; desc[4].select=0;          desc[4].len=SIZE_ROM;  desc[4].ptr=g_rom;//ROM mirror 1
+         desc[4].start=0x0A000000; desc[4].select=0;          desc[4].len=SIZE_ROM;  desc[4].ptr=CurrentGBA().g_rom;//ROM mirror 1
          desc[4].flags=RETRO_MEMDESC_CONST;
-         desc[5].start=0x0C000000; desc[5].select=0;          desc[5].len=SIZE_ROM;  desc[5].ptr=g_rom;//ROM mirror 2
+         desc[5].start=0x0C000000; desc[5].select=0;          desc[5].len=SIZE_ROM;  desc[5].ptr=CurrentGBA().g_rom;//ROM mirror 2
          desc[5].flags=RETRO_MEMDESC_CONST;
       } else {
-         desc[3].start=0x08000000; desc[3].select=0;          desc[3].len=romSize;   desc[3].ptr=g_rom;//ROM
+         desc[3].start=0x08000000; desc[3].select=0;          desc[3].len=romSize;   desc[3].ptr=CurrentGBA().g_rom;//ROM
          desc[3].flags=RETRO_MEMDESC_CONST;
-         desc[4].start=0x0A000000; desc[4].select=0;          desc[4].len=romSize;   desc[4].ptr=g_rom;//ROM mirror 1
+         desc[4].start=0x0A000000; desc[4].select=0;          desc[4].len=romSize;   desc[4].ptr=CurrentGBA().g_rom;//ROM mirror 1
          desc[4].flags=RETRO_MEMDESC_CONST;
-         desc[5].start=0x0C000000; desc[5].select=0;          desc[5].len=romSize;   desc[5].ptr=g_rom;//ROM mirror 2
+         desc[5].start=0x0C000000; desc[5].select=0;          desc[5].len=romSize;   desc[5].ptr=CurrentGBA().g_rom;//ROM mirror 2
          desc[5].flags=RETRO_MEMDESC_CONST;
       }
 
       desc[6].start=0x00000000; desc[6].select=0;          desc[6].len=0x4000;    desc[6].ptr=g_bios;//BIOS
       desc[6].flags=RETRO_MEMDESC_CONST;
-      desc[7].start=0x06000000; desc[7].select=0xFF000000; desc[7].len=0x18000;   desc[7].ptr=g_vram;//VRAM
-      desc[8].start=0x05000000; desc[8].select=0xFF000000; desc[8].len=0x400;     desc[8].ptr=g_paletteRAM;//palettes
-      desc[9].start=0x07000000; desc[9].select=0xFF000000; desc[9].len=0x400;     desc[9].ptr=g_oam;//OAM
-      desc[10].start=0x04000000;desc[10].select=0;         desc[10].len=0x400;    desc[10].ptr=g_ioMem;//bunch of registers
+      desc[7].start=0x06000000; desc[7].select=0xFF000000; desc[7].len=0x18000;   desc[7].ptr=CurrentGBA().g_vram;//VRAM
+      desc[8].start=0x05000000; desc[8].select=0xFF000000; desc[8].len=0x400;     desc[8].ptr=CurrentGBA().g_paletteRAM;//palettes
+      desc[9].start=0x07000000; desc[9].select=0xFF000000; desc[9].len=0x400;     desc[9].ptr=CurrentGBA().g_oam;//OAM
+      desc[10].start=0x04000000;desc[10].select=0;         desc[10].len=0x400;    desc[10].ptr=CurrentGBA().g_ioMem;//bunch of registers
 
       struct retro_memory_map retromap = {
           desc,

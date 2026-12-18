@@ -72,7 +72,6 @@ enum VbamTraceCat {
     VBAM_CAT_SIO = 2,
 };
 
-void vbam_dbg_trace(int cat, const char* tag, long long cyc, int extra);
 
 // Per-category convenience wrappers. Prefer these at call sites; they
 // document intent and make grep-by-category cheap.
@@ -100,44 +99,24 @@ void vbam_dbg_trace(int cat, const char* tag, long long cyc, int extra);
     ((void)sizeof((tag)), (void)sizeof((cyc)), (void)sizeof((extra)))
 
 #endif
-// =====================================================================
 
-extern bool stopState;
-extern bool holdState;
-extern int holdType;
-extern int cpuNextEvent;
-extern bool cpuSramEnabled;
-extern bool cpuFlashEnabled;
-extern bool cpuEEPROMEnabled;
-extern bool cpuEEPROMSensorEnabled;
-extern bool cpuDmaRunning;
-extern uint32_t cpuDmaPC;
-extern bool timer0On;
-extern int timer0Ticks;
-extern int timer0ClockReload;
-extern bool timer1On;
-extern int timer1Ticks;
-extern int timer1ClockReload;
-extern bool timer2On;
-extern int timer2Ticks;
-extern int timer2ClockReload;
-extern bool timer3On;
-extern int timer3Ticks;
-extern int timer3ClockReload;
-extern int cpuTotalTicks;
-extern int64_t cpuAbsCycle;
-extern int64_t lcdNextEventAbsCycle;
-extern int64_t hblankIrqRaiseAbsCycle;
-extern int64_t lastHblankPollCycle;
-extern int64_t timerEnableAbsCycle[4];
-extern uint16_t timerReloadAtEnable[4];
-extern int gbaTimerEnablePhase(int n);
-extern int timer0Reload;
-extern int timer1Reload;
-extern int timer2Reload;
-extern int timer3Reload;
 
-extern uint32_t cpuDmaBusValue;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 #define CPUReadByteQuick(addr) map[(addr) >> 24].address[(addr)&map[(addr) >> 24].mask]
 
@@ -147,7 +126,7 @@ extern uint32_t cpuDmaBusValue;
 #define CPUReadMemoryQuick(addr) \
     READ32LE(((uint32_t*)&map[(addr) >> 24].address[(addr)&map[(addr) >> 24].mask]))
 
-static inline uint16_t DowncastU16(uint32_t value) {
+inline uint16_t GBA::DowncastU16(uint32_t value) {
     return static_cast<uint16_t>(value);
 }
 
@@ -157,8 +136,7 @@ static inline uint16_t DowncastU16(uint32_t value) {
 // (0x10000 - reloadNow) thereafter -- matching real HW's "reload register is
 // latched on overflow" behavior. Callers pick the anchoring offset (read vs
 // write commit point) when computing `elapsed`.
-static inline uint16_t gbaTimerLiveValue(int n, int64_t elapsed)
-{
+inline uint16_t GBA::gbaTimerLiveValue(int n, int64_t elapsed) {
     uint32_t reloadNow;
     int prescale;
     switch (n) {
@@ -190,8 +168,7 @@ static inline uint16_t gbaTimerLiveValue(int n, int64_t elapsed)
 // dispatch boundary as the read; real HW latches the new reload register
 // before the read can sample, but our model lags by one cycle. Use -3 in
 // that boundary case only.
-static inline uint16_t gbaTimerLiveRead(int n)
-{
+inline uint16_t GBA::gbaTimerLiveRead(int n) {
     uint32_t reloadNow;
     switch (n) {
     case 0:  reloadNow = (uint16_t)timer0Reload; break;
@@ -206,16 +183,14 @@ static inline uint16_t gbaTimerLiveRead(int n)
         n, cpuAbsCycle - timerEnableAbsCycle[n] - offset + gbaTimerEnablePhase(n));
 }
 
-static inline int16_t Downcast16(int32_t value) {
+inline int16_t GBA::Downcast16(int32_t value) {
     return static_cast<int16_t>(value);
 }
 
-// --- PPU/CPU VRAM bus-contention helpers -------------------------------------
-extern unsigned bgFetchMask;
-extern int lcdTicks;
+
 extern const uint16_t kVramFetchSlots[32];
 
-static inline int computeVramContentionStall(int wait, int extra) {
+inline int GBA::computeVramContentionStall(int wait, int extra) {
     // lcdTicks counts down to the next LCD event (the HBlank start while
     // in HDraw), giving the PPU's phase within the scanline; it advances
     // only at batch boundaries, so subtract the CPU's progress into the
@@ -227,7 +202,6 @@ static inline int computeVramContentionStall(int wait, int extra) {
     // releases the bus at HBlank -- `until` exactly (the mask is zeroed
     // on HBlank entry, so this fallback only arises mid-HDraw). The
     // access's own duration absorbs the head of the stall (stall -= wait).
-    extern int cpuTotalTicks;
     int32_t until = lcdTicks - cpuTotalTicks;
     if (until <= 0) return 0;
     int period = (-until) & 0x1F;
@@ -248,12 +222,11 @@ static inline int computeVramContentionStall(int wait, int extra) {
 // vramContentionCycles and folded into the instruction's clockTicks by the CPU
 // core. OBJ (sprite) VRAM sits above the BG region and is fetched on a separate
 // path, so it does not contend here.
-static inline void chargeVramContention(unsigned origAddr, bool wide) {
+inline void GBA::chargeVramContention(unsigned origAddr, bool wide) {
     if (!bgFetchMask) return;
     const unsigned mode = DISPCNT & 7;
     const unsigned gate = (mode >= 3) ? 0x14000u : 0x10000u;
     if ((origAddr & 0x1FFFF) >= gate) return; // OBJ VRAM: no contention
-    extern int vramContentionCycles;
     // 16-bit VRAM accesses take the base cycle (wait 0); 32-bit split into
     // two halfword slots (wait 1) and reserve two free fetch slots.
     vramContentionCycles += computeVramContentionStall(wide ? 1 : 0, wide ? 1 : 0);
@@ -273,8 +246,7 @@ static inline int8_t Downcast8(T value) {
     return static_cast<int8_t>(value);
 }
 
-static inline uint32_t CPUReadOpenBus()
-{
+inline uint32_t GBA::CPUReadOpenBus() {
     /* DMA shadowing overrides everything */
     if (cpuDmaRunning)
         return cpuDmaBusValue;
@@ -304,8 +276,7 @@ static inline uint32_t CPUReadOpenBus()
            the reader started (pending == reader) -- reads the freshly
            latched cpuDmaBusValue. */
         {
-            extern uint32_t dma3Source;
-            if (gbaScheduler::IsScheduled(kSchedHdma) && (DM3CNT_H & 0x8000)) {
+            if (gbaScheduler.IsScheduled(kSchedHdma) && (DM3CNT_H & 0x8000)) {
                 /* Grant window: after the reader's opcode fetch
                    completes (>= 3 at seq-ROM cost) and before its data
                    cycle (the 7-cycle unmapped LDM's data slot). A grant
@@ -321,8 +292,6 @@ static inline uint32_t CPUReadOpenBus()
                 static const int winHi = 4;
                 /* The scheduler cursor sits at the batch start; the read
                    executes cpuAbsCycle into the batch. */
-                extern int64_t g_hdmaActAbs;
-                extern int64_t cpuAbsCycle;
                 const int rel = (int)(g_hdmaActAbs - cpuAbsCycle);
 
                 if (rel >= winLo && rel < winHi)
@@ -372,37 +341,36 @@ static inline uint32_t CPUReadOpenBus()
     return cpuPrefetch[1];
 }
 
-static inline uint16_t ROMReadOOB(uint32_t address) {
+inline uint16_t GBA::ROMReadOOB(uint32_t address) {
     return (address >> 1) & 0xFFFF;
 }
 
-static inline bool IsGPIO(uint32_t address) {
+inline bool GBA::IsGPIO(uint32_t address) {
     // TODO: Need to check which GPIO feature really is enabled
     return (address == 0x80000c4 || address == 0x80000c6 || address == 0x80000c8);
 }
 
 // used for ROM boundary check
-static inline bool IsEEPROM(uint32_t address) {
+inline bool GBA::IsEEPROM(uint32_t address) {
     return (cpuEEPROMEnabled && (address & eepromMask) == eepromMask);
 }
 
-static inline bool isSaveGame() {
+inline bool GBA::isSaveGame() {
     return (coreOptions.saveType != 5) && (!eepromInUse || cpuSramEnabled || cpuFlashEnabled);
 }
 
 // Reads sram or flash
-static inline uint8_t CPUReadBackup(uint32_t address) {
+inline uint8_t GBA::CPUReadBackup(uint32_t address) {
     return flashRead(address);
 }
 
 // writes sram or flash
-static inline void CPUWriteBackup(uint32_t address, uint8_t value) {
+inline void GBA::CPUWriteBackup(uint32_t address, uint8_t value) {
     if (cpuSaveGameFunc)
-        (*cpuSaveGameFunc)(address, value);
+        (this->*cpuSaveGameFunc)(address, value);
 }
 
-static inline uint32_t CPUReadMemory(uint32_t address)
-{
+inline uint32_t GBA::CPUReadMemory(uint32_t address) {
     if (g_vbam_script_has_read_hooks && g_vbam_script_mem_read)
         g_vbam_script_mem_read(address, 4, 0);
 #ifdef VBAM_ENABLE_DEBUGGER
@@ -582,8 +550,7 @@ static inline uint32_t CPUReadMemory(uint32_t address)
     return value;
 }
 
-static inline uint32_t CPUReadHalfWord(uint32_t address)
-{
+inline uint32_t GBA::CPUReadHalfWord(uint32_t address) {
     if (g_vbam_script_has_read_hooks && g_vbam_script_mem_read)
         g_vbam_script_mem_read(address, 2, 0);
 #ifdef VBAM_ENABLE_DEBUGGER
@@ -718,7 +685,7 @@ static inline uint32_t CPUReadHalfWord(uint32_t address)
             value = 0;
         } else {
             uint16_t mgbaVal = 0;
-            if (gbaMgbaLog::Read16(address, &mgbaVal)) {
+            if (mgbaLogRead16(address, &mgbaVal)) {
                 value = mgbaVal;
                 break;
             }
@@ -806,8 +773,7 @@ static inline uint32_t CPUReadHalfWord(uint32_t address)
     return value;
 }
 
-static inline int32_t CPUReadHalfWordSigned(uint32_t address)
-{
+inline int32_t GBA::CPUReadHalfWordSigned(uint32_t address) {
     uint16_t value = static_cast<uint16_t>(CPUReadHalfWord(address));
     if ((address & 1)) {
 #ifdef GBA_LOGGING
@@ -823,8 +789,7 @@ static inline int32_t CPUReadHalfWordSigned(uint32_t address)
     return (int32_t)(int16_t)value;
 }
 
-static inline uint8_t CPUReadByte(uint32_t address)
-{
+inline uint8_t GBA::CPUReadByte(uint32_t address) {
     if (g_vbam_script_has_read_hooks && g_vbam_script_mem_read)
         g_vbam_script_mem_read(address, 1, 0);
 #ifdef VBAM_ENABLE_DEBUGGER
@@ -931,8 +896,7 @@ static inline uint8_t CPUReadByte(uint32_t address)
     }
 }
 
-static inline void CPUWriteMemory(uint32_t address, uint32_t value)
-{
+inline void GBA::CPUWriteMemory(uint32_t address, uint32_t value) {
     if (g_vbam_script_has_write_hooks && g_vbam_script_mem_write)
         g_vbam_script_mem_write(address, 4, value);
 #ifdef GBA_LOGGING
@@ -976,7 +940,7 @@ static inline void CPUWriteMemory(uint32_t address, uint32_t value)
         if (address < 0x4000400) {
             CPUUpdateRegister((address & 0x3FC), value & 0xFFFF);
             CPUUpdateRegister((address & 0x3FC) + 2, (value >> 16));
-        } else if (gbaMgbaLog::IsRange(address) && gbaMgbaLog::Write32(address, value)) {
+        } else if (mgbaLogIsRange(address) && mgbaLogWrite32(address, value)) {
             /* consumed by mGBA debug-console */
         } else
             goto unwritable;
@@ -1051,8 +1015,7 @@ static inline void CPUWriteMemory(uint32_t address, uint32_t value)
     }
 }
 
-static inline void CPUWriteHalfWord(uint32_t address, uint16_t value)
-{
+inline void GBA::CPUWriteHalfWord(uint32_t address, uint16_t value) {
     if (g_vbam_script_has_write_hooks && g_vbam_script_mem_write)
         g_vbam_script_mem_write(address, 2, value);
 #ifdef GBA_LOGGING
@@ -1095,7 +1058,7 @@ static inline void CPUWriteHalfWord(uint32_t address, uint16_t value)
     case REGION_IO:
         if (address < 0x4000400)
             CPUUpdateRegister(address & 0x3fe, value);
-        else if (gbaMgbaLog::IsRange(address) && gbaMgbaLog::Write16(address, value))
+        else if (mgbaLogIsRange(address) && mgbaLogWrite16(address, value))
             /* consumed by mGBA debug-console */;
         else
             goto unwritable;
@@ -1179,8 +1142,7 @@ static inline void CPUWriteHalfWord(uint32_t address, uint16_t value)
     }
 }
 
-static inline void CPUWriteByte(uint32_t address, uint8_t b)
-{
+inline void GBA::CPUWriteByte(uint32_t address, uint8_t b) {
     if (g_vbam_script_has_write_hooks && g_vbam_script_mem_write)
         g_vbam_script_mem_write(address, 1, b);
 #ifdef VBAM_ENABLE_DEBUGGER
@@ -1276,7 +1238,7 @@ static inline void CPUWriteByte(uint32_t address, uint8_t b)
                 }
             }
             break;
-        } else if (gbaMgbaLog::IsRange(address) && gbaMgbaLog::Write8(address, b)) {
+        } else if (mgbaLogIsRange(address) && mgbaLogWrite8(address, b)) {
             break;
         } else
             goto unwritable;

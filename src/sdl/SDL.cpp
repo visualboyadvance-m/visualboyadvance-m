@@ -681,10 +681,10 @@ static void sdlApplyPerImagePreferences()
 
     char buffer[15];
     buffer[0] = '[';
-    buffer[1] = g_rom[0xac];
-    buffer[2] = g_rom[0xad];
-    buffer[3] = g_rom[0xae];
-    buffer[4] = g_rom[0xaf];
+    buffer[1] = CurrentGBA().g_rom[0xac];
+    buffer[2] = CurrentGBA().g_rom[0xad];
+    buffer[3] = CurrentGBA().g_rom[0xae];
+    buffer[4] = CurrentGBA().g_rom[0xaf];
     buffer[5] = ']';
     buffer[6] = 0;
 
@@ -693,7 +693,7 @@ static void sdlApplyPerImagePreferences()
         if (buffer[i] < 0x21 || buffer[i] > 0x7e) { validCode = false; break; }
     }
     if (!validCode) {
-        uint32_t romcrc = crc32(0L, g_rom, static_cast<uInt>(gbaGetRomSize()));
+        uint32_t romcrc = crc32(0L, CurrentGBA().g_rom, static_cast<uInt>(CurrentGBA().gbaGetRomSize()));
         snprintf(buffer, sizeof(buffer), "[CRC_%08X]", romcrc);
     }
 
@@ -764,11 +764,11 @@ static void sdlApplyPerImagePreferences()
                 continue;
 
             if (!strcmp(token, "rtcEnabled"))
-                rtcEnable(atoi(value) == 0 ? false : true);
+                CurrentGBA().rtcEnable(atoi(value) == 0 ? false : true);
             else if (!strcmp(token, "flashSize")) {
                 int size = atoi(value);
                 if (size == 0x10000 || size == 0x20000)
-                    flashSetSize(size);
+                    CurrentGBA().flashSetSize(size);
             } else if (!strcmp(token, "saveType")) {
                 int save = atoi(value);
                 if (save >= 0 && save <= 5)
@@ -1751,14 +1751,14 @@ void sdlPollEvents()
                 }
                 break;
             case SDLK_F11:
-                if (armState) {
-                    armNextPC -= 4;
-                    reg[15].I -= 4;
+                if (CurrentGBA().armState) {
+                    CurrentGBA().armNextPC -= 4;
+                    CurrentGBA().reg[15].I -= 4;
                 } else {
-                    armNextPC -= 2;
-                    reg[15].I -= 2;
+                    CurrentGBA().armNextPC -= 2;
+                    CurrentGBA().reg[15].I -= 2;
                 }
-                debugger = true;
+                CurrentGBA().debugger = true;
                 break;
             case SDLK_F1:
             case SDLK_F2:
@@ -1859,8 +1859,8 @@ void sdlPollEvents()
                     int mask = 0x0100 << (event.key.keysym.sym - SDLK_1);
 #endif
                     coreOptions.layerSettings ^= mask;
-                    coreOptions.layerEnable = DISPCNT & coreOptions.layerSettings;
-                    CPUUpdateRenderBuffers(false);
+                    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+                    CurrentGBA().CPUUpdateRenderBuffers(false);
                 }
                 break;
             case SDLK_5:
@@ -1875,7 +1875,7 @@ void sdlPollEvents()
                     int mask = 0x0100 << (event.key.key - SDLK_1);
 #endif
                     coreOptions.layerSettings ^= mask;
-                    coreOptions.layerEnable = DISPCNT & coreOptions.layerSettings;
+                    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
                 }
                 break;
 #ifndef ENABLE_SDL3
@@ -2291,7 +2291,7 @@ int main(int argc, char** argv)
         exit(-1);
     }
 
-    if (!debugger) {
+    if (!CurrentGBA().debugger) {
         if (optind >= argc) {
             systemMessage(0, "Missing image name");
             usage(argv[0]);
@@ -2375,11 +2375,11 @@ int main(int argc, char** argv)
                 CurrentGB().gbReset();
             }
         } else if (type == IMAGE_GBA) {
-            int size = CPULoadRom(szFile);
+            int size = CurrentGBA().CPULoadRom(szFile);
             failed = (size == 0);
             if (!failed) {
                 if (coreOptions.cpuSaveType == 0)
-                    flashDetectSaveType(size);
+                    CurrentGBA().flashDetectSaveType(size);
                 else
                     coreOptions.saveType = coreOptions.cpuSaveType;
 
@@ -2393,20 +2393,20 @@ int main(int argc, char** argv)
                 // size is only a starting point: the first 14-bit
                 // address the game sends switches it to 8K.
                 if (coreOptions.saveType == GBA_SAVE_EEPROM)
-                    eepromSetSize(SIZE_EEPROM_512);
+                    CurrentGBA().eepromSetSize(SIZE_EEPROM_512);
 
-                doMirroring(coreOptions.mirroringEnable);
+                CurrentGBA().doMirroring(coreOptions.mirroringEnable);
 
                 cartridgeType = 0;
                 emulator = &CurrentGBA();
 
-                CPUInit(biosFileNameGBA, coreOptions.useBios);
+                CurrentGBA().CPUInit(biosFileNameGBA, coreOptions.useBios);
                 int patchnum;
                 for (patchnum = 0; patchnum < patchNum; patchnum++) {
                     fprintf(stdout, "Trying patch %s%s\n", patchNames[patchnum],
-                        applyPatch(patchNames[patchnum], &g_rom, &size) ? " [success]" : "");
+                        applyPatch(patchNames[patchnum], &CurrentGBA().g_rom, &size) ? " [success]" : "");
                 }
-                CPUReset();
+                CurrentGBA().CPUReset();
             }
         }
 
@@ -2422,25 +2422,25 @@ int main(int argc, char** argv)
 #else
         strcpy(filename, "gnu_stub");
 #endif
-        g_rom = (uint8_t*)malloc(0x2000000);
-        g_workRAM = (uint8_t*)calloc(1, 0x40000);
+        CurrentGBA().g_rom = (uint8_t*)malloc(0x2000000);
+        CurrentGBA().g_workRAM = (uint8_t*)calloc(1, 0x40000);
         g_bios = (uint8_t*)calloc(1, 0x4000);
-        g_internalRAM = (uint8_t*)calloc(1, 0x8000);
-        g_paletteRAM = (uint8_t*)calloc(1, 0x400);
-        g_vram = (uint8_t*)calloc(1, 0x20000);
-        g_oam = (uint8_t*)calloc(1, 0x400);
+        CurrentGBA().g_internalRAM = (uint8_t*)calloc(1, 0x8000);
+        CurrentGBA().g_paletteRAM = (uint8_t*)calloc(1, 0x400);
+        CurrentGBA().g_vram = (uint8_t*)calloc(1, 0x20000);
+        CurrentGBA().g_oam = (uint8_t*)calloc(1, 0x400);
         g_pix = (uint8_t*)calloc(1, 4 * 241 * 162);
-        g_ioMem = (uint8_t*)calloc(1, 0x400);
+        CurrentGBA().g_ioMem = (uint8_t*)calloc(1, 0x400);
 
         emulator = &CurrentGBA();
 
-        CPUInit(biosFileNameGBA, coreOptions.useBios);
-        CPUReset();
+        CurrentGBA().CPUInit(biosFileNameGBA, coreOptions.useBios);
+        CurrentGBA().CPUReset();
     }
 
     sdlReadBattery();
 
-    if (debugger)
+    if (CurrentGBA().debugger)
         remoteInit();
 
     int flags = SDL_INIT_VIDEO;
@@ -2552,10 +2552,10 @@ int main(int argc, char** argv)
             l = (int)strlen(p);
             if (l == 17 && p[8] == ':') {
                 fprintf(stdout, "Adding cheat code %s\n", p);
-                cheatsAddCheatCode(p, p);
+                CurrentGBA().cheatsAddCheatCode(p, p);
             } else if (l == 13 && p[8] == ' ') {
                 fprintf(stdout, "Adding CBA cheat code %s\n", p);
-                cheatsAddCBACode(p, p);
+                CurrentGBA().cheatsAddCBACode(p, p);
             } else if (l == 8) {
                 fprintf(stdout, "Adding GB(GS) cheat code %s\n", p);
                 CurrentGB().gbAddGsCheat(p, p);
@@ -2567,7 +2567,7 @@ int main(int argc, char** argv)
 
     while (emulating) {
         if (!paused) {
-            if (debugger && emulator->emuHasDebugger)
+            if (CurrentGBA().debugger && emulator->emuHasDebugger)
                 remoteStubMain();
             else {
                 emulator->emuMain(emulator->emuCount);
@@ -2610,7 +2610,7 @@ int main(int argc, char** argv)
     }
 #endif
 
-    if (CurrentGB().gbRom != NULL || g_rom != NULL) {
+    if (CurrentGB().gbRom != NULL || CurrentGBA().g_rom != NULL) {
         sdlWriteBattery();
         emulator->emuCleanUp();
     }

@@ -28,6 +28,7 @@
 #include "qt/log.h"
 #include "qt/main-window.h"
 #include "core/gb/gb.h"
+#include "core/gba/gba.h"
 
 namespace dialogs {
 
@@ -156,10 +157,10 @@ void CheatList::Reload(int start) {
                    QString::fromUtf8(CurrentGB().gbCheatList[i].cheatDesc), CurrentGB().gbCheatList[i].enabled);
         }
     } else {
-        list_->setRowCount(cheatsNumber);
-        for (int i = start; i < cheatsNumber; i++) {
-            AddRow(i, QString::fromLatin1(cheatsList[i].codestring),
-                   QString::fromUtf8(cheatsList[i].desc), cheatsList[i].enabled);
+        list_->setRowCount(CurrentGBA().cheatsNumber);
+        for (int i = start; i < CurrentGBA().cheatsNumber; i++) {
+            AddRow(i, QString::fromLatin1(CurrentGBA().cheatsList[i].codestring),
+                   QString::fromUtf8(CurrentGBA().cheatsList[i].desc), CurrentGBA().cheatsList[i].enabled);
         }
     }
     list_->resizeColumnToContents(kColCode);
@@ -191,7 +192,7 @@ void CheatList::ParseChtLine(const QString& desc, const QString& tok) {
                     .arg(address, 8, 16, QLatin1Char('0'))
                     .arg(value, 2, 16, QLatin1Char('0'))
                     .toUpper();
-            cheatsAddCheatCode(cheat_line.toUtf8().constData(), cheat_desc.toUtf8().constData());
+            CurrentGBA().cheatsAddCheatCode(cheat_line.toUtf8().constData(), cheat_desc.toUtf8().constData());
             address++;
         }
     }
@@ -245,16 +246,16 @@ void CheatList::AddCheat(bool isgb, int type, const QString& desc, const QString
             }
             // Generic Code
             else if (tok.contains(':'))
-                cheatsAddCheatCode(tok.toUtf8().constData(), desc8.constData());
+                CurrentGBA().cheatsAddCheatCode(tok.toUtf8().constData(), desc8.constData());
             // following determination of type by lengths is same used by
             // win32 and gtk code and like win32/gtk code, user-chosen fmt is
             // ignored
             else if (tok.size() == 12) {
                 tok = tok.left(8) + ' ' + tok.mid(8);
-                cheatsAddCBACode(tok.toUtf8().constData(), desc8.constData());
+                CurrentGBA().cheatsAddCBACode(tok.toUtf8().constData(), desc8.constData());
             } else if (tok.size() == 16)
                 // not sure why 1-tok is !v3 and 2-tok is v3..
-                cheatsAddGSACode(tok.toUtf8().constData(), desc8.constData(), false);
+                CurrentGBA().cheatsAddGSACode(tok.toUtf8().constData(), desc8.constData(), false);
             // CBA codes are assumed to be N+4, and anything else is assumed to
             // be GSA v3 (although I assume the actual formats should be 8+4
             // and 8+8)
@@ -262,18 +263,18 @@ void CheatList::AddCheat(bool isgb, int type, const QString& desc, const QString
                 if (i + 1 >= toks.size()) {
                     // throw an error appropriate to chosen type
                     if (type == 1) // GSA
-                        cheatsAddGSACode(tok.toUtf8().constData(), desc8.constData(), false);
+                        CurrentGBA().cheatsAddGSACode(tok.toUtf8().constData(), desc8.constData(), false);
                     else
-                        cheatsAddCBACode(tok.toUtf8().constData(), desc8.constData());
+                        CurrentGBA().cheatsAddCBACode(tok.toUtf8().constData(), desc8.constData());
                 } else {
                     const QString tok2 = toks[++i];
 
                     if (tok2.size() == 4) {
                         tok += ' ' + tok2;
-                        cheatsAddCBACode(tok.toUtf8().constData(), desc8.constData());
+                        CurrentGBA().cheatsAddCBACode(tok.toUtf8().constData(), desc8.constData());
                     } else {
                         tok += tok2;
-                        cheatsAddGSACode(tok.toUtf8().constData(), desc8.constData(), true);
+                        CurrentGBA().cheatsAddGSACode(tok.toUtf8().constData(), desc8.constData(), true);
                     }
                 }
             }
@@ -295,7 +296,7 @@ void CheatList::OnOpen() {
         CurrentGB().gbCheatsLoadCheatList(vbam::ToPath(cheatfn_).c_str());
     } else {
         if (cheatfn_.endsWith(".clt", Qt::CaseInsensitive)) {
-            if (cheatsLoadCheatList(vbam::ToPath(cheatfn_).c_str())) {
+            if (CurrentGBA().cheatsLoadCheatList(vbam::ToPath(cheatfn_).c_str())) {
                 *dirty_ = cheatfn_ != deffn_;
                 systemScreenMessage(tr("Loaded cheats"));
             } else {
@@ -324,7 +325,7 @@ void CheatList::OnSave() {
     if (isgb_)
         CurrentGB().gbCheatsSaveCheatList(vbam::ToPath(cheatfn_).c_str());
     else
-        cheatsSaveCheatList(vbam::ToPath(cheatfn_).c_str());
+        CurrentGBA().cheatsSaveCheatList(vbam::ToPath(cheatfn_).c_str());
 
     if (cheatfn_ == deffn_)
         *dirty_ = false;
@@ -333,7 +334,7 @@ void CheatList::OnSave() {
 }
 
 void CheatList::OnAdd() {
-    const int ncheats = isgb_ ? CurrentGB().gbCheatNumber : cheatsNumber;
+    const int ncheats = isgb_ ? CurrentGB().gbCheatNumber : CurrentGBA().cheatsNumber;
     CheatEdit* dlg = edit_dialog();
     dlg->SetIsGb(isgb_);
     dlg->SetDescription(QString());
@@ -368,7 +369,7 @@ void CheatList::OnRemove() {
                                                 tr("Restore old values?")) == QMessageBox::Yes;
             }
 
-            cheatsDelete(i, restore);
+            CurrentGBA().cheatsDelete(i, restore);
         }
         *dirty_ = true;
     }
@@ -381,11 +382,11 @@ void CheatList::OnClear() {
             CurrentGB().gbCheatRemoveAll();
         }
     } else {
-        if (cheatsNumber) {
+        if (CurrentGBA().cheatsNumber) {
             const bool restore = QMessageBox::question(this, tr("Removing cheats"),
                                                        tr("Restore old values?")) == QMessageBox::Yes;
             *dirty_ = true;
-            cheatsDeleteAll(restore);
+            CurrentGBA().cheatsDeleteAll(restore);
         }
     }
 
@@ -415,18 +416,18 @@ void CheatList::OnToggleAll() {
             }
     } else {
         int i;
-        for (i = 0; i < cheatsNumber; i++)
-            if (!cheatsList[i].enabled)
+        for (i = 0; i < CurrentGBA().cheatsNumber; i++)
+            if (!CurrentGBA().cheatsList[i].enabled)
                 break;
 
-        if (i < cheatsNumber)
-            for (; i < cheatsNumber; i++) {
-                cheatsEnable(i);
+        if (i < CurrentGBA().cheatsNumber)
+            for (; i < CurrentGBA().cheatsNumber; i++) {
+                CurrentGBA().cheatsEnable(i);
                 list_->item(i, kColCode)->setCheckState(Qt::Checked);
             }
         else
-            for (i = 0; i < cheatsNumber; i++) {
-                cheatsDisable(i);
+            for (i = 0; i < CurrentGBA().cheatsNumber; i++) {
+                CurrentGBA().cheatsDisable(i);
                 list_->item(i, kColCode)->setCheckState(Qt::Unchecked);
             }
     }
@@ -452,13 +453,13 @@ void CheatList::OnItemChanged(QTableWidgetItem* item) {
             *dirty_ = true;
         }
     } else {
-        if (ch >= cheatsNumber)
+        if (ch >= CurrentGBA().cheatsNumber)
             return;
-        if (checked && !cheatsList[ch].enabled) {
-            cheatsEnable(ch);
+        if (checked && !CurrentGBA().cheatsList[ch].enabled) {
+            CurrentGBA().cheatsEnable(ch);
             *dirty_ = true;
-        } else if (!checked && cheatsList[ch].enabled) {
-            cheatsDisable(ch);
+        } else if (!checked && CurrentGBA().cheatsList[ch].enabled) {
+            CurrentGBA().cheatsDisable(ch);
             *dirty_ = true;
         }
     }
@@ -483,11 +484,11 @@ void CheatList::EditCheat(int id) {
         odesc = QString::fromUtf8(CurrentGB().gbCheatList[id].cheatDesc);
         otype = ocode.contains('-') ? 1 : 0;
     } else {
-        if (id >= cheatsNumber)
+        if (id >= CurrentGBA().cheatsNumber)
             return;
-        ochecked = cheatsList[id].enabled;
-        ocode = QString::fromLatin1(cheatsList[id].codestring);
-        odesc = QString::fromUtf8(cheatsList[id].desc);
+        ochecked = CurrentGBA().cheatsList[id].enabled;
+        ocode = QString::fromLatin1(CurrentGBA().cheatsList[id].codestring);
+        odesc = QString::fromUtf8(CurrentGBA().cheatsList[id].desc);
 
         if (ocode.contains(':'))
             otype = 0;
@@ -514,7 +515,7 @@ void CheatList::EditCheat(int id) {
         // vba core certainly doesn't make this easy: there is no "change"
         // function, so the only way to retain the old order is to delete this
         // and all subsequent items, and then re-add them.
-        const int ncodes = isgb_ ? CurrentGB().gbCheatNumber : cheatsNumber;
+        const int ncodes = isgb_ ? CurrentGB().gbCheatNumber : CurrentGBA().cheatsNumber;
 
         if (ncodes > id + 1) {
             std::vector<QString> codes(ncodes - id - 1);
@@ -524,11 +525,11 @@ void CheatList::EditCheat(int id) {
 
             for (int i = id + 1; i < ncodes; i++) {
                 codes[i - id - 1] = QString::fromLatin1(isgb_ ? CurrentGB().gbCheatList[i].cheatCode
-                                                              : cheatsList[i].codestring);
+                                                              : CurrentGBA().cheatsList[i].codestring);
                 descs[i - id - 1] =
-                    QString::fromUtf8(isgb_ ? CurrentGB().gbCheatList[i].cheatDesc : cheatsList[i].desc);
-                checked[i - id - 1] = isgb_ ? CurrentGB().gbCheatList[i].enabled : cheatsList[i].enabled;
-                v3[i - id - 1] = isgb_ ? false : cheatsList[i].code == 257;
+                    QString::fromUtf8(isgb_ ? CurrentGB().gbCheatList[i].cheatDesc : CurrentGBA().cheatsList[i].desc);
+                checked[i - id - 1] = isgb_ ? CurrentGB().gbCheatList[i].enabled : CurrentGBA().cheatsList[i].enabled;
+                v3[i - id - 1] = isgb_ ? false : CurrentGBA().cheatsList[i].code == 257;
             }
 
             reloading_ = true;
@@ -538,7 +539,7 @@ void CheatList::EditCheat(int id) {
                 if (isgb_)
                     CurrentGB().gbCheatRemove(i);
                 else
-                    cheatsDelete(i, cheatsList[i].enabled);
+                    CurrentGBA().cheatsDelete(i, CurrentGBA().cheatsList[i].enabled);
             }
             reloading_ = false;
 
@@ -548,7 +549,7 @@ void CheatList::EditCheat(int id) {
                 if (isgb_)
                     CurrentGB().gbCheatDisable(id);
                 else
-                    cheatsDisable(id);
+                    CurrentGBA().cheatsDisable(id);
             }
 
             for (int i = id + 1; i < ncodes; i++) {
@@ -576,7 +577,7 @@ void CheatList::EditCheat(int id) {
                     if (isgb_)
                         CurrentGB().gbCheatDisable(i);
                     else
-                        cheatsDisable(i);
+                        CurrentGBA().cheatsDisable(i);
                 }
             }
         } else {
@@ -587,7 +588,7 @@ void CheatList::EditCheat(int id) {
             if (isgb_)
                 CurrentGB().gbCheatRemove(id);
             else
-                cheatsDelete(id, cheatsList[id].enabled);
+                CurrentGBA().cheatsDelete(id, CurrentGBA().cheatsList[id].enabled);
 
             AddCheat(isgb_, ce_type, ce_desc, ce_codes);
 
@@ -595,7 +596,7 @@ void CheatList::EditCheat(int id) {
                 if (isgb_)
                     CurrentGB().gbCheatDisable(id);
                 else
-                    cheatsDisable(id);
+                    CurrentGBA().cheatsDisable(id);
             }
         }
 
@@ -606,11 +607,11 @@ void CheatList::EditCheat(int id) {
         if (isgb_)
             SetDescField(CurrentGB().gbCheatList[id].cheatDesc, sizeof(CurrentGB().gbCheatList[0].cheatDesc), ce_desc);
         else
-            SetDescField(cheatsList[id].desc, sizeof(cheatsList[0].desc), ce_desc);
+            SetDescField(CurrentGBA().cheatsList[id].desc, sizeof(CurrentGBA().cheatsList[0].desc), ce_desc);
 
         reloading_ = true;
         list_->item(id, kColDesc)->setText(QString::fromUtf8(isgb_ ? CurrentGB().gbCheatList[id].cheatDesc
-                                                                    : cheatsList[id].desc));
+                                                                    : CurrentGBA().cheatsList[id].desc));
         reloading_ = false;
     }
 }

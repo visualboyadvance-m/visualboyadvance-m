@@ -1,7 +1,7 @@
 #include "core/gba/gbaGfx.h"
 #include "core/gba/gbaGlobals.h"
 
-void mode2RenderLine()
+void GBA::mode2RenderLine()
 {
     uint16_t* palette = (uint16_t*)g_paletteRAM;
 
@@ -89,7 +89,7 @@ void mode2RenderLine()
     }
 }
 
-void mode2RenderLineNoWindow()
+void GBA::mode2RenderLineNoWindow()
 {
     uint16_t* palette = (uint16_t*)g_paletteRAM;
 
@@ -222,7 +222,7 @@ void mode2RenderLineNoWindow()
     }
 }
 
-void mode2RenderLineAll()
+void GBA::mode2RenderLineAll()
 {
     uint16_t* palette = (uint16_t*)g_paletteRAM;
 

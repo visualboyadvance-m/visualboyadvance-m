@@ -10,27 +10,13 @@
 #include "core/gba/gbaRtc.h"
 #include "core/gba/internal/gbaSram.h"
 
-#define FLASH_READ_ARRAY 0
-#define FLASH_CMD_1 1
-#define FLASH_CMD_2 2
-#define FLASH_AUTOSELECT 3
-#define FLASH_CMD_3 4
-#define FLASH_CMD_4 5
-#define FLASH_CMD_5 6
-#define FLASH_ERASE_COMPLETE 7
-#define FLASH_PROGRAM 8
-#define FLASH_SETBANK 9
 
-uint8_t flashSaveMemory[SIZE_FLASH1M];
 
-int flashState = FLASH_READ_ARRAY;
-int flashReadState = FLASH_READ_ARRAY;
-int g_flashSize = SIZE_FLASH512;
-int flashDeviceID = 0x1b;
-int flashManufacturerID = 0x32;
-int flashBank = 0;
 
-void flashDetectSaveType(const int size) {
+
+
+
+void GBA::flashDetectSaveType(const int size) {
     uint32_t* p = (uint32_t*)&g_rom[0];
     uint32_t* end = (uint32_t*)(&g_rom[0] + size);
     int detectedSaveType = 0;
@@ -86,19 +72,19 @@ void flashDetectSaveType(const int size) {
     flashSetSize(flashSize);
 }
 
-void flashInit()
+void GBA::flashInit()
 {
     memset(flashSaveMemory, 0xff, sizeof(flashSaveMemory));
 }
 
-void flashReset()
+void GBA::flashReset()
 {
     flashState = FLASH_READ_ARRAY;
     flashReadState = FLASH_READ_ARRAY;
     flashBank = 0;
 }
 
-void flashSetSize(int size)
+void GBA::flashSetSize(int size)
 {
     //  log("Setting flash size to %d\n", size);
 
@@ -124,7 +110,7 @@ void flashSetSize(int size)
     g_flashSize = size;
 }
 
-uint8_t flashRead(uint32_t address)
+uint8_t GBA::flashRead(uint32_t address)
 {
     //  log("Reading %08x from %08x\n", address, reg[15].I);
     //  log("Current read state is %d\n", flashReadState);
@@ -151,7 +137,7 @@ uint8_t flashRead(uint32_t address)
     return 0;
 }
 
-void flashSaveDecide(uint32_t address, uint8_t b)
+void GBA::flashSaveDecide(uint32_t address, uint8_t b)
 {
     if (coreOptions.saveType == GBA_SAVE_EEPROM)
         return;
@@ -160,11 +146,11 @@ void flashSaveDecide(uint32_t address, uint8_t b)
         if (address == 0x0e005555) {
             coreOptions.saveType = GBA_SAVE_FLASH;
             cpuSramEnabled = false;
-            cpuSaveGameFunc = flashWrite;
+            cpuSaveGameFunc = &GBA::flashWrite;
         } else {
             coreOptions.saveType = GBA_SAVE_SRAM;
             cpuFlashEnabled = false;
-            cpuSaveGameFunc = sramWrite;
+            cpuSaveGameFunc = &GBA::sramWrite;
         }
 
         log("%s emulation is enabled by writing to:  $%08x : %02x\n",
@@ -174,17 +160,17 @@ void flashSaveDecide(uint32_t address, uint8_t b)
     if (coreOptions.saveType == GBA_SAVE_NONE)
         return;
 
-    (*cpuSaveGameFunc)(address, b);
+    (this->*cpuSaveGameFunc)(address, b);
 }
 
-void flashDelayedWrite(uint32_t address, uint8_t b)
+void GBA::flashDelayedWrite(uint32_t address, uint8_t b)
 {
     coreOptions.saveType = GBA_SAVE_FLASH;
-    cpuSaveGameFunc = flashWrite;
+    cpuSaveGameFunc = &GBA::flashWrite;
     flashWrite(address, b);
 }
 
-void flashWrite(uint32_t address, uint8_t b)
+void GBA::flashWrite(uint32_t address, uint8_t b)
 {
     //  log("Writing %02x at %08x\n", b, address);
     //  log("Current state is %d\n", flashState);
@@ -284,14 +270,6 @@ void flashWrite(uint32_t address, uint8_t b)
     }
 }
 
-static variable_desc flashSaveData3[] = {
-    { &flashState, sizeof(int) },
-    { &flashReadState, sizeof(int) },
-    { &g_flashSize, sizeof(int) },
-    { &flashBank, sizeof(int) },
-    { &flashSaveMemory[0], SIZE_FLASH1M },
-    { NULL, 0 }
-};
 
 // Bring the state restored from a save state back into the range the flash
 // hardware can actually produce.
@@ -302,7 +280,7 @@ static variable_desc flashSaveData3[] = {
 // 128 KiB, so any bank above 1 leaves the buffer, and a negative one indexes
 // backwards out of it. The FLASH_SETBANK command handler masks the value to a
 // single bit; do the same here.
-static void flashSanitizeSaveState()
+void GBA::flashSanitizeSaveState()
 {
     flashBank &= 1;
 
@@ -316,39 +294,26 @@ static void flashSanitizeSaveState()
 }
 
 #ifdef __LIBRETRO__
-void flashSaveGame(uint8_t*& data)
+void GBA::flashSaveGame(uint8_t*& data)
 {
     utilWriteDataMem(data, flashSaveData3);
 }
 
-void flashReadGame(const uint8_t*& data)
+void GBA::flashReadGame(const uint8_t*& data)
 {
     utilReadDataMem(data, flashSaveData3);
     flashSanitizeSaveState();
 }
 
-#else // !__LIBRETRO__
-static variable_desc flashSaveData[] = {
-    { &flashState, sizeof(int) },
-    { &flashReadState, sizeof(int) },
-    { &flashSaveMemory[0], SIZE_FLASH512 },
-    { NULL, 0 }
-};
+#else
 
-static variable_desc flashSaveData2[] = {
-    { &flashState, sizeof(int) },
-    { &flashReadState, sizeof(int) },
-    { &g_flashSize, sizeof(int) },
-    { &flashSaveMemory[0], SIZE_FLASH1M },
-    { NULL, 0 }
-};
 
-void flashSaveGame(gzFile gzFile)
+void GBA::flashSaveGame(gzFile gzFile)
 {
     utilWriteData(gzFile, flashSaveData3);
 }
 
-void flashReadGame(gzFile gzFile, int version)
+void GBA::flashReadGame(gzFile gzFile, int version)
 {
     if (version < SAVE_GAME_VERSION_5)
         utilReadData(gzFile, flashSaveData);
@@ -363,7 +328,7 @@ void flashReadGame(gzFile gzFile, int version)
     flashSanitizeSaveState();
 }
 
-void flashReadGameSkip(gzFile gzFile, int version)
+void GBA::flashReadGameSkip(gzFile gzFile, int version)
 {
     // skip the flash data in a save game
     if (version < SAVE_GAME_VERSION_5)

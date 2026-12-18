@@ -30,10 +30,8 @@ extern "C" {
 
 // Core save/load entry points — file-path overloads. Declared here in
 // the global namespace because the in-class `CurrentGB().gbReadSaveState` /
-// `CPUReadState` overloads in gb.h / gba.h take a `(const uint8_t*)`
+// `CurrentGBA().CPUReadState` overloads in gb.h / gba.h take a `(const uint8_t*)`
 // buffer and aren't what we want.
-extern bool CPUReadState     (const char* name);
-extern bool CPUWriteState    (const char* name);
 
 namespace vbam {
 namespace wx {
@@ -65,7 +63,7 @@ int l_save(lua_State* L) {
     std::string slot = luaL_checkstring(L, 1);
     e->DispatchSaveStateBefore(slot);
     bool ok = CurrentGB().gbRom ? CurrentGB().gbWriteSaveState(SlotPath(slot).c_str())
-                    : CPUWriteState(SlotPath(slot).c_str());
+                    : CurrentGBA().CPUWriteState(SlotPath(slot).c_str());
     e->DispatchSaveStateAfter(slot);
     lua_pushboolean(L, ok ? 1 : 0);
     return 1;
@@ -77,7 +75,7 @@ int l_load(lua_State* L) {
     std::string slot = luaL_checkstring(L, 1);
     e->DispatchLoadStateBefore(slot);
     bool ok = CurrentGB().gbRom ? CurrentGB().gbReadSaveState(SlotPath(slot).c_str())
-                    : CPUReadState(SlotPath(slot).c_str());
+                    : CurrentGBA().CPUReadState(SlotPath(slot).c_str());
     e->DispatchLoadStateAfter(slot);
     lua_pushboolean(L, ok ? 1 : 0);
     return 1;

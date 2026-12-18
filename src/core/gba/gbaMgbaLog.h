@@ -3,6 +3,8 @@
 
 #include <cstdint>
 
+#include "core/gba/gba.h"
+
 // mGBA's debug-console MMIO protocol. Homebrew writes a message to a string
 // buffer then writes a flag register to publish it — the emulator prints the
 // buffered string. This matches the protocol exposed by mGBA so that code
@@ -19,29 +21,9 @@
 //                             reads return 0x1DEA while enabled, 0 otherwise.
 //                             Writing 0 disables.
 
-namespace gbaMgbaLog {
-
 // Region test — cheap check used by the inline memory dispatchers.
-inline bool IsRange(uint32_t address) {
+inline bool GBA::mgbaLogIsRange(uint32_t address) {
     return address >= 0x04FFF600u && address <= 0x04FFF781u;
 }
-
-// Write handlers (byte/halfword/word). Return true if the access was
-// consumed by this module — when false, the caller should fall back to its
-// default (usually "unwritable").
-bool Write8(uint32_t address, uint8_t value);
-bool Write16(uint32_t address, uint16_t value);
-bool Write32(uint32_t address, uint32_t value);
-
-// Read the debug-enable register. Returns true when `address` is the enable
-// register and writes the current value (0x1DEA if enabled, 0 otherwise)
-// into `out`.
-bool Read16(uint32_t address, uint16_t* out);
-
-// Reset state — called from CPUReset so the enable latch and buffer do
-// not persist across emulator reset.
-void Reset();
-
-} // namespace gbaMgbaLog
 
 #endif // VBAM_CORE_GBA_GBAMGBALOG_H_

@@ -8,47 +8,13 @@
 #include "core/gba/gbaGlobals.h"
 #include "core/gba/gbaInline.h"
 
-int16_t sineTable[256] = {
-    (int16_t)0x0000u, (int16_t)0x0192u, (int16_t)0x0323u, (int16_t)0x04B5u, (int16_t)0x0645u, (int16_t)0x07D5u, (int16_t)0x0964u, (int16_t)0x0AF1u,
-    (int16_t)0x0C7Cu, (int16_t)0x0E05u, (int16_t)0x0F8Cu, (int16_t)0x1111u, (int16_t)0x1294u, (int16_t)0x1413u, (int16_t)0x158Fu, (int16_t)0x1708u,
-    (int16_t)0x187Du, (int16_t)0x19EFu, (int16_t)0x1B5Du, (int16_t)0x1CC6u, (int16_t)0x1E2Bu, (int16_t)0x1F8Bu, (int16_t)0x20E7u, (int16_t)0x223Du,
-    (int16_t)0x238Eu, (int16_t)0x24DAu, (int16_t)0x261Fu, (int16_t)0x275Fu, (int16_t)0x2899u, (int16_t)0x29CDu, (int16_t)0x2AFAu, (int16_t)0x2C21u,
-    (int16_t)0x2D41u, (int16_t)0x2E5Au, (int16_t)0x2F6Bu, (int16_t)0x3076u, (int16_t)0x3179u, (int16_t)0x3274u, (int16_t)0x3367u, (int16_t)0x3453u,
-    (int16_t)0x3536u, (int16_t)0x3612u, (int16_t)0x36E5u, (int16_t)0x37AFu, (int16_t)0x3871u, (int16_t)0x392Au, (int16_t)0x39DAu, (int16_t)0x3A82u,
-    (int16_t)0x3B20u, (int16_t)0x3BB6u, (int16_t)0x3C42u, (int16_t)0x3CC5u, (int16_t)0x3D3Eu, (int16_t)0x3DAEu, (int16_t)0x3E14u, (int16_t)0x3E71u,
-    (int16_t)0x3EC5u, (int16_t)0x3F0Eu, (int16_t)0x3F4Eu, (int16_t)0x3F84u, (int16_t)0x3FB1u, (int16_t)0x3FD3u, (int16_t)0x3FECu, (int16_t)0x3FFBu,
-    (int16_t)0x4000u, (int16_t)0x3FFBu, (int16_t)0x3FECu, (int16_t)0x3FD3u, (int16_t)0x3FB1u, (int16_t)0x3F84u, (int16_t)0x3F4Eu, (int16_t)0x3F0Eu,
-    (int16_t)0x3EC5u, (int16_t)0x3E71u, (int16_t)0x3E14u, (int16_t)0x3DAEu, (int16_t)0x3D3Eu, (int16_t)0x3CC5u, (int16_t)0x3C42u, (int16_t)0x3BB6u,
-    (int16_t)0x3B20u, (int16_t)0x3A82u, (int16_t)0x39DAu, (int16_t)0x392Au, (int16_t)0x3871u, (int16_t)0x37AFu, (int16_t)0x36E5u, (int16_t)0x3612u,
-    (int16_t)0x3536u, (int16_t)0x3453u, (int16_t)0x3367u, (int16_t)0x3274u, (int16_t)0x3179u, (int16_t)0x3076u, (int16_t)0x2F6Bu, (int16_t)0x2E5Au,
-    (int16_t)0x2D41u, (int16_t)0x2C21u, (int16_t)0x2AFAu, (int16_t)0x29CDu, (int16_t)0x2899u, (int16_t)0x275Fu, (int16_t)0x261Fu, (int16_t)0x24DAu,
-    (int16_t)0x238Eu, (int16_t)0x223Du, (int16_t)0x20E7u, (int16_t)0x1F8Bu, (int16_t)0x1E2Bu, (int16_t)0x1CC6u, (int16_t)0x1B5Du, (int16_t)0x19EFu,
-    (int16_t)0x187Du, (int16_t)0x1708u, (int16_t)0x158Fu, (int16_t)0x1413u, (int16_t)0x1294u, (int16_t)0x1111u, (int16_t)0x0F8Cu, (int16_t)0x0E05u,
-    (int16_t)0x0C7Cu, (int16_t)0x0AF1u, (int16_t)0x0964u, (int16_t)0x07D5u, (int16_t)0x0645u, (int16_t)0x04B5u, (int16_t)0x0323u, (int16_t)0x0192u,
-    (int16_t)0x0000u, (int16_t)0xFE6Eu, (int16_t)0xFCDDu, (int16_t)0xFB4Bu, (int16_t)0xF9BBu, (int16_t)0xF82Bu, (int16_t)0xF69Cu, (int16_t)0xF50Fu,
-    (int16_t)0xF384u, (int16_t)0xF1FBu, (int16_t)0xF074u, (int16_t)0xEEEFu, (int16_t)0xED6Cu, (int16_t)0xEBEDu, (int16_t)0xEA71u, (int16_t)0xE8F8u,
-    (int16_t)0xE783u, (int16_t)0xE611u, (int16_t)0xE4A3u, (int16_t)0xE33Au, (int16_t)0xE1D5u, (int16_t)0xE075u, (int16_t)0xDF19u, (int16_t)0xDDC3u,
-    (int16_t)0xDC72u, (int16_t)0xDB26u, (int16_t)0xD9E1u, (int16_t)0xD8A1u, (int16_t)0xD767u, (int16_t)0xD633u, (int16_t)0xD506u, (int16_t)0xD3DFu,
-    (int16_t)0xD2BFu, (int16_t)0xD1A6u, (int16_t)0xD095u, (int16_t)0xCF8Au, (int16_t)0xCE87u, (int16_t)0xCD8Cu, (int16_t)0xCC99u, (int16_t)0xCBADu,
-    (int16_t)0xCACAu, (int16_t)0xC9EEu, (int16_t)0xC91Bu, (int16_t)0xC851u, (int16_t)0xC78Fu, (int16_t)0xC6D6u, (int16_t)0xC626u, (int16_t)0xC57Eu,
-    (int16_t)0xC4E0u, (int16_t)0xC44Au, (int16_t)0xC3BEu, (int16_t)0xC33Bu, (int16_t)0xC2C2u, (int16_t)0xC252u, (int16_t)0xC1ECu, (int16_t)0xC18Fu,
-    (int16_t)0xC13Bu, (int16_t)0xC0F2u, (int16_t)0xC0B2u, (int16_t)0xC07Cu, (int16_t)0xC04Fu, (int16_t)0xC02Du, (int16_t)0xC014u, (int16_t)0xC005u,
-    (int16_t)0xC000u, (int16_t)0xC005u, (int16_t)0xC014u, (int16_t)0xC02Du, (int16_t)0xC04Fu, (int16_t)0xC07Cu, (int16_t)0xC0B2u, (int16_t)0xC0F2u,
-    (int16_t)0xC13Bu, (int16_t)0xC18Fu, (int16_t)0xC1ECu, (int16_t)0xC252u, (int16_t)0xC2C2u, (int16_t)0xC33Bu, (int16_t)0xC3BEu, (int16_t)0xC44Au,
-    (int16_t)0xC4E0u, (int16_t)0xC57Eu, (int16_t)0xC626u, (int16_t)0xC6D6u, (int16_t)0xC78Fu, (int16_t)0xC851u, (int16_t)0xC91Bu, (int16_t)0xC9EEu,
-    (int16_t)0xCACAu, (int16_t)0xCBADu, (int16_t)0xCC99u, (int16_t)0xCD8Cu, (int16_t)0xCE87u, (int16_t)0xCF8Au, (int16_t)0xD095u, (int16_t)0xD1A6u,
-    (int16_t)0xD2BFu, (int16_t)0xD3DFu, (int16_t)0xD506u, (int16_t)0xD633u, (int16_t)0xD767u, (int16_t)0xD8A1u, (int16_t)0xD9E1u, (int16_t)0xDB26u,
-    (int16_t)0xDC72u, (int16_t)0xDDC3u, (int16_t)0xDF19u, (int16_t)0xE075u, (int16_t)0xE1D5u, (int16_t)0xE33Au, (int16_t)0xE4A3u, (int16_t)0xE611u,
-    (int16_t)0xE783u, (int16_t)0xE8F8u, (int16_t)0xEA71u, (int16_t)0xEBEDu, (int16_t)0xED6Cu, (int16_t)0xEEEFu, (int16_t)0xF074u, (int16_t)0xF1FBu,
-    (int16_t)0xF384u, (int16_t)0xF50Fu, (int16_t)0xF69Cu, (int16_t)0xF82Bu, (int16_t)0xF9BBu, (int16_t)0xFB4Bu, (int16_t)0xFCDDu, (int16_t)0xFE6Eu
-};
 
 // 2020-08-12 - negativeExponent
 // Fix ArcTan and ArcTan2 based on mgba's hle bios fixes
 // https://github.com/mgba-emu/mgba/commit/14dc01409c9e971ea0697f5017b45d0db6a7faf5#diff-8f06a143a9fd912c83209f935d3aca25
 // https://github.com/mgba-emu/mgba/commit/b154457857d3367a4c0196a4abadeeb6c850ffdf#diff-8f06a143a9fd912c83209f935d3aca25
 
-void BIOS_ArcTan()
+void GBA::BIOS_ArcTan()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -86,7 +52,7 @@ void BIOS_ArcTan()
 #endif
 }
 
-void BIOS_ArcTan2()
+void GBA::BIOS_ArcTan2()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -138,7 +104,7 @@ void BIOS_ArcTan2()
 #endif
 }
 
-void BIOS_BitUnPack()
+void GBA::BIOS_BitUnPack()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -199,12 +165,12 @@ void BIOS_BitUnPack()
     }
 }
 
-void BIOS_GetBiosChecksum()
+void GBA::BIOS_GetBiosChecksum()
 {
     reg[0].I = 0xBAAE187F;
 }
 
-void BIOS_BgAffineSet()
+void GBA::BIOS_BgAffineSet()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -262,7 +228,7 @@ void BIOS_BgAffineSet()
     }
 }
 
-void BIOS_CpuSet()
+void GBA::BIOS_CpuSet()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -341,7 +307,7 @@ void BIOS_CpuSet()
     }
 }
 
-void BIOS_CpuFastSet()
+void GBA::BIOS_CpuFastSet()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -396,7 +362,7 @@ void BIOS_CpuFastSet()
     }
 }
 
-void BIOS_Diff8bitUnFilterWram()
+void GBA::BIOS_Diff8bitUnFilterWram()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -428,7 +394,7 @@ void BIOS_Diff8bitUnFilterWram()
     }
 }
 
-void BIOS_Diff8bitUnFilterVram()
+void GBA::BIOS_Diff8bitUnFilterVram()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -470,7 +436,7 @@ void BIOS_Diff8bitUnFilterVram()
     }
 }
 
-void BIOS_Diff16bitUnFilter()
+void GBA::BIOS_Diff16bitUnFilter()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -506,7 +472,7 @@ void BIOS_Diff16bitUnFilter()
     }
 }
 
-void BIOS_Div()
+void GBA::BIOS_Div()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -545,7 +511,7 @@ void BIOS_Div()
 #endif
 }
 
-void BIOS_DivARM()
+void GBA::BIOS_DivARM()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -561,7 +527,7 @@ void BIOS_DivARM()
     BIOS_Div();
 }
 
-void BIOS_HuffUnComp()
+void GBA::BIOS_HuffUnComp()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -706,7 +672,7 @@ void BIOS_HuffUnComp()
     }
 }
 
-void BIOS_LZ77UnCompVram()
+void GBA::BIOS_LZ77UnCompVram()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -796,7 +762,7 @@ void BIOS_LZ77UnCompVram()
     reg[3].I = 0;
 }
 
-void BIOS_LZ77UnCompWram()
+void GBA::BIOS_LZ77UnCompWram()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -850,7 +816,7 @@ void BIOS_LZ77UnCompWram()
     reg[3].I = 0;
 }
 
-void BIOS_ObjAffineSet()
+void GBA::BIOS_ObjAffineSet()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -895,7 +861,7 @@ void BIOS_ObjAffineSet()
     }
 }
 
-void BIOS_RegisterRamReset(uint32_t flags)
+void GBA::BIOS_RegisterRamReset(uint32_t flags)
 {
     // no need to trace here. this is only called directly from GBA.cpp
     // to emulate bios initialization
@@ -971,7 +937,7 @@ void BIOS_RegisterRamReset(uint32_t flags)
     }
 }
 
-void BIOS_RegisterRamReset()
+void GBA::BIOS_RegisterRamReset()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -984,7 +950,7 @@ void BIOS_RegisterRamReset()
     BIOS_RegisterRamReset(reg[0].I);
 }
 
-void BIOS_RLUnCompVram()
+void GBA::BIOS_RLUnCompVram()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -1052,7 +1018,7 @@ void BIOS_RLUnCompVram()
     }
 }
 
-void BIOS_RLUnCompWram()
+void GBA::BIOS_RLUnCompWram()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -1098,7 +1064,7 @@ void BIOS_RLUnCompWram()
     }
 }
 
-void BIOS_SoftReset()
+void GBA::BIOS_SoftReset()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -1132,7 +1098,7 @@ void BIOS_SoftReset()
     }
 }
 
-void BIOS_Sqrt()
+void GBA::BIOS_Sqrt()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -1151,10 +1117,9 @@ void BIOS_Sqrt()
 }
 
 #define ADBITS_MASK 0x3FU
-uint32_t const base1 = 0x040000C0;
-uint32_t const base2 = 0x04000080;
 
-static bool BIOS_SndDriver_ba4(uint32_t r0, uint32_t r4r12) // 0xba4
+
+bool GBA::BIOS_SndDriver_ba4(uint32_t r0, uint32_t r4r12)
 {
     if (r4r12) {
         r4r12 = r4r12 & ~0xFE000000;
@@ -1166,7 +1131,7 @@ static bool BIOS_SndDriver_ba4(uint32_t r0, uint32_t r4r12) // 0xba4
     return false;
 }
 
-static void BIOS_SndDriver_b4c(uint32_t r0, uint32_t r1, uint32_t r2) // 0xb4c
+void GBA::BIOS_SndDriver_b4c(uint32_t r0, uint32_t r1, uint32_t r2)
 {
     // @r4
     uint32_t r4 = 4 * r2 & 0x7FFFFF;
@@ -1237,7 +1202,7 @@ static void BIOS_SndDriver_b4c(uint32_t r0, uint32_t r1, uint32_t r2) // 0xb4c
     // 0x0b96
 }
 
-static int32_t BIOS_SndDriver_3e4(uint32_t const r0a, uint32_t const r1a) // 0x3e4
+int32_t GBA::BIOS_SndDriver_3e4(uint32_t const r0a, uint32_t const r1a)
 {
     int32_t r0 = (int32_t)r1a;
     int32_t r1 = (int32_t)r0a;
@@ -1275,7 +1240,7 @@ static int32_t BIOS_SndDriver_3e4(uint32_t const r0a, uint32_t const r1a) // 0x3
     return v5;
 }
 
-static void BIOS_SndDriverSub1(uint32_t p1) // 0x170a
+void GBA::BIOS_SndDriverSub1(uint32_t p1)
 {
     uint8_t local1 = DowncastU8((p1 & 0x000F0000) >> 16); // param is r0
     uint32_t const puser1 = CPUReadMemory(0x3007FF0); // 7FC0 + 0x30
@@ -1336,7 +1301,7 @@ static void BIOS_SndDriverSub1(uint32_t p1) // 0x170a
     CPUWriteHalfWord(r4basesnd + 2, 0x80);
 }
 
-void BIOS_SndDriverInit() // 0x166a
+void GBA::BIOS_SndDriverInit()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -1389,7 +1354,7 @@ void BIOS_SndDriverInit() // 0x166a
     CPUWriteMemory(user1, 0x68736D53); // this ret is common among funcs
 }
 
-void BIOS_SndDriverMode() //0x179c
+void GBA::BIOS_SndDriverMode()
 {
     uint32_t input = reg[0].I;
     uint32_t const puser1 = CPUReadMemory(0x3007FF0); // 7FC0 + 0x30
@@ -1442,7 +1407,7 @@ void BIOS_SndDriverMode() //0x179c
     }
 }
 
-void BIOS_SndDriverMain() // 0x1dc4 -> 0x08004024 phantasy star
+void GBA::BIOS_SndDriverMain()
 {
     //// Usually addr 0x2010928
     uint32_t const puser1 = CPUReadMemory(0x3007FF0); // 7FC0 + 0x30, //@+sp14
@@ -1716,7 +1681,7 @@ void BIOS_SndDriverMain() // 0x1dc4 -> 0x08004024 phantasy star
 }
 
 // fully implemented @ 0x210c
-void BIOS_SndDriverVSync()
+void GBA::BIOS_SndDriverVSync()
 {
     uint32_t const puser1 = CPUReadMemory(0x3007FF0); // @todo some sound area, make it common.
     uint32_t const user1 = CPUReadMemory(puser1);
@@ -1738,7 +1703,7 @@ void BIOS_SndDriverVSync()
     }
 }
 
-void BIOS_SndDriverVSyncOff() // 0x1878
+void GBA::BIOS_SndDriverVSyncOff()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -1770,7 +1735,7 @@ void BIOS_SndDriverVSyncOff() // 0x1878
     //0x18b0
 }
 
-void BIOS_SndDriverVSyncOn()
+void GBA::BIOS_SndDriverVSyncOn()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -1787,7 +1752,7 @@ void BIOS_SndDriverVSyncOn()
 // This functions is verified but lacks proper register settings before calling user func
 // it might be that user func modifies or uses those?
 // r7 should be puser1, r6 should be flags, ....
-void BIOS_SndChannelClear() //0x1824
+void GBA::BIOS_SndChannelClear()
 {
     uint32_t const puser1 = CPUReadMemory(0x3007FF0); // 7FC0 + 0x30
     uint32_t user1 = CPUReadMemory(puser1);
@@ -1829,7 +1794,7 @@ void BIOS_SndChannelClear() //0x1824
     }
 }
 
-void BIOS_MidiKey2Freq()
+void GBA::BIOS_MidiKey2Freq()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {
@@ -1853,7 +1818,7 @@ void BIOS_MidiKey2Freq()
 #endif
 }
 
-void BIOS_SndDriverJmpTableCopy()
+void GBA::BIOS_SndDriverJmpTableCopy()
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {

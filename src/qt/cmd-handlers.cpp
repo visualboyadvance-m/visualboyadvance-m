@@ -327,7 +327,7 @@ RECENT_HANDLER(10)
 #undef RECENT_HANDLER
 
 void MainWindow::DoResetLoadingDotCodeFile() {
-    ResetLoadDotCodeFile();
+    CurrentGBA().ResetLoadDotCodeFile();
 }
 
 void MainWindow::DoSetLoadingDotCodeFile() {
@@ -342,11 +342,11 @@ void MainWindow::DoSetLoadingDotCodeFile() {
         return;
 
     loaddotcodefile_path = path;
-    SetLoadDotCodeFile(vbam::ToPath(loaddotcodefile_path).c_str());
+    CurrentGBA().SetLoadDotCodeFile(vbam::ToPath(loaddotcodefile_path).c_str());
 }
 
 void MainWindow::DoResetSavingDotCodeFile() {
-    ResetSaveDotCodeFile();
+    CurrentGBA().ResetSaveDotCodeFile();
 }
 
 void MainWindow::DoSetSavingDotCodeFile() {
@@ -361,7 +361,7 @@ void MainWindow::DoSetSavingDotCodeFile() {
         return;
 
     savedotcodefile_path = path;
-    SetSaveDotCodeFile(vbam::ToPath(savedotcodefile_path).c_str());
+    CurrentGBA().SetSaveDotCodeFile(vbam::ToPath(savedotcodefile_path).c_str());
 }
 
 void MainWindow::DoScreenCapture() {
@@ -833,8 +833,8 @@ void MainWindow::OnColorizerHack() {
         toggleBitVar(&menuPress, &coreOptions.layerSettings, (1 << bit)); \
         SetMenuOption(cmd::k##name, menuPress ? 1 : 0);                   \
         GetMenuOptionInt(cmd::k##name, &coreOptions.layerSettings, (1 << bit)); \
-        coreOptions.layerEnable = DISPCNT & coreOptions.layerSettings;    \
-        CPUUpdateRenderBuffers(false);                                    \
+        coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;    \
+        CurrentGBA().CPUUpdateRenderBuffers(false);                                    \
     }
 LAYER_HANDLER(VideoLayersBG0, 8)
 LAYER_HANDLER(VideoLayersBG1, 9)
@@ -848,7 +848,7 @@ LAYER_HANDLER(VideoLayersOBJWIN, 15)
 
 void MainWindow::DoVideoLayersReset() {
     coreOptions.layerSettings = 0x7f00;
-    coreOptions.layerEnable = DISPCNT & coreOptions.layerSettings;
+    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
     SetMenuOption(cmd::kVideoLayersBG0, true);
     SetMenuOption(cmd::kVideoLayersBG1, true);
     SetMenuOption(cmd::kVideoLayersBG2, true);
@@ -857,7 +857,7 @@ void MainWindow::DoVideoLayersReset() {
     SetMenuOption(cmd::kVideoLayersWIN0, true);
     SetMenuOption(cmd::kVideoLayersWIN1, true);
     SetMenuOption(cmd::kVideoLayersOBJWIN, true);
-    CPUUpdateRenderBuffers(false);
+    CurrentGBA().CPUUpdateRenderBuffers(false);
 }
 
 #define SOUND_CHANNEL_HANDLER(name, bit)                                  \
@@ -1057,20 +1057,20 @@ void MainWindow::GDBBreak() {
                 cmd_enable &= ~(CMDEN_NGDB_ANY | CMDEN_NGDB_GBA);
                 cmd_enable |= CMDEN_GDB;
                 enable_menus();
-                debugger = true;
+                CurrentGBA().debugger = true;
             } else {
                 remoteCleanUp();
             }
         } else {
-            if (armState) {
-                armNextPC -= 4;
-                reg[15].I -= 4;
+            if (CurrentGBA().armState) {
+                CurrentGBA().armNextPC -= 4;
+                CurrentGBA().reg[15].I -= 4;
             } else {
-                armNextPC -= 2;
-                reg[15].I -= 2;
+                CurrentGBA().armNextPC -= 2;
+                CurrentGBA().reg[15].I -= 2;
             }
 
-            debugger = true;
+            CurrentGBA().debugger = true;
         }
     }
 #endif  // defined(VBAM_ENABLE_DEBUGGER)
@@ -1084,7 +1084,7 @@ void MainWindow::DoDebugGDBBreak() {
 
 void MainWindow::DoDebugGDBDisconnect() {
 #if defined(VBAM_ENABLE_DEBUGGER)
-    debugger = false;
+    CurrentGBA().debugger = false;
     dbgMain = nullptr;
     dbgSignal = nullptr;
     dbgOutput = nullptr;
@@ -1163,7 +1163,7 @@ void MainWindow::OnGameBoyAdvanceConfigure() {
         return;
 
     if (panel->game_type() == IMAGE_GBA) {
-        agbPrintEnable(OPTION(kPrefAgbPrint));
+        CurrentGBA().agbPrintEnable(OPTION(kPrefAgbPrint));
     }
 
     update_opts();
@@ -2479,21 +2479,22 @@ bool MainWindow::DispatchCommand(int cmd_id) {
         case cmd::kLuaRunScript:
             OnLuaRunScript();
             return true;
-#endif
-#if defined(VBAM_ENABLE_LUA)
         case cmd::kLuaStopScript:
             OnLuaStopScript();
             return true;
-#endif
-#if defined(VBAM_ENABLE_LUA)
         case cmd::kLuaConsole:
             OnLuaConsole();
             return true;
-#endif
-#if defined(VBAM_ENABLE_LUA)
         case cmd::kLuaEditor:
             OnLuaEditor();
             return true;
+#else
+        // Built without Lua: the scripting commands do nothing.
+        case cmd::kLuaRunScript:
+        case cmd::kLuaStopScript:
+        case cmd::kLuaConsole:
+        case cmd::kLuaEditor:
+            return false;
 #endif
         case cmd::kDebugGDBPort:
             OnDebugGDBPort();

@@ -51,6 +51,8 @@ typedef const ALCchar*(ALC_APIENTRY* LPALCGETSTRING)(ALCdevice* device, ALCenum 
 #include "core/gba/gbaGlobals.h"
 #include "core/gba/gbaSound.h"
 #include "wx/config/option-proxy.h"
+#include "core/gba/gba.h"
+#include "wx/emulators.h"
 
 namespace audio {
 namespace internal {
@@ -377,7 +379,7 @@ void OpenAL::write(uint16_t* finalWave, int length) {
             // All but the one this frame refills go back with silence. Only after a stall,
             // though (StallDetector): a frame or two that ran late is made up by catching up,
             // as it always was.
-            if (stalled && !coreOptions.speedup && coreOptions.throttle && !gba_joybus_active) {
+            if (stalled && !coreOptions.speedup && coreOptions.throttle && !CurrentGBA().gba_joybus_active) {
                 silence_.assign(soundBufferLen, 0);
                 for (; nBuffersProcessed > 1; nBuffersProcessed--) {
                     ALuint drained = 0;
@@ -391,7 +393,7 @@ void OpenAL::write(uint16_t* finalWave, int length) {
             }
         }
 
-        if (!coreOptions.speedup && coreOptions.throttle && !gba_joybus_active) {
+        if (!coreOptions.speedup && coreOptions.throttle && !CurrentGBA().gba_joybus_active) {
             // wait until at least one buffer has finished
             while (nBuffersProcessed == 0) {
                 winlog(" waiting...\n");

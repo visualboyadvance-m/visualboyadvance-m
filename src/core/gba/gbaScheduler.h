@@ -61,7 +61,9 @@ enum SchedulerEventType : uint32_t {
     kSchedCount          = 8   // upper bound of event-type values
 };
 
-namespace gbaScheduler {
+// One GBA's pending events; each GBA object has one (GBA::gbaScheduler).
+class GbaScheduler {
+public:
 
 // Reset the scheduler, dropping all pending events and zeroing the cycle
 // counter. Call from CPUReset / CPULoadRomData.
@@ -113,6 +115,19 @@ size_t SaveStateSize();
 void SaveState(void* buf);
 void LoadState(const void* buf);
 
-} // namespace gbaScheduler
+
+private:
+    // Since there are only a handful of event types (bounded by kSchedCount)
+    // and typical pending count is <= 4, a flat array keyed by type is simpler
+    // and faster than a binary heap. A "slot" is either unused (active=false)
+    // or holds the absolute cycle at which the event fires.
+    struct Slot {
+        bool    active;
+        int64_t when;   // absolute cycle
+    };
+
+    Slot    g_slots[kSchedCount] = {};
+    int64_t g_now = 0;  // current cycle cursor
+};
 
 #endif // VBAM_CORE_GBA_GBASCHEDULER_H_

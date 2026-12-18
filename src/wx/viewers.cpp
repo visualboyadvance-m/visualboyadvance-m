@@ -90,7 +90,7 @@ public:
     void Next(wxCommandEvent& ev)
     {
         (void)ev; // unused params
-        CPULoop(1);
+        CurrentGBA().CPULoop(1);
         GotoPC();
     }
     void Goto(wxCommandEvent& ev)
@@ -124,7 +124,7 @@ public:
         // doesn't make sense, though.  Maybe it's just trying to keep the
         // sel 4 instructions below top...
 #endif
-        dis->SetSel(armNextPC);
+        dis->SetSel(CurrentGBA().armNextPC);
         UpdateDis();
     }
     void RefreshCmd(wxCommandEvent& ev)
@@ -134,19 +134,19 @@ public:
     }
     void UpdateDis()
     {
-        N->SetValue(reg[16].I & 0x80000000);
-        Z->SetValue(reg[16].I & 0x40000000);
-        C->SetValue(reg[16].I & 0x20000000);
-        V->SetValue(reg[16].I & 0x10000000);
-        I->SetValue(reg[16].I & 0x00000080);
-        F->SetValue(reg[16].I & 0x00000040);
-        T->SetValue(reg[16].I & 0x00000020);
+        N->SetValue(CurrentGBA().reg[16].I & 0x80000000);
+        Z->SetValue(CurrentGBA().reg[16].I & 0x40000000);
+        C->SetValue(CurrentGBA().reg[16].I & 0x20000000);
+        V->SetValue(CurrentGBA().reg[16].I & 0x10000000);
+        I->SetValue(CurrentGBA().reg[16].I & 0x00000080);
+        F->SetValue(CurrentGBA().reg[16].I & 0x00000040);
+        T->SetValue(CurrentGBA().reg[16].I & 0x00000020);
         wxString s;
-        s.Printf(wxT("%02X"), reg[16].I & 0x1f);
+        s.Printf(wxT("%02X"), CurrentGBA().reg[16].I & 0x1f);
         Modev->SetLabel(s);
 
         for (int i = 0; i < 17; i++) {
-            s.Printf(wxT("%08X"), reg[i].I);
+            s.Printf(wxT("%08X"), CurrentGBA().reg[i].I);
             regv[i]->SetLabel(s);
         }
     }
@@ -162,7 +162,7 @@ public:
         dis->addrs.clear();
         uint32_t addr = dis->topaddr;
         const bool arm_mode = disassembly_mode_ == DisassemblyMode::Arm ||
-                              (armState && disassembly_mode_ == DisassemblyMode::Automatic);
+                              (CurrentGBA().armState && disassembly_mode_ == DisassemblyMode::Automatic);
         dis->back_size = arm_mode ? 4 : 2;
 
         for (int i = 0; i < dis->nlines; i++) {
@@ -458,7 +458,7 @@ public:
 
     void Update(int sel)
     {
-        uint16_t* addr = ioregs[sel].address ? ioregs[sel].address : (uint16_t*)&g_ioMem[ioregs[sel].offset];
+        uint16_t* addr = ioregs[sel].address ? ioregs[sel].address : (uint16_t*)&CurrentGBA().g_ioMem[ioregs[sel].offset];
         uint16_t mask, _reg = *addr;
         int i;
 
@@ -516,7 +516,7 @@ public:
     {
 	(void)ev; // unused params
         int sel = addr_->GetSelection();
-        uint16_t* addr = ioregs[sel].address ? ioregs[sel].address : (uint16_t*)&g_ioMem[ioregs[sel].offset];
+        uint16_t* addr = ioregs[sel].address ? ioregs[sel].address : (uint16_t*)&CurrentGBA().g_ioMem[ioregs[sel].offset];
         uint16_t mask, _reg = *addr;
         _reg &= ~ioregs[sel].write;
         int i;
@@ -526,7 +526,7 @@ public:
                 _reg |= mask;
         }
 
-        CPUWriteHalfWord(0x4000000 + ioregs[sel].offset, _reg);
+        CurrentGBA().CPUWriteHalfWord(0x4000000 + ioregs[sel].offset, _reg);
         Update(sel);
     }
 
@@ -646,11 +646,20 @@ END_EVENT_TABLE()
 // These are what mfc interface used.  Maybe it would be safer
 // to avoid the Quick() routines in favor of the long ones...
 #define CPUWriteByteQuick(addr, b) \
-    ::map[(addr) >> 24].address[(addr) & ::map[(addr) >> 24].mask] = (b)
+    CurrentGBA().map[(addr) >> 24].address[(addr) & CurrentGBA().map[(addr) >> 24].mask] = (b)
 #define CPUWriteHalfWordQuick(addr, b) \
-    WRITE16LE((uint16_t*)&::map[(addr) >> 24].address[(addr) & ::map[(addr) >> 24].mask], b)
+    WRITE16LE((uint16_t*)&CurrentGBA().map[(addr) >> 24].address[(addr) & CurrentGBA().map[(addr) >> 24].mask], b)
 #define CPUWriteMemoryQuick(addr, b) \
-    WRITE32LE((uint32_t*)&::map[(addr) >> 24].address[(addr) & ::map[(addr) >> 24].mask], b)
+    WRITE32LE((uint32_t*)&CurrentGBA().map[(addr) >> 24].address[(addr) & CurrentGBA().map[(addr) >> 24].mask], b)
+#undef CPUReadByteQuick
+#define CPUReadByteQuick(addr) \
+    CurrentGBA().map[(addr) >> 24].address[(addr) & CurrentGBA().map[(addr) >> 24].mask]
+#undef CPUReadHalfWordQuick
+#define CPUReadHalfWordQuick(addr) \
+    READ16LE((uint16_t*)&CurrentGBA().map[(addr) >> 24].address[(addr) & CurrentGBA().map[(addr) >> 24].mask])
+#undef CPUReadMemoryQuick
+#define CPUReadMemoryQuick(addr) \
+    READ32LE((uint32_t*)&CurrentGBA().map[(addr) >> 24].address[(addr) & CurrentGBA().map[(addr) >> 24].mask])
 #define GBWriteByteQuick(addr, b) \
     *((uint8_t*)&CurrentGB().gbMemoryMap[(addr) >> 12][(addr)&0xfff]) = (b)
 #define GBWriteHalfWordQuick(addr, b) \
@@ -939,7 +948,7 @@ public:
 
         // this does the equivalent of the CPUWriteMemoryQuick()
         while (len > 0) {
-            memoryMap m = map[addr >> 24];
+            memoryMap m = CurrentGBA().map[addr >> 24];
             uint32_t off = addr & m.mask;
             int wlen = (off + len) > m.mask ? m.mask + 1 - off : len;
             wlen = f.Read(m.address + off, wlen);
@@ -961,7 +970,7 @@ public:
 
         // this does the equivalent of the CPUReadMemoryQuick()
         while (len > 0) {
-            memoryMap m = map[addr >> 24];
+            memoryMap m = CurrentGBA().map[addr >> 24];
             uint32_t off = addr & m.mask;
             int wlen = (off + len) > m.mask ? m.mask + 1 - off : len;
             wlen = f.Write(m.address + off, wlen);

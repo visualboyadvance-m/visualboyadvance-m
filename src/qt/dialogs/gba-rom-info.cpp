@@ -71,35 +71,35 @@ GbaRomInfo::GbaRomInfo(QWidget* parent) : BaseDialog(parent, "GBAROMInfo") {
 
 void GbaRomInfo::Populate() {
     GameArea* panel = vbamApp().frame->GetPanel();
-    if (!panel || !g_rom)
+    if (!panel || !CurrentGBA().g_rom)
         return;
 
     vbamApp().frame->IdentifyRom();
 
     title_->setText(panel->rom_name);
-    int_title_->setText(RomString(&g_rom[0xa0], 12));
+    int_title_->setText(RomString(&CurrentGBA().g_rom[0xa0], 12));
     scene_->setText(panel->rom_scene_rls_name);
     release_->setText(panel->rom_scene_rls);
     crc32_->setText(QStringLiteral("%1").arg(panel->rom_crc32, 8, 16, QLatin1Char('0')).toUpper());
-    game_code_->setText(RomString(&g_rom[0xac], 4));
+    game_code_->setText(RomString(&CurrentGBA().g_rom[0xac], 4));
 
-    const QString maker_code = RomString(&g_rom[0xb0], 2);
+    const QString maker_code = RomString(&CurrentGBA().g_rom[0xb0], 2);
     maker_code_->setText(maker_code);
     maker_name_->setText(GetGameMakerName(maker_code.toStdString()));
-    unit_code_->setText(Hex2(g_rom[0xb3]));
+    unit_code_->setText(Hex2(CurrentGBA().g_rom[0xb3]));
 
-    QString device = Hex2(g_rom[0xb4]);
-    if (g_rom[0xb4] & 0x80)
+    QString device = Hex2(CurrentGBA().g_rom[0xb4]);
+    if (CurrentGBA().g_rom[0xb4] & 0x80)
         device.append(QStringLiteral(" (DACS)"));
     device_type_->setText(device);
 
-    version_->setText(Hex2(g_rom[0xbc]));
+    version_->setText(Hex2(CurrentGBA().g_rom[0xbc]));
 
     uint8_t crc = 0x19;
     for (int i = 0xa0; i < 0xbd; i++)
-        crc += g_rom[i];
+        crc += CurrentGBA().g_rom[i];
     crc = -crc;
-    crc_->setText(QStringLiteral("%1 (%2)").arg(Hex2(crc), Hex2(g_rom[0xbd])));
+    crc_->setText(QStringLiteral("%1 (%2)").arg(Hex2(crc), Hex2(CurrentGBA().g_rom[0xbd])));
 
     adjustSize();
 }

@@ -34,6 +34,8 @@
 #include "core/gba/gbaGlobals.h"
 #include "wx/config/option-proxy.h"
 #include "wx/config/strutils.h"
+#include "core/gba/gba.h"
+#include "wx/emulators.h"
 
 namespace audio {
 namespace internal {
@@ -387,7 +389,7 @@ void FAudio_Output::write(uint16_t* finalWave, int) {
                 // be reallocated.
                 // Only after a stall, though (StallDetector): a frame or two that ran late is
                 // made up by catching up, as it always was.
-                if (stalled && !coreOptions.speedup && coreOptions.throttle && !gba_joybus_active) {
+                if (stalled && !coreOptions.speedup && coreOptions.throttle && !CurrentGBA().gba_joybus_active) {
                     silence_.assign(sound_buffer_len_, 0);
                     for (uint32_t i = 0; i + 1 < buffer_count_; i++) {
                         FAudioBuffer quiet = buf;
@@ -403,7 +405,7 @@ void FAudio_Output::write(uint16_t* finalWave, int) {
             break;
         } else {
             // the maximum number of buffers is currently queued
-            if (!coreOptions.speedup && coreOptions.throttle && !gba_joybus_active) {
+            if (!coreOptions.speedup && coreOptions.throttle && !CurrentGBA().gba_joybus_active) {
                 // wait for one buffer to finish playing
                 if (!notify.WaitForSignal()) {
                     device_changed = true;

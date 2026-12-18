@@ -45,7 +45,6 @@ extern bool turbo;
 // the global namespace; the `extern` must too, so it's declared here
 // (outside the anonymous namespace below) rather than tucked next to
 // where it's called.
-extern void CPUReset();
 
 namespace vbam {
 namespace wx {
@@ -82,7 +81,7 @@ int l_unpause(lua_State*) { pause_next = false; return 0; }
 
 int l_poweron(lua_State*) {
     if (CurrentGB().gbRom) CurrentGB().gbReset();
-    else       ::CPUReset();
+    else       CurrentGBA().CPUReset();
     return 0;
 }
 

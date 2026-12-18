@@ -6,39 +6,23 @@
 #include "core/gba/gba.h"
 #include "gbaEeprom.h"
 
-extern int cpuDmaCount;
 
-int eepromMode = EEPROM_IDLE;
-int eepromByte = 0;
-int eepromBits = 0;
-int eepromAddress = 0;
 
-uint8_t eepromData[SIZE_EEPROM_8K];
 
-uint8_t eepromBuffer[16];
-bool eepromInUse = false;
-int eepromSize = SIZE_EEPROM_512;
-uint32_t eepromMask = 0;
 
-variable_desc eepromSaveData[] = {
-    { &eepromMode, sizeof(int) },
-    { &eepromByte, sizeof(int) },
-    { &eepromBits, sizeof(int) },
-    { &eepromAddress, sizeof(int) },
-    { &eepromInUse, sizeof(bool) },
-    { &eepromData[0], SIZE_EEPROM_512 },
-    { &eepromBuffer[0], 16 },
-    { NULL, 0 }
-};
 
-void eepromInit()
+
+
+
+
+void GBA::eepromInit()
 {
     eepromInUse = false;
     eepromSize = SIZE_EEPROM_512;
     memset(eepromData, 255, sizeof(eepromData));
 }
 
-void eepromReset()
+void GBA::eepromReset()
 {
     eepromMode = EEPROM_IDLE;
     eepromByte = 0;
@@ -46,7 +30,7 @@ void eepromReset()
     eepromAddress = 0;
 }
 
-void eepromSetSize(int size) {
+void GBA::eepromSetSize(int size) {
     eepromSize = size;
     eepromMask = (gbaGetRomSize() > (16 * 1024 * 1024)) ? 0x01FFFF00 : 0x01000000;
 }
@@ -67,7 +51,7 @@ void eepromSetSize(int size) {
 // eepromMode is restored too, a crafted state can land directly in
 // EEPROM_READDATA2 or EEPROM_WRITEDATA and hit the access on the first EEPROM
 // operation after the load.
-static void eepromSanitizeSaveState()
+void GBA::eepromSanitizeSaveState()
 {
     if (eepromMode < EEPROM_IDLE || eepromMode > EEPROM_WRITEDATA)
         eepromMode = EEPROM_IDLE;
@@ -93,14 +77,14 @@ static void eepromSanitizeSaveState()
 }
 
 #ifdef __LIBRETRO__
-void eepromSaveGame(uint8_t*& data)
+void GBA::eepromSaveGame(uint8_t*& data)
 {
     utilWriteDataMem(data, eepromSaveData);
     utilWriteIntMem(data, eepromSize);
     utilWriteMem(data, eepromData, SIZE_EEPROM_8K);
 }
 
-void eepromReadGame(const uint8_t*& data)
+void GBA::eepromReadGame(const uint8_t*& data)
 {
     utilReadDataMem(data, eepromSaveData);
     eepromSize = utilReadIntMem(data);
@@ -110,14 +94,14 @@ void eepromReadGame(const uint8_t*& data)
 
 #else // !__LIBRETRO__
 
-void eepromSaveGame(gzFile gzFile)
+void GBA::eepromSaveGame(gzFile gzFile)
 {
     utilWriteData(gzFile, eepromSaveData);
     utilWriteInt(gzFile, eepromSize);
     utilGzWrite(gzFile, eepromData, SIZE_EEPROM_8K);
 }
 
-void eepromReadGame(gzFile gzFile, int version)
+void GBA::eepromReadGame(gzFile gzFile, int version)
 {
     utilReadData(gzFile, eepromSaveData);
     if (version >= SAVE_GAME_VERSION_3) {
@@ -131,7 +115,7 @@ void eepromReadGame(gzFile gzFile, int version)
     eepromSanitizeSaveState();
 }
 
-void eepromReadGameSkip(gzFile gzFile, int version)
+void GBA::eepromReadGameSkip(gzFile gzFile, int version)
 {
     // skip the eeprom data in a save game
     utilReadDataSkip(gzFile, eepromSaveData);
@@ -142,7 +126,7 @@ void eepromReadGameSkip(gzFile gzFile, int version)
 }
 #endif
 
-int eepromRead(uint32_t /* address */)
+int GBA::eepromRead(uint32_t )
 {
     switch (eepromMode) {
     case EEPROM_IDLE:
@@ -180,7 +164,7 @@ int eepromRead(uint32_t /* address */)
     return 0;
 }
 
-void eepromWrite(uint32_t /* address */, uint8_t value)
+void GBA::eepromWrite(uint32_t , uint8_t value)
 {
     if (cpuDmaCount == 0)
         return;

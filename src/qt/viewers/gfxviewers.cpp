@@ -234,23 +234,23 @@ public:
     }
 
     void Update() override {
-        mode = DISPCNT & 7;
+        mode = CurrentGBA().DISPCNT & 7;
 
         switch (bg) {
             case 0:
-                control = BG0CNT;
+                control = CurrentGBA().BG0CNT;
                 break;
 
             case 1:
-                control = BG1CNT;
+                control = CurrentGBA().BG1CNT;
                 break;
 
             case 2:
-                control = BG2CNT;
+                control = CurrentGBA().BG2CNT;
                 break;
 
             case 3:
-                control = BG3CNT;
+                control = CurrentGBA().BG3CNT;
                 break;
         }
 
@@ -268,7 +268,7 @@ public:
 
                 if (bg == 3) {
                     bg = 0;
-                    control = BG0CNT;
+                    control = CurrentGBA().BG0CNT;
                     SetRadioQuiet(bg0);
                 }
 
@@ -285,7 +285,7 @@ public:
 
                 if (bg < 2) {
                     bg = 2;
-                    control = BG2CNT;
+                    control = CurrentGBA().BG2CNT;
                     SetRadioQuiet(bg2);
                 }
 
@@ -405,7 +405,7 @@ private:
             addr_->setText(QStringLiteral("0x") + Hex(address, 8));
 
             if ((!mode || (mode < 3 || mode > 5)) && bg < 2) {
-                uint16_t value = *((uint16_t*)&g_vram[address - 0x6000000]);
+                uint16_t value = *((uint16_t*)&CurrentGBA().g_vram[address - 0x6000000]);
                 tile_->setText(QString::number(value & 1023));
                 QString s = value & 1024 ? QStringLiteral("H") : QStringLiteral("-");
                 s += value & 2048 ? QLatin1Char('V') : QLatin1Char('-');
@@ -429,9 +429,9 @@ private:
     // FIXME: probably needs changing for big-endian
 
     void renderTextScreen() {
-        uint16_t* palette = (uint16_t*)g_paletteRAM;
-        uint8_t* charBase = &g_vram[((control >> 2) & 0x03) * 0x4000];
-        uint16_t* screenBase = (uint16_t*)&g_vram[((control >> 8) & 0x1f) * 0x800];
+        uint16_t* palette = (uint16_t*)CurrentGBA().g_paletteRAM;
+        uint8_t* charBase = &CurrentGBA().g_vram[((control >> 2) & 0x03) * 0x4000];
+        uint16_t* screenBase = (uint16_t*)&CurrentGBA().g_vram[((control >> 8) & 0x1f) * 0x800];
         uint8_t* bmp = ImageData();
         int sizeX = 256;
         int sizeY = 256;
@@ -556,9 +556,9 @@ private:
     }
 
     void renderRotScreen() {
-        uint16_t* palette = (uint16_t*)g_paletteRAM;
-        uint8_t* charBase = &g_vram[((control >> 2) & 0x03) * 0x4000];
-        uint8_t* screenBase = (uint8_t*)&g_vram[((control >> 8) & 0x1f) * 0x800];
+        uint16_t* palette = (uint16_t*)CurrentGBA().g_paletteRAM;
+        uint8_t* charBase = &CurrentGBA().g_vram[((control >> 2) & 0x03) * 0x4000];
+        uint8_t* screenBase = (uint8_t*)&CurrentGBA().g_vram[((control >> 8) & 0x1f) * 0x800];
         uint8_t* bmp = ImageData();
         int sizeX = 128;
         int sizeY = 128;
@@ -600,7 +600,7 @@ private:
 
     void renderMode3() {
         uint8_t* bmp = ImageData();
-        uint16_t* src = (uint16_t*)&g_vram[0];
+        uint16_t* src = (uint16_t*)&CurrentGBA().g_vram[0];
         BMPSize(240, 160);
 
         for (int y = 0; y < 160; y++) {
@@ -617,8 +617,8 @@ private:
 
     void renderMode4() {
         uint8_t* bmp = ImageData();
-        uint8_t* src = frame ? &g_vram[0xa000] : &g_vram[0];
-        uint16_t* pal = (uint16_t*)&g_paletteRAM[0];
+        uint8_t* src = frame ? &CurrentGBA().g_vram[0xa000] : &CurrentGBA().g_vram[0];
+        uint16_t* pal = (uint16_t*)&CurrentGBA().g_paletteRAM[0];
         BMPSize(240, 160);
 
         for (int y = 0; y < 160; y++) {
@@ -636,7 +636,7 @@ private:
 
     void renderMode5() {
         uint8_t* bmp = ImageData();
-        uint16_t* src = (uint16_t*)(frame ? &g_vram[0xa000] : &g_vram[0]);
+        uint16_t* src = (uint16_t*)(frame ? &CurrentGBA().g_vram[0xa000] : &CurrentGBA().g_vram[0]);
         BMPSize(160, 128);
 
         for (int y = 0; y < 128; y++) {
@@ -924,9 +924,9 @@ public:
         systemBlueShift = 19;
 
         for (int sprite_no = 0; sprite_no < 128; sprite_no++) {
-            uint16_t* sparms = &((uint16_t*)g_oam)[4 * sprite_no];
+            uint16_t* sparms = &((uint16_t*)CurrentGBA().g_oam)[4 * sprite_no];
             uint16_t a0 = sparms[0], a1 = sparms[1], a2 = sparms[2];
-            uint16_t* pal = &((uint16_t*)g_paletteRAM)[0x100];
+            uint16_t* pal = &((uint16_t*)CurrentGBA().g_paletteRAM)[0x100];
             int sizeX = 8, sizeY = 8;
 
             // following is almost verbatim from OamView.cpp
@@ -1004,14 +1004,14 @@ public:
                 int c = (a2 & 0x3FF);
                 int inc = 32;
 
-                if (DISPCNT & 0x40)
+                if (CurrentGBA().DISPCNT & 0x40)
                     inc = sizeX >> 2;
                 else
                     c &= 0x3FE;
 
                 for (int y = 0; y < sizeY; y++) {
                     for (int x = 0; x < sizeX; x++) {
-                        uint32_t color = g_vram[0x10000 + (((c + (((y >> 3) * inc) << 5) +
+                        uint32_t color = CurrentGBA().g_vram[0x10000 + (((c + (((y >> 3) * inc) << 5) +
                                                               ((y & 7) << 4) + ((x >> 3) << 6) +
                                                               (x & 7))) &
                                                             0x7FFF)];
@@ -1028,7 +1028,7 @@ public:
                 int c = (a2 & 0x3FF);
                 int inc = 32;
 
-                if (DISPCNT & 0x40)
+                if (CurrentGBA().DISPCNT & 0x40)
                     inc = sizeX >> 3;
 
                 int palette = (a2 >> 8) & 0xF0;
@@ -1036,7 +1036,7 @@ public:
                 for (int y = 0; y < sizeY; y++) {
                     for (int x = 0; x < sizeX; x++) {
                         uint32_t color =
-                            g_vram[0x10000 + ((((((c + (((y >> 3) * inc) << 5)) + ((y & 7) << 2)) +
+                            CurrentGBA().g_vram[0x10000 + ((((((c + (((y >> 3) * inc) << 5)) + ((y & 7) << 2)) +
                                                  ((x >> 3) << 5)) +
                                                 ((x & 7) >> 1))) &
                                               0x7FFF)];
@@ -1439,8 +1439,8 @@ public:
     }
 
     void Update() override {
-        if (g_paletteRAM) {
-            uint16_t* pp = (uint16_t*)g_paletteRAM;
+        if (CurrentGBA().g_paletteRAM) {
+            uint16_t* pp = (uint16_t*)CurrentGBA().g_paletteRAM;
             uint8_t* bmp = colbmp;
 
             for (int i = 0; i < 512; i++, pp++) {
@@ -1503,11 +1503,11 @@ private:
         if (c.isValid()) {
             last = c;
             // Binary or the upper 5 bits of each color choice
-            customBackdropColor = ((c.red() >> 3) != 0) || (((c.green() >> 3) << 5) != 0) ||
+            CurrentGBA().customBackdropColor = ((c.red() >> 3) != 0) || (((c.green() >> 3) << 5) != 0) ||
                                   (((c.blue() >> 3) << 10) != 0);
         } else
             // kind of an unintuitive way to turn it off...
-            customBackdropColor = -1;
+            CurrentGBA().customBackdropColor = -1;
     }
 
     ColorView* cv;
@@ -1714,8 +1714,8 @@ public:
 
     void Update() override {
         // Following copied almost verbatim from TileView.cpp
-        uint16_t* palette = (uint16_t*)g_paletteRAM;
-        uint8_t* charBase = &g_vram[charbase_];
+        uint16_t* palette = (uint16_t*)CurrentGBA().g_paletteRAM;
+        uint8_t* charBase = &CurrentGBA().g_vram[charbase_];
         int maxY;
 
         if (is256_) {

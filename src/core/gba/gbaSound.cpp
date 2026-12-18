@@ -132,11 +132,11 @@ void Gba_Pcm::init()
 
 void Gba_Pcm::apply_control(int idx)
 {
-    shift = ~g_ioMem[SGCNT0_H] >> (2 + idx) & 1;
+    shift = ~gbaCurrentIoMem()[SGCNT0_H] >> (2 + idx) & 1;
 
     int ch = 0;
-    if ((soundEnableFlag >> idx & 0x100) && (g_ioMem[NR52] & 0x80))
-        ch = g_ioMem[SGCNT0_H + 1] >> (idx * 4) & 3;
+    if ((soundEnableFlag >> idx & 0x100) && (gbaCurrentIoMem()[NR52] & 0x80))
+        ch = gbaCurrentIoMem()[SGCNT0_H + 1] >> (idx * 4) & 3;
 
     Blip_Buffer* out = 0;
     switch (ch) {
@@ -210,7 +210,7 @@ void Gba_Pcm_Fifo::timer_overflowed(int which_timer)
     // output below — they fold the FIFO latch into the stereo
     // output — but the DMA-refill plumbing keeps running as long
     // as master is on.
-    if (!(g_ioMem[NR52] & 0x80)) return;
+    if (!(gbaCurrentIoMem()[NR52] & 0x80)) return;
 
     // Step 1: sample the request condition: the main ring has >= 4 empty
     // words. Hardware fires at most one DMA per overflow. The request only
@@ -243,7 +243,7 @@ void Gba_Pcm_Fifo::timer_overflowed(int which_timer)
 
     // Step 4: run the requested refill.
     if (request) {
-        CPUCheckDMA(3, which ? 4 : 2);
+        gbaCurrent()->CPUCheckDMA(3, which ? 4 : 2);
         // Fallback: if no DMA is configured to service this FIFO and
         // both ring and playing were empty, write 16 bytes of silence
         // so `count` stays consistent with the visible FIFO state.
@@ -352,7 +352,7 @@ void soundEvent8(uint32_t address, uint8_t data)
         // kills the PSG channels at the gb_apu level). We mirror
         // the FIFO reset and the SOUNDCNT_L zeroing here.
         if (address == NR52) {
-            const bool old_me = (g_ioMem[NR52] & 0x80) != 0;
+            const bool old_me = (gbaCurrentIoMem()[NR52] & 0x80) != 0;
             const bool new_me = (data & 0x80) != 0;
             if (old_me && !new_me) {
                 for (int i = 0; i < 2; ++i) {
@@ -366,14 +366,14 @@ void soundEvent8(uint32_t address, uint8_t data)
                 }
                 // Zero SOUNDCNT_L (NR50/NR51 = DMG channel volumes
                 // and channel-to-output mapping).
-                g_ioMem[NR50] = 0;
-                g_ioMem[NR51] = 0;
+                gbaCurrentIoMem()[NR50] = 0;
+                gbaCurrentIoMem()[NR51] = 0;
                 gb_apu->write_register(soundTicks, 0xFF24, 0);
                 gb_apu->write_register(soundTicks, 0xFF25, 0);
             }
         }
 
-        g_ioMem[address] = data;
+        gbaCurrentIoMem()[address] = data;
         gb_apu->write_register(soundTicks, gb_addr, data);
 
         if (address == NR52) {
@@ -409,7 +409,7 @@ static void apply_volume(bool apu_only = false)
 
     if (gb_apu) {
         static float const apu_vols[4] = { 0.25f, 0.5f, 1.0f, 0.25f };
-        gb_apu->volume(soundVolume_ * apu_vols[g_ioMem[SGCNT0_H] & 3]);
+        gb_apu->volume(soundVolume_ * apu_vols[gbaCurrentIoMem()[SGCNT0_H] & 3]);
     }
 
     if (!apu_only) {
@@ -422,7 +422,7 @@ static void apply_volume(bool apu_only = false)
 
 static void write_SGCNT0_H(int data)
 {
-    WRITE16LE(&g_ioMem[SGCNT0_H], data & 0x770F);
+    WRITE16LE(&gbaCurrentIoMem()[SGCNT0_H], data & 0x770F);
     pcm[0].write_control(data);
     pcm[1].write_control(data >> 4);
     apply_volume(true);
@@ -436,7 +436,7 @@ void soundEvent16(uint32_t address, uint16_t data)
     // CPUUpdateRegister(). The writes below then look like stores through a
     // null pointer ("writing 2 bytes into a region of size 0"). The check is
     // cheap, states the invariant, and gives gcc the fact it is missing.
-    VBAM_CHECK(g_ioMem);
+    VBAM_CHECK(gbaCurrentIoMem());
 
     switch (address) {
     case SGCNT0_H:
@@ -446,18 +446,18 @@ void soundEvent16(uint32_t address, uint16_t data)
     case FIFOA_L:
     case FIFOA_H:
         pcm[0].write_fifo(data);
-        WRITE16LE(&g_ioMem[address], data);
+        WRITE16LE(&gbaCurrentIoMem()[address], data);
         break;
 
     case FIFOB_L:
     case FIFOB_H:
         pcm[1].write_fifo(data);
-        WRITE16LE(&g_ioMem[address], data);
+        WRITE16LE(&gbaCurrentIoMem()[address], data);
         break;
 
     case SOUNDBIAS:
         data &= 0xC3FF;
-        WRITE16LE(&g_ioMem[address], data);
+        WRITE16LE(&gbaCurrentIoMem()[address], data);
         break;
 
     default:
@@ -514,11 +514,11 @@ uint8_t soundReadNR52()
     // Real HW's bits 0-3 are combinational rather than stored, so this
     // writeback is consistent with HW behavior, not a workaround.
     if (!gb_apu)
-        return g_ioMem[NR52];
+        return gbaCurrentIoMem()[NR52];
     const uint8_t apu_status = gb_apu->read_register(soundTicks, 0xFF26);
-    const uint8_t master = g_ioMem[NR52] & 0x80;
+    const uint8_t master = gbaCurrentIoMem()[NR52] & 0x80;
     const uint8_t composed = (uint8_t)((apu_status & 0x0F) | master);
-    g_ioMem[NR52] = composed;
+    gbaCurrentIoMem()[NR52] = composed;
     return composed;
 }
 
@@ -624,7 +624,7 @@ void psoundTickfn()
 
 static void apply_muting()
 {
-    if (!stereo_buffer || !g_ioMem)
+    if (!stereo_buffer || !gbaCurrentIoMem())
         return;
 
     // PCM
@@ -957,7 +957,7 @@ static variable_desc gba_state[] = {
 
 void remake_stereo_buffer()
 {
-    if (!g_ioMem)
+    if (!gbaCurrentIoMem())
         return;
 
     // Clears pointers kept to old stereo_buffer
@@ -985,16 +985,16 @@ void remake_stereo_buffer()
         const int gb_reg = gba_to_gb_sound(addr);
 
         if (addr == NR52)
-            g_ioMem[addr] |= 0x80;
+            gbaCurrentIoMem()[addr] |= 0x80;
 
         if (gb_reg >= 0xFF10) {
-            state.apu.regs[gb_reg - 0xFF10] = g_ioMem[addr];
+            state.apu.regs[gb_reg - 0xFF10] = gbaCurrentIoMem()[addr];
         }
     }
 
     // Reapply wave RAM
-    memcpy(&state.apu.regs[0x20], &g_ioMem[0x90], 0x10);
-    memcpy(&state.apu.regs[0x30], &g_ioMem[0x90], 0x10);
+    memcpy(&state.apu.regs[0x20], &gbaCurrentIoMem()[0x90], 0x10);
+    memcpy(&state.apu.regs[0x30], &gbaCurrentIoMem()[0x90], 0x10);
 
     // PCM
     pcm[0].which = 0;
@@ -1003,7 +1003,7 @@ void remake_stereo_buffer()
 
     // Volume Level
     gb_apu->load_state(state.apu);
-    write_SGCNT0_H(READ16LE(&g_ioMem[SGCNT0_H]) & 0x770F);
+    write_SGCNT0_H(READ16LE(&gbaCurrentIoMem()[SGCNT0_H]) & 0x770F);
 
     apply_muting();
     apply_volume();
@@ -1073,18 +1073,18 @@ static void soundReadGameOld(gzFile in, int version)
         NR50, NR51, NR52,
     };
 
-    g_ioMem[NR52] |= 0x80; // old sound played even when this wasn't set (power on)
+    gbaCurrentIoMem()[NR52] |= 0x80; // old sound played even when this wasn't set (power on)
 
     for (const int gba_reg: regs_to_copy) {
         const int gb_reg = gba_to_gb_sound(gba_reg);
         if (gb_reg >= 0xFF10) {
-            state.apu.regs[gb_reg - 0xFF10] = g_ioMem[gba_reg];
+            state.apu.regs[gb_reg - 0xFF10] = gbaCurrentIoMem()[gba_reg];
         }
     }
 
     // Copy wave RAM to both banks
-    memcpy(&state.apu.regs[0x20], &g_ioMem[0x90], 0x10);
-    memcpy(&state.apu.regs[0x30], &g_ioMem[0x90], 0x10);
+    memcpy(&state.apu.regs[0x20], &gbaCurrentIoMem()[0x90], 0x10);
+    memcpy(&state.apu.regs[0x30], &gbaCurrentIoMem()[0x90], 0x10);
 
     // Read both banks of wave RAM if available
     if (version >= SAVE_GAME_VERSION_3)
@@ -1113,7 +1113,7 @@ void soundReadGame(gzFile in, int version)
         soundReadGameOld(in, version);
 
     gb_apu->load_state(state.apu);
-    write_SGCNT0_H(READ16LE(&g_ioMem[SGCNT0_H]) & 0x770F);
+    write_SGCNT0_H(READ16LE(&gbaCurrentIoMem()[SGCNT0_H]) & 0x770F);
 
 
     // Recompute main_words / playing_samples from loaded `count` (these
@@ -1166,7 +1166,7 @@ void soundReadGame(const uint8_t*& in)
     utilReadDataMem(in, gba_state);
 
     gb_apu->load_state(state.apu);
-    write_SGCNT0_H(READ16LE(&g_ioMem[SGCNT0_H]) & 0x770F);
+    write_SGCNT0_H(READ16LE(&gbaCurrentIoMem()[SGCNT0_H]) & 0x770F);
 
 
     // Recompute main_words / playing_samples from loaded `count` (these

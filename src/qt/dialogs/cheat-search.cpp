@@ -500,13 +500,13 @@ void CheatSearch::ResetSearch() {
             block->size = 0x40000;
             block->offset = 0x2000000;
             block->bits = (uint8_t*)malloc(0x40000 >> 3);
-            block->data = g_workRAM;
+            block->data = CurrentGBA().g_workRAM;
             block->saved = (uint8_t*)malloc(0x40000);
             block++;
             block->size = 0x8000;
             block->offset = 0x3000000;
             block->bits = (uint8_t*)malloc(0x8000 >> 3);
-            block->data = g_internalRAM;
+            block->data = CurrentGBA().g_internalRAM;
             block->saved = (uint8_t*)malloc(0x8000);
         }
 
@@ -628,7 +628,7 @@ void CheatSearch::AddCheat(int idx) {
     } else {
         int width = size_ == BITS_8 ? 2 : size_ == BITS_16 ? 4 : 8;
         addr_s.append(QStringLiteral(":%1").arg(val, width, 16, QLatin1Char('0')).toUpper());
-        cheatsAddCheatCode(addr_s.toUtf8().constData(), desc8.constData());
+        CurrentGBA().cheatsAddCheatCode(addr_s.toUtf8().constData(), desc8.constData());
     }
 
     // Cheats added via the cheat-search dialog must also mark the list dirty

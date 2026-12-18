@@ -7,6 +7,8 @@
 
 #include "core/base/check.h"
 #include "core/gba/gbaCheats.h"
+#include "core/gba/gba.h"
+#include "qt/emulators.h"
 
 namespace dialogs {
 
@@ -35,7 +37,7 @@ CheatAdd::CheatAdd(QWidget* parent) : BaseDialog(parent, "CheatAdd") {
 
     layout->addWidget(BoldLabel(tr("&Description"), this));
     desc_ = new QLineEdit(this);
-    desc_->setMaxLength(sizeof(cheatsList[0].desc) - 1);
+    desc_->setMaxLength(sizeof(CurrentGBA().cheatsList[0].desc) - 1);
     layout->addWidget(desc_);
 
     layout->addWidget(BoldLabel(tr("Address"), this));

@@ -9,10 +9,9 @@
 #define debuggerReadHalfWord(addr) \
     READ16LE(((uint16_t*)&map[(addr) >> 24].address[(addr)&map[(addr) >> 24].mask]))
 
-static bool agbPrintEnabled = false;
-static bool agbPrintProtect = false;
 
-bool agbPrintWrite(uint32_t address, uint16_t value)
+
+bool GBA::agbPrintWrite(uint32_t address, uint16_t value)
 {
     if (agbPrintEnabled) {
         if (address == 0x9fe2ffe) { // protect
@@ -31,22 +30,22 @@ bool agbPrintWrite(uint32_t address, uint16_t value)
     return false;
 }
 
-void agbPrintReset()
+void GBA::agbPrintReset()
 {
     agbPrintProtect = false;
 }
 
-void agbPrintEnable(bool enable)
+void GBA::agbPrintEnable(bool enable)
 {
     agbPrintEnabled = enable;
 }
 
-bool agbPrintIsEnabled()
+bool GBA::agbPrintIsEnabled()
 {
     return agbPrintEnabled;
 }
 
-void agbPrintFlush()
+void GBA::agbPrintFlush()
 {
     uint16_t get = debuggerReadHalfWord(0x9fe20fc);
     uint16_t put = debuggerReadHalfWord(0x9fe20fe);

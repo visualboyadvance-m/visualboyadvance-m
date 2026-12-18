@@ -2,38 +2,21 @@
 
 #include <cstring>
 
-int g_coeff[32] = {
-    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
-    16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16
-};
 
-uint32_t g_line0[240];
-uint32_t g_line1[240];
-uint32_t g_line2[240];
-uint32_t g_line3[240];
-uint32_t g_lineOBJ[240];
-uint32_t g_lineOBJWin[240];
-uint32_t g_lineMix[240];
-bool gfxInWin0[240];
-bool gfxInWin1[240];
-int lineOBJpixleft[128];
 
-int gfxBG2X = 0;
-int gfxBG2Y = 0;
-int gfxBG3X = 0;
-int gfxBG3Y = 0;
 
-typedef struct TileEntry {
-    uint16_t tileNum;
-    bool hFlip;
-    bool vFlip;
-    uint8_t palette;
-} TileEntry;
+
+
+
+
+
+
+
 
 #ifdef MSB_FIRST
-static inline uint8_t u8_upper_half(uint8_t value) { return value & 0x0F; }
-static inline uint8_t u8_lower_half(uint8_t value) { return value >> 4; }
-static inline void tileFillEntries(TileEntry &t, uint16_t value)
+uint8_t GBA::u8_upper_half(uint8_t value) { return value & 0x0F; }
+uint8_t GBA::u8_lower_half(uint8_t value) { return value >> 4; }
+void GBA::tileFillEntries(TileEntry &t, uint16_t value)
 {
     t.palette = static_cast<uint8_t>((value >> 0) & 0x0F);
     t.vFlip   = static_cast<bool>((value >> 4) & 0x01);
@@ -42,9 +25,9 @@ static inline void tileFillEntries(TileEntry &t, uint16_t value)
 }
 
 #else
-static inline uint8_t u8_upper_half(uint8_t value) { return value >> 4; }
-static inline uint8_t u8_lower_half(uint8_t value) { return value & 0x0F; }
-static inline void tileFillEntries(TileEntry &t, uint16_t value)
+uint8_t GBA::u8_upper_half(uint8_t value) { return value >> 4; }
+uint8_t GBA::u8_lower_half(uint8_t value) { return value & 0x0F; }
+void GBA::tileFillEntries(TileEntry &t, uint16_t value)
 {
     t.tileNum = value & 0x03FF;
     t.hFlip   = static_cast<bool>((value >> 10) & 0x01);
@@ -54,18 +37,14 @@ static inline void tileFillEntries(TileEntry &t, uint16_t value)
 
 #endif
 
-struct TileLine {
-    uint32_t pixels[8];
-};
 
-typedef const TileLine (*TileReader)(const uint16_t*, const int, const size_t, uint16_t*, const uint32_t);
 
-static inline void gfxDrawPixel(uint32_t* dest, const uint8_t color, const uint16_t* palette, const uint32_t prio)
+void GBA::gfxDrawPixel(uint32_t* dest, const uint8_t color, const uint16_t* palette, const uint32_t prio)
 {
     *dest = color ? (READ16LE(&palette[color]) | prio) : 0x80000000;
 }
 
-inline const TileLine gfxReadTile(const uint16_t* screenSource, const int yyy, const size_t charBankBaseOffset, uint16_t* palette, const uint32_t prio)
+const TileLine GBA::gfxReadTile(const uint16_t* screenSource, const int yyy, const size_t charBankBaseOffset, uint16_t* palette, const uint32_t prio)
 {
     TileEntry tile;
 
@@ -117,7 +96,7 @@ inline const TileLine gfxReadTile(const uint16_t* screenSource, const int yyy, c
     return tileLine;
 }
 
-inline const TileLine gfxReadTilePal(const uint16_t* screenSource, const int yyy, const size_t charBankBaseOffset, uint16_t* palette, const uint32_t prio)
+const TileLine GBA::gfxReadTilePal(const uint16_t* screenSource, const int yyy, const size_t charBankBaseOffset, uint16_t* palette, const uint32_t prio)
 {
     TileEntry tile;
 
@@ -170,18 +149,18 @@ inline const TileLine gfxReadTilePal(const uint16_t* screenSource, const int yyy
     return tileLine;
 }
 
-static inline void gfxDrawTile(const TileLine& tileLine, uint32_t* line)
+void GBA::gfxDrawTile(const TileLine& tileLine, uint32_t* line)
 {
     memcpy(line, tileLine.pixels, sizeof(tileLine.pixels));
 }
 
-static inline void gfxDrawTileClipped(const TileLine& tileLine, uint32_t* line, const int start, int w)
+void GBA::gfxDrawTileClipped(const TileLine& tileLine, uint32_t* line, const int start, int w)
 {
     memcpy(line, tileLine.pixels + start, w * sizeof(uint32_t));
 }
 
-template <TileReader readTile>
-static void gfxDrawTextScreen(uint16_t control, uint16_t hofs, uint16_t vofs,
+template <GBA::TileReader readTile>
+void GBA::gfxDrawTextScreen(uint16_t control, uint16_t hofs, uint16_t vofs,
     uint32_t* line)
 {
     uint16_t* palette = (uint16_t*)g_paletteRAM;
@@ -237,7 +216,7 @@ static void gfxDrawTextScreen(uint16_t control, uint16_t hofs, uint16_t vofs,
 
     // First tile, if clipped
     if (firstTileX) {
-        gfxDrawTileClipped(readTile(screenSource, yyy, charBankBaseOffset, palette, prio), &line[x], firstTileX, 8 - firstTileX);
+        gfxDrawTileClipped((this->*readTile)(screenSource, yyy, charBankBaseOffset, palette, prio), &line[x], firstTileX, 8 - firstTileX);
         screenSource++;
         x += 8 - firstTileX;
         xxx += 8 - firstTileX;
@@ -252,7 +231,7 @@ static void gfxDrawTextScreen(uint16_t control, uint16_t hofs, uint16_t vofs,
 
     // Middle tiles, full
     while (x < 240 - firstTileX) {
-        gfxDrawTile(readTile(screenSource, yyy, charBankBaseOffset, palette, prio), &line[x]);
+        gfxDrawTile((this->*readTile)(screenSource, yyy, charBankBaseOffset, palette, prio), &line[x]);
         screenSource++;
         xxx += 8;
         x += 8;
@@ -267,7 +246,7 @@ static void gfxDrawTextScreen(uint16_t control, uint16_t hofs, uint16_t vofs,
 
     // Last tile, if clipped
     if (firstTileX) {
-        gfxDrawTileClipped(readTile(screenSource, yyy, charBankBaseOffset, palette, prio), &line[x], 0, firstTileX);
+        gfxDrawTileClipped((this->*readTile)(screenSource, yyy, charBankBaseOffset, palette, prio), &line[x], 0, firstTileX);
     }
 
     if (mosaicOn) {
@@ -285,11 +264,11 @@ static void gfxDrawTextScreen(uint16_t control, uint16_t hofs, uint16_t vofs,
     }
 }
 
-void gfxDrawTextScreen(uint16_t control, uint16_t hofs, uint16_t vofs, uint32_t* line)
+void GBA::gfxDrawTextScreen(uint16_t control, uint16_t hofs, uint16_t vofs, uint32_t* line)
 {
     if (control & 0x80) // 1 pal / 256 col
-        gfxDrawTextScreen<gfxReadTile>(control, hofs, vofs, line);
+        gfxDrawTextScreen<&GBA::gfxReadTile>(control, hofs, vofs, line);
     else // 16 pal / 16 col
-        gfxDrawTextScreen<gfxReadTilePal>(control, hofs, vofs, line);
+        gfxDrawTextScreen<&GBA::gfxReadTilePal>(control, hofs, vofs, line);
 }
 

@@ -443,7 +443,7 @@ static uint16_t io16(uint32_t off) {
             die("the button press server did not answer a register read");
         return (uint16_t)(b[0] | (b[1] << 8));
     }
-    return (uint16_t)(g_ioMem[off] | (g_ioMem[off + 1] << 8));
+    return (uint16_t)(CurrentGBA().g_ioMem[off] | (CurrentGBA().g_ioMem[off + 1] << 8));
 }
 
 static void trace_sio() {
@@ -490,14 +490,14 @@ static const uint8_t* gba_ram_ptr(uint32_t addr, int len) {
             die("the button press server did not answer a memory read");
         return b;
     }
-    if (addr >= 0x02000000 && addr + len <= 0x02040000 && g_workRAM)
-        return g_workRAM + (addr - 0x02000000);
-    if (addr >= 0x03000000 && addr + len <= 0x03008000 && g_internalRAM)
-        return g_internalRAM + (addr - 0x03000000);
-    if (addr >= 0x04000000 && addr + len <= 0x04000400 && g_ioMem)
-        return g_ioMem + (addr - 0x04000000);
+    if (addr >= 0x02000000 && addr + len <= 0x02040000 && CurrentGBA().g_workRAM)
+        return CurrentGBA().g_workRAM + (addr - 0x02000000);
+    if (addr >= 0x03000000 && addr + len <= 0x03008000 && CurrentGBA().g_internalRAM)
+        return CurrentGBA().g_internalRAM + (addr - 0x03000000);
+    if (addr >= 0x04000000 && addr + len <= 0x04000400 && CurrentGBA().g_ioMem)
+        return CurrentGBA().g_ioMem + (addr - 0x04000000);
     if (addr >= 0x0e000000 && addr + len <= 0x0e020000)
-        return flashSaveMemory + (addr - 0x0e000000); // SRAM, and flash as one
+        return CurrentGBA().flashSaveMemory + (addr - 0x0e000000); // SRAM, and flash as one
     return nullptr;
 }
 
@@ -577,7 +577,7 @@ static void check_watches() {
     snprintf(out, sizeof(out), "%s/p%d_%06ld_watchdog.png", g_dump_dir,
         g_player, g_frame);
     dump_png(out);
-    if (g_ioMem)
+    if (CurrentGBA().g_ioMem)
         fprintf(stderr,
             "[P%d f%06ld] WATCHDOG: M0=%04x M1=%04x M2=%04x M3=%04x "
             "SIOCNT=%04x DATA8=%04x RCNT=%04x IF=%04x IE=%04x\n",
@@ -1430,8 +1430,8 @@ static void replay_write(char which, uint16_t value) {
         break;
     case 'd':
         if (((io16(COMM_SIOCNT) >> 12) & 3) != 3) { // not UART
-            g_ioMem[COMM_SIODATA8] = (uint8_t)value;
-            g_ioMem[COMM_SIODATA8 + 1] = (uint8_t)(value >> 8);
+            CurrentGBA().g_ioMem[COMM_SIODATA8] = (uint8_t)value;
+            CurrentGBA().g_ioMem[COMM_SIODATA8 + 1] = (uint8_t)(value >> 8);
         }
         break;
     case 'r':
@@ -1682,7 +1682,7 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             // offline.
             if (sscanf(p, "%*s %255s", arg1) == 1) {
                 const struct { const char* ext; const uint8_t* mem; size_t len; } r[] = {
-                    { "ewram", g_workRAM, 0x40000 }, { "iwram", g_internalRAM, 0x8000 },
+                    { "ewram", CurrentGBA().g_workRAM, 0x40000 }, { "iwram", CurrentGBA().g_internalRAM, 0x8000 },
                 };
                 for (const auto& m : r) {
                     char out[512];
@@ -1812,7 +1812,7 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             char out[512];
 #if defined(_WIN32)
             snprintf(out, sizeof(out), "%s/p%d_%s.sgm", a.dump, g_player, arg1);
-            const bool ok = cmd[0] == 's' ? CPUWriteState(out) : CPUReadState(out);
+            const bool ok = cmd[0] == 's' ? CurrentGBA().CPUWriteState(out) : CurrentGBA().CPUReadState(out);
             if (!ok)
                 die("%s %s failed", cmd, out);
 #else
@@ -1871,7 +1871,7 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
                 char out[512];
                 snprintf(out, sizeof(out), "%s/p%d_%s.sav", a.dump,
                     g_player, arg1);
-                if (CPUWriteBatteryFile(out))
+                if (CurrentGBA().CPUWriteBatteryFile(out))
                     fprintf(stderr, "[P%d f%06ld] battery written to %s\n",
                         g_player, g_frame, out);
                 else
@@ -1897,8 +1897,8 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             fprintf(stderr,
                 "[P%d f%06ld] pc=%08x r0=%08x r1=%08x r2=%08x r3=%08x "
                 "lr=%08x sp=%08x\n",
-                g_player, g_frame, armNextPC, reg[0].I, reg[1].I, reg[2].I,
-                reg[3].I, reg[14].I, reg[13].I);
+                g_player, g_frame, CurrentGBA().armNextPC, CurrentGBA().reg[0].I, CurrentGBA().reg[1].I, CurrentGBA().reg[2].I,
+                CurrentGBA().reg[3].I, CurrentGBA().reg[14].I, CurrentGBA().reg[13].I);
         } else if (!strcmp(cmd, "msg")) {
             char* nl = strchr(p, '\n');
             if (nl)
@@ -2014,29 +2014,29 @@ static void run_session(const Args& a, Barrier& b) {
     coreOptions.skipBios = true;
     coreOptions.rtcEnabled = a.rtc ? 1 : 0;
 
-    if (!CPULoadRomData(rom_buf.data(), (int)rom_bytes))
+    if (!CurrentGBA().CPULoadRomData(rom_buf.data(), (int)rom_bytes))
         die("CPULoadRomData failed");
     if (a.savetype == 3)
-        flashSetSize(a.flash_size);
+        CurrentGBA().flashSetSize(a.flash_size);
     // eepromMask starts 0 (= matches every ROM address in IsEEPROM) until
     // eepromSetSize runs; the GUI calls this from LoadGame (e285d2eb) and
     // every embedder must do the same or all ROM data reads return 0.
     // The size self-corrects to 8K on the first oversized EEPROM DMA.
     if (a.savetype == 1)
-        eepromSetSize(SIZE_EEPROM_512);
-    rtcEnable(a.rtc);
+        CurrentGBA().eepromSetSize(SIZE_EEPROM_512);
+    CurrentGBA().rtcEnable(a.rtc);
     if (a.bios)
-        CPUInit(a.bios, true);
+        CurrentGBA().CPUInit(a.bios, true);
     else
-        CPUInit("", false);
-    SetSaveType(a.savetype);
+        CurrentGBA().CPUInit("", false);
+    CurrentGBA().SetSaveType(a.savetype);
     soundInit();
-    CPUReset();
+    CurrentGBA().CPUReset();
     // "none": no battery file, the game starts from erased memory (a new
     // game; a script can play it to the game's own save point and keep
     // the battery with savewrite).
     if (strcmp(a.sav[g_player], "none") != 0
-        && !CPUReadBatteryFile(a.sav[g_player]))
+        && !CurrentGBA().CPUReadBatteryFile(a.sav[g_player]))
         die("battery load failed: %s", a.sav[g_player]);
     fprintf(stderr, "[P%d] loaded ROM + battery %s\n", g_player,
         a.sav[g_player]);
@@ -2092,8 +2092,8 @@ static void run_session(const Args& a, Barrier& b) {
 // writes in place of a game (see "Link capture and replay").
 static void replay_session(const Args& a, Barrier& b) {
     // The link code needs only the I/O registers.
-    g_ioMem = (uint8_t*)calloc(0x400, 1);
-    if (!g_ioMem)
+    CurrentGBA().g_ioMem = (uint8_t*)calloc(0x400, 1);
+    if (!CurrentGBA().g_ioMem)
         die("calloc failed");
     std::vector<TraceEvent> events = load_trace(a.replay, g_player);
     std::vector<TraceEvent> slave =

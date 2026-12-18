@@ -275,7 +275,7 @@ bool LoadGame(const Args& a, std::string& error)
         CurrentGB().gbReset();
     } else if (type == IMAGE_GBA) {
         coreOptions.skipBios = true;
-        const int size = CPULoadRom(a.rom);
+        const int size = CurrentGBA().CPULoadRom(a.rom);
         if (size == 0) {
             error = std::string("cannot load ") + a.rom;
             return false;
@@ -283,16 +283,16 @@ bool LoadGame(const Args& a, std::string& error)
         if (a.patch) {
             // As the frontends do.
             int patched = size;
-            applyPatch(a.patch, &g_rom, &patched);
-            gbaUpdateRomSize(patched);
+            applyPatch(a.patch, &CurrentGBA().g_rom, &patched);
+            CurrentGBA().gbaUpdateRomSize(patched);
         }
-        flashDetectSaveType(size);
+        CurrentGBA().flashDetectSaveType(size);
         if (coreOptions.saveType == GBA_SAVE_EEPROM)
-            eepromSetSize(SIZE_EEPROM_512);
-        doMirroring(coreOptions.mirroringEnable);
-        CPUInit(a.bios ? a.bios : "", a.bios != nullptr);
+            CurrentGBA().eepromSetSize(SIZE_EEPROM_512);
+        CurrentGBA().doMirroring(coreOptions.mirroringEnable);
+        CurrentGBA().CPUInit(a.bios ? a.bios : "", a.bios != nullptr);
         soundInit();
-        CPUReset();
+        CurrentGBA().CPUReset();
     } else {
         error = std::string(a.rom) + " is not a Game Boy or Game Boy Advance game";
         return false;
@@ -346,14 +346,14 @@ const uint8_t* MemoryAt(uint32_t address, int length)
         }
         return nullptr;
     }
-    if (address >= 0x02000000 && address + length <= 0x02040000 && g_workRAM)
-        return g_workRAM + (address - 0x02000000);
-    if (address >= 0x03000000 && address + length <= 0x03008000 && g_internalRAM)
-        return g_internalRAM + (address - 0x03000000);
-    if (address >= 0x04000000 && address + length <= 0x04000400 && g_ioMem)
-        return g_ioMem + (address - 0x04000000);
-    if (address >= 0x0e000000 && address + length <= 0x0e000000 + (uint32_t)g_flashSize)
-        return flashSaveMemory + (address - 0x0e000000);
+    if (address >= 0x02000000 && address + length <= 0x02040000 && CurrentGBA().g_workRAM)
+        return CurrentGBA().g_workRAM + (address - 0x02000000);
+    if (address >= 0x03000000 && address + length <= 0x03008000 && CurrentGBA().g_internalRAM)
+        return CurrentGBA().g_internalRAM + (address - 0x03000000);
+    if (address >= 0x04000000 && address + length <= 0x04000400 && CurrentGBA().g_ioMem)
+        return CurrentGBA().g_ioMem + (address - 0x04000000);
+    if (address >= 0x0e000000 && address + length <= 0x0e000000 + (uint32_t)CurrentGBA().g_flashSize)
+        return CurrentGBA().flashSaveMemory + (address - 0x0e000000);
     return nullptr;
 }
 

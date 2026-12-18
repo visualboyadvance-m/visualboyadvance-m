@@ -7,74 +7,42 @@
 #include "core/base/port.h"
 #include "core/gba/gbaGlobals.h"
 
-//#define SPRITE_DEBUG
 
-void gfxDrawTextScreen(uint16_t, uint16_t, uint16_t, uint32_t*);
-static void gfxDrawRotScreen(uint16_t, uint16_t, uint16_t, uint16_t, uint16_t, uint16_t, uint16_t, uint16_t, uint16_t, int&, int&, uint32_t*);
-static void gfxDrawRotScreen16Bit(uint16_t, uint16_t, uint16_t, uint16_t, uint16_t, uint16_t, uint16_t, uint16_t, uint16_t, int&, int&, uint32_t*);
-static void gfxDrawRotScreen256(uint16_t, uint16_t, uint16_t, uint16_t, uint16_t, uint16_t, uint16_t, uint16_t, uint16_t, int&, int&, uint32_t*);
-static void gfxDrawRotScreen16Bit160(uint16_t, uint16_t, uint16_t, uint16_t, uint16_t, uint16_t, uint16_t, uint16_t, uint16_t, int&, int&, uint32_t*);
-static void gfxDrawSprites(uint32_t*);
-static void gfxIncreaseBrightness(uint32_t* line, int coeff);
-static void gfxDecreaseBrightness(uint32_t* line, int coeff);
-static void gfxAlphaBlend(uint32_t* ta, uint32_t* tb, int ca, int cb);
 
-void mode0RenderLine();
-void mode0RenderLineNoWindow();
-void mode0RenderLineAll();
 
-void mode1RenderLine();
-void mode1RenderLineNoWindow();
-void mode1RenderLineAll();
 
-void mode2RenderLine();
-void mode2RenderLineNoWindow();
-void mode2RenderLineAll();
 
-void mode3RenderLine();
-void mode3RenderLineNoWindow();
-void mode3RenderLineAll();
 
-void mode4RenderLine();
-void mode4RenderLineNoWindow();
-void mode4RenderLineAll();
 
-void mode5RenderLine();
-void mode5RenderLineNoWindow();
-void mode5RenderLineAll();
 
-extern int g_coeff[32];
-extern uint32_t g_line0[240];
-extern uint32_t g_line1[240];
-extern uint32_t g_line2[240];
-extern uint32_t g_line3[240];
-extern uint32_t g_lineOBJ[240];
-extern uint32_t g_lineOBJWin[240];
-extern uint32_t g_lineMix[240];
-extern bool gfxInWin0[240];
-extern bool gfxInWin1[240];
-extern int lineOBJpixleft[128];
 
-extern int gfxBG2X;
-extern int gfxBG2Y;
-extern int gfxBG3X;
-extern int gfxBG3Y;
 
-static inline void gfxClearArray(uint32_t* array)
-{
+
+
+
+
+
+
+
+
+
+
+
+
+inline void GBA::gfxClearArray(uint32_t* array) {
     for (int i = 0; i < 240; i++) {
         *array++ = 0x80000000;
     }
 }
 
 #ifdef AFFINE_BG_UNIFIED
-static inline int32_t signExtend(uint32_t value, unsigned bits) {
+inline int32_t GBA::signExtend(uint32_t value, unsigned bits) {
     // bits = number of meaningful bits BEFORE extension (e.g. 16-bit → bits = 16)
     uint32_t shift = 32u - bits;
     return (int32_t)(value << shift) >> shift;
 }
 
-static inline void applyVerticalMosaic_Mod(uint16_t control, int& realX, int& realY, int dmx, int dmy) {
+inline void GBA::applyVerticalMosaic_Mod(uint16_t control, int& realX, int& realY, int dmx, int dmy) {
     if (!(control & 0x40)) return;
     int mosaicY = ((MOSAIC & 0xF0) >> 4) + 1;
     int y = VCOUNT % mosaicY;
@@ -82,7 +50,7 @@ static inline void applyVerticalMosaic_Mod(uint16_t control, int& realX, int& re
     realY -= y * dmy;
 }
 
-static inline void applyVerticalMosaic_FloorDiv(uint16_t control, int& realX, int& realY, int dmx, int dmy, int startX, int startY) {
+inline void GBA::applyVerticalMosaic_FloorDiv(uint16_t control, int& realX, int& realY, int dmx, int dmy, int startX, int startY) {
     if (!(control & 0x40)) return;
     int mosaicY = ((MOSAIC & 0xF0) >> 4) + 1;
     int y = VCOUNT - (VCOUNT % mosaicY);
@@ -90,13 +58,12 @@ static inline void applyVerticalMosaic_FloorDiv(uint16_t control, int& realX, in
     realY = startY + y * dmy;
 }
 
-static inline void drawAffineLine240(
+inline void GBA::drawAffineLine240(
     int mode, uint16_t control,
     uint16_t x_l, uint16_t x_h,
     uint16_t y_l, uint16_t y_h,
     uint16_t pa, uint16_t pb, uint16_t pc, uint16_t pd,
-    int& currentX, int& currentY, uint32_t* line)
-{
+    int& currentX, int& currentY, uint32_t* line) {
     int prio = ((control & 3) << 25) + 0x1000000;
 
     int dx  = signExtend(pa, 16);
@@ -229,7 +196,7 @@ static inline void drawAffineLine240(
     currentY += dmy;
 }
 
-static inline void gfxDrawRotScreen(
+inline void GBA::gfxDrawRotScreen(
     uint16_t control,
     uint16_t x_l, uint16_t x_h,
     uint16_t y_l, uint16_t y_h,
@@ -240,7 +207,7 @@ static inline void gfxDrawRotScreen(
     drawAffineLine240(2, control, 0, 0, 0, 0, pa, pb, pc, pd, currentX, currentY, line);
 }
 
-static inline void gfxDrawRotScreen16Bit(
+inline void GBA::gfxDrawRotScreen16Bit(
     uint16_t control,
     uint16_t x_l, uint16_t x_h,
     uint16_t y_l, uint16_t y_h,
@@ -251,7 +218,7 @@ static inline void gfxDrawRotScreen16Bit(
     drawAffineLine240(3, control, x_l, x_h, y_l, y_h, pa, pb, pc, pd, currentX, currentY, line);
 }
 
-static inline void gfxDrawRotScreen256(
+inline void GBA::gfxDrawRotScreen256(
     uint16_t control,
     uint16_t x_l, uint16_t x_h,
     uint16_t y_l, uint16_t y_h,
@@ -261,7 +228,7 @@ static inline void gfxDrawRotScreen256(
     drawAffineLine240(4, control, x_l, x_h, y_l, y_h, pa, pb, pc, pd, currentX, currentY, line);
 }
 
-static inline void gfxDrawRotScreen16Bit160(
+inline void GBA::gfxDrawRotScreen16Bit160(
     uint16_t control,
     uint16_t x_l, uint16_t x_h,
     uint16_t y_l, uint16_t y_h,
@@ -271,9 +238,8 @@ static inline void gfxDrawRotScreen16Bit160(
     drawAffineLine240(5, control, x_l, x_h, y_l, y_h, pa, pb, pc, pd, currentX, currentY, line);
 }
 #else
-static inline void gfxDrawRotScreen(uint16_t control, uint16_t x_l, uint16_t x_h, uint16_t y_l, uint16_t y_h, uint16_t pa, uint16_t pb,
-    uint16_t pc, uint16_t pd, int& currentX, int& currentY, uint32_t* line)
-{
+inline void GBA::gfxDrawRotScreen(uint16_t control, uint16_t x_l, uint16_t x_h, uint16_t y_l, uint16_t y_h, uint16_t pa, uint16_t pb,
+    uint16_t pc, uint16_t pd, int& currentX, int& currentY, uint32_t* line) {
     (void)x_l; (void)x_h; (void)y_l; (void)y_h; // unused
     uint16_t* palette = (uint16_t*)g_paletteRAM;
     uint8_t* charBase = &g_vram[((control >> 2) & 0x03) * 0x4000];
@@ -382,10 +348,9 @@ static inline void gfxDrawRotScreen(uint16_t control, uint16_t x_l, uint16_t x_h
     currentY += dmy;
 }
 
-static inline void gfxDrawRotScreen16Bit(uint16_t control, uint16_t x_l, uint16_t x_h, uint16_t y_l, uint16_t y_h, uint16_t pa,
+inline void GBA::gfxDrawRotScreen16Bit(uint16_t control, uint16_t x_l, uint16_t x_h, uint16_t y_l, uint16_t y_h, uint16_t pa,
     uint16_t pb, uint16_t pc, uint16_t pd, int& currentX, int& currentY,
-    uint32_t* line)
-{
+    uint32_t* line) {
     (void)x_l; (void)x_h; (void)y_l; (void)y_h; // unused
     uint16_t* screenBase = (uint16_t*)&g_vram[0];
     int prio = ((control & 3) << 25) + 0x1000000;
@@ -459,10 +424,9 @@ static inline void gfxDrawRotScreen16Bit(uint16_t control, uint16_t x_l, uint16_
     currentY += dmy;
 }
 
-static inline void gfxDrawRotScreen256(uint16_t control, uint16_t x_l, uint16_t x_h, uint16_t y_l, uint16_t y_h, uint16_t pa,
+inline void GBA::gfxDrawRotScreen256(uint16_t control, uint16_t x_l, uint16_t x_h, uint16_t y_l, uint16_t y_h, uint16_t pa,
     uint16_t pb, uint16_t pc, uint16_t pd, int& currentX, int& currentY,
-    uint32_t* line)
-{
+    uint32_t* line) {
     uint16_t* palette = (uint16_t*)g_paletteRAM;
     uint8_t* screenBase = (DISPCNT & 0x0010) ? &g_vram[0xA000] : &g_vram[0x0000];
     int prio = ((control & 3) << 25) + 0x1000000;
@@ -536,10 +500,9 @@ static inline void gfxDrawRotScreen256(uint16_t control, uint16_t x_l, uint16_t 
     currentY += dmy;
 }
 
-static inline void gfxDrawRotScreen16Bit160(uint16_t control, uint16_t x_l, uint16_t x_h, uint16_t y_l, uint16_t y_h, uint16_t pa,
+inline void GBA::gfxDrawRotScreen16Bit160(uint16_t control, uint16_t x_l, uint16_t x_h, uint16_t y_l, uint16_t y_h, uint16_t pa,
     uint16_t pb, uint16_t pc, uint16_t pd, int& currentX, int& currentY,
-    uint32_t* line)
-{
+    uint32_t* line) {
     uint16_t* screenBase = (DISPCNT & 0x0010) ? (uint16_t*)&g_vram[0xa000] : (uint16_t*)&g_vram[0];
     int prio = ((control & 3) << 25) + 0x1000000;
     int sizeX = 160;
@@ -611,8 +574,7 @@ static inline void gfxDrawRotScreen16Bit160(uint16_t control, uint16_t x_l, uint
 }
 #endif
 
-static inline void gfxDrawSprites(uint32_t* lineOBJ)
-{
+inline void GBA::gfxDrawSprites(uint32_t* lineOBJ) {
     // lineOBJpix is used to keep track of the drawn OBJs
     // and to stop drawing them if the 'maximum number of OBJ per line'
     // has been reached.
@@ -1092,8 +1054,7 @@ static inline void gfxDrawSprites(uint32_t* lineOBJ)
     }
 }
 
-static inline void gfxDrawOBJWin(uint32_t* lineOBJWin)
-{
+inline void GBA::gfxDrawOBJWin(uint32_t* lineOBJWin) {
     gfxClearArray(lineOBJWin);
     if ((coreOptions.layerEnable & 0x9000) == 0x9000) {
         uint16_t* sprites = (uint16_t*)g_oamShadow;
@@ -1412,8 +1373,7 @@ static inline void gfxDrawOBJWin(uint32_t* lineOBJWin)
     }
 }
 
-static inline uint32_t gfxIncreaseBrightness(uint32_t color, int coeff)
-{
+inline uint32_t GBA::gfxIncreaseBrightness(uint32_t color, int coeff) {
     color &= 0xffff;
     color = ((color << 16) | color) & 0x3E07C1F;
 
@@ -1423,8 +1383,7 @@ static inline uint32_t gfxIncreaseBrightness(uint32_t color, int coeff)
     return (color >> 16) | color;
 }
 
-static inline void gfxIncreaseBrightness(uint32_t* line, int coeff)
-{
+inline void GBA::gfxIncreaseBrightness(uint32_t* line, int coeff) {
     for (int x = 0; x < 240; x++) {
         uint32_t color = *line;
         int r = (color & 0x1F);
@@ -1444,8 +1403,7 @@ static inline void gfxIncreaseBrightness(uint32_t* line, int coeff)
     }
 }
 
-static inline uint32_t gfxDecreaseBrightness(uint32_t color, int coeff)
-{
+inline uint32_t GBA::gfxDecreaseBrightness(uint32_t color, int coeff) {
     color &= 0xffff;
     color = ((color << 16) | color) & 0x3E07C1F;
 
@@ -1454,8 +1412,7 @@ static inline uint32_t gfxDecreaseBrightness(uint32_t color, int coeff)
     return (color >> 16) | color;
 }
 
-static inline void gfxDecreaseBrightness(uint32_t* line, int coeff)
-{
+inline void GBA::gfxDecreaseBrightness(uint32_t* line, int coeff) {
     for (int x = 0; x < 240; x++) {
         uint32_t color = *line;
         int r = (color & 0x1F);
@@ -1475,8 +1432,7 @@ static inline void gfxDecreaseBrightness(uint32_t* line, int coeff)
     }
 }
 
-static inline uint32_t gfxAlphaBlend(uint32_t color, uint32_t color2, int ca, int cb)
-{
+inline uint32_t GBA::gfxAlphaBlend(uint32_t color, uint32_t color2, int ca, int cb) {
     if (color < 0x80000000) {
         color &= 0xffff;
         color2 &= 0xffff;
@@ -1500,8 +1456,7 @@ static inline uint32_t gfxAlphaBlend(uint32_t color, uint32_t color2, int ca, in
     return color;
 }
 
-static inline void gfxAlphaBlend(uint32_t* ta, uint32_t* tb, int ca, int cb)
-{
+inline void GBA::gfxAlphaBlend(uint32_t* ta, uint32_t* tb, int ca, int cb) {
     for (int x = 0; x < 240; x++) {
         uint32_t color = *ta;
         if (color < 0x80000000) {

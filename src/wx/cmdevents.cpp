@@ -456,29 +456,29 @@ EVT_HANDLER_MASK(RomInformation, "ROM information...", CMDEN_GB | CMDEN_GBA)
         wxString rom_crc32;
         rom_crc32.Printf(wxT("%08X"), panel->rom_crc32);
         SetDialogLabel(dlg, wxT("Title"), panel->rom_name, 30);
-        setlabs("IntTitle", g_rom[0xa0], 12);
+        setlabs("IntTitle", CurrentGBA().g_rom[0xa0], 12);
         SetDialogLabel(dlg, wxT("Scene"), panel->rom_scene_rls_name, 30);
         SetDialogLabel(dlg, wxT("Release"), panel->rom_scene_rls, 4);
         SetDialogLabel(dlg, wxT("CRC32"), rom_crc32, 8);
-        setlabs("GameCode", g_rom[0xac], 4);
-        setlabs("MakerCode", g_rom[0xb0], 2);
+        setlabs("GameCode", CurrentGBA().g_rom[0xac], 4);
+        setlabs("MakerCode", CurrentGBA().g_rom[0xb0], 2);
         s = dialogs::GetGameMakerName(s.ToStdString());
         setlab("MakerName");
-        setblab("UnitCode", g_rom[0xb3]);
-        s.Printf(wxT("%02x"), (unsigned int)g_rom[0xb4]);
+        setblab("UnitCode", CurrentGBA().g_rom[0xb3]);
+        s.Printf(wxT("%02x"), (unsigned int)CurrentGBA().g_rom[0xb4]);
 
-        if (g_rom[0xb4] & 0x80)
+        if (CurrentGBA().g_rom[0xb4] & 0x80)
             s.append(wxT(" (DACS)"));
 
         setlab("DeviceType");
-        setblab("Version", g_rom[0xbc]);
+        setblab("Version", CurrentGBA().g_rom[0xbc]);
         uint8_t crc = 0x19;
 
         for (int i = 0xa0; i < 0xbd; i++)
-            crc += g_rom[i];
+            crc += CurrentGBA().g_rom[i];
 
         crc = -crc;
-        s.Printf(wxT("%02x (%02x)"), crc, g_rom[0xbd]);
+        s.Printf(wxT("%02x (%02x)"), crc, CurrentGBA().g_rom[0xbd]);
         setlab("CRC");
         dlg->Fit();
         ShowModal(dlg);
@@ -491,7 +491,7 @@ EVT_HANDLER_MASK(RomInformation, "ROM information...", CMDEN_GB | CMDEN_GBA)
 
 EVT_HANDLER_MASK(ResetLoadingDotCodeFile, "Reset Loading e-Reader Dot Code", CMDEN_GBA)
 {
-    ResetLoadDotCodeFile();
+    CurrentGBA().ResetLoadDotCodeFile();
 }
 
 EVT_HANDLER_MASK(SetLoadingDotCodeFile, "Load e-Reader Dot Code...", CMDEN_GBA)
@@ -511,12 +511,12 @@ EVT_HANDLER_MASK(SetLoadingDotCodeFile, "Load e-Reader Dot Code...", CMDEN_GBA)
         return;
 
     loaddotcodefile_path = dlg.GetPath();
-    SetLoadDotCodeFile(UTF8(loaddotcodefile_path));
+    CurrentGBA().SetLoadDotCodeFile(UTF8(loaddotcodefile_path));
 }
 
 EVT_HANDLER_MASK(ResetSavingDotCodeFile, "Reset Saving e-Reader Dot Code", CMDEN_GBA)
 {
-    ResetLoadDotCodeFile();
+    CurrentGBA().ResetLoadDotCodeFile();
 }
 
 EVT_HANDLER_MASK(SetSavingDotCodeFile, "Save e-Reader Dot Code...", CMDEN_GBA)
@@ -536,7 +536,7 @@ EVT_HANDLER_MASK(SetSavingDotCodeFile, "Save e-Reader Dot Code...", CMDEN_GBA)
         return;
 
     savedotcodefile_path = dlg.GetPath();
-    SetSaveDotCodeFile(UTF8(savedotcodefile_path));
+    CurrentGBA().SetSaveDotCodeFile(UTF8(savedotcodefile_path));
 }
 
 static wxString batimp_path;
@@ -684,7 +684,7 @@ EVT_HANDLER_MASK(ImportGamesharkCodeFile, "Import Game Shark code file...", CMDE
             // FIXME: this routine will not work on big-endian systems
             // if the underlying file format is little-endian
             // (fix in gba/Cheats.cpp)
-            res = cheatsImportGSACodeFile(UTF8(fn), game, v3);
+            res = CurrentGBA().cheatsImportGSACodeFile(UTF8(fn), game, v3);
         }
 
         if (res)
@@ -730,12 +730,12 @@ EVT_HANDLER_MASK(ImportGamesharkActionReplaySnapshot,
                 // FIXME: this will fail on big-endian machines if
                 // file format is little-endian
                 // fix in GBA.cpp
-                res = CPUReadGSASPSnapshot(UTF8(fn));
+                res = CurrentGBA().CPUReadGSASPSnapshot(UTF8(fn));
             else
                 // FIXME: this will fail on big-endian machines if
                 // file format is little-endian
                 // fix in GBA.cpp
-                res = CPUReadGSASnapshot(UTF8(fn));
+                res = CurrentGBA().CPUReadGSASnapshot(UTF8(fn));
         }
 
         if (res)
@@ -776,7 +776,7 @@ EVT_HANDLER_MASK(ExportBatteryFile, "Export battery file...", CMDEN_GB | CMDEN_G
 
 EVT_HANDLER_MASK(ExportGamesharkSnapshot, "Export GameShark snapshot...", CMDEN_GBA)
 {
-    if (eepromInUse) {
+    if (CurrentGBA().eepromInUse) {
         wxLogError(_("EEPROM saves cannot be exported"));
         return;
     }
@@ -799,7 +799,7 @@ EVT_HANDLER_MASK(ExportGamesharkSnapshot, "Export GameShark snapshot...", CMDEN_
     wxTextCtrl *tit = XRCCTRL(*infodlg, "Title", wxTextCtrl),
                *dsc = XRCCTRL(*infodlg, "Description", wxTextCtrl),
                *n = XRCCTRL(*infodlg, "Notes", wxTextCtrl);
-    tit->SetValue(wxString((const char*)&g_rom[0xa0], wxConvLibc, 12));
+    tit->SetValue(wxString((const char*)&CurrentGBA().g_rom[0xa0], wxConvLibc, 12));
     dsc->SetValue(wxDateTime::Now().Format(wxT("%c")));
     n->SetValue(_("Exported from Visual Boy Advance-M"));
 
@@ -811,7 +811,7 @@ EVT_HANDLER_MASK(ExportGamesharkSnapshot, "Export GameShark snapshot...", CMDEN_
     // FIXME: this will fail on big-endian machines if file format is
     // little-endian
     // fix in GBA.cpp
-    if (CPUWriteGSASnapshot(fn.utf8_str(), tit->GetValue().utf8_str(),
+    if (CurrentGBA().CPUWriteGSASnapshot(fn.utf8_str(), tit->GetValue().utf8_str(),
             dsc->GetValue().utf8_str(), n->GetValue().utf8_str()))
         msg.Printf(_("Saved snapshot file %s"), fn.wc_str());
     else
@@ -1700,8 +1700,8 @@ EVT_HANDLER_MASK(VideoLayersBG0, "Video layer BG0 (toggle)", CMDEN_GB | CMDEN_GB
     toggleBitVar(&menuPress, &coreOptions.layerSettings, (1 << 8));
     SetMenuOption(keyName, menuPress ? 1 : 0);
     GetMenuOptionInt(keyName, &coreOptions.layerSettings, (1 << 8));
-    coreOptions.layerEnable = DISPCNT & coreOptions.layerSettings;
-    CPUUpdateRenderBuffers(false);
+    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+    CurrentGBA().CPUUpdateRenderBuffers(false);
 }
 
 EVT_HANDLER_MASK(VideoLayersBG1, "Video layer BG1 (toggle)", CMDEN_GB | CMDEN_GBA)
@@ -1712,8 +1712,8 @@ EVT_HANDLER_MASK(VideoLayersBG1, "Video layer BG1 (toggle)", CMDEN_GB | CMDEN_GB
     toggleBitVar(&menuPress, &coreOptions.layerSettings, (1 << 9));
     SetMenuOption(keyName, menuPress ? 1 : 0);
     GetMenuOptionInt(keyName, &coreOptions.layerSettings, (1 << 9));
-    coreOptions.layerEnable = DISPCNT & coreOptions.layerSettings;
-    CPUUpdateRenderBuffers(false);
+    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+    CurrentGBA().CPUUpdateRenderBuffers(false);
 }
 
 EVT_HANDLER_MASK(VideoLayersBG2, "Video layer BG2 (toggle)", CMDEN_GB | CMDEN_GBA)
@@ -1724,8 +1724,8 @@ EVT_HANDLER_MASK(VideoLayersBG2, "Video layer BG2 (toggle)", CMDEN_GB | CMDEN_GB
     toggleBitVar(&menuPress, &coreOptions.layerSettings, (1 << 10));
     SetMenuOption(keyName, menuPress ? 1 : 0);
     GetMenuOptionInt(keyName, &coreOptions.layerSettings, (1 << 10));
-    coreOptions.layerEnable = DISPCNT & coreOptions.layerSettings;
-    CPUUpdateRenderBuffers(false);
+    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+    CurrentGBA().CPUUpdateRenderBuffers(false);
 }
 
 EVT_HANDLER_MASK(VideoLayersBG3, "Video layer BG3 (toggle)", CMDEN_GB | CMDEN_GBA)
@@ -1736,8 +1736,8 @@ EVT_HANDLER_MASK(VideoLayersBG3, "Video layer BG3 (toggle)", CMDEN_GB | CMDEN_GB
     toggleBitVar(&menuPress, &coreOptions.layerSettings, (1 << 11));
     SetMenuOption(keyName, menuPress ? 1 : 0);
     GetMenuOptionInt(keyName, &coreOptions.layerSettings, (1 << 11));
-    coreOptions.layerEnable = DISPCNT & coreOptions.layerSettings;
-    CPUUpdateRenderBuffers(false);
+    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+    CurrentGBA().CPUUpdateRenderBuffers(false);
 }
 
 EVT_HANDLER_MASK(VideoLayersOBJ, "Video layer OBJ (toggle)", CMDEN_GB | CMDEN_GBA)
@@ -1748,8 +1748,8 @@ EVT_HANDLER_MASK(VideoLayersOBJ, "Video layer OBJ (toggle)", CMDEN_GB | CMDEN_GB
     toggleBitVar(&menuPress, &coreOptions.layerSettings, (1 << 12));
     SetMenuOption(keyName, menuPress ? 1 : 0);
     GetMenuOptionInt(keyName, &coreOptions.layerSettings, (1 << 12));
-    coreOptions.layerEnable = DISPCNT & coreOptions.layerSettings;
-    CPUUpdateRenderBuffers(false);
+    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+    CurrentGBA().CPUUpdateRenderBuffers(false);
 }
 
 EVT_HANDLER_MASK(VideoLayersWIN0, "Video layer WIN0 (toggle)", CMDEN_GB | CMDEN_GBA)
@@ -1760,8 +1760,8 @@ EVT_HANDLER_MASK(VideoLayersWIN0, "Video layer WIN0 (toggle)", CMDEN_GB | CMDEN_
     toggleBitVar(&menuPress, &coreOptions.layerSettings, (1 << 13));
     SetMenuOption(keyName, menuPress ? 1 : 0);
     GetMenuOptionInt(keyName, &coreOptions.layerSettings, (1 << 13));
-    coreOptions.layerEnable = DISPCNT & coreOptions.layerSettings;
-    CPUUpdateRenderBuffers(false);
+    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+    CurrentGBA().CPUUpdateRenderBuffers(false);
 }
 
 EVT_HANDLER_MASK(VideoLayersWIN1, "Video layer WIN1 (toggle)", CMDEN_GB | CMDEN_GBA)
@@ -1772,8 +1772,8 @@ EVT_HANDLER_MASK(VideoLayersWIN1, "Video layer WIN1 (toggle)", CMDEN_GB | CMDEN_
     toggleBitVar(&menuPress, &coreOptions.layerSettings, (1 << 14));
     SetMenuOption(keyName, menuPress ? 1 : 0);
     GetMenuOptionInt(keyName, &coreOptions.layerSettings, (1 << 14));
-    coreOptions.layerEnable = DISPCNT & coreOptions.layerSettings;
-    CPUUpdateRenderBuffers(false);
+    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+    CurrentGBA().CPUUpdateRenderBuffers(false);
 }
 
 EVT_HANDLER_MASK(VideoLayersOBJWIN, "Video layer OBJWIN (toggle)", CMDEN_GB | CMDEN_GBA)
@@ -1784,8 +1784,8 @@ EVT_HANDLER_MASK(VideoLayersOBJWIN, "Video layer OBJWIN (toggle)", CMDEN_GB | CM
     toggleBitVar(&menuPress, &coreOptions.layerSettings, (1 << 15));
     SetMenuOption(keyName, menuPress ? 1 : 0);
     GetMenuOptionInt(keyName, &coreOptions.layerSettings, (1 << 15));
-    coreOptions.layerEnable = DISPCNT & coreOptions.layerSettings;
-    CPUUpdateRenderBuffers(false);
+    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
+    CurrentGBA().CPUUpdateRenderBuffers(false);
 }
 
 EVT_HANDLER_MASK(VideoLayersReset, "Show all video layers", CMDEN_GB | CMDEN_GBA)
@@ -1800,7 +1800,7 @@ EVT_HANDLER_MASK(VideoLayersReset, "Show all video layers", CMDEN_GB | CMDEN_GBA
             }                                         \
     } while (0)
     coreOptions.layerSettings = 0x7f00;
-    coreOptions.layerEnable = DISPCNT & coreOptions.layerSettings;
+    coreOptions.layerEnable = CurrentGBA().DISPCNT & coreOptions.layerSettings;
     set_vl("VideoLayersBG0");
     set_vl("VideoLayersBG1");
     set_vl("VideoLayersBG2");
@@ -1809,7 +1809,7 @@ EVT_HANDLER_MASK(VideoLayersReset, "Show all video layers", CMDEN_GB | CMDEN_GBA
     set_vl("VideoLayersWIN0");
     set_vl("VideoLayersWIN1");
     set_vl("VideoLayersOBJWIN");
-    CPUUpdateRenderBuffers(false);
+    CurrentGBA().CPUUpdateRenderBuffers(false);
 }
 
 EVT_HANDLER_MASK(SoundChannel1, "Sound Channel 1 (toggle)", CMDEN_GB | CMDEN_GBA)
@@ -2103,20 +2103,20 @@ void MainFrame::GDBBreak()
                 cmd_enable &= ~(CMDEN_NGDB_ANY | CMDEN_NGDB_GBA);
                 cmd_enable |= CMDEN_GDB;
                 enable_menus();
-                debugger = true;
+                CurrentGBA().debugger = true;
             } else {
                 remoteCleanUp();
             }
         } else {
-            if (armState) {
-                armNextPC -= 4;
-                reg[15].I -= 4;
+            if (CurrentGBA().armState) {
+                CurrentGBA().armNextPC -= 4;
+                CurrentGBA().reg[15].I -= 4;
             } else {
-                armNextPC -= 2;
-                reg[15].I -= 2;
+                CurrentGBA().armNextPC -= 2;
+                CurrentGBA().reg[15].I -= 2;
             }
 
-            debugger = true;
+            CurrentGBA().debugger = true;
         }
     }
 }
@@ -2132,7 +2132,7 @@ EVT_HANDLER_MASK(DebugGDBBreak, "Break into GDB", CMDEN_NGDB_GBA | CMDEN_GDB)
 EVT_HANDLER_MASK(DebugGDBDisconnect, "Disconnect GDB", CMDEN_GDB)
 {
 #if defined(VBAM_ENABLE_DEBUGGER)
-    debugger = false;
+    CurrentGBA().debugger = false;
     dbgMain = NULL;
     dbgSignal = NULL;
     dbgOutput = NULL;
@@ -2234,12 +2234,12 @@ EVT_HANDLER(SetSize6x, "6x")
 static wxString gbaGetOverrideId() {
     bool valid = true;
     for (int i = 0; i < 4; i++) {
-        uint8_t c = g_rom[0xac + i];
+        uint8_t c = CurrentGBA().g_rom[0xac + i];
         if (c < 0x21 || c > 0x7e) { valid = false; break; }
     }
     if (valid)
-        return wxString((const char*)&g_rom[0xac], wxConvLibc, 4);
-    uint32_t romcrc = crc32(0L, g_rom, gbaGetRomSize());
+        return wxString((const char*)&CurrentGBA().g_rom[0xac], wxConvLibc, 4);
+    uint32_t romcrc = crc32(0L, CurrentGBA().g_rom, CurrentGBA().gbaGetRomSize());
     return wxString::Format(wxT("CRC_%08X"), romcrc);
 }
 
@@ -2264,7 +2264,7 @@ EVT_HANDLER(GameBoyAdvanceConfigure, "Game Boy Advance options...")
         wxString s = gbaGetOverrideId();
         XRCCTRL(*dlg, "GameCode", wxControl)
             ->SetLabel(s);
-        cmt = wxString((const char*)&g_rom[0xa0], wxConvLibc, 12);
+        cmt = wxString((const char*)&CurrentGBA().g_rom[0xa0], wxConvLibc, 12);
         wxFileConfig* cfg = wxGetApp().overrides_.get();
 
         if (cfg->HasGroup(s)) {
@@ -2297,7 +2297,7 @@ EVT_HANDLER(GameBoyAdvanceConfigure, "Game Boy Advance options...")
         return;
 
     if (panel->game_type() == IMAGE_GBA) {
-        agbPrintEnable(OPTION(kPrefAgbPrint));
+        CurrentGBA().agbPrintEnable(OPTION(kPrefAgbPrint));
         wxString s = gbaGetOverrideId();
         wxFileConfig* cfg = wxGetApp().overrides_.get();
         bool chg;

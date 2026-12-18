@@ -143,7 +143,7 @@ public:
         bottom->addWidget(NewRefreshButton(tr("Re&fresh")));
         QPushButton* next = new QPushButton(tr("&Next"), this);
         connect(next, &QPushButton::clicked, this, [this] {
-            CPULoop(1);
+            CurrentGBA().CPULoop(1);
             GotoPC();
         });
         bottom->addWidget(next);
@@ -187,22 +187,22 @@ private:
     }
 
     void GotoPC() {
-        dis->SetSel(armNextPC);
+        dis->SetSel(CurrentGBA().armNextPC);
         UpdateDis();
     }
 
     void UpdateDis() {
-        N->setChecked(reg[16].I & 0x80000000);
-        Z->setChecked(reg[16].I & 0x40000000);
-        C->setChecked(reg[16].I & 0x20000000);
-        V->setChecked(reg[16].I & 0x10000000);
-        I->setChecked(reg[16].I & 0x00000080);
-        F->setChecked(reg[16].I & 0x00000040);
-        T->setChecked(reg[16].I & 0x00000020);
-        Modev->setText(Hex(reg[16].I & 0x1f, 2));
+        N->setChecked(CurrentGBA().reg[16].I & 0x80000000);
+        Z->setChecked(CurrentGBA().reg[16].I & 0x40000000);
+        C->setChecked(CurrentGBA().reg[16].I & 0x20000000);
+        V->setChecked(CurrentGBA().reg[16].I & 0x10000000);
+        I->setChecked(CurrentGBA().reg[16].I & 0x00000080);
+        F->setChecked(CurrentGBA().reg[16].I & 0x00000040);
+        T->setChecked(CurrentGBA().reg[16].I & 0x00000020);
+        Modev->setText(Hex(CurrentGBA().reg[16].I & 0x1f, 2));
 
         for (int i = 0; i < 17; i++) {
-            regv[i]->setText(Hex(reg[i].I, 8));
+            regv[i]->setText(Hex(CurrentGBA().reg[i].I, 8));
         }
     }
 
@@ -214,7 +214,7 @@ private:
         dis->addrs.clear();
         uint32_t addr = dis->topaddr;
         const bool arm_mode = disassembly_mode_ == DisassemblyMode::Arm ||
-                              (armState && disassembly_mode_ == DisassemblyMode::Automatic);
+                              (CurrentGBA().armState && disassembly_mode_ == DisassemblyMode::Automatic);
         dis->back_size = arm_mode ? 4 : 2;
 
         for (int i = 0; i < dis->nlines; i++) {
@@ -499,7 +499,7 @@ private:
             return;
         uint16_t* addr = ioregs[sel].address
                              ? ioregs[sel].address
-                             : reinterpret_cast<uint16_t*>(&g_ioMem[ioregs[sel].offset]);
+                             : reinterpret_cast<uint16_t*>(&CurrentGBA().g_ioMem[ioregs[sel].offset]);
         uint16_t mask, _reg = *addr;
         int i;
 
@@ -538,7 +538,7 @@ private:
             return;
         uint16_t* addr = ioregs[sel].address
                              ? ioregs[sel].address
-                             : reinterpret_cast<uint16_t*>(&g_ioMem[ioregs[sel].offset]);
+                             : reinterpret_cast<uint16_t*>(&CurrentGBA().g_ioMem[ioregs[sel].offset]);
         uint16_t mask, _reg = *addr;
         _reg &= ~ioregs[sel].write;
         int i;
@@ -548,7 +548,7 @@ private:
                 _reg |= mask;
         }
 
-        CPUWriteHalfWord(0x4000000 + ioregs[sel].offset, _reg);
+        CurrentGBA().CPUWriteHalfWord(0x4000000 + ioregs[sel].offset, _reg);
         Update(sel);
     }
 
@@ -569,11 +569,20 @@ Viewer* NewIOViewer(QWidget* parent) {
 // These are what mfc interface used.  Maybe it would be safer
 // to avoid the Quick() routines in favor of the long ones...
 #define CPUWriteByteQuick(addr, b) \
-    ::map[(addr) >> 24].address[(addr) & ::map[(addr) >> 24].mask] = (b)
+    CurrentGBA().map[(addr) >> 24].address[(addr) & CurrentGBA().map[(addr) >> 24].mask] = (b)
 #define CPUWriteHalfWordQuick(addr, b) \
-    WRITE16LE((uint16_t*)&::map[(addr) >> 24].address[(addr) & ::map[(addr) >> 24].mask], b)
+    WRITE16LE((uint16_t*)&CurrentGBA().map[(addr) >> 24].address[(addr) & CurrentGBA().map[(addr) >> 24].mask], b)
 #define CPUWriteMemoryQuick(addr, b) \
-    WRITE32LE((uint32_t*)&::map[(addr) >> 24].address[(addr) & ::map[(addr) >> 24].mask], b)
+    WRITE32LE((uint32_t*)&CurrentGBA().map[(addr) >> 24].address[(addr) & CurrentGBA().map[(addr) >> 24].mask], b)
+#undef CPUReadByteQuick
+#define CPUReadByteQuick(addr) \
+    CurrentGBA().map[(addr) >> 24].address[(addr) & CurrentGBA().map[(addr) >> 24].mask]
+#undef CPUReadHalfWordQuick
+#define CPUReadHalfWordQuick(addr) \
+    READ16LE((uint16_t*)&CurrentGBA().map[(addr) >> 24].address[(addr) & CurrentGBA().map[(addr) >> 24].mask])
+#undef CPUReadMemoryQuick
+#define CPUReadMemoryQuick(addr) \
+    READ32LE((uint32_t*)&CurrentGBA().map[(addr) >> 24].address[(addr) & CurrentGBA().map[(addr) >> 24].mask])
 #define GBWriteByteQuick(addr, b) \
     *((uint8_t*)&CurrentGB().gbMemoryMap[(addr) >> 12][(addr)&0xfff]) = (b)
 #define GBWriteHalfWordQuick(addr, b) \
@@ -852,7 +861,7 @@ public:
 
         // this does the equivalent of the CPUWriteMemoryQuick()
         while (len > 0) {
-            memoryMap m = map[addr >> 24];
+            memoryMap m = CurrentGBA().map[addr >> 24];
             uint32_t off = addr & m.mask;
             int wlen = (off + len) > m.mask ? m.mask + 1 - off : len;
             wlen = f.read(reinterpret_cast<char*>(m.address + off), wlen);
@@ -872,7 +881,7 @@ public:
 
         // this does the equivalent of the CPUReadMemoryQuick()
         while (len > 0) {
-            memoryMap m = map[addr >> 24];
+            memoryMap m = CurrentGBA().map[addr >> 24];
             uint32_t off = addr & m.mask;
             int wlen = (off + len) > m.mask ? m.mask + 1 - off : len;
             wlen = f.write(reinterpret_cast<const char*>(m.address + off), wlen);

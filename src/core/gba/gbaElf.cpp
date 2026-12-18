@@ -16,7 +16,7 @@
 #include "core/gba/gbaGlobals.h"
 
 #define elfReadMemory(addr) \
-    READ32LE((&map[(addr) >> 24].address[(addr)&map[(addr) >> 24].mask]))
+    READ32LE((&gbaCurrent()->map[(addr) >> 24].address[(addr)&gbaCurrent()->map[(addr) >> 24].mask]))
 
 #define DW_TAG_array_type 0x01
 #define DW_TAG_enumeration_type 0x04
@@ -665,7 +665,7 @@ void elfPrintCallChain(uint32_t address)
     reg_pair regs[15];
     reg_pair newRegs[15];
 
-    memcpy(&regs[0], &reg[0], sizeof(reg_pair) * 15);
+    memcpy(&regs[0], &gbaCurrent()->reg[0], sizeof(reg_pair) * 15);
 
     while (count < 20) {
         const char* addr = elfGetAddressSymbol(address);
@@ -751,7 +751,7 @@ uint32_t elfDecodeLocation(Function* f, ELFBlock* o, LocationType* type, uint32_
         case DW_OP_reg13:
         case DW_OP_reg14:
         case DW_OP_reg15:
-            framebase = reg[*b->data - 0x50].I;
+            framebase = gbaCurrent()->reg[*b->data - 0x50].I;
             break;
         default:
             fprintf(stderr, "Unknown frameBase %02x\n", *b->data);
@@ -2697,20 +2697,20 @@ static const uint8_t kGbaNintendoLogo[156] = {
 // code the linker did place in the image.
 static void elfPatchGbaCartridgeHeader()
 {
-    if (g_rom == NULL)
+    if (gbaCurrent()->g_rom == NULL)
         return;
 
-    memcpy(&g_rom[0x04], kGbaNintendoLogo, sizeof(kGbaNintendoLogo));
+    memcpy(&gbaCurrent()->g_rom[0x04], kGbaNintendoLogo, sizeof(kGbaNintendoLogo));
 
     // Fixed byte marking this as a GBA cartridge; BIOS reads it.
-    g_rom[0xB2] = 0x96;
+    gbaCurrent()->g_rom[0xB2] = 0x96;
 
     // Header checksum: chk = (-0x19 - sum(rom[0xA0..0xBC])) & 0xFF, written
     // at offset 0xBD. See GBATEK "Cartridge Header".
     int sum = 0;
     for (unsigned i = 0xA0; i <= 0xBC; ++i)
-        sum += g_rom[i];
-    g_rom[0xBD] = static_cast<uint8_t>((-(sum + 0x19)) & 0xFF);
+        sum += gbaCurrent()->g_rom[i];
+    gbaCurrent()->g_rom[0xBD] = static_cast<uint8_t>((-(sum + 0x19)) & 0xFF);
 }
 
 // Populates g_elfSections from the already-loaded g_elfReader. This is the
@@ -2769,12 +2769,12 @@ bool elfReadProgram(int& size, bool parseDebug)
         const char*    source       = seg->get_data();
 
         if (coreOptions.cpuIsMultiBoot) {
-            if (elfCopyProgramData(g_workRAM, SIZE_WRAM, 0x2000000,
+            if (elfCopyProgramData(gbaCurrent()->g_workRAM, SIZE_WRAM, 0x2000000,
                     address, source, section_size)) {
                 size += section_size;
             }
         } else {
-            if (elfCopyProgramData(g_rom, SIZE_ROM, 0x8000000,
+            if (elfCopyProgramData(gbaCurrent()->g_rom, SIZE_ROM, 0x8000000,
                     address, source, section_size)) {
                 size += section_size;
             }
@@ -2794,12 +2794,12 @@ bool elfReadProgram(int& size, bool parseDebug)
         const char*    source       = sec->get_data();
 
         if (coreOptions.cpuIsMultiBoot) {
-            if (elfCopyProgramData(g_workRAM, SIZE_WRAM, 0x2000000,
+            if (elfCopyProgramData(gbaCurrent()->g_workRAM, SIZE_WRAM, 0x2000000,
                     address, source, section_size)) {
                 size += section_size;
             }
         } else {
-            if (elfCopyProgramData(g_rom, SIZE_ROM, 0x8000000,
+            if (elfCopyProgramData(gbaCurrent()->g_rom, SIZE_ROM, 0x8000000,
                     address, source, section_size)) {
                 size += section_size;
             }

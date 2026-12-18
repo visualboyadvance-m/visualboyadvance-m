@@ -12,7 +12,7 @@
 // and the SRAM byte-broadcast read is rotation-invariant, so
 // preserving the low bits for backup-region bases only is safe
 // against CPUReadMemory's LDR rotate tail.
-static inline uint32_t blockXferSramLowBits(uint32_t address, uint32_t base) {
+uint32_t GBA::blockXferSramLowBits(uint32_t address, uint32_t base) {
     if ((base >> 25) == 7)  // regions 0x0E / 0x0F
         address |= base & 3;
     return address;
@@ -35,11 +35,8 @@ static inline uint32_t blockXferSramLowBits(uint32_t address, uint32_t base) {
 #define offset offset_
 #endif
 
-///////////////////////////////////////////////////////////////////////////
 
-static int clockTicks;
-
-static INSN_REGPARM void armUnknownInsn([[maybe_unused]] uint32_t opcode)
+INSN_REGPARM void GBA::armUnknownInsn([[maybe_unused]] uint32_t opcode)
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_UNDEFINED) {
@@ -51,19 +48,19 @@ static INSN_REGPARM void armUnknownInsn([[maybe_unused]] uint32_t opcode)
 }
 
 #ifdef VBAM_ENABLE_DEBUGGER
-static INSN_REGPARM void armBreakpoint(uint32_t opcode)
+INSN_REGPARM void GBA::armBreakpoint(uint32_t opcode)
 {
     reg[15].I -= 4;
     armNextPC -= 4;
     dbgSignal(5, (opcode & 0x0f) | ((opcode >> 4) & 0xfff0));
-    clockTicks = -1;
+    armClockTicks = -1;
 }
 #endif
 
 // Subroutine to count instructions (for debugging/optimizing)
 //#define INSN_COUNTER  // comment out if you don't want it
 #ifdef INSN_COUNTER
-static void count(uint32_t opcode, int cond_res)
+void GBA::count(uint32_t opcode, int cond_res)
 {
     static int insncount = 0; // number of insns seen
     static int executed = 0; // number of insns executed
@@ -1124,7 +1121,7 @@ static void count(uint32_t opcode, int cond_res)
     ALU_INIT GETVALUE OP ALU_FINISH;                             \
     if (LIKELY((opcode & 0x0000F000) != 0x0000F000)) {           \
         if (ISREGSHIFT) reg[15].I -= 4;                          \
-        clockTicks = 1 + ISREGSHIFT                              \
+        armClockTicks = 1 + ISREGSHIFT                              \
             + codeTicksAccessSeq32(armNextPC);                   \
     } else {                                                     \
         MODECHANGE;                                              \
@@ -1133,7 +1130,7 @@ static void count(uint32_t opcode, int cond_res)
             armNextPC = reg[15].I;                               \
             reg[15].I += 4;                                      \
             ARM_PREFETCH;                                        \
-            clockTicks = 3 + ISREGSHIFT                          \
+            armClockTicks = 3 + ISREGSHIFT                          \
                 + codeTicksAccess32(armNextPC)                   \
                 + codeTicksAccessSeq32(armNextPC)                \
                 + codeTicksAccessSeq32(armNextPC);               \
@@ -1149,7 +1146,7 @@ static void count(uint32_t opcode, int cond_res)
             /* Charging 32-bit added 3x the seq-16 wait per     */ \
             /* return into Thumb code (mGBA test suite, all Thumb-   */ \
             /* caller BIOS timing tests, +6..+9).               */ \
-            clockTicks = 3 + ISREGSHIFT                          \
+            armClockTicks = 3 + ISREGSHIFT                          \
                 + codeTicksAccess16(armNextPC)                   \
                 + 2 * codeTicksAccessSeq16(armNextPC);           \
         }                                                        \
@@ -1159,25 +1156,25 @@ static void count(uint32_t opcode, int cond_res)
 #define MODECHANGE_YES CPUSwitchMode(reg[17].I & 0x1f, false);
 
 #define DEFINE_ALU_INSN_C(CODE1, CODE2, OP, MODECHANGE)                                                                                     \
-    static INSN_REGPARM void arm##CODE1##0(uint32_t opcode) { ALU_INSN(ALU_INIT_C, VALUE_LSL_IMM_C, OP_##OP, MODECHANGE_##MODECHANGE, 0); } \
-    static INSN_REGPARM void arm##CODE1##1(uint32_t opcode) { ALU_INSN(ALU_INIT_C, VALUE_LSL_REG_C, OP_##OP, MODECHANGE_##MODECHANGE, 1); } \
-    static INSN_REGPARM void arm##CODE1##2(uint32_t opcode) { ALU_INSN(ALU_INIT_C, VALUE_LSR_IMM_C, OP_##OP, MODECHANGE_##MODECHANGE, 0); } \
-    static INSN_REGPARM void arm##CODE1##3(uint32_t opcode) { ALU_INSN(ALU_INIT_C, VALUE_LSR_REG_C, OP_##OP, MODECHANGE_##MODECHANGE, 1); } \
-    static INSN_REGPARM void arm##CODE1##4(uint32_t opcode) { ALU_INSN(ALU_INIT_C, VALUE_ASR_IMM_C, OP_##OP, MODECHANGE_##MODECHANGE, 0); } \
-    static INSN_REGPARM void arm##CODE1##5(uint32_t opcode) { ALU_INSN(ALU_INIT_C, VALUE_ASR_REG_C, OP_##OP, MODECHANGE_##MODECHANGE, 1); } \
-    static INSN_REGPARM void arm##CODE1##6(uint32_t opcode) { ALU_INSN(ALU_INIT_C, VALUE_ROR_IMM_C, OP_##OP, MODECHANGE_##MODECHANGE, 0); } \
-    static INSN_REGPARM void arm##CODE1##7(uint32_t opcode) { ALU_INSN(ALU_INIT_C, VALUE_ROR_REG_C, OP_##OP, MODECHANGE_##MODECHANGE, 1); } \
-    static INSN_REGPARM void arm##CODE2##0(uint32_t opcode) { ALU_INSN(ALU_INIT_C, VALUE_IMM_C, OP_##OP, MODECHANGE_##MODECHANGE, 0); }
+    INSN_REGPARM void GBA::arm##CODE1##0(uint32_t opcode) { ALU_INSN(ALU_INIT_C, VALUE_LSL_IMM_C, OP_##OP, MODECHANGE_##MODECHANGE, 0); } \
+    INSN_REGPARM void GBA::arm##CODE1##1(uint32_t opcode) { ALU_INSN(ALU_INIT_C, VALUE_LSL_REG_C, OP_##OP, MODECHANGE_##MODECHANGE, 1); } \
+    INSN_REGPARM void GBA::arm##CODE1##2(uint32_t opcode) { ALU_INSN(ALU_INIT_C, VALUE_LSR_IMM_C, OP_##OP, MODECHANGE_##MODECHANGE, 0); } \
+    INSN_REGPARM void GBA::arm##CODE1##3(uint32_t opcode) { ALU_INSN(ALU_INIT_C, VALUE_LSR_REG_C, OP_##OP, MODECHANGE_##MODECHANGE, 1); } \
+    INSN_REGPARM void GBA::arm##CODE1##4(uint32_t opcode) { ALU_INSN(ALU_INIT_C, VALUE_ASR_IMM_C, OP_##OP, MODECHANGE_##MODECHANGE, 0); } \
+    INSN_REGPARM void GBA::arm##CODE1##5(uint32_t opcode) { ALU_INSN(ALU_INIT_C, VALUE_ASR_REG_C, OP_##OP, MODECHANGE_##MODECHANGE, 1); } \
+    INSN_REGPARM void GBA::arm##CODE1##6(uint32_t opcode) { ALU_INSN(ALU_INIT_C, VALUE_ROR_IMM_C, OP_##OP, MODECHANGE_##MODECHANGE, 0); } \
+    INSN_REGPARM void GBA::arm##CODE1##7(uint32_t opcode) { ALU_INSN(ALU_INIT_C, VALUE_ROR_REG_C, OP_##OP, MODECHANGE_##MODECHANGE, 1); } \
+    INSN_REGPARM void GBA::arm##CODE2##0(uint32_t opcode) { ALU_INSN(ALU_INIT_C, VALUE_IMM_C, OP_##OP, MODECHANGE_##MODECHANGE, 0); }
 #define DEFINE_ALU_INSN_NC(CODE1, CODE2, OP, MODECHANGE)                                                                                      \
-    static INSN_REGPARM void arm##CODE1##0(uint32_t opcode) { ALU_INSN(ALU_INIT_NC, VALUE_LSL_IMM_NC, OP_##OP, MODECHANGE_##MODECHANGE, 0); } \
-    static INSN_REGPARM void arm##CODE1##1(uint32_t opcode) { ALU_INSN(ALU_INIT_NC, VALUE_LSL_REG_NC, OP_##OP, MODECHANGE_##MODECHANGE, 1); } \
-    static INSN_REGPARM void arm##CODE1##2(uint32_t opcode) { ALU_INSN(ALU_INIT_NC, VALUE_LSR_IMM_NC, OP_##OP, MODECHANGE_##MODECHANGE, 0); } \
-    static INSN_REGPARM void arm##CODE1##3(uint32_t opcode) { ALU_INSN(ALU_INIT_NC, VALUE_LSR_REG_NC, OP_##OP, MODECHANGE_##MODECHANGE, 1); } \
-    static INSN_REGPARM void arm##CODE1##4(uint32_t opcode) { ALU_INSN(ALU_INIT_NC, VALUE_ASR_IMM_NC, OP_##OP, MODECHANGE_##MODECHANGE, 0); } \
-    static INSN_REGPARM void arm##CODE1##5(uint32_t opcode) { ALU_INSN(ALU_INIT_NC, VALUE_ASR_REG_NC, OP_##OP, MODECHANGE_##MODECHANGE, 1); } \
-    static INSN_REGPARM void arm##CODE1##6(uint32_t opcode) { ALU_INSN(ALU_INIT_NC, VALUE_ROR_IMM_NC, OP_##OP, MODECHANGE_##MODECHANGE, 0); } \
-    static INSN_REGPARM void arm##CODE1##7(uint32_t opcode) { ALU_INSN(ALU_INIT_NC, VALUE_ROR_REG_NC, OP_##OP, MODECHANGE_##MODECHANGE, 1); } \
-    static INSN_REGPARM void arm##CODE2##0(uint32_t opcode) { ALU_INSN(ALU_INIT_NC, VALUE_IMM_NC, OP_##OP, MODECHANGE_##MODECHANGE, 0); }
+    INSN_REGPARM void GBA::arm##CODE1##0(uint32_t opcode) { ALU_INSN(ALU_INIT_NC, VALUE_LSL_IMM_NC, OP_##OP, MODECHANGE_##MODECHANGE, 0); } \
+    INSN_REGPARM void GBA::arm##CODE1##1(uint32_t opcode) { ALU_INSN(ALU_INIT_NC, VALUE_LSL_REG_NC, OP_##OP, MODECHANGE_##MODECHANGE, 1); } \
+    INSN_REGPARM void GBA::arm##CODE1##2(uint32_t opcode) { ALU_INSN(ALU_INIT_NC, VALUE_LSR_IMM_NC, OP_##OP, MODECHANGE_##MODECHANGE, 0); } \
+    INSN_REGPARM void GBA::arm##CODE1##3(uint32_t opcode) { ALU_INSN(ALU_INIT_NC, VALUE_LSR_REG_NC, OP_##OP, MODECHANGE_##MODECHANGE, 1); } \
+    INSN_REGPARM void GBA::arm##CODE1##4(uint32_t opcode) { ALU_INSN(ALU_INIT_NC, VALUE_ASR_IMM_NC, OP_##OP, MODECHANGE_##MODECHANGE, 0); } \
+    INSN_REGPARM void GBA::arm##CODE1##5(uint32_t opcode) { ALU_INSN(ALU_INIT_NC, VALUE_ASR_REG_NC, OP_##OP, MODECHANGE_##MODECHANGE, 1); } \
+    INSN_REGPARM void GBA::arm##CODE1##6(uint32_t opcode) { ALU_INSN(ALU_INIT_NC, VALUE_ROR_IMM_NC, OP_##OP, MODECHANGE_##MODECHANGE, 0); } \
+    INSN_REGPARM void GBA::arm##CODE1##7(uint32_t opcode) { ALU_INSN(ALU_INIT_NC, VALUE_ROR_REG_NC, OP_##OP, MODECHANGE_##MODECHANGE, 1); } \
+    INSN_REGPARM void GBA::arm##CODE2##0(uint32_t opcode) { ALU_INSN(ALU_INIT_NC, VALUE_IMM_NC, OP_##OP, MODECHANGE_##MODECHANGE, 0); }
 
 // AND
 DEFINE_ALU_INSN_NC(00, 20, AND, NO)
@@ -1274,7 +1271,7 @@ DEFINE_ALU_INSN_C(1F, 3F, MVNS, YES)
 // suite-master/src/multiply-long.c -- see /tmp/booth_probe2.cpp history
 // for the empirical derivation.
 
-static inline int arm7_mull_m_cycles(uint32_t rs, bool sign_ext) {
+int GBA::arm7_mull_m_cycles(uint32_t rs, bool sign_ext) {
     if (sign_ext) {
         uint32_t high = rs & 0xFFFFFF00u;
         if (high == 0 || high == 0xFFFFFF00u) return 1;
@@ -1290,7 +1287,7 @@ static inline int arm7_mull_m_cycles(uint32_t rs, bool sign_ext) {
     return 4;
 }
 
-static inline uint32_t arm7_mull_c_flag(uint32_t rm, uint32_t rs, bool sign_rs) {
+uint32_t GBA::arm7_mull_c_flag(uint32_t rm, uint32_t rs, bool sign_rs) {
     if (arm7_mull_m_cycles(rs, sign_rs) == 1) return 0;
     if (sign_rs) {
         return ((rm ^ rs) >> 31) & 1u;
@@ -1318,19 +1315,19 @@ static inline uint32_t arm7_mull_c_flag(uint32_t rm, uint32_t rs, bool sign_rs) 
             rs = ~rs;                                                  \
     }                                                                  \
     if ((rs & 0xFFFFFF00) == 0)                                        \
-        clockTicks += 0;                                               \
+        armClockTicks += 0;                                               \
     else if ((rs & 0xFFFF0000) == 0)                                   \
-        clockTicks += 1;                                               \
+        armClockTicks += 1;                                               \
     else if ((rs & 0xFF000000) == 0)                                   \
-        clockTicks += 2;                                               \
+        armClockTicks += 2;                                               \
     else                                                               \
-        clockTicks += 3;                                               \
-    int mulPure = clockTicks + CYCLES + 1;                             \
+        armClockTicks += 3;                                               \
+    int mulPure = armClockTicks + CYCLES + 1;                             \
     if (busPrefetchEnable && busPrefetchCount == 0)                    \
         busPrefetchCount = ((busPrefetchCount + 1)                     \
-            << (clockTicks + CYCLES - 1)) - 1;                         \
-    clockTicks += CYCLES + 1 + codeTicksAccess32(armNextPC);           \
-    clockTicks = busPrefetchRomFloor(clockTicks, mulPure, 2, false);
+            << (armClockTicks + CYCLES - 1)) - 1;                         \
+    armClockTicks += CYCLES + 1 + codeTicksAccess32(armNextPC);           \
+    armClockTicks = busPrefetchRomFloor(armClockTicks, mulPure, 2, false);
 
 #define OP_MUL \
     reg[dest].I = reg[mult].I * rs;
@@ -1364,61 +1361,61 @@ static inline uint32_t arm7_mull_c_flag(uint32_t rm, uint32_t rs, bool sign_rs) 
     mull_c_flag = arm7_mull_c_flag(reg[mult].I, rs, true);
 
 // MUL Rd, Rm, Rs
-static INSN_REGPARM void arm009(uint32_t opcode) { MUL_INSN(OP_MUL, SETCOND_NONE, 1, 1); }
+INSN_REGPARM void GBA::arm009(uint32_t opcode) { MUL_INSN(OP_MUL, SETCOND_NONE, 1, 1); }
 // MULS Rd, Rm, Rs
-static INSN_REGPARM void arm019(uint32_t opcode) { MUL_INSN(OP_MUL, SETCOND_MUL, 1, 1); }
+INSN_REGPARM void GBA::arm019(uint32_t opcode) { MUL_INSN(OP_MUL, SETCOND_MUL, 1, 1); }
 
 // MLA Rd, Rm, Rs, Rn
-static INSN_REGPARM void arm029(uint32_t opcode) { MUL_INSN(OP_MLA, SETCOND_NONE, 2, 1); }
+INSN_REGPARM void GBA::arm029(uint32_t opcode) { MUL_INSN(OP_MLA, SETCOND_NONE, 2, 1); }
 // MLAS Rd, Rm, Rs, Rn
-static INSN_REGPARM void arm039(uint32_t opcode) { MUL_INSN(OP_MLA, SETCOND_MUL, 2, 1); }
+INSN_REGPARM void GBA::arm039(uint32_t opcode) { MUL_INSN(OP_MLA, SETCOND_MUL, 2, 1); }
 
 // UMULL RdLo, RdHi, Rn, Rs
-static INSN_REGPARM void arm089(uint32_t opcode) { MUL_INSN(OP_UMULL, SETCOND_NONE, 2, 0); }
+INSN_REGPARM void GBA::arm089(uint32_t opcode) { MUL_INSN(OP_UMULL, SETCOND_NONE, 2, 0); }
 // UMULLS RdLo, RdHi, Rn, Rs
-static INSN_REGPARM void arm099(uint32_t opcode) { MUL_INSN(OP_UMULL, SETCOND_MULL, 2, 0); }
+INSN_REGPARM void GBA::arm099(uint32_t opcode) { MUL_INSN(OP_UMULL, SETCOND_MULL, 2, 0); }
 
 // UMLAL RdLo, RdHi, Rn, Rs
-static INSN_REGPARM void arm0A9(uint32_t opcode) { MUL_INSN(OP_UMLAL, SETCOND_NONE, 3, 0); }
+INSN_REGPARM void GBA::arm0A9(uint32_t opcode) { MUL_INSN(OP_UMLAL, SETCOND_NONE, 3, 0); }
 // UMLALS RdLo, RdHi, Rn, Rs
-static INSN_REGPARM void arm0B9(uint32_t opcode) { MUL_INSN(OP_UMLAL, SETCOND_MULL, 3, 0); }
+INSN_REGPARM void GBA::arm0B9(uint32_t opcode) { MUL_INSN(OP_UMLAL, SETCOND_MULL, 3, 0); }
 
 // SMULL RdLo, RdHi, Rm, Rs
-static INSN_REGPARM void arm0C9(uint32_t opcode) { MUL_INSN(OP_SMULL, SETCOND_NONE, 2, 1); }
+INSN_REGPARM void GBA::arm0C9(uint32_t opcode) { MUL_INSN(OP_SMULL, SETCOND_NONE, 2, 1); }
 // SMULLS RdLo, RdHi, Rm, Rs
-static INSN_REGPARM void arm0D9(uint32_t opcode) { MUL_INSN(OP_SMULL, SETCOND_MULL, 2, 1); }
+INSN_REGPARM void GBA::arm0D9(uint32_t opcode) { MUL_INSN(OP_SMULL, SETCOND_MULL, 2, 1); }
 
 // SMLAL RdLo, RdHi, Rm, Rs
-static INSN_REGPARM void arm0E9(uint32_t opcode) { MUL_INSN(OP_SMLAL, SETCOND_NONE, 3, 1); }
+INSN_REGPARM void GBA::arm0E9(uint32_t opcode) { MUL_INSN(OP_SMLAL, SETCOND_NONE, 3, 1); }
 // SMLALS RdLo, RdHi, Rm, Rs
-static INSN_REGPARM void arm0F9(uint32_t opcode) { MUL_INSN(OP_SMLAL, SETCOND_MULL, 3, 1); }
+INSN_REGPARM void GBA::arm0F9(uint32_t opcode) { MUL_INSN(OP_SMLAL, SETCOND_MULL, 3, 1); }
 
 // Misc instructions //////////////////////////////////////////////////////
 
 // SWP Rd, Rm, [Rn]
-static INSN_REGPARM void arm109(uint32_t opcode)
+INSN_REGPARM void GBA::arm109(uint32_t opcode)
 {
     uint32_t address = reg[(opcode >> 16) & 15].I;
     uint32_t temp = CPUReadMemory(address);
     CPUWriteMemory(address, reg[opcode & 15].I);
     reg[(opcode >> 12) & 15].I = temp;
-    clockTicks = 4 + dataTicksAccess32(address) + dataTicksAccess32(address)
+    armClockTicks = 4 + dataTicksAccess32(address) + dataTicksAccess32(address)
         + codeTicksAccess32(armNextPC);
 }
 
 // SWPB Rd, Rm, [Rn]
-static INSN_REGPARM void arm149(uint32_t opcode)
+INSN_REGPARM void GBA::arm149(uint32_t opcode)
 {
     uint32_t address = reg[(opcode >> 16) & 15].I;
     uint32_t temp = CPUReadByte(address);
     CPUWriteByte(address, reg[opcode & 15].B.B0);
     reg[(opcode >> 12) & 15].I = temp;
-    clockTicks = 4 + dataTicksAccess32(address) + dataTicksAccess32(address)
+    armClockTicks = 4 + dataTicksAccess32(address) + dataTicksAccess32(address)
         + codeTicksAccess32(armNextPC);
 }
 
 // MRS Rd, CPSR
-static INSN_REGPARM void arm100(uint32_t opcode)
+INSN_REGPARM void GBA::arm100(uint32_t opcode)
 {
     if (LIKELY((opcode & 0x0FFF0FFF) == 0x010F0000)) {
         CPUUpdateCPSR();
@@ -1429,7 +1426,7 @@ static INSN_REGPARM void arm100(uint32_t opcode)
 }
 
 // MRS Rd, SPSR
-static INSN_REGPARM void arm140(uint32_t opcode)
+INSN_REGPARM void GBA::arm140(uint32_t opcode)
 {
     if (LIKELY((opcode & 0x0FFF0FFF) == 0x014F0000)) {
         reg[(opcode >> 12) & 0x0F].I = reg[17].I;
@@ -1439,7 +1436,7 @@ static INSN_REGPARM void arm140(uint32_t opcode)
 }
 
 // MSR CPSR_fields, Rm
-static INSN_REGPARM void arm120(uint32_t opcode)
+INSN_REGPARM void GBA::arm120(uint32_t opcode)
 {
     if (LIKELY((opcode & 0x0FF0FFF0) == 0x0120F000)) {
         CPUUpdateCPSR();
@@ -1474,7 +1471,7 @@ static INSN_REGPARM void arm120(uint32_t opcode)
 }
 
 // MSR SPSR_fields, Rm
-static INSN_REGPARM void arm160(uint32_t opcode)
+INSN_REGPARM void GBA::arm160(uint32_t opcode)
 {
     if (LIKELY((opcode & 0x0FF0FFF0) == 0x0160F000)) {
         uint32_t value = reg[opcode & 15].I;
@@ -1494,7 +1491,7 @@ static INSN_REGPARM void arm160(uint32_t opcode)
 }
 
 // MSR CPSR_fields, #
-static INSN_REGPARM void arm320(uint32_t opcode)
+INSN_REGPARM void GBA::arm320(uint32_t opcode)
 {
     if (LIKELY((opcode & 0x0FF0F000) == 0x0320F000)) {
         CPUUpdateCPSR();
@@ -1535,7 +1532,7 @@ static INSN_REGPARM void arm320(uint32_t opcode)
 }
 
 // MSR SPSR_fields, #
-static INSN_REGPARM void arm360(uint32_t opcode)
+INSN_REGPARM void GBA::arm360(uint32_t opcode)
 {
     if (LIKELY((opcode & 0x0FF0F000) == 0x0360F000)) {
         if (armMode > 0x10 && armMode < 0x1F) {
@@ -1559,7 +1556,7 @@ static INSN_REGPARM void arm360(uint32_t opcode)
 }
 
 // BX Rm
-static INSN_REGPARM void arm121(uint32_t opcode)
+INSN_REGPARM void GBA::arm121(uint32_t opcode)
 {
     if (LIKELY((opcode & 0x0FFFFFF0) == 0x012FFF10)) {
         int base = opcode & 0x0F;
@@ -1571,7 +1568,7 @@ static INSN_REGPARM void arm121(uint32_t opcode)
             armNextPC = reg[15].I;
             reg[15].I += 4;
             ARM_PREFETCH;
-            clockTicks = 3 + codeTicksAccessSeq32(armNextPC)
+            armClockTicks = 3 + codeTicksAccessSeq32(armNextPC)
                 + codeTicksAccessSeq32(armNextPC)
                 + codeTicksAccess32(armNextPC);
         } else {
@@ -1579,7 +1576,7 @@ static INSN_REGPARM void arm121(uint32_t opcode)
             armNextPC = reg[15].I;
             reg[15].I += 2;
             THUMB_PREFETCH;
-            clockTicks = 3 + codeTicksAccessSeq16(armNextPC)
+            armClockTicks = 3 + codeTicksAccessSeq16(armNextPC)
                 + codeTicksAccessSeq16(armNextPC)
                 + codeTicksAccess16(armNextPC);
         }
@@ -1653,14 +1650,14 @@ static INSN_REGPARM void arm121(uint32_t opcode)
     {                                                                            \
         bool _strPrefetchActive = busPrefetch;                                   \
         int _strDataTicks = dataTicksAccess##SIZE(address);                      \
-        clockTicks = 2 + _strDataTicks + codeTicksAccess32(armNextPC);           \
+        armClockTicks = 2 + _strDataTicks + codeTicksAccess32(armNextPC);           \
         /* The store pays one cycle waiting out the in-flight prefetch   */     \
         /* halfword. The prefetcher is only in flight while the CPU      */     \
         /* executes from the cart region; a store issued from WRAM       */     \
         /* has nothing to wait for.                                      */     \
         if (_strPrefetchActive                                                   \
             && ((armNextPC >> 24) & 15) >= 0x08                                  \
-            && ((armNextPC >> 24) & 15) <= 0x0D) clockTicks += 1;                \
+            && ((armNextPC >> 24) & 15) <= 0x0D) armClockTicks += 1;                \
     }
 #define LDR(CALC_OFFSET, CALC_ADDRESS, LOAD_DATA, WRITEBACK, SIZE) \
     LDRSTR_INIT(CALC_OFFSET, CALC_ADDRESS);                        \
@@ -1675,7 +1672,7 @@ static INSN_REGPARM void arm121(uint32_t opcode)
         /* whose first fetch is nonsequential at the loaded PC, so */ \
         /* this instruction's own fetch stays sequential.          */ \
         int _ldrDataTicks = dataTicksAccess##SIZE(address);        \
-        clockTicks = 3 + _ldrDataTicks + (dest == 15               \
+        armClockTicks = 3 + _ldrDataTicks + (dest == 15               \
             ? codeTicksAccessSeq32(armNextPC)                      \
             : codeTicksAccess32(armNextPC));                       \
     }                                                              \
@@ -1685,7 +1682,7 @@ static INSN_REGPARM void arm121(uint32_t opcode)
         reg[15].I += 4;                                            \
         ARM_PREFETCH;                                              \
         /* Pipeline refill: N then S fetch at the loaded PC.       */ \
-        clockTicks += 2 + codeTicksAccess32(armNextPC)             \
+        armClockTicks += 2 + codeTicksAccess32(armNextPC)             \
             + codeTicksAccessSeq32(armNextPC);                     \
     }
 #define STR_POSTDEC(CALC_OFFSET, STORE_DATA, SIZE) \
@@ -1714,347 +1711,347 @@ static INSN_REGPARM void arm121(uint32_t opcode)
     LDR(CALC_OFFSET, ADDRESS_PREINC, LOAD_DATA, WRITEBACK_PRE, SIZE)
 
 // STRH Rd, [Rn], -Rm
-static INSN_REGPARM void arm00B(uint32_t opcode) { STR_POSTDEC(OFFSET_REG, OP_STRH, 16); }
+INSN_REGPARM void GBA::arm00B(uint32_t opcode) { STR_POSTDEC(OFFSET_REG, OP_STRH, 16); }
 // STRH Rd, [Rn], #-offset
-static INSN_REGPARM void arm04B(uint32_t opcode) { STR_POSTDEC(OFFSET_IMM8, OP_STRH, 16); }
+INSN_REGPARM void GBA::arm04B(uint32_t opcode) { STR_POSTDEC(OFFSET_IMM8, OP_STRH, 16); }
 // STRH Rd, [Rn], Rm
-static INSN_REGPARM void arm08B(uint32_t opcode) { STR_POSTINC(OFFSET_REG, OP_STRH, 16); }
+INSN_REGPARM void GBA::arm08B(uint32_t opcode) { STR_POSTINC(OFFSET_REG, OP_STRH, 16); }
 // STRH Rd, [Rn], #offset
-static INSN_REGPARM void arm0CB(uint32_t opcode) { STR_POSTINC(OFFSET_IMM8, OP_STRH, 16); }
+INSN_REGPARM void GBA::arm0CB(uint32_t opcode) { STR_POSTINC(OFFSET_IMM8, OP_STRH, 16); }
 // STRH Rd, [Rn, -Rm]
-static INSN_REGPARM void arm10B(uint32_t opcode) { STR_PREDEC(OFFSET_REG, OP_STRH, 16); }
+INSN_REGPARM void GBA::arm10B(uint32_t opcode) { STR_PREDEC(OFFSET_REG, OP_STRH, 16); }
 // STRH Rd, [Rn, -Rm]!
-static INSN_REGPARM void arm12B(uint32_t opcode) { STR_PREDEC_WB(OFFSET_REG, OP_STRH, 16); }
+INSN_REGPARM void GBA::arm12B(uint32_t opcode) { STR_PREDEC_WB(OFFSET_REG, OP_STRH, 16); }
 // STRH Rd, [Rn, -#offset]
-static INSN_REGPARM void arm14B(uint32_t opcode) { STR_PREDEC(OFFSET_IMM8, OP_STRH, 16); }
+INSN_REGPARM void GBA::arm14B(uint32_t opcode) { STR_PREDEC(OFFSET_IMM8, OP_STRH, 16); }
 // STRH Rd, [Rn, -#offset]!
-static INSN_REGPARM void arm16B(uint32_t opcode) { STR_PREDEC_WB(OFFSET_IMM8, OP_STRH, 16); }
+INSN_REGPARM void GBA::arm16B(uint32_t opcode) { STR_PREDEC_WB(OFFSET_IMM8, OP_STRH, 16); }
 // STRH Rd, [Rn, Rm]
-static INSN_REGPARM void arm18B(uint32_t opcode) { STR_PREINC(OFFSET_REG, OP_STRH, 16); }
+INSN_REGPARM void GBA::arm18B(uint32_t opcode) { STR_PREINC(OFFSET_REG, OP_STRH, 16); }
 // STRH Rd, [Rn, Rm]!
-static INSN_REGPARM void arm1AB(uint32_t opcode) { STR_PREINC_WB(OFFSET_REG, OP_STRH, 16); }
+INSN_REGPARM void GBA::arm1AB(uint32_t opcode) { STR_PREINC_WB(OFFSET_REG, OP_STRH, 16); }
 // STRH Rd, [Rn, #offset]
-static INSN_REGPARM void arm1CB(uint32_t opcode) { STR_PREINC(OFFSET_IMM8, OP_STRH, 16); }
+INSN_REGPARM void GBA::arm1CB(uint32_t opcode) { STR_PREINC(OFFSET_IMM8, OP_STRH, 16); }
 // STRH Rd, [Rn, #offset]!
-static INSN_REGPARM void arm1EB(uint32_t opcode) { STR_PREINC_WB(OFFSET_IMM8, OP_STRH, 16); }
+INSN_REGPARM void GBA::arm1EB(uint32_t opcode) { STR_PREINC_WB(OFFSET_IMM8, OP_STRH, 16); }
 
 // LDRH Rd, [Rn], -Rm
-static INSN_REGPARM void arm01B(uint32_t opcode) { LDR_POSTDEC(OFFSET_REG, OP_LDRH, 16); }
+INSN_REGPARM void GBA::arm01B(uint32_t opcode) { LDR_POSTDEC(OFFSET_REG, OP_LDRH, 16); }
 // LDRH Rd, [Rn], #-offset
-static INSN_REGPARM void arm05B(uint32_t opcode) { LDR_POSTDEC(OFFSET_IMM8, OP_LDRH, 16); }
+INSN_REGPARM void GBA::arm05B(uint32_t opcode) { LDR_POSTDEC(OFFSET_IMM8, OP_LDRH, 16); }
 // LDRH Rd, [Rn], Rm
-static INSN_REGPARM void arm09B(uint32_t opcode) { LDR_POSTINC(OFFSET_REG, OP_LDRH, 16); }
+INSN_REGPARM void GBA::arm09B(uint32_t opcode) { LDR_POSTINC(OFFSET_REG, OP_LDRH, 16); }
 // LDRH Rd, [Rn], #offset
-static INSN_REGPARM void arm0DB(uint32_t opcode) { LDR_POSTINC(OFFSET_IMM8, OP_LDRH, 16); }
+INSN_REGPARM void GBA::arm0DB(uint32_t opcode) { LDR_POSTINC(OFFSET_IMM8, OP_LDRH, 16); }
 // LDRH Rd, [Rn, -Rm]
-static INSN_REGPARM void arm11B(uint32_t opcode) { LDR_PREDEC(OFFSET_REG, OP_LDRH, 16); }
+INSN_REGPARM void GBA::arm11B(uint32_t opcode) { LDR_PREDEC(OFFSET_REG, OP_LDRH, 16); }
 // LDRH Rd, [Rn, -Rm]!
-static INSN_REGPARM void arm13B(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_REG, OP_LDRH, 16); }
+INSN_REGPARM void GBA::arm13B(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_REG, OP_LDRH, 16); }
 // LDRH Rd, [Rn, -#offset]
-static INSN_REGPARM void arm15B(uint32_t opcode) { LDR_PREDEC(OFFSET_IMM8, OP_LDRH, 16); }
+INSN_REGPARM void GBA::arm15B(uint32_t opcode) { LDR_PREDEC(OFFSET_IMM8, OP_LDRH, 16); }
 // LDRH Rd, [Rn, -#offset]!
-static INSN_REGPARM void arm17B(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_IMM8, OP_LDRH, 16); }
+INSN_REGPARM void GBA::arm17B(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_IMM8, OP_LDRH, 16); }
 // LDRH Rd, [Rn, Rm]
-static INSN_REGPARM void arm19B(uint32_t opcode) { LDR_PREINC(OFFSET_REG, OP_LDRH, 16); }
+INSN_REGPARM void GBA::arm19B(uint32_t opcode) { LDR_PREINC(OFFSET_REG, OP_LDRH, 16); }
 // LDRH Rd, [Rn, Rm]!
-static INSN_REGPARM void arm1BB(uint32_t opcode) { LDR_PREINC_WB(OFFSET_REG, OP_LDRH, 16); }
+INSN_REGPARM void GBA::arm1BB(uint32_t opcode) { LDR_PREINC_WB(OFFSET_REG, OP_LDRH, 16); }
 // LDRH Rd, [Rn, #offset]
-static INSN_REGPARM void arm1DB(uint32_t opcode) { LDR_PREINC(OFFSET_IMM8, OP_LDRH, 16); }
+INSN_REGPARM void GBA::arm1DB(uint32_t opcode) { LDR_PREINC(OFFSET_IMM8, OP_LDRH, 16); }
 // LDRH Rd, [Rn, #offset]!
-static INSN_REGPARM void arm1FB(uint32_t opcode) { LDR_PREINC_WB(OFFSET_IMM8, OP_LDRH, 16); }
+INSN_REGPARM void GBA::arm1FB(uint32_t opcode) { LDR_PREINC_WB(OFFSET_IMM8, OP_LDRH, 16); }
 
 // LDRSB Rd, [Rn], -Rm
-static INSN_REGPARM void arm01D(uint32_t opcode) { LDR_POSTDEC(OFFSET_REG, OP_LDRSB, 16); }
+INSN_REGPARM void GBA::arm01D(uint32_t opcode) { LDR_POSTDEC(OFFSET_REG, OP_LDRSB, 16); }
 // LDRSB Rd, [Rn], #-offset
-static INSN_REGPARM void arm05D(uint32_t opcode) { LDR_POSTDEC(OFFSET_IMM8, OP_LDRSB, 16); }
+INSN_REGPARM void GBA::arm05D(uint32_t opcode) { LDR_POSTDEC(OFFSET_IMM8, OP_LDRSB, 16); }
 // LDRSB Rd, [Rn], Rm
-static INSN_REGPARM void arm09D(uint32_t opcode) { LDR_POSTINC(OFFSET_REG, OP_LDRSB, 16); }
+INSN_REGPARM void GBA::arm09D(uint32_t opcode) { LDR_POSTINC(OFFSET_REG, OP_LDRSB, 16); }
 // LDRSB Rd, [Rn], #offset
-static INSN_REGPARM void arm0DD(uint32_t opcode) { LDR_POSTINC(OFFSET_IMM8, OP_LDRSB, 16); }
+INSN_REGPARM void GBA::arm0DD(uint32_t opcode) { LDR_POSTINC(OFFSET_IMM8, OP_LDRSB, 16); }
 // LDRSB Rd, [Rn, -Rm]
-static INSN_REGPARM void arm11D(uint32_t opcode) { LDR_PREDEC(OFFSET_REG, OP_LDRSB, 16); }
+INSN_REGPARM void GBA::arm11D(uint32_t opcode) { LDR_PREDEC(OFFSET_REG, OP_LDRSB, 16); }
 // LDRSB Rd, [Rn, -Rm]!
-static INSN_REGPARM void arm13D(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_REG, OP_LDRSB, 16); }
+INSN_REGPARM void GBA::arm13D(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_REG, OP_LDRSB, 16); }
 // LDRSB Rd, [Rn, -#offset]
-static INSN_REGPARM void arm15D(uint32_t opcode) { LDR_PREDEC(OFFSET_IMM8, OP_LDRSB, 16); }
+INSN_REGPARM void GBA::arm15D(uint32_t opcode) { LDR_PREDEC(OFFSET_IMM8, OP_LDRSB, 16); }
 // LDRSB Rd, [Rn, -#offset]!
-static INSN_REGPARM void arm17D(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_IMM8, OP_LDRSB, 16); }
+INSN_REGPARM void GBA::arm17D(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_IMM8, OP_LDRSB, 16); }
 // LDRSB Rd, [Rn, Rm]
-static INSN_REGPARM void arm19D(uint32_t opcode) { LDR_PREINC(OFFSET_REG, OP_LDRSB, 16); }
+INSN_REGPARM void GBA::arm19D(uint32_t opcode) { LDR_PREINC(OFFSET_REG, OP_LDRSB, 16); }
 // LDRSB Rd, [Rn, Rm]!
-static INSN_REGPARM void arm1BD(uint32_t opcode) { LDR_PREINC_WB(OFFSET_REG, OP_LDRSB, 16); }
+INSN_REGPARM void GBA::arm1BD(uint32_t opcode) { LDR_PREINC_WB(OFFSET_REG, OP_LDRSB, 16); }
 // LDRSB Rd, [Rn, #offset]
-static INSN_REGPARM void arm1DD(uint32_t opcode) { LDR_PREINC(OFFSET_IMM8, OP_LDRSB, 16); }
+INSN_REGPARM void GBA::arm1DD(uint32_t opcode) { LDR_PREINC(OFFSET_IMM8, OP_LDRSB, 16); }
 // LDRSB Rd, [Rn, #offset]!
-static INSN_REGPARM void arm1FD(uint32_t opcode) { LDR_PREINC_WB(OFFSET_IMM8, OP_LDRSB, 16); }
+INSN_REGPARM void GBA::arm1FD(uint32_t opcode) { LDR_PREINC_WB(OFFSET_IMM8, OP_LDRSB, 16); }
 
 // LDRSH Rd, [Rn], -Rm
-static INSN_REGPARM void arm01F(uint32_t opcode) { LDR_POSTDEC(OFFSET_REG, OP_LDRSH, 16); }
+INSN_REGPARM void GBA::arm01F(uint32_t opcode) { LDR_POSTDEC(OFFSET_REG, OP_LDRSH, 16); }
 // LDRSH Rd, [Rn], #-offset
-static INSN_REGPARM void arm05F(uint32_t opcode) { LDR_POSTDEC(OFFSET_IMM8, OP_LDRSH, 16); }
+INSN_REGPARM void GBA::arm05F(uint32_t opcode) { LDR_POSTDEC(OFFSET_IMM8, OP_LDRSH, 16); }
 // LDRSH Rd, [Rn], Rm
-static INSN_REGPARM void arm09F(uint32_t opcode) { LDR_POSTINC(OFFSET_REG, OP_LDRSH, 16); }
+INSN_REGPARM void GBA::arm09F(uint32_t opcode) { LDR_POSTINC(OFFSET_REG, OP_LDRSH, 16); }
 // LDRSH Rd, [Rn], #offset
-static INSN_REGPARM void arm0DF(uint32_t opcode) { LDR_POSTINC(OFFSET_IMM8, OP_LDRSH, 16); }
+INSN_REGPARM void GBA::arm0DF(uint32_t opcode) { LDR_POSTINC(OFFSET_IMM8, OP_LDRSH, 16); }
 // LDRSH Rd, [Rn, -Rm]
-static INSN_REGPARM void arm11F(uint32_t opcode) { LDR_PREDEC(OFFSET_REG, OP_LDRSH, 16); }
+INSN_REGPARM void GBA::arm11F(uint32_t opcode) { LDR_PREDEC(OFFSET_REG, OP_LDRSH, 16); }
 // LDRSH Rd, [Rn, -Rm]!
-static INSN_REGPARM void arm13F(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_REG, OP_LDRSH, 16); }
+INSN_REGPARM void GBA::arm13F(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_REG, OP_LDRSH, 16); }
 // LDRSH Rd, [Rn, -#offset]
-static INSN_REGPARM void arm15F(uint32_t opcode) { LDR_PREDEC(OFFSET_IMM8, OP_LDRSH, 16); }
+INSN_REGPARM void GBA::arm15F(uint32_t opcode) { LDR_PREDEC(OFFSET_IMM8, OP_LDRSH, 16); }
 // LDRSH Rd, [Rn, -#offset]!
-static INSN_REGPARM void arm17F(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_IMM8, OP_LDRSH, 16); }
+INSN_REGPARM void GBA::arm17F(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_IMM8, OP_LDRSH, 16); }
 // LDRSH Rd, [Rn, Rm]
-static INSN_REGPARM void arm19F(uint32_t opcode) { LDR_PREINC(OFFSET_REG, OP_LDRSH, 16); }
+INSN_REGPARM void GBA::arm19F(uint32_t opcode) { LDR_PREINC(OFFSET_REG, OP_LDRSH, 16); }
 // LDRSH Rd, [Rn, Rm]!
-static INSN_REGPARM void arm1BF(uint32_t opcode) { LDR_PREINC_WB(OFFSET_REG, OP_LDRSH, 16); }
+INSN_REGPARM void GBA::arm1BF(uint32_t opcode) { LDR_PREINC_WB(OFFSET_REG, OP_LDRSH, 16); }
 // LDRSH Rd, [Rn, #offset]
-static INSN_REGPARM void arm1DF(uint32_t opcode) { LDR_PREINC(OFFSET_IMM8, OP_LDRSH, 16); }
+INSN_REGPARM void GBA::arm1DF(uint32_t opcode) { LDR_PREINC(OFFSET_IMM8, OP_LDRSH, 16); }
 // LDRSH Rd, [Rn, #offset]!
-static INSN_REGPARM void arm1FF(uint32_t opcode) { LDR_PREINC_WB(OFFSET_IMM8, OP_LDRSH, 16); }
+INSN_REGPARM void GBA::arm1FF(uint32_t opcode) { LDR_PREINC_WB(OFFSET_IMM8, OP_LDRSH, 16); }
 
 // STR[T] Rd, [Rn], -#
 // Note: STR and STRT do the same thing on the GBA (likewise for LDR/LDRT etc)
-static INSN_REGPARM void arm400(uint32_t opcode) { STR_POSTDEC(OFFSET_IMM, OP_STR, 32); }
+INSN_REGPARM void GBA::arm400(uint32_t opcode) { STR_POSTDEC(OFFSET_IMM, OP_STR, 32); }
 // LDR[T] Rd, [Rn], -#
-static INSN_REGPARM void arm410(uint32_t opcode) { LDR_POSTDEC(OFFSET_IMM, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm410(uint32_t opcode) { LDR_POSTDEC(OFFSET_IMM, OP_LDR, 32); }
 // STRB[T] Rd, [Rn], -#
-static INSN_REGPARM void arm440(uint32_t opcode) { STR_POSTDEC(OFFSET_IMM, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm440(uint32_t opcode) { STR_POSTDEC(OFFSET_IMM, OP_STRB, 16); }
 // LDRB[T] Rd, [Rn], -#
-static INSN_REGPARM void arm450(uint32_t opcode) { LDR_POSTDEC(OFFSET_IMM, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm450(uint32_t opcode) { LDR_POSTDEC(OFFSET_IMM, OP_LDRB, 16); }
 // STR[T] Rd, [Rn], #
-static INSN_REGPARM void arm480(uint32_t opcode) { STR_POSTINC(OFFSET_IMM, OP_STR, 32); }
+INSN_REGPARM void GBA::arm480(uint32_t opcode) { STR_POSTINC(OFFSET_IMM, OP_STR, 32); }
 // LDR Rd, [Rn], #
-static INSN_REGPARM void arm490(uint32_t opcode) { LDR_POSTINC(OFFSET_IMM, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm490(uint32_t opcode) { LDR_POSTINC(OFFSET_IMM, OP_LDR, 32); }
 // STRB[T] Rd, [Rn], #
-static INSN_REGPARM void arm4C0(uint32_t opcode) { STR_POSTINC(OFFSET_IMM, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm4C0(uint32_t opcode) { STR_POSTINC(OFFSET_IMM, OP_STRB, 16); }
 // LDRB[T] Rd, [Rn], #
-static INSN_REGPARM void arm4D0(uint32_t opcode) { LDR_POSTINC(OFFSET_IMM, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm4D0(uint32_t opcode) { LDR_POSTINC(OFFSET_IMM, OP_LDRB, 16); }
 // STR Rd, [Rn, -#]
-static INSN_REGPARM void arm500(uint32_t opcode) { STR_PREDEC(OFFSET_IMM, OP_STR, 32); }
+INSN_REGPARM void GBA::arm500(uint32_t opcode) { STR_PREDEC(OFFSET_IMM, OP_STR, 32); }
 // LDR Rd, [Rn, -#]
-static INSN_REGPARM void arm510(uint32_t opcode) { LDR_PREDEC(OFFSET_IMM, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm510(uint32_t opcode) { LDR_PREDEC(OFFSET_IMM, OP_LDR, 32); }
 // STR Rd, [Rn, -#]!
-static INSN_REGPARM void arm520(uint32_t opcode) { STR_PREDEC_WB(OFFSET_IMM, OP_STR, 32); }
+INSN_REGPARM void GBA::arm520(uint32_t opcode) { STR_PREDEC_WB(OFFSET_IMM, OP_STR, 32); }
 // LDR Rd, [Rn, -#]!
-static INSN_REGPARM void arm530(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_IMM, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm530(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_IMM, OP_LDR, 32); }
 // STRB Rd, [Rn, -#]
-static INSN_REGPARM void arm540(uint32_t opcode) { STR_PREDEC(OFFSET_IMM, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm540(uint32_t opcode) { STR_PREDEC(OFFSET_IMM, OP_STRB, 16); }
 // LDRB Rd, [Rn, -#]
-static INSN_REGPARM void arm550(uint32_t opcode) { LDR_PREDEC(OFFSET_IMM, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm550(uint32_t opcode) { LDR_PREDEC(OFFSET_IMM, OP_LDRB, 16); }
 // STRB Rd, [Rn, -#]!
-static INSN_REGPARM void arm560(uint32_t opcode) { STR_PREDEC_WB(OFFSET_IMM, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm560(uint32_t opcode) { STR_PREDEC_WB(OFFSET_IMM, OP_STRB, 16); }
 // LDRB Rd, [Rn, -#]!
-static INSN_REGPARM void arm570(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_IMM, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm570(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_IMM, OP_LDRB, 16); }
 // STR Rd, [Rn, #]
-static INSN_REGPARM void arm580(uint32_t opcode) { STR_PREINC(OFFSET_IMM, OP_STR, 32); }
+INSN_REGPARM void GBA::arm580(uint32_t opcode) { STR_PREINC(OFFSET_IMM, OP_STR, 32); }
 // LDR Rd, [Rn, #]
-static INSN_REGPARM void arm590(uint32_t opcode) { LDR_PREINC(OFFSET_IMM, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm590(uint32_t opcode) { LDR_PREINC(OFFSET_IMM, OP_LDR, 32); }
 // STR Rd, [Rn, #]!
-static INSN_REGPARM void arm5A0(uint32_t opcode) { STR_PREINC_WB(OFFSET_IMM, OP_STR, 32); }
+INSN_REGPARM void GBA::arm5A0(uint32_t opcode) { STR_PREINC_WB(OFFSET_IMM, OP_STR, 32); }
 // LDR Rd, [Rn, #]!
-static INSN_REGPARM void arm5B0(uint32_t opcode) { LDR_PREINC_WB(OFFSET_IMM, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm5B0(uint32_t opcode) { LDR_PREINC_WB(OFFSET_IMM, OP_LDR, 32); }
 // STRB Rd, [Rn, #]
-static INSN_REGPARM void arm5C0(uint32_t opcode) { STR_PREINC(OFFSET_IMM, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm5C0(uint32_t opcode) { STR_PREINC(OFFSET_IMM, OP_STRB, 16); }
 // LDRB Rd, [Rn, #]
-static INSN_REGPARM void arm5D0(uint32_t opcode) { LDR_PREINC(OFFSET_IMM, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm5D0(uint32_t opcode) { LDR_PREINC(OFFSET_IMM, OP_LDRB, 16); }
 // STRB Rd, [Rn, #]!
-static INSN_REGPARM void arm5E0(uint32_t opcode) { STR_PREINC_WB(OFFSET_IMM, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm5E0(uint32_t opcode) { STR_PREINC_WB(OFFSET_IMM, OP_STRB, 16); }
 // LDRB Rd, [Rn, #]!
-static INSN_REGPARM void arm5F0(uint32_t opcode) { LDR_PREINC_WB(OFFSET_IMM, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm5F0(uint32_t opcode) { LDR_PREINC_WB(OFFSET_IMM, OP_LDRB, 16); }
 
 // STR[T] Rd, [Rn], -Rm, LSL #
-static INSN_REGPARM void arm600(uint32_t opcode) { STR_POSTDEC(OFFSET_LSL, OP_STR, 32); }
+INSN_REGPARM void GBA::arm600(uint32_t opcode) { STR_POSTDEC(OFFSET_LSL, OP_STR, 32); }
 // STR[T] Rd, [Rn], -Rm, LSR #
-static INSN_REGPARM void arm602(uint32_t opcode) { STR_POSTDEC(OFFSET_LSR, OP_STR, 32); }
+INSN_REGPARM void GBA::arm602(uint32_t opcode) { STR_POSTDEC(OFFSET_LSR, OP_STR, 32); }
 // STR[T] Rd, [Rn], -Rm, ASR #
-static INSN_REGPARM void arm604(uint32_t opcode) { STR_POSTDEC(OFFSET_ASR, OP_STR, 32); }
+INSN_REGPARM void GBA::arm604(uint32_t opcode) { STR_POSTDEC(OFFSET_ASR, OP_STR, 32); }
 // STR[T] Rd, [Rn], -Rm, ROR #
-static INSN_REGPARM void arm606(uint32_t opcode) { STR_POSTDEC(OFFSET_ROR, OP_STR, 32); }
+INSN_REGPARM void GBA::arm606(uint32_t opcode) { STR_POSTDEC(OFFSET_ROR, OP_STR, 32); }
 // LDR[T] Rd, [Rn], -Rm, LSL #
-static INSN_REGPARM void arm610(uint32_t opcode) { LDR_POSTDEC(OFFSET_LSL, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm610(uint32_t opcode) { LDR_POSTDEC(OFFSET_LSL, OP_LDR, 32); }
 // LDR[T] Rd, [Rn], -Rm, LSR #
-static INSN_REGPARM void arm612(uint32_t opcode) { LDR_POSTDEC(OFFSET_LSR, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm612(uint32_t opcode) { LDR_POSTDEC(OFFSET_LSR, OP_LDR, 32); }
 // LDR[T] Rd, [Rn], -Rm, ASR #
-static INSN_REGPARM void arm614(uint32_t opcode) { LDR_POSTDEC(OFFSET_ASR, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm614(uint32_t opcode) { LDR_POSTDEC(OFFSET_ASR, OP_LDR, 32); }
 // LDR[T] Rd, [Rn], -Rm, ROR #
-static INSN_REGPARM void arm616(uint32_t opcode) { LDR_POSTDEC(OFFSET_ROR, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm616(uint32_t opcode) { LDR_POSTDEC(OFFSET_ROR, OP_LDR, 32); }
 // STRB[T] Rd, [Rn], -Rm, LSL #
-static INSN_REGPARM void arm640(uint32_t opcode) { STR_POSTDEC(OFFSET_LSL, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm640(uint32_t opcode) { STR_POSTDEC(OFFSET_LSL, OP_STRB, 16); }
 // STRB[T] Rd, [Rn], -Rm, LSR #
-static INSN_REGPARM void arm642(uint32_t opcode) { STR_POSTDEC(OFFSET_LSR, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm642(uint32_t opcode) { STR_POSTDEC(OFFSET_LSR, OP_STRB, 16); }
 // STRB[T] Rd, [Rn], -Rm, ASR #
-static INSN_REGPARM void arm644(uint32_t opcode) { STR_POSTDEC(OFFSET_ASR, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm644(uint32_t opcode) { STR_POSTDEC(OFFSET_ASR, OP_STRB, 16); }
 // STRB[T] Rd, [Rn], -Rm, ROR #
-static INSN_REGPARM void arm646(uint32_t opcode) { STR_POSTDEC(OFFSET_ROR, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm646(uint32_t opcode) { STR_POSTDEC(OFFSET_ROR, OP_STRB, 16); }
 // LDRB[T] Rd, [Rn], -Rm, LSL #
-static INSN_REGPARM void arm650(uint32_t opcode) { LDR_POSTDEC(OFFSET_LSL, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm650(uint32_t opcode) { LDR_POSTDEC(OFFSET_LSL, OP_LDRB, 16); }
 // LDRB[T] Rd, [Rn], -Rm, LSR #
-static INSN_REGPARM void arm652(uint32_t opcode) { LDR_POSTDEC(OFFSET_LSR, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm652(uint32_t opcode) { LDR_POSTDEC(OFFSET_LSR, OP_LDRB, 16); }
 // LDRB[T] Rd, [Rn], -Rm, ASR #
-static INSN_REGPARM void arm654(uint32_t opcode) { LDR_POSTDEC(OFFSET_ASR, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm654(uint32_t opcode) { LDR_POSTDEC(OFFSET_ASR, OP_LDRB, 16); }
 // LDRB Rd, [Rn], -Rm, ROR #
-static INSN_REGPARM void arm656(uint32_t opcode) { LDR_POSTDEC(OFFSET_ROR, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm656(uint32_t opcode) { LDR_POSTDEC(OFFSET_ROR, OP_LDRB, 16); }
 // STR[T] Rd, [Rn], Rm, LSL #
-static INSN_REGPARM void arm680(uint32_t opcode) { STR_POSTINC(OFFSET_LSL, OP_STR, 32); }
+INSN_REGPARM void GBA::arm680(uint32_t opcode) { STR_POSTINC(OFFSET_LSL, OP_STR, 32); }
 // STR[T] Rd, [Rn], Rm, LSR #
-static INSN_REGPARM void arm682(uint32_t opcode) { STR_POSTINC(OFFSET_LSR, OP_STR, 32); }
+INSN_REGPARM void GBA::arm682(uint32_t opcode) { STR_POSTINC(OFFSET_LSR, OP_STR, 32); }
 // STR[T] Rd, [Rn], Rm, ASR #
-static INSN_REGPARM void arm684(uint32_t opcode) { STR_POSTINC(OFFSET_ASR, OP_STR, 32); }
+INSN_REGPARM void GBA::arm684(uint32_t opcode) { STR_POSTINC(OFFSET_ASR, OP_STR, 32); }
 // STR[T] Rd, [Rn], Rm, ROR #
-static INSN_REGPARM void arm686(uint32_t opcode) { STR_POSTINC(OFFSET_ROR, OP_STR, 32); }
+INSN_REGPARM void GBA::arm686(uint32_t opcode) { STR_POSTINC(OFFSET_ROR, OP_STR, 32); }
 // LDR[T] Rd, [Rn], Rm, LSL #
-static INSN_REGPARM void arm690(uint32_t opcode) { LDR_POSTINC(OFFSET_LSL, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm690(uint32_t opcode) { LDR_POSTINC(OFFSET_LSL, OP_LDR, 32); }
 // LDR[T] Rd, [Rn], Rm, LSR #
-static INSN_REGPARM void arm692(uint32_t opcode) { LDR_POSTINC(OFFSET_LSR, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm692(uint32_t opcode) { LDR_POSTINC(OFFSET_LSR, OP_LDR, 32); }
 // LDR[T] Rd, [Rn], Rm, ASR #
-static INSN_REGPARM void arm694(uint32_t opcode) { LDR_POSTINC(OFFSET_ASR, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm694(uint32_t opcode) { LDR_POSTINC(OFFSET_ASR, OP_LDR, 32); }
 // LDR[T] Rd, [Rn], Rm, ROR #
-static INSN_REGPARM void arm696(uint32_t opcode) { LDR_POSTINC(OFFSET_ROR, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm696(uint32_t opcode) { LDR_POSTINC(OFFSET_ROR, OP_LDR, 32); }
 // STRB[T] Rd, [Rn], Rm, LSL #
-static INSN_REGPARM void arm6C0(uint32_t opcode) { STR_POSTINC(OFFSET_LSL, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm6C0(uint32_t opcode) { STR_POSTINC(OFFSET_LSL, OP_STRB, 16); }
 // STRB[T] Rd, [Rn], Rm, LSR #
-static INSN_REGPARM void arm6C2(uint32_t opcode) { STR_POSTINC(OFFSET_LSR, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm6C2(uint32_t opcode) { STR_POSTINC(OFFSET_LSR, OP_STRB, 16); }
 // STRB[T] Rd, [Rn], Rm, ASR #
-static INSN_REGPARM void arm6C4(uint32_t opcode) { STR_POSTINC(OFFSET_ASR, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm6C4(uint32_t opcode) { STR_POSTINC(OFFSET_ASR, OP_STRB, 16); }
 // STRB[T] Rd, [Rn], Rm, ROR #
-static INSN_REGPARM void arm6C6(uint32_t opcode) { STR_POSTINC(OFFSET_ROR, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm6C6(uint32_t opcode) { STR_POSTINC(OFFSET_ROR, OP_STRB, 16); }
 // LDRB[T] Rd, [Rn], Rm, LSL #
-static INSN_REGPARM void arm6D0(uint32_t opcode) { LDR_POSTINC(OFFSET_LSL, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm6D0(uint32_t opcode) { LDR_POSTINC(OFFSET_LSL, OP_LDRB, 16); }
 // LDRB[T] Rd, [Rn], Rm, LSR #
-static INSN_REGPARM void arm6D2(uint32_t opcode) { LDR_POSTINC(OFFSET_LSR, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm6D2(uint32_t opcode) { LDR_POSTINC(OFFSET_LSR, OP_LDRB, 16); }
 // LDRB[T] Rd, [Rn], Rm, ASR #
-static INSN_REGPARM void arm6D4(uint32_t opcode) { LDR_POSTINC(OFFSET_ASR, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm6D4(uint32_t opcode) { LDR_POSTINC(OFFSET_ASR, OP_LDRB, 16); }
 // LDRB[T] Rd, [Rn], Rm, ROR #
-static INSN_REGPARM void arm6D6(uint32_t opcode) { LDR_POSTINC(OFFSET_ROR, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm6D6(uint32_t opcode) { LDR_POSTINC(OFFSET_ROR, OP_LDRB, 16); }
 // STR Rd, [Rn, -Rm, LSL #]
-static INSN_REGPARM void arm700(uint32_t opcode) { STR_PREDEC(OFFSET_LSL, OP_STR, 32); }
+INSN_REGPARM void GBA::arm700(uint32_t opcode) { STR_PREDEC(OFFSET_LSL, OP_STR, 32); }
 // STR Rd, [Rn, -Rm, LSR #]
-static INSN_REGPARM void arm702(uint32_t opcode) { STR_PREDEC(OFFSET_LSR, OP_STR, 32); }
+INSN_REGPARM void GBA::arm702(uint32_t opcode) { STR_PREDEC(OFFSET_LSR, OP_STR, 32); }
 // STR Rd, [Rn, -Rm, ASR #]
-static INSN_REGPARM void arm704(uint32_t opcode) { STR_PREDEC(OFFSET_ASR, OP_STR, 32); }
+INSN_REGPARM void GBA::arm704(uint32_t opcode) { STR_PREDEC(OFFSET_ASR, OP_STR, 32); }
 // STR Rd, [Rn, -Rm, ROR #]
-static INSN_REGPARM void arm706(uint32_t opcode) { STR_PREDEC(OFFSET_ROR, OP_STR, 32); }
+INSN_REGPARM void GBA::arm706(uint32_t opcode) { STR_PREDEC(OFFSET_ROR, OP_STR, 32); }
 // LDR Rd, [Rn, -Rm, LSL #]
-static INSN_REGPARM void arm710(uint32_t opcode) { LDR_PREDEC(OFFSET_LSL, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm710(uint32_t opcode) { LDR_PREDEC(OFFSET_LSL, OP_LDR, 32); }
 // LDR Rd, [Rn, -Rm, LSR #]
-static INSN_REGPARM void arm712(uint32_t opcode) { LDR_PREDEC(OFFSET_LSR, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm712(uint32_t opcode) { LDR_PREDEC(OFFSET_LSR, OP_LDR, 32); }
 // LDR Rd, [Rn, -Rm, ASR #]
-static INSN_REGPARM void arm714(uint32_t opcode) { LDR_PREDEC(OFFSET_ASR, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm714(uint32_t opcode) { LDR_PREDEC(OFFSET_ASR, OP_LDR, 32); }
 // LDR Rd, [Rn, -Rm, ROR #]
-static INSN_REGPARM void arm716(uint32_t opcode) { LDR_PREDEC(OFFSET_ROR, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm716(uint32_t opcode) { LDR_PREDEC(OFFSET_ROR, OP_LDR, 32); }
 // STR Rd, [Rn, -Rm, LSL #]!
-static INSN_REGPARM void arm720(uint32_t opcode) { STR_PREDEC_WB(OFFSET_LSL, OP_STR, 32); }
+INSN_REGPARM void GBA::arm720(uint32_t opcode) { STR_PREDEC_WB(OFFSET_LSL, OP_STR, 32); }
 // STR Rd, [Rn, -Rm, LSR #]!
-static INSN_REGPARM void arm722(uint32_t opcode) { STR_PREDEC_WB(OFFSET_LSR, OP_STR, 32); }
+INSN_REGPARM void GBA::arm722(uint32_t opcode) { STR_PREDEC_WB(OFFSET_LSR, OP_STR, 32); }
 // STR Rd, [Rn, -Rm, ASR #]!
-static INSN_REGPARM void arm724(uint32_t opcode) { STR_PREDEC_WB(OFFSET_ASR, OP_STR, 32); }
+INSN_REGPARM void GBA::arm724(uint32_t opcode) { STR_PREDEC_WB(OFFSET_ASR, OP_STR, 32); }
 // STR Rd, [Rn, -Rm, ROR #]!
-static INSN_REGPARM void arm726(uint32_t opcode) { STR_PREDEC_WB(OFFSET_ROR, OP_STR, 32); }
+INSN_REGPARM void GBA::arm726(uint32_t opcode) { STR_PREDEC_WB(OFFSET_ROR, OP_STR, 32); }
 // LDR Rd, [Rn, -Rm, LSL #]!
-static INSN_REGPARM void arm730(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_LSL, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm730(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_LSL, OP_LDR, 32); }
 // LDR Rd, [Rn, -Rm, LSR #]!
-static INSN_REGPARM void arm732(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_LSR, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm732(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_LSR, OP_LDR, 32); }
 // LDR Rd, [Rn, -Rm, ASR #]!
-static INSN_REGPARM void arm734(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_ASR, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm734(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_ASR, OP_LDR, 32); }
 // LDR Rd, [Rn, -Rm, ROR #]!
-static INSN_REGPARM void arm736(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_ROR, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm736(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_ROR, OP_LDR, 32); }
 // STRB Rd, [Rn, -Rm, LSL #]
-static INSN_REGPARM void arm740(uint32_t opcode) { STR_PREDEC(OFFSET_LSL, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm740(uint32_t opcode) { STR_PREDEC(OFFSET_LSL, OP_STRB, 16); }
 // STRB Rd, [Rn, -Rm, LSR #]
-static INSN_REGPARM void arm742(uint32_t opcode) { STR_PREDEC(OFFSET_LSR, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm742(uint32_t opcode) { STR_PREDEC(OFFSET_LSR, OP_STRB, 16); }
 // STRB Rd, [Rn, -Rm, ASR #]
-static INSN_REGPARM void arm744(uint32_t opcode) { STR_PREDEC(OFFSET_ASR, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm744(uint32_t opcode) { STR_PREDEC(OFFSET_ASR, OP_STRB, 16); }
 // STRB Rd, [Rn, -Rm, ROR #]
-static INSN_REGPARM void arm746(uint32_t opcode) { STR_PREDEC(OFFSET_ROR, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm746(uint32_t opcode) { STR_PREDEC(OFFSET_ROR, OP_STRB, 16); }
 // LDRB Rd, [Rn, -Rm, LSL #]
-static INSN_REGPARM void arm750(uint32_t opcode) { LDR_PREDEC(OFFSET_LSL, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm750(uint32_t opcode) { LDR_PREDEC(OFFSET_LSL, OP_LDRB, 16); }
 // LDRB Rd, [Rn, -Rm, LSR #]
-static INSN_REGPARM void arm752(uint32_t opcode) { LDR_PREDEC(OFFSET_LSR, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm752(uint32_t opcode) { LDR_PREDEC(OFFSET_LSR, OP_LDRB, 16); }
 // LDRB Rd, [Rn, -Rm, ASR #]
-static INSN_REGPARM void arm754(uint32_t opcode) { LDR_PREDEC(OFFSET_ASR, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm754(uint32_t opcode) { LDR_PREDEC(OFFSET_ASR, OP_LDRB, 16); }
 // LDRB Rd, [Rn, -Rm, ROR #]
-static INSN_REGPARM void arm756(uint32_t opcode) { LDR_PREDEC(OFFSET_ROR, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm756(uint32_t opcode) { LDR_PREDEC(OFFSET_ROR, OP_LDRB, 16); }
 // STRB Rd, [Rn, -Rm, LSL #]!
-static INSN_REGPARM void arm760(uint32_t opcode) { STR_PREDEC_WB(OFFSET_LSL, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm760(uint32_t opcode) { STR_PREDEC_WB(OFFSET_LSL, OP_STRB, 16); }
 // STRB Rd, [Rn, -Rm, LSR #]!
-static INSN_REGPARM void arm762(uint32_t opcode) { STR_PREDEC_WB(OFFSET_LSR, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm762(uint32_t opcode) { STR_PREDEC_WB(OFFSET_LSR, OP_STRB, 16); }
 // STRB Rd, [Rn, -Rm, ASR #]!
-static INSN_REGPARM void arm764(uint32_t opcode) { STR_PREDEC_WB(OFFSET_ASR, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm764(uint32_t opcode) { STR_PREDEC_WB(OFFSET_ASR, OP_STRB, 16); }
 // STRB Rd, [Rn, -Rm, ROR #]!
-static INSN_REGPARM void arm766(uint32_t opcode) { STR_PREDEC_WB(OFFSET_ROR, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm766(uint32_t opcode) { STR_PREDEC_WB(OFFSET_ROR, OP_STRB, 16); }
 // LDRB Rd, [Rn, -Rm, LSL #]!
-static INSN_REGPARM void arm770(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_LSL, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm770(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_LSL, OP_LDRB, 16); }
 // LDRB Rd, [Rn, -Rm, LSR #]!
-static INSN_REGPARM void arm772(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_LSR, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm772(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_LSR, OP_LDRB, 16); }
 // LDRB Rd, [Rn, -Rm, ASR #]!
-static INSN_REGPARM void arm774(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_ASR, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm774(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_ASR, OP_LDRB, 16); }
 // LDRB Rd, [Rn, -Rm, ROR #]!
-static INSN_REGPARM void arm776(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_ROR, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm776(uint32_t opcode) { LDR_PREDEC_WB(OFFSET_ROR, OP_LDRB, 16); }
 // STR Rd, [Rn, Rm, LSL #]
-static INSN_REGPARM void arm780(uint32_t opcode) { STR_PREINC(OFFSET_LSL, OP_STR, 32); }
+INSN_REGPARM void GBA::arm780(uint32_t opcode) { STR_PREINC(OFFSET_LSL, OP_STR, 32); }
 // STR Rd, [Rn, Rm, LSR #]
-static INSN_REGPARM void arm782(uint32_t opcode) { STR_PREINC(OFFSET_LSR, OP_STR, 32); }
+INSN_REGPARM void GBA::arm782(uint32_t opcode) { STR_PREINC(OFFSET_LSR, OP_STR, 32); }
 // STR Rd, [Rn, Rm, ASR #]
-static INSN_REGPARM void arm784(uint32_t opcode) { STR_PREINC(OFFSET_ASR, OP_STR, 32); }
+INSN_REGPARM void GBA::arm784(uint32_t opcode) { STR_PREINC(OFFSET_ASR, OP_STR, 32); }
 // STR Rd, [Rn, Rm, ROR #]
-static INSN_REGPARM void arm786(uint32_t opcode) { STR_PREINC(OFFSET_ROR, OP_STR, 32); }
+INSN_REGPARM void GBA::arm786(uint32_t opcode) { STR_PREINC(OFFSET_ROR, OP_STR, 32); }
 // LDR Rd, [Rn, Rm, LSL #]
-static INSN_REGPARM void arm790(uint32_t opcode) { LDR_PREINC(OFFSET_LSL, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm790(uint32_t opcode) { LDR_PREINC(OFFSET_LSL, OP_LDR, 32); }
 // LDR Rd, [Rn, Rm, LSR #]
-static INSN_REGPARM void arm792(uint32_t opcode) { LDR_PREINC(OFFSET_LSR, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm792(uint32_t opcode) { LDR_PREINC(OFFSET_LSR, OP_LDR, 32); }
 // LDR Rd, [Rn, Rm, ASR #]
-static INSN_REGPARM void arm794(uint32_t opcode) { LDR_PREINC(OFFSET_ASR, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm794(uint32_t opcode) { LDR_PREINC(OFFSET_ASR, OP_LDR, 32); }
 // LDR Rd, [Rn, Rm, ROR #]
-static INSN_REGPARM void arm796(uint32_t opcode) { LDR_PREINC(OFFSET_ROR, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm796(uint32_t opcode) { LDR_PREINC(OFFSET_ROR, OP_LDR, 32); }
 // STR Rd, [Rn, Rm, LSL #]!
-static INSN_REGPARM void arm7A0(uint32_t opcode) { STR_PREINC_WB(OFFSET_LSL, OP_STR, 32); }
+INSN_REGPARM void GBA::arm7A0(uint32_t opcode) { STR_PREINC_WB(OFFSET_LSL, OP_STR, 32); }
 // STR Rd, [Rn, Rm, LSR #]!
-static INSN_REGPARM void arm7A2(uint32_t opcode) { STR_PREINC_WB(OFFSET_LSR, OP_STR, 32); }
+INSN_REGPARM void GBA::arm7A2(uint32_t opcode) { STR_PREINC_WB(OFFSET_LSR, OP_STR, 32); }
 // STR Rd, [Rn, Rm, ASR #]!
-static INSN_REGPARM void arm7A4(uint32_t opcode) { STR_PREINC_WB(OFFSET_ASR, OP_STR, 32); }
+INSN_REGPARM void GBA::arm7A4(uint32_t opcode) { STR_PREINC_WB(OFFSET_ASR, OP_STR, 32); }
 // STR Rd, [Rn, Rm, ROR #]!
-static INSN_REGPARM void arm7A6(uint32_t opcode) { STR_PREINC_WB(OFFSET_ROR, OP_STR, 32); }
+INSN_REGPARM void GBA::arm7A6(uint32_t opcode) { STR_PREINC_WB(OFFSET_ROR, OP_STR, 32); }
 // LDR Rd, [Rn, Rm, LSL #]!
-static INSN_REGPARM void arm7B0(uint32_t opcode) { LDR_PREINC_WB(OFFSET_LSL, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm7B0(uint32_t opcode) { LDR_PREINC_WB(OFFSET_LSL, OP_LDR, 32); }
 // LDR Rd, [Rn, Rm, LSR #]!
-static INSN_REGPARM void arm7B2(uint32_t opcode) { LDR_PREINC_WB(OFFSET_LSR, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm7B2(uint32_t opcode) { LDR_PREINC_WB(OFFSET_LSR, OP_LDR, 32); }
 // LDR Rd, [Rn, Rm, ASR #]!
-static INSN_REGPARM void arm7B4(uint32_t opcode) { LDR_PREINC_WB(OFFSET_ASR, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm7B4(uint32_t opcode) { LDR_PREINC_WB(OFFSET_ASR, OP_LDR, 32); }
 // LDR Rd, [Rn, Rm, ROR #]!
-static INSN_REGPARM void arm7B6(uint32_t opcode) { LDR_PREINC_WB(OFFSET_ROR, OP_LDR, 32); }
+INSN_REGPARM void GBA::arm7B6(uint32_t opcode) { LDR_PREINC_WB(OFFSET_ROR, OP_LDR, 32); }
 // STRB Rd, [Rn, Rm, LSL #]
-static INSN_REGPARM void arm7C0(uint32_t opcode) { STR_PREINC(OFFSET_LSL, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm7C0(uint32_t opcode) { STR_PREINC(OFFSET_LSL, OP_STRB, 16); }
 // STRB Rd, [Rn, Rm, LSR #]
-static INSN_REGPARM void arm7C2(uint32_t opcode) { STR_PREINC(OFFSET_LSR, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm7C2(uint32_t opcode) { STR_PREINC(OFFSET_LSR, OP_STRB, 16); }
 // STRB Rd, [Rn, Rm, ASR #]
-static INSN_REGPARM void arm7C4(uint32_t opcode) { STR_PREINC(OFFSET_ASR, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm7C4(uint32_t opcode) { STR_PREINC(OFFSET_ASR, OP_STRB, 16); }
 // STRB Rd, [Rn, Rm, ROR #]
-static INSN_REGPARM void arm7C6(uint32_t opcode) { STR_PREINC(OFFSET_ROR, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm7C6(uint32_t opcode) { STR_PREINC(OFFSET_ROR, OP_STRB, 16); }
 // LDRB Rd, [Rn, Rm, LSL #]
-static INSN_REGPARM void arm7D0(uint32_t opcode) { LDR_PREINC(OFFSET_LSL, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm7D0(uint32_t opcode) { LDR_PREINC(OFFSET_LSL, OP_LDRB, 16); }
 // LDRB Rd, [Rn, Rm, LSR #]
-static INSN_REGPARM void arm7D2(uint32_t opcode) { LDR_PREINC(OFFSET_LSR, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm7D2(uint32_t opcode) { LDR_PREINC(OFFSET_LSR, OP_LDRB, 16); }
 // LDRB Rd, [Rn, Rm, ASR #]
-static INSN_REGPARM void arm7D4(uint32_t opcode) { LDR_PREINC(OFFSET_ASR, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm7D4(uint32_t opcode) { LDR_PREINC(OFFSET_ASR, OP_LDRB, 16); }
 // LDRB Rd, [Rn, Rm, ROR #]
-static INSN_REGPARM void arm7D6(uint32_t opcode) { LDR_PREINC(OFFSET_ROR, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm7D6(uint32_t opcode) { LDR_PREINC(OFFSET_ROR, OP_LDRB, 16); }
 // STRB Rd, [Rn, Rm, LSL #]!
-static INSN_REGPARM void arm7E0(uint32_t opcode) { STR_PREINC_WB(OFFSET_LSL, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm7E0(uint32_t opcode) { STR_PREINC_WB(OFFSET_LSL, OP_STRB, 16); }
 // STRB Rd, [Rn, Rm, LSR #]!
-static INSN_REGPARM void arm7E2(uint32_t opcode) { STR_PREINC_WB(OFFSET_LSR, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm7E2(uint32_t opcode) { STR_PREINC_WB(OFFSET_LSR, OP_STRB, 16); }
 // STRB Rd, [Rn, Rm, ASR #]!
-static INSN_REGPARM void arm7E4(uint32_t opcode) { STR_PREINC_WB(OFFSET_ASR, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm7E4(uint32_t opcode) { STR_PREINC_WB(OFFSET_ASR, OP_STRB, 16); }
 // STRB Rd, [Rn, Rm, ROR #]!
-static INSN_REGPARM void arm7E6(uint32_t opcode) { STR_PREINC_WB(OFFSET_ROR, OP_STRB, 16); }
+INSN_REGPARM void GBA::arm7E6(uint32_t opcode) { STR_PREINC_WB(OFFSET_ROR, OP_STRB, 16); }
 // LDRB Rd, [Rn, Rm, LSL #]!
-static INSN_REGPARM void arm7F0(uint32_t opcode) { LDR_PREINC_WB(OFFSET_LSL, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm7F0(uint32_t opcode) { LDR_PREINC_WB(OFFSET_LSL, OP_LDRB, 16); }
 // LDRB Rd, [Rn, Rm, LSR #]!
-static INSN_REGPARM void arm7F2(uint32_t opcode) { LDR_PREINC_WB(OFFSET_LSR, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm7F2(uint32_t opcode) { LDR_PREINC_WB(OFFSET_LSR, OP_LDRB, 16); }
 // LDRB Rd, [Rn, Rm, ASR #]!
-static INSN_REGPARM void arm7F4(uint32_t opcode) { LDR_PREINC_WB(OFFSET_ASR, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm7F4(uint32_t opcode) { LDR_PREINC_WB(OFFSET_ASR, OP_LDRB, 16); }
 // LDRB Rd, [Rn, Rm, ROR #]!
-static INSN_REGPARM void arm7F6(uint32_t opcode) { LDR_PREINC_WB(OFFSET_ROR, OP_LDRB, 16); }
+INSN_REGPARM void GBA::arm7F6(uint32_t opcode) { LDR_PREINC_WB(OFFSET_ROR, OP_LDRB, 16); }
 
 // STM/LDM ////////////////////////////////////////////////////////////////
 
@@ -2063,11 +2060,11 @@ static INSN_REGPARM void arm7F6(uint32_t opcode) { LDR_PREINC_WB(OFFSET_ROR, OP_
         uint32_t _stmAddr = address;                                       \
         CPUWriteMemory(_stmAddr, reg[(num)].I);                            \
         if (!count) {                                                      \
-            clockTicks += 1 + dataTicksAccess32(_stmAddr);                 \
+            armClockTicks += 1 + dataTicksAccess32(_stmAddr);                 \
         } else if ((_stmAddr >> 24) != ((_stmAddr - 4) >> 24)) {           \
-            clockTicks += 1 + dataTicksAccess32(_stmAddr);                 \
+            armClockTicks += 1 + dataTicksAccess32(_stmAddr);                 \
         } else {                                                           \
-            clockTicks += 1 + dataTicksAccessSeq32(_stmAddr);              \
+            armClockTicks += 1 + dataTicksAccessSeq32(_stmAddr);              \
         }                                                                  \
         count++;                                                           \
         address += 4;                                                      \
@@ -2077,11 +2074,11 @@ static INSN_REGPARM void arm7F6(uint32_t opcode) { LDR_PREINC_WB(OFFSET_ROR, OP_
         uint32_t _stmAddr = address;                                       \
         CPUWriteMemory(_stmAddr, reg[(num)].I);                            \
         if (!count) {                                                      \
-            clockTicks += 1 + dataTicksAccess32(_stmAddr);                 \
+            armClockTicks += 1 + dataTicksAccess32(_stmAddr);                 \
         } else if ((_stmAddr >> 24) != ((_stmAddr - 4) >> 24)) {           \
-            clockTicks += 1 + dataTicksAccess32(_stmAddr);                 \
+            armClockTicks += 1 + dataTicksAccess32(_stmAddr);                 \
         } else {                                                           \
-            clockTicks += 1 + dataTicksAccessSeq32(_stmAddr);              \
+            armClockTicks += 1 + dataTicksAccessSeq32(_stmAddr);              \
         }                                                                  \
         reg[base].I = temp;                                                \
         count++;                                                           \
@@ -2092,13 +2089,13 @@ static INSN_REGPARM void arm7F6(uint32_t opcode) { LDR_PREINC_WB(OFFSET_ROR, OP_
         uint32_t _ldmAddr = address;                                       \
         reg[(num)].I = CPUReadMemory(_ldmAddr);                            \
         if (!count) {                                                      \
-            clockTicks += 1 + dataTicksAccess32(_ldmAddr);                 \
+            armClockTicks += 1 + dataTicksAccess32(_ldmAddr);                 \
         } else if ((_ldmAddr >> 24) != ((_ldmAddr - 4) >> 24)) {           \
             /* crossing memory region: access becomes non-sequential */    \
-            clockTicks += busPrefetchAbortStall(_ldmAddr, clockTicks);     \
-            clockTicks += 1 + dataTicksAccess32(_ldmAddr);                 \
+            armClockTicks += busPrefetchAbortStall(_ldmAddr, armClockTicks);     \
+            armClockTicks += 1 + dataTicksAccess32(_ldmAddr);                 \
         } else {                                                           \
-            clockTicks += 1 + dataTicksAccessSeq32(_ldmAddr);              \
+            armClockTicks += 1 + dataTicksAccessSeq32(_ldmAddr);              \
         }                                                                  \
         count++;                                                           \
         address += 4;                                                      \
@@ -2146,11 +2143,11 @@ static INSN_REGPARM void arm7F6(uint32_t opcode) { LDR_PREINC_WB(OFFSET_ROR, OP_
         uint32_t _stmPCAddr = address;                                     \
         CPUWriteMemory(_stmPCAddr, reg[15].I + 4);                         \
         if (!count) {                                                      \
-            clockTicks += 1 + dataTicksAccess32(_stmPCAddr);               \
+            armClockTicks += 1 + dataTicksAccess32(_stmPCAddr);               \
         } else if ((_stmPCAddr >> 24) != ((_stmPCAddr - 4) >> 24)) {       \
-            clockTicks += 1 + dataTicksAccess32(_stmPCAddr);               \
+            armClockTicks += 1 + dataTicksAccess32(_stmPCAddr);               \
         } else {                                                           \
-            clockTicks += 1 + dataTicksAccessSeq32(_stmPCAddr);            \
+            armClockTicks += 1 + dataTicksAccessSeq32(_stmPCAddr);            \
         }                                                                  \
         count++;                                                           \
     }
@@ -2159,11 +2156,11 @@ static INSN_REGPARM void arm7F6(uint32_t opcode) { LDR_PREINC_WB(OFFSET_ROR, OP_
         uint32_t _stmPCAddr = address;                                     \
         CPUWriteMemory(_stmPCAddr, reg[15].I + 4);                         \
         if (!count) {                                                      \
-            clockTicks += 1 + dataTicksAccess32(_stmPCAddr);               \
+            armClockTicks += 1 + dataTicksAccess32(_stmPCAddr);               \
         } else if ((_stmPCAddr >> 24) != ((_stmPCAddr - 4) >> 24)) {       \
-            clockTicks += 1 + dataTicksAccess32(_stmPCAddr);               \
+            armClockTicks += 1 + dataTicksAccess32(_stmPCAddr);               \
         } else {                                                           \
-            clockTicks += 1 + dataTicksAccessSeq32(_stmPCAddr);            \
+            armClockTicks += 1 + dataTicksAccessSeq32(_stmPCAddr);            \
         }                                                                  \
         reg[base].I = temp;                                                \
         count++;                                                           \
@@ -2223,11 +2220,11 @@ static INSN_REGPARM void arm7F6(uint32_t opcode) { LDR_PREINC_WB(OFFSET_ROR, OP_
         /* aligned); bit 0 is ignored, no state exchange.              */ \
         reg[15].I = CPUReadMemory(_ldmPCAddr) & 0xFFFFFFFE;                \
         if (!count) {                                                      \
-            clockTicks += 1 + dataTicksAccess32(_ldmPCAddr);               \
+            armClockTicks += 1 + dataTicksAccess32(_ldmPCAddr);               \
         } else if ((_ldmPCAddr >> 24) != ((_ldmPCAddr - 4) >> 24)) {       \
-            clockTicks += 1 + dataTicksAccess32(_ldmPCAddr);               \
+            armClockTicks += 1 + dataTicksAccess32(_ldmPCAddr);               \
         } else {                                                           \
-            clockTicks += 1 + dataTicksAccessSeq32(_ldmPCAddr);            \
+            armClockTicks += 1 + dataTicksAccessSeq32(_ldmPCAddr);            \
         }                                                                  \
         count++;                                                           \
     }                                                                      \
@@ -2235,7 +2232,7 @@ static INSN_REGPARM void arm7F6(uint32_t opcode) { LDR_PREINC_WB(OFFSET_ROR, OP_
         armNextPC = reg[15].I;                                             \
         reg[15].I += 4;                                                    \
         ARM_PREFETCH;                                                      \
-        clockTicks += 1 + codeTicksAccessSeq32(armNextPC);                 \
+        armClockTicks += 1 + codeTicksAccessSeq32(armNextPC);                 \
     }
 #define STM_ALL_2        \
     STM_LOW(STM_REG);    \
@@ -2254,11 +2251,11 @@ static INSN_REGPARM void arm7F6(uint32_t opcode) { LDR_PREINC_WB(OFFSET_ROR, OP_
         /* aligned); bit 0 is ignored, no state exchange.              */ \
         reg[15].I = CPUReadMemory(_ldmPCAddr) & 0xFFFFFFFE;                \
         if (!count) {                                                      \
-            clockTicks += 1 + dataTicksAccess32(_ldmPCAddr);               \
+            armClockTicks += 1 + dataTicksAccess32(_ldmPCAddr);               \
         } else if ((_ldmPCAddr >> 24) != ((_ldmPCAddr - 4) >> 24)) {       \
-            clockTicks += 1 + dataTicksAccess32(_ldmPCAddr);               \
+            armClockTicks += 1 + dataTicksAccess32(_ldmPCAddr);               \
         } else {                                                           \
-            clockTicks += 1 + dataTicksAccessSeq32(_ldmPCAddr);            \
+            armClockTicks += 1 + dataTicksAccessSeq32(_ldmPCAddr);            \
         }                                                                  \
         count++;                                                           \
     } else {                                                               \
@@ -2276,7 +2273,7 @@ static INSN_REGPARM void arm7F6(uint32_t opcode) { LDR_PREINC_WB(OFFSET_ROR, OP_
             reg[15].I = armNextPC + 2;                     \
             THUMB_PREFETCH;                                \
         }                                                  \
-        clockTicks += 1 + codeTicksAccessSeq32(armNextPC); \
+        armClockTicks += 1 + codeTicksAccessSeq32(armNextPC); \
     }
 
 // Final tick accounting for STM/LDM. `address` is one past the last
@@ -2286,21 +2283,21 @@ static INSN_REGPARM void arm7F6(uint32_t opcode) { LDR_PREINC_WB(OFFSET_ROR, OP_
 // keeps the legacy cost: the pipeline refill dominates.
 #define STM_FINISH                                                         \
     {                                                                      \
-        int _pure = clockTicks + 1;                                        \
+        int _pure = armClockTicks + 1;                                        \
         uint32_t _fr = ((address - 4 * count) >> 24) & 15;                 \
         uint32_t _lr = ((address - 4) >> 24) & 15;                         \
-        clockTicks += 1 + codeTicksAccess32(armNextPC);                    \
-        clockTicks = busPrefetchRomFloor(clockTicks, _pure, 2,             \
+        armClockTicks += 1 + codeTicksAccess32(armNextPC);                    \
+        armClockTicks = busPrefetchRomFloor(armClockTicks, _pure, 2,             \
                                          count == 0 || _fr < 0x02          \
                                              || _lr >= 0x08);              \
     }
 #define LDM_FINISH                                                         \
     {                                                                      \
-        int _pure = clockTicks + 2;                                        \
+        int _pure = armClockTicks + 2;                                        \
         uint32_t _fr = ((address - 4 * count) >> 24) & 15;                 \
         uint32_t _lr = ((address - 4) >> 24) & 15;                         \
-        clockTicks += 2 + codeTicksAccess32(armNextPC);                    \
-        clockTicks = busPrefetchRomFloor(clockTicks, _pure, 2,             \
+        armClockTicks += 2 + codeTicksAccess32(armNextPC);                    \
+        armClockTicks = busPrefetchRomFloor(armClockTicks, _pure, 2,             \
                                          count == 0                        \
                                              || (opcode & (1U << 15)) != 0 \
                                              || _fr < 0x02                 \
@@ -2308,7 +2305,7 @@ static INSN_REGPARM void arm7F6(uint32_t opcode) { LDR_PREINC_WB(OFFSET_ROR, OP_
     }
 
 // STMDA Rn, {Rlist}
-static INSN_REGPARM void arm800(uint32_t opcode)
+INSN_REGPARM void GBA::arm800(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2321,7 +2318,7 @@ static INSN_REGPARM void arm800(uint32_t opcode)
 }
 
 // LDMDA Rn, {Rlist}
-static INSN_REGPARM void arm810(uint32_t opcode)
+INSN_REGPARM void GBA::arm810(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2334,7 +2331,7 @@ static INSN_REGPARM void arm810(uint32_t opcode)
 }
 
 // STMDA Rn!, {Rlist}
-static INSN_REGPARM void arm820(uint32_t opcode)
+INSN_REGPARM void GBA::arm820(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2347,7 +2344,7 @@ static INSN_REGPARM void arm820(uint32_t opcode)
 }
 
 // LDMDA Rn!, {Rlist}
-static INSN_REGPARM void arm830(uint32_t opcode)
+INSN_REGPARM void GBA::arm830(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2362,7 +2359,7 @@ static INSN_REGPARM void arm830(uint32_t opcode)
 }
 
 // STMDA Rn, {Rlist}^
-static INSN_REGPARM void arm840(uint32_t opcode)
+INSN_REGPARM void GBA::arm840(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2375,7 +2372,7 @@ static INSN_REGPARM void arm840(uint32_t opcode)
 }
 
 // LDMDA Rn, {Rlist}^
-static INSN_REGPARM void arm850(uint32_t opcode)
+INSN_REGPARM void GBA::arm850(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2389,7 +2386,7 @@ static INSN_REGPARM void arm850(uint32_t opcode)
 }
 
 // STMDA Rn!, {Rlist}^
-static INSN_REGPARM void arm860(uint32_t opcode)
+INSN_REGPARM void GBA::arm860(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2402,7 +2399,7 @@ static INSN_REGPARM void arm860(uint32_t opcode)
 }
 
 // LDMDA Rn!, {Rlist}^
-static INSN_REGPARM void arm870(uint32_t opcode)
+INSN_REGPARM void GBA::arm870(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2418,7 +2415,7 @@ static INSN_REGPARM void arm870(uint32_t opcode)
 }
 
 // STMIA Rn, {Rlist}
-static INSN_REGPARM void arm880(uint32_t opcode)
+INSN_REGPARM void GBA::arm880(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2430,7 +2427,7 @@ static INSN_REGPARM void arm880(uint32_t opcode)
 }
 
 // LDMIA Rn, {Rlist}
-static INSN_REGPARM void arm890(uint32_t opcode)
+INSN_REGPARM void GBA::arm890(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2442,7 +2439,7 @@ static INSN_REGPARM void arm890(uint32_t opcode)
 }
 
 // STMIA Rn!, {Rlist}
-static INSN_REGPARM void arm8A0(uint32_t opcode)
+INSN_REGPARM void GBA::arm8A0(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2455,7 +2452,7 @@ static INSN_REGPARM void arm8A0(uint32_t opcode)
 }
 
 // LDMIA Rn!, {Rlist}
-static INSN_REGPARM void arm8B0(uint32_t opcode)
+INSN_REGPARM void GBA::arm8B0(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2470,7 +2467,7 @@ static INSN_REGPARM void arm8B0(uint32_t opcode)
 }
 
 // STMIA Rn, {Rlist}^
-static INSN_REGPARM void arm8C0(uint32_t opcode)
+INSN_REGPARM void GBA::arm8C0(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2482,7 +2479,7 @@ static INSN_REGPARM void arm8C0(uint32_t opcode)
 }
 
 // LDMIA Rn, {Rlist}^
-static INSN_REGPARM void arm8D0(uint32_t opcode)
+INSN_REGPARM void GBA::arm8D0(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2495,7 +2492,7 @@ static INSN_REGPARM void arm8D0(uint32_t opcode)
 }
 
 // STMIA Rn!, {Rlist}^
-static INSN_REGPARM void arm8E0(uint32_t opcode)
+INSN_REGPARM void GBA::arm8E0(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2508,7 +2505,7 @@ static INSN_REGPARM void arm8E0(uint32_t opcode)
 }
 
 // LDMIA Rn!, {Rlist}^
-static INSN_REGPARM void arm8F0(uint32_t opcode)
+INSN_REGPARM void GBA::arm8F0(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2524,7 +2521,7 @@ static INSN_REGPARM void arm8F0(uint32_t opcode)
 }
 
 // STMDB Rn, {Rlist}
-static INSN_REGPARM void arm900(uint32_t opcode)
+INSN_REGPARM void GBA::arm900(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2537,7 +2534,7 @@ static INSN_REGPARM void arm900(uint32_t opcode)
 }
 
 // LDMDB Rn, {Rlist}
-static INSN_REGPARM void arm910(uint32_t opcode)
+INSN_REGPARM void GBA::arm910(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2550,7 +2547,7 @@ static INSN_REGPARM void arm910(uint32_t opcode)
 }
 
 // STMDB Rn!, {Rlist}
-static INSN_REGPARM void arm920(uint32_t opcode)
+INSN_REGPARM void GBA::arm920(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2563,7 +2560,7 @@ static INSN_REGPARM void arm920(uint32_t opcode)
 }
 
 // LDMDB Rn!, {Rlist}
-static INSN_REGPARM void arm930(uint32_t opcode)
+INSN_REGPARM void GBA::arm930(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2578,7 +2575,7 @@ static INSN_REGPARM void arm930(uint32_t opcode)
 }
 
 // STMDB Rn, {Rlist}^
-static INSN_REGPARM void arm940(uint32_t opcode)
+INSN_REGPARM void GBA::arm940(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2591,7 +2588,7 @@ static INSN_REGPARM void arm940(uint32_t opcode)
 }
 
 // LDMDB Rn, {Rlist}^
-static INSN_REGPARM void arm950(uint32_t opcode)
+INSN_REGPARM void GBA::arm950(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2605,7 +2602,7 @@ static INSN_REGPARM void arm950(uint32_t opcode)
 }
 
 // STMDB Rn!, {Rlist}^
-static INSN_REGPARM void arm960(uint32_t opcode)
+INSN_REGPARM void GBA::arm960(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2618,7 +2615,7 @@ static INSN_REGPARM void arm960(uint32_t opcode)
 }
 
 // LDMDB Rn!, {Rlist}^
-static INSN_REGPARM void arm970(uint32_t opcode)
+INSN_REGPARM void GBA::arm970(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2634,7 +2631,7 @@ static INSN_REGPARM void arm970(uint32_t opcode)
 }
 
 // STMIB Rn, {Rlist}
-static INSN_REGPARM void arm980(uint32_t opcode)
+INSN_REGPARM void GBA::arm980(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2646,7 +2643,7 @@ static INSN_REGPARM void arm980(uint32_t opcode)
 }
 
 // LDMIB Rn, {Rlist}
-static INSN_REGPARM void arm990(uint32_t opcode)
+INSN_REGPARM void GBA::arm990(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2658,7 +2655,7 @@ static INSN_REGPARM void arm990(uint32_t opcode)
 }
 
 // STMIB Rn!, {Rlist}
-static INSN_REGPARM void arm9A0(uint32_t opcode)
+INSN_REGPARM void GBA::arm9A0(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2671,7 +2668,7 @@ static INSN_REGPARM void arm9A0(uint32_t opcode)
 }
 
 // LDMIB Rn!, {Rlist}
-static INSN_REGPARM void arm9B0(uint32_t opcode)
+INSN_REGPARM void GBA::arm9B0(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2686,7 +2683,7 @@ static INSN_REGPARM void arm9B0(uint32_t opcode)
 }
 
 // STMIB Rn, {Rlist}^
-static INSN_REGPARM void arm9C0(uint32_t opcode)
+INSN_REGPARM void GBA::arm9C0(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2698,7 +2695,7 @@ static INSN_REGPARM void arm9C0(uint32_t opcode)
 }
 
 // LDMIB Rn, {Rlist}^
-static INSN_REGPARM void arm9D0(uint32_t opcode)
+INSN_REGPARM void GBA::arm9D0(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2711,7 +2708,7 @@ static INSN_REGPARM void arm9D0(uint32_t opcode)
 }
 
 // STMIB Rn!, {Rlist}^
-static INSN_REGPARM void arm9E0(uint32_t opcode)
+INSN_REGPARM void GBA::arm9E0(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2724,7 +2721,7 @@ static INSN_REGPARM void arm9E0(uint32_t opcode)
 }
 
 // LDMIB Rn!, {Rlist}^
-static INSN_REGPARM void arm9F0(uint32_t opcode)
+INSN_REGPARM void GBA::arm9F0(uint32_t opcode)
 {
     if (busPrefetchCount == 0)
         busPrefetch = busPrefetchEnable;
@@ -2742,20 +2739,20 @@ static INSN_REGPARM void arm9F0(uint32_t opcode)
 // B/BL/SWI and (unimplemented) coproc support ////////////////////////////
 
 // B <offset>
-static INSN_REGPARM void armA00(uint32_t opcode)
+INSN_REGPARM void GBA::armA00(uint32_t opcode)
 {
     int32_t offset = ((int32_t)(opcode & 0x00FFFFFF) << 8) >> 6;
     reg[15].I += offset;
     armNextPC = reg[15].I;
     reg[15].I += 4;
     ARM_PREFETCH;
-    clockTicks = (codeTicksAccessSeq32(armNextPC) * 2) + codeTicksAccess32(armNextPC) + 3;
+    armClockTicks = (codeTicksAccessSeq32(armNextPC) * 2) + codeTicksAccess32(armNextPC) + 3;
     busPrefetchCount = 0;
     busPrefetchFrac = 0;
 }
 
 // BL <offset>
-static INSN_REGPARM void armB00(uint32_t opcode)
+INSN_REGPARM void GBA::armB00(uint32_t opcode)
 {
     int32_t offset = ((int32_t)(opcode & 0x00FFFFFF) << 8) >> 6;
     reg[14].I = reg[15].I - 4;
@@ -2763,21 +2760,21 @@ static INSN_REGPARM void armB00(uint32_t opcode)
     armNextPC = reg[15].I;
     reg[15].I += 4;
     ARM_PREFETCH;
-    clockTicks = (codeTicksAccessSeq32(armNextPC) * 2) + codeTicksAccess32(armNextPC) + 3;
+    armClockTicks = (codeTicksAccessSeq32(armNextPC) * 2) + codeTicksAccess32(armNextPC) + 3;
     busPrefetchCount = 0;
     busPrefetchFrac = 0;
 }
 
 #ifdef GP_SUPPORT
 // MRC
-static INSN_REGPARM void armE01(uint32_t opcode)
+INSN_REGPARM void GBA::armE01(uint32_t opcode)
 {
 }
 #else
 #define armE01 armUnknownInsn
 #endif
 
-static INSN_REGPARM void armE80(uint32_t opcode)
+INSN_REGPARM void GBA::armE80(uint32_t opcode)
 {
     if ((opcode & 0xFFFC0000) == (0xEE800000)) {
 #ifdef GBA_LOGGING
@@ -2791,14 +2788,14 @@ static INSN_REGPARM void armE80(uint32_t opcode)
 }
 
 // SWI <comment>
-static INSN_REGPARM void armF00(uint32_t opcode)
+INSN_REGPARM void GBA::armF00(uint32_t opcode)
 {
     // SWI is 2S+1N with the pipeline refill at the exception vector
     // (0x08, BIOS: 32-bit bus, zero waits -> 3 cycles total), NOT at the
     // caller's region. Charging the refill at armNextPC added the
     // caller's ROM waitstates to every SWI (the suite's "CpuSet"
     // ARM-caller timing tests, +8..+11 vs hardware, waitstate-scaled).
-    clockTicks = 3;
+    armClockTicks = 3;
     busPrefetchCount = 0;
     busPrefetchFrac = 0;
     CPUSoftwareInterrupt(opcode & 0x00FFFFFF);
@@ -2806,7 +2803,7 @@ static INSN_REGPARM void armF00(uint32_t opcode)
 
 // Instruction table //////////////////////////////////////////////////////
 
-typedef INSN_REGPARM void (*insnfunc_t)(uint32_t opcode);
+typedef void (GBA::*insnfunc_t)(uint32_t opcode);
 #define REP16(insn)                                 \
     insn, insn, insn, insn, insn, insn, insn, insn, \
         insn, insn, insn, insn, insn, insn, insn, insn
@@ -2816,192 +2813,192 @@ typedef INSN_REGPARM void (*insnfunc_t)(uint32_t opcode);
         REP16(insn), REP16(insn), REP16(insn), REP16(insn), \
         REP16(insn), REP16(insn), REP16(insn), REP16(insn), \
         REP16(insn), REP16(insn), REP16(insn), REP16(insn)
-#define arm_UI armUnknownInsn
+#define arm_UI &GBA::armUnknownInsn
 #ifdef VBAM_ENABLE_DEBUGGER
-#define arm_BP armBreakpoint
+#define arm_BP &GBA::armBreakpoint
 #else
-#define arm_BP armUnknownInsn
+#define arm_BP &GBA::armUnknownInsn
 #endif
-static insnfunc_t armInsnTable[4096] = {
-    arm000, arm001, arm002, arm003, arm004, arm005, arm006, arm007, // 000
-    arm000, arm009, arm002, arm00B, arm004, arm_UI, arm006, arm_UI, // 008
-    arm010, arm011, arm012, arm013, arm014, arm015, arm016, arm017, // 010
-    arm010, arm019, arm012, arm01B, arm014, arm01D, arm016, arm01F, // 018
-    arm020, arm021, arm022, arm023, arm024, arm025, arm026, arm027, // 020
-    arm020, arm029, arm022, arm_UI, arm024, arm_UI, arm026, arm_UI, // 028
-    arm030, arm031, arm032, arm033, arm034, arm035, arm036, arm037, // 030
-    arm030, arm039, arm032, arm_UI, arm034, arm01D, arm036, arm01F, // 038
-    arm040, arm041, arm042, arm043, arm044, arm045, arm046, arm047, // 040
-    arm040, arm_UI, arm042, arm04B, arm044, arm_UI, arm046, arm_UI, // 048
-    arm050, arm051, arm052, arm053, arm054, arm055, arm056, arm057, // 050
-    arm050, arm_UI, arm052, arm05B, arm054, arm05D, arm056, arm05F, // 058
-    arm060, arm061, arm062, arm063, arm064, arm065, arm066, arm067, // 060
-    arm060, arm_UI, arm062, arm_UI, arm064, arm_UI, arm066, arm_UI, // 068
-    arm070, arm071, arm072, arm073, arm074, arm075, arm076, arm077, // 070
-    arm070, arm_UI, arm072, arm_UI, arm074, arm05D, arm076, arm05F, // 078
-    arm080, arm081, arm082, arm083, arm084, arm085, arm086, arm087, // 080
-    arm080, arm089, arm082, arm08B, arm084, arm_UI, arm086, arm_UI, // 088
-    arm090, arm091, arm092, arm093, arm094, arm095, arm096, arm097, // 090
-    arm090, arm099, arm092, arm09B, arm094, arm09D, arm096, arm09F, // 098
-    arm0A0, arm0A1, arm0A2, arm0A3, arm0A4, arm0A5, arm0A6, arm0A7, // 0A0
-    arm0A0, arm0A9, arm0A2, arm_UI, arm0A4, arm_UI, arm0A6, arm_UI, // 0A8
-    arm0B0, arm0B1, arm0B2, arm0B3, arm0B4, arm0B5, arm0B6, arm0B7, // 0B0
-    arm0B0, arm0B9, arm0B2, arm_UI, arm0B4, arm09D, arm0B6, arm09F, // 0B8
-    arm0C0, arm0C1, arm0C2, arm0C3, arm0C4, arm0C5, arm0C6, arm0C7, // 0C0
-    arm0C0, arm0C9, arm0C2, arm0CB, arm0C4, arm_UI, arm0C6, arm_UI, // 0C8
-    arm0D0, arm0D1, arm0D2, arm0D3, arm0D4, arm0D5, arm0D6, arm0D7, // 0D0
-    arm0D0, arm0D9, arm0D2, arm0DB, arm0D4, arm0DD, arm0D6, arm0DF, // 0D8
-    arm0E0, arm0E1, arm0E2, arm0E3, arm0E4, arm0E5, arm0E6, arm0E7, // 0E0
-    arm0E0, arm0E9, arm0E2, arm0CB, arm0E4, arm_UI, arm0E6, arm_UI, // 0E8
-    arm0F0, arm0F1, arm0F2, arm0F3, arm0F4, arm0F5, arm0F6, arm0F7, // 0F0
-    arm0F0, arm0F9, arm0F2, arm0DB, arm0F4, arm0DD, arm0F6, arm0DF, // 0F8
+static const insnfunc_t armInsnTable[4096] = {
+    &GBA::arm000, &GBA::arm001, &GBA::arm002, &GBA::arm003, &GBA::arm004, &GBA::arm005, &GBA::arm006, &GBA::arm007, // 000
+    &GBA::arm000, &GBA::arm009, &GBA::arm002, &GBA::arm00B, &GBA::arm004, arm_UI, &GBA::arm006, arm_UI, // 008
+    &GBA::arm010, &GBA::arm011, &GBA::arm012, &GBA::arm013, &GBA::arm014, &GBA::arm015, &GBA::arm016, &GBA::arm017, // 010
+    &GBA::arm010, &GBA::arm019, &GBA::arm012, &GBA::arm01B, &GBA::arm014, &GBA::arm01D, &GBA::arm016, &GBA::arm01F, // 018
+    &GBA::arm020, &GBA::arm021, &GBA::arm022, &GBA::arm023, &GBA::arm024, &GBA::arm025, &GBA::arm026, &GBA::arm027, // 020
+    &GBA::arm020, &GBA::arm029, &GBA::arm022, arm_UI, &GBA::arm024, arm_UI, &GBA::arm026, arm_UI, // 028
+    &GBA::arm030, &GBA::arm031, &GBA::arm032, &GBA::arm033, &GBA::arm034, &GBA::arm035, &GBA::arm036, &GBA::arm037, // 030
+    &GBA::arm030, &GBA::arm039, &GBA::arm032, arm_UI, &GBA::arm034, &GBA::arm01D, &GBA::arm036, &GBA::arm01F, // 038
+    &GBA::arm040, &GBA::arm041, &GBA::arm042, &GBA::arm043, &GBA::arm044, &GBA::arm045, &GBA::arm046, &GBA::arm047, // 040
+    &GBA::arm040, arm_UI, &GBA::arm042, &GBA::arm04B, &GBA::arm044, arm_UI, &GBA::arm046, arm_UI, // 048
+    &GBA::arm050, &GBA::arm051, &GBA::arm052, &GBA::arm053, &GBA::arm054, &GBA::arm055, &GBA::arm056, &GBA::arm057, // 050
+    &GBA::arm050, arm_UI, &GBA::arm052, &GBA::arm05B, &GBA::arm054, &GBA::arm05D, &GBA::arm056, &GBA::arm05F, // 058
+    &GBA::arm060, &GBA::arm061, &GBA::arm062, &GBA::arm063, &GBA::arm064, &GBA::arm065, &GBA::arm066, &GBA::arm067, // 060
+    &GBA::arm060, arm_UI, &GBA::arm062, arm_UI, &GBA::arm064, arm_UI, &GBA::arm066, arm_UI, // 068
+    &GBA::arm070, &GBA::arm071, &GBA::arm072, &GBA::arm073, &GBA::arm074, &GBA::arm075, &GBA::arm076, &GBA::arm077, // 070
+    &GBA::arm070, arm_UI, &GBA::arm072, arm_UI, &GBA::arm074, &GBA::arm05D, &GBA::arm076, &GBA::arm05F, // 078
+    &GBA::arm080, &GBA::arm081, &GBA::arm082, &GBA::arm083, &GBA::arm084, &GBA::arm085, &GBA::arm086, &GBA::arm087, // 080
+    &GBA::arm080, &GBA::arm089, &GBA::arm082, &GBA::arm08B, &GBA::arm084, arm_UI, &GBA::arm086, arm_UI, // 088
+    &GBA::arm090, &GBA::arm091, &GBA::arm092, &GBA::arm093, &GBA::arm094, &GBA::arm095, &GBA::arm096, &GBA::arm097, // 090
+    &GBA::arm090, &GBA::arm099, &GBA::arm092, &GBA::arm09B, &GBA::arm094, &GBA::arm09D, &GBA::arm096, &GBA::arm09F, // 098
+    &GBA::arm0A0, &GBA::arm0A1, &GBA::arm0A2, &GBA::arm0A3, &GBA::arm0A4, &GBA::arm0A5, &GBA::arm0A6, &GBA::arm0A7, // 0A0
+    &GBA::arm0A0, &GBA::arm0A9, &GBA::arm0A2, arm_UI, &GBA::arm0A4, arm_UI, &GBA::arm0A6, arm_UI, // 0A8
+    &GBA::arm0B0, &GBA::arm0B1, &GBA::arm0B2, &GBA::arm0B3, &GBA::arm0B4, &GBA::arm0B5, &GBA::arm0B6, &GBA::arm0B7, // 0B0
+    &GBA::arm0B0, &GBA::arm0B9, &GBA::arm0B2, arm_UI, &GBA::arm0B4, &GBA::arm09D, &GBA::arm0B6, &GBA::arm09F, // 0B8
+    &GBA::arm0C0, &GBA::arm0C1, &GBA::arm0C2, &GBA::arm0C3, &GBA::arm0C4, &GBA::arm0C5, &GBA::arm0C6, &GBA::arm0C7, // 0C0
+    &GBA::arm0C0, &GBA::arm0C9, &GBA::arm0C2, &GBA::arm0CB, &GBA::arm0C4, arm_UI, &GBA::arm0C6, arm_UI, // 0C8
+    &GBA::arm0D0, &GBA::arm0D1, &GBA::arm0D2, &GBA::arm0D3, &GBA::arm0D4, &GBA::arm0D5, &GBA::arm0D6, &GBA::arm0D7, // 0D0
+    &GBA::arm0D0, &GBA::arm0D9, &GBA::arm0D2, &GBA::arm0DB, &GBA::arm0D4, &GBA::arm0DD, &GBA::arm0D6, &GBA::arm0DF, // 0D8
+    &GBA::arm0E0, &GBA::arm0E1, &GBA::arm0E2, &GBA::arm0E3, &GBA::arm0E4, &GBA::arm0E5, &GBA::arm0E6, &GBA::arm0E7, // 0E0
+    &GBA::arm0E0, &GBA::arm0E9, &GBA::arm0E2, &GBA::arm0CB, &GBA::arm0E4, arm_UI, &GBA::arm0E6, arm_UI, // 0E8
+    &GBA::arm0F0, &GBA::arm0F1, &GBA::arm0F2, &GBA::arm0F3, &GBA::arm0F4, &GBA::arm0F5, &GBA::arm0F6, &GBA::arm0F7, // 0F0
+    &GBA::arm0F0, &GBA::arm0F9, &GBA::arm0F2, &GBA::arm0DB, &GBA::arm0F4, &GBA::arm0DD, &GBA::arm0F6, &GBA::arm0DF, // 0F8
 
-    arm100, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, // 100
-    arm_UI, arm109, arm_UI, arm10B, arm_UI, arm_UI, arm_UI, arm_UI, // 108
-    arm110, arm111, arm112, arm113, arm114, arm115, arm116, arm117, // 110
-    arm110, arm_UI, arm112, arm11B, arm114, arm11D, arm116, arm11F, // 118
-    arm120, arm121, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_BP, // 120
-    arm_UI, arm_UI, arm_UI, arm12B, arm_UI, arm_UI, arm_UI, arm_UI, // 128
-    arm130, arm131, arm132, arm133, arm134, arm135, arm136, arm137, // 130
-    arm130, arm_UI, arm132, arm13B, arm134, arm13D, arm136, arm13F, // 138
-    arm140, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, // 140
-    arm_UI, arm149, arm_UI, arm14B, arm_UI, arm_UI, arm_UI, arm_UI, // 148
-    arm150, arm151, arm152, arm153, arm154, arm155, arm156, arm157, // 150
-    arm150, arm_UI, arm152, arm15B, arm154, arm15D, arm156, arm15F, // 158
-    arm160, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, // 160
-    arm_UI, arm_UI, arm_UI, arm16B, arm_UI, arm_UI, arm_UI, arm_UI, // 168
-    arm170, arm171, arm172, arm173, arm174, arm175, arm176, arm177, // 170
-    arm170, arm_UI, arm172, arm17B, arm174, arm17D, arm176, arm17F, // 178
-    arm180, arm181, arm182, arm183, arm184, arm185, arm186, arm187, // 180
-    arm180, arm_UI, arm182, arm18B, arm184, arm_UI, arm186, arm_UI, // 188
-    arm190, arm191, arm192, arm193, arm194, arm195, arm196, arm197, // 190
-    arm190, arm_UI, arm192, arm19B, arm194, arm19D, arm196, arm19F, // 198
-    arm1A0, arm1A1, arm1A2, arm1A3, arm1A4, arm1A5, arm1A6, arm1A7, // 1A0
-    arm1A0, arm_UI, arm1A2, arm1AB, arm1A4, arm_UI, arm1A6, arm_UI, // 1A8
-    arm1B0, arm1B1, arm1B2, arm1B3, arm1B4, arm1B5, arm1B6, arm1B7, // 1B0
-    arm1B0, arm_UI, arm1B2, arm1BB, arm1B4, arm1BD, arm1B6, arm1BF, // 1B8
-    arm1C0, arm1C1, arm1C2, arm1C3, arm1C4, arm1C5, arm1C6, arm1C7, // 1C0
-    arm1C0, arm_UI, arm1C2, arm1CB, arm1C4, arm_UI, arm1C6, arm_UI, // 1C8
-    arm1D0, arm1D1, arm1D2, arm1D3, arm1D4, arm1D5, arm1D6, arm1D7, // 1D0
-    arm1D0, arm_UI, arm1D2, arm1DB, arm1D4, arm1DD, arm1D6, arm1DF, // 1D8
-    arm1E0, arm1E1, arm1E2, arm1E3, arm1E4, arm1E5, arm1E6, arm1E7, // 1E0
-    arm1E0, arm_UI, arm1E2, arm1EB, arm1E4, arm_UI, arm1E6, arm_UI, // 1E8
-    arm1F0, arm1F1, arm1F2, arm1F3, arm1F4, arm1F5, arm1F6, arm1F7, // 1F0
-    arm1F0, arm_UI, arm1F2, arm1FB, arm1F4, arm1FD, arm1F6, arm1FF, // 1F8
+    &GBA::arm100, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, // 100
+    arm_UI, &GBA::arm109, arm_UI, &GBA::arm10B, arm_UI, arm_UI, arm_UI, arm_UI, // 108
+    &GBA::arm110, &GBA::arm111, &GBA::arm112, &GBA::arm113, &GBA::arm114, &GBA::arm115, &GBA::arm116, &GBA::arm117, // 110
+    &GBA::arm110, arm_UI, &GBA::arm112, &GBA::arm11B, &GBA::arm114, &GBA::arm11D, &GBA::arm116, &GBA::arm11F, // 118
+    &GBA::arm120, &GBA::arm121, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_BP, // 120
+    arm_UI, arm_UI, arm_UI, &GBA::arm12B, arm_UI, arm_UI, arm_UI, arm_UI, // 128
+    &GBA::arm130, &GBA::arm131, &GBA::arm132, &GBA::arm133, &GBA::arm134, &GBA::arm135, &GBA::arm136, &GBA::arm137, // 130
+    &GBA::arm130, arm_UI, &GBA::arm132, &GBA::arm13B, &GBA::arm134, &GBA::arm13D, &GBA::arm136, &GBA::arm13F, // 138
+    &GBA::arm140, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, // 140
+    arm_UI, &GBA::arm149, arm_UI, &GBA::arm14B, arm_UI, arm_UI, arm_UI, arm_UI, // 148
+    &GBA::arm150, &GBA::arm151, &GBA::arm152, &GBA::arm153, &GBA::arm154, &GBA::arm155, &GBA::arm156, &GBA::arm157, // 150
+    &GBA::arm150, arm_UI, &GBA::arm152, &GBA::arm15B, &GBA::arm154, &GBA::arm15D, &GBA::arm156, &GBA::arm15F, // 158
+    &GBA::arm160, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, // 160
+    arm_UI, arm_UI, arm_UI, &GBA::arm16B, arm_UI, arm_UI, arm_UI, arm_UI, // 168
+    &GBA::arm170, &GBA::arm171, &GBA::arm172, &GBA::arm173, &GBA::arm174, &GBA::arm175, &GBA::arm176, &GBA::arm177, // 170
+    &GBA::arm170, arm_UI, &GBA::arm172, &GBA::arm17B, &GBA::arm174, &GBA::arm17D, &GBA::arm176, &GBA::arm17F, // 178
+    &GBA::arm180, &GBA::arm181, &GBA::arm182, &GBA::arm183, &GBA::arm184, &GBA::arm185, &GBA::arm186, &GBA::arm187, // 180
+    &GBA::arm180, arm_UI, &GBA::arm182, &GBA::arm18B, &GBA::arm184, arm_UI, &GBA::arm186, arm_UI, // 188
+    &GBA::arm190, &GBA::arm191, &GBA::arm192, &GBA::arm193, &GBA::arm194, &GBA::arm195, &GBA::arm196, &GBA::arm197, // 190
+    &GBA::arm190, arm_UI, &GBA::arm192, &GBA::arm19B, &GBA::arm194, &GBA::arm19D, &GBA::arm196, &GBA::arm19F, // 198
+    &GBA::arm1A0, &GBA::arm1A1, &GBA::arm1A2, &GBA::arm1A3, &GBA::arm1A4, &GBA::arm1A5, &GBA::arm1A6, &GBA::arm1A7, // 1A0
+    &GBA::arm1A0, arm_UI, &GBA::arm1A2, &GBA::arm1AB, &GBA::arm1A4, arm_UI, &GBA::arm1A6, arm_UI, // 1A8
+    &GBA::arm1B0, &GBA::arm1B1, &GBA::arm1B2, &GBA::arm1B3, &GBA::arm1B4, &GBA::arm1B5, &GBA::arm1B6, &GBA::arm1B7, // 1B0
+    &GBA::arm1B0, arm_UI, &GBA::arm1B2, &GBA::arm1BB, &GBA::arm1B4, &GBA::arm1BD, &GBA::arm1B6, &GBA::arm1BF, // 1B8
+    &GBA::arm1C0, &GBA::arm1C1, &GBA::arm1C2, &GBA::arm1C3, &GBA::arm1C4, &GBA::arm1C5, &GBA::arm1C6, &GBA::arm1C7, // 1C0
+    &GBA::arm1C0, arm_UI, &GBA::arm1C2, &GBA::arm1CB, &GBA::arm1C4, arm_UI, &GBA::arm1C6, arm_UI, // 1C8
+    &GBA::arm1D0, &GBA::arm1D1, &GBA::arm1D2, &GBA::arm1D3, &GBA::arm1D4, &GBA::arm1D5, &GBA::arm1D6, &GBA::arm1D7, // 1D0
+    &GBA::arm1D0, arm_UI, &GBA::arm1D2, &GBA::arm1DB, &GBA::arm1D4, &GBA::arm1DD, &GBA::arm1D6, &GBA::arm1DF, // 1D8
+    &GBA::arm1E0, &GBA::arm1E1, &GBA::arm1E2, &GBA::arm1E3, &GBA::arm1E4, &GBA::arm1E5, &GBA::arm1E6, &GBA::arm1E7, // 1E0
+    &GBA::arm1E0, arm_UI, &GBA::arm1E2, &GBA::arm1EB, &GBA::arm1E4, arm_UI, &GBA::arm1E6, arm_UI, // 1E8
+    &GBA::arm1F0, &GBA::arm1F1, &GBA::arm1F2, &GBA::arm1F3, &GBA::arm1F4, &GBA::arm1F5, &GBA::arm1F6, &GBA::arm1F7, // 1F0
+    &GBA::arm1F0, arm_UI, &GBA::arm1F2, &GBA::arm1FB, &GBA::arm1F4, &GBA::arm1FD, &GBA::arm1F6, &GBA::arm1FF, // 1F8
 
-    REP16(arm200), REP16(arm210), REP16(arm220), REP16(arm230), // 200
-    REP16(arm240), REP16(arm250), REP16(arm260), REP16(arm270), // 240
-    REP16(arm280), REP16(arm290), REP16(arm2A0), REP16(arm2B0), // 280
-    REP16(arm2C0), REP16(arm2D0), REP16(arm2E0), REP16(arm2F0), // 2C0
-    REP16(arm_UI), REP16(arm310), REP16(arm320), REP16(arm330), // 300
-    REP16(arm_UI), REP16(arm350), REP16(arm360), REP16(arm370), // 340
-    REP16(arm380), REP16(arm390), REP16(arm3A0), REP16(arm3B0), // 380
-    REP16(arm3C0), REP16(arm3D0), REP16(arm3E0), REP16(arm3F0), // 3C0
+    REP16(&GBA::arm200), REP16(&GBA::arm210), REP16(&GBA::arm220), REP16(&GBA::arm230), // 200
+    REP16(&GBA::arm240), REP16(&GBA::arm250), REP16(&GBA::arm260), REP16(&GBA::arm270), // 240
+    REP16(&GBA::arm280), REP16(&GBA::arm290), REP16(&GBA::arm2A0), REP16(&GBA::arm2B0), // 280
+    REP16(&GBA::arm2C0), REP16(&GBA::arm2D0), REP16(&GBA::arm2E0), REP16(&GBA::arm2F0), // 2C0
+    REP16(arm_UI), REP16(&GBA::arm310), REP16(&GBA::arm320), REP16(&GBA::arm330), // 300
+    REP16(arm_UI), REP16(&GBA::arm350), REP16(&GBA::arm360), REP16(&GBA::arm370), // 340
+    REP16(&GBA::arm380), REP16(&GBA::arm390), REP16(&GBA::arm3A0), REP16(&GBA::arm3B0), // 380
+    REP16(&GBA::arm3C0), REP16(&GBA::arm3D0), REP16(&GBA::arm3E0), REP16(&GBA::arm3F0), // 3C0
 
-    REP16(arm400), REP16(arm410), REP16(arm400), REP16(arm410), // 400
-    REP16(arm440), REP16(arm450), REP16(arm440), REP16(arm450), // 440
-    REP16(arm480), REP16(arm490), REP16(arm480), REP16(arm490), // 480
-    REP16(arm4C0), REP16(arm4D0), REP16(arm4C0), REP16(arm4D0), // 4C0
-    REP16(arm500), REP16(arm510), REP16(arm520), REP16(arm530), // 500
-    REP16(arm540), REP16(arm550), REP16(arm560), REP16(arm570), // 540
-    REP16(arm580), REP16(arm590), REP16(arm5A0), REP16(arm5B0), // 580
-    REP16(arm5C0), REP16(arm5D0), REP16(arm5E0), REP16(arm5F0), // 5C0
+    REP16(&GBA::arm400), REP16(&GBA::arm410), REP16(&GBA::arm400), REP16(&GBA::arm410), // 400
+    REP16(&GBA::arm440), REP16(&GBA::arm450), REP16(&GBA::arm440), REP16(&GBA::arm450), // 440
+    REP16(&GBA::arm480), REP16(&GBA::arm490), REP16(&GBA::arm480), REP16(&GBA::arm490), // 480
+    REP16(&GBA::arm4C0), REP16(&GBA::arm4D0), REP16(&GBA::arm4C0), REP16(&GBA::arm4D0), // 4C0
+    REP16(&GBA::arm500), REP16(&GBA::arm510), REP16(&GBA::arm520), REP16(&GBA::arm530), // 500
+    REP16(&GBA::arm540), REP16(&GBA::arm550), REP16(&GBA::arm560), REP16(&GBA::arm570), // 540
+    REP16(&GBA::arm580), REP16(&GBA::arm590), REP16(&GBA::arm5A0), REP16(&GBA::arm5B0), // 580
+    REP16(&GBA::arm5C0), REP16(&GBA::arm5D0), REP16(&GBA::arm5E0), REP16(&GBA::arm5F0), // 5C0
 
-    arm600, arm_UI, arm602, arm_UI, arm604, arm_UI, arm606, arm_UI, // 600
-    arm600, arm_UI, arm602, arm_UI, arm604, arm_UI, arm606, arm_UI, // 608
-    arm610, arm_UI, arm612, arm_UI, arm614, arm_UI, arm616, arm_UI, // 610
-    arm610, arm_UI, arm612, arm_UI, arm614, arm_UI, arm616, arm_UI, // 618
-    arm600, arm_UI, arm602, arm_UI, arm604, arm_UI, arm606, arm_UI, // 620
-    arm600, arm_UI, arm602, arm_UI, arm604, arm_UI, arm606, arm_UI, // 628
-    arm610, arm_UI, arm612, arm_UI, arm614, arm_UI, arm616, arm_UI, // 630
-    arm610, arm_UI, arm612, arm_UI, arm614, arm_UI, arm616, arm_UI, // 638
-    arm640, arm_UI, arm642, arm_UI, arm644, arm_UI, arm646, arm_UI, // 640
-    arm640, arm_UI, arm642, arm_UI, arm644, arm_UI, arm646, arm_UI, // 648
-    arm650, arm_UI, arm652, arm_UI, arm654, arm_UI, arm656, arm_UI, // 650
-    arm650, arm_UI, arm652, arm_UI, arm654, arm_UI, arm656, arm_UI, // 658
-    arm640, arm_UI, arm642, arm_UI, arm644, arm_UI, arm646, arm_UI, // 660
-    arm640, arm_UI, arm642, arm_UI, arm644, arm_UI, arm646, arm_UI, // 668
-    arm650, arm_UI, arm652, arm_UI, arm654, arm_UI, arm656, arm_UI, // 670
-    arm650, arm_UI, arm652, arm_UI, arm654, arm_UI, arm656, arm_UI, // 678
-    arm680, arm_UI, arm682, arm_UI, arm684, arm_UI, arm686, arm_UI, // 680
-    arm680, arm_UI, arm682, arm_UI, arm684, arm_UI, arm686, arm_UI, // 688
-    arm690, arm_UI, arm692, arm_UI, arm694, arm_UI, arm696, arm_UI, // 690
-    arm690, arm_UI, arm692, arm_UI, arm694, arm_UI, arm696, arm_UI, // 698
-    arm680, arm_UI, arm682, arm_UI, arm684, arm_UI, arm686, arm_UI, // 6A0
-    arm680, arm_UI, arm682, arm_UI, arm684, arm_UI, arm686, arm_UI, // 6A8
-    arm690, arm_UI, arm692, arm_UI, arm694, arm_UI, arm696, arm_UI, // 6B0
-    arm690, arm_UI, arm692, arm_UI, arm694, arm_UI, arm696, arm_UI, // 6B8
-    arm6C0, arm_UI, arm6C2, arm_UI, arm6C4, arm_UI, arm6C6, arm_UI, // 6C0
-    arm6C0, arm_UI, arm6C2, arm_UI, arm6C4, arm_UI, arm6C6, arm_UI, // 6C8
-    arm6D0, arm_UI, arm6D2, arm_UI, arm6D4, arm_UI, arm6D6, arm_UI, // 6D0
-    arm6D0, arm_UI, arm6D2, arm_UI, arm6D4, arm_UI, arm6D6, arm_UI, // 6D8
-    arm6C0, arm_UI, arm6C2, arm_UI, arm6C4, arm_UI, arm6C6, arm_UI, // 6E0
-    arm6C0, arm_UI, arm6C2, arm_UI, arm6C4, arm_UI, arm6C6, arm_UI, // 6E8
-    arm6D0, arm_UI, arm6D2, arm_UI, arm6D4, arm_UI, arm6D6, arm_UI, // 6F0
-    arm6D0, arm_UI, arm6D2, arm_UI, arm6D4, arm_UI, arm6D6, arm_UI, // 6F8
+    &GBA::arm600, arm_UI, &GBA::arm602, arm_UI, &GBA::arm604, arm_UI, &GBA::arm606, arm_UI, // 600
+    &GBA::arm600, arm_UI, &GBA::arm602, arm_UI, &GBA::arm604, arm_UI, &GBA::arm606, arm_UI, // 608
+    &GBA::arm610, arm_UI, &GBA::arm612, arm_UI, &GBA::arm614, arm_UI, &GBA::arm616, arm_UI, // 610
+    &GBA::arm610, arm_UI, &GBA::arm612, arm_UI, &GBA::arm614, arm_UI, &GBA::arm616, arm_UI, // 618
+    &GBA::arm600, arm_UI, &GBA::arm602, arm_UI, &GBA::arm604, arm_UI, &GBA::arm606, arm_UI, // 620
+    &GBA::arm600, arm_UI, &GBA::arm602, arm_UI, &GBA::arm604, arm_UI, &GBA::arm606, arm_UI, // 628
+    &GBA::arm610, arm_UI, &GBA::arm612, arm_UI, &GBA::arm614, arm_UI, &GBA::arm616, arm_UI, // 630
+    &GBA::arm610, arm_UI, &GBA::arm612, arm_UI, &GBA::arm614, arm_UI, &GBA::arm616, arm_UI, // 638
+    &GBA::arm640, arm_UI, &GBA::arm642, arm_UI, &GBA::arm644, arm_UI, &GBA::arm646, arm_UI, // 640
+    &GBA::arm640, arm_UI, &GBA::arm642, arm_UI, &GBA::arm644, arm_UI, &GBA::arm646, arm_UI, // 648
+    &GBA::arm650, arm_UI, &GBA::arm652, arm_UI, &GBA::arm654, arm_UI, &GBA::arm656, arm_UI, // 650
+    &GBA::arm650, arm_UI, &GBA::arm652, arm_UI, &GBA::arm654, arm_UI, &GBA::arm656, arm_UI, // 658
+    &GBA::arm640, arm_UI, &GBA::arm642, arm_UI, &GBA::arm644, arm_UI, &GBA::arm646, arm_UI, // 660
+    &GBA::arm640, arm_UI, &GBA::arm642, arm_UI, &GBA::arm644, arm_UI, &GBA::arm646, arm_UI, // 668
+    &GBA::arm650, arm_UI, &GBA::arm652, arm_UI, &GBA::arm654, arm_UI, &GBA::arm656, arm_UI, // 670
+    &GBA::arm650, arm_UI, &GBA::arm652, arm_UI, &GBA::arm654, arm_UI, &GBA::arm656, arm_UI, // 678
+    &GBA::arm680, arm_UI, &GBA::arm682, arm_UI, &GBA::arm684, arm_UI, &GBA::arm686, arm_UI, // 680
+    &GBA::arm680, arm_UI, &GBA::arm682, arm_UI, &GBA::arm684, arm_UI, &GBA::arm686, arm_UI, // 688
+    &GBA::arm690, arm_UI, &GBA::arm692, arm_UI, &GBA::arm694, arm_UI, &GBA::arm696, arm_UI, // 690
+    &GBA::arm690, arm_UI, &GBA::arm692, arm_UI, &GBA::arm694, arm_UI, &GBA::arm696, arm_UI, // 698
+    &GBA::arm680, arm_UI, &GBA::arm682, arm_UI, &GBA::arm684, arm_UI, &GBA::arm686, arm_UI, // 6A0
+    &GBA::arm680, arm_UI, &GBA::arm682, arm_UI, &GBA::arm684, arm_UI, &GBA::arm686, arm_UI, // 6A8
+    &GBA::arm690, arm_UI, &GBA::arm692, arm_UI, &GBA::arm694, arm_UI, &GBA::arm696, arm_UI, // 6B0
+    &GBA::arm690, arm_UI, &GBA::arm692, arm_UI, &GBA::arm694, arm_UI, &GBA::arm696, arm_UI, // 6B8
+    &GBA::arm6C0, arm_UI, &GBA::arm6C2, arm_UI, &GBA::arm6C4, arm_UI, &GBA::arm6C6, arm_UI, // 6C0
+    &GBA::arm6C0, arm_UI, &GBA::arm6C2, arm_UI, &GBA::arm6C4, arm_UI, &GBA::arm6C6, arm_UI, // 6C8
+    &GBA::arm6D0, arm_UI, &GBA::arm6D2, arm_UI, &GBA::arm6D4, arm_UI, &GBA::arm6D6, arm_UI, // 6D0
+    &GBA::arm6D0, arm_UI, &GBA::arm6D2, arm_UI, &GBA::arm6D4, arm_UI, &GBA::arm6D6, arm_UI, // 6D8
+    &GBA::arm6C0, arm_UI, &GBA::arm6C2, arm_UI, &GBA::arm6C4, arm_UI, &GBA::arm6C6, arm_UI, // 6E0
+    &GBA::arm6C0, arm_UI, &GBA::arm6C2, arm_UI, &GBA::arm6C4, arm_UI, &GBA::arm6C6, arm_UI, // 6E8
+    &GBA::arm6D0, arm_UI, &GBA::arm6D2, arm_UI, &GBA::arm6D4, arm_UI, &GBA::arm6D6, arm_UI, // 6F0
+    &GBA::arm6D0, arm_UI, &GBA::arm6D2, arm_UI, &GBA::arm6D4, arm_UI, &GBA::arm6D6, arm_UI, // 6F8
 
-    arm700, arm_UI, arm702, arm_UI, arm704, arm_UI, arm706, arm_UI, // 700
-    arm700, arm_UI, arm702, arm_UI, arm704, arm_UI, arm706, arm_UI, // 708
-    arm710, arm_UI, arm712, arm_UI, arm714, arm_UI, arm716, arm_UI, // 710
-    arm710, arm_UI, arm712, arm_UI, arm714, arm_UI, arm716, arm_UI, // 718
-    arm720, arm_UI, arm722, arm_UI, arm724, arm_UI, arm726, arm_UI, // 720
-    arm720, arm_UI, arm722, arm_UI, arm724, arm_UI, arm726, arm_UI, // 728
-    arm730, arm_UI, arm732, arm_UI, arm734, arm_UI, arm736, arm_UI, // 730
-    arm730, arm_UI, arm732, arm_UI, arm734, arm_UI, arm736, arm_UI, // 738
-    arm740, arm_UI, arm742, arm_UI, arm744, arm_UI, arm746, arm_UI, // 740
-    arm740, arm_UI, arm742, arm_UI, arm744, arm_UI, arm746, arm_UI, // 748
-    arm750, arm_UI, arm752, arm_UI, arm754, arm_UI, arm756, arm_UI, // 750
-    arm750, arm_UI, arm752, arm_UI, arm754, arm_UI, arm756, arm_UI, // 758
-    arm760, arm_UI, arm762, arm_UI, arm764, arm_UI, arm766, arm_UI, // 760
-    arm760, arm_UI, arm762, arm_UI, arm764, arm_UI, arm766, arm_UI, // 768
-    arm770, arm_UI, arm772, arm_UI, arm774, arm_UI, arm776, arm_UI, // 770
-    arm770, arm_UI, arm772, arm_UI, arm774, arm_UI, arm776, arm_UI, // 778
-    arm780, arm_UI, arm782, arm_UI, arm784, arm_UI, arm786, arm_UI, // 780
-    arm780, arm_UI, arm782, arm_UI, arm784, arm_UI, arm786, arm_UI, // 788
-    arm790, arm_UI, arm792, arm_UI, arm794, arm_UI, arm796, arm_UI, // 790
-    arm790, arm_UI, arm792, arm_UI, arm794, arm_UI, arm796, arm_UI, // 798
-    arm7A0, arm_UI, arm7A2, arm_UI, arm7A4, arm_UI, arm7A6, arm_UI, // 7A0
-    arm7A0, arm_UI, arm7A2, arm_UI, arm7A4, arm_UI, arm7A6, arm_UI, // 7A8
-    arm7B0, arm_UI, arm7B2, arm_UI, arm7B4, arm_UI, arm7B6, arm_UI, // 7B0
-    arm7B0, arm_UI, arm7B2, arm_UI, arm7B4, arm_UI, arm7B6, arm_UI, // 7B8
-    arm7C0, arm_UI, arm7C2, arm_UI, arm7C4, arm_UI, arm7C6, arm_UI, // 7C0
-    arm7C0, arm_UI, arm7C2, arm_UI, arm7C4, arm_UI, arm7C6, arm_UI, // 7C8
-    arm7D0, arm_UI, arm7D2, arm_UI, arm7D4, arm_UI, arm7D6, arm_UI, // 7D0
-    arm7D0, arm_UI, arm7D2, arm_UI, arm7D4, arm_UI, arm7D6, arm_UI, // 7D8
-    arm7E0, arm_UI, arm7E2, arm_UI, arm7E4, arm_UI, arm7E6, arm_UI, // 7E0
-    arm7E0, arm_UI, arm7E2, arm_UI, arm7E4, arm_UI, arm7E6, arm_UI, // 7E8
-    arm7F0, arm_UI, arm7F2, arm_UI, arm7F4, arm_UI, arm7F6, arm_UI, // 7F0
-    arm7F0, arm_UI, arm7F2, arm_UI, arm7F4, arm_UI, arm7F6, arm_BP, // 7F8
+    &GBA::arm700, arm_UI, &GBA::arm702, arm_UI, &GBA::arm704, arm_UI, &GBA::arm706, arm_UI, // 700
+    &GBA::arm700, arm_UI, &GBA::arm702, arm_UI, &GBA::arm704, arm_UI, &GBA::arm706, arm_UI, // 708
+    &GBA::arm710, arm_UI, &GBA::arm712, arm_UI, &GBA::arm714, arm_UI, &GBA::arm716, arm_UI, // 710
+    &GBA::arm710, arm_UI, &GBA::arm712, arm_UI, &GBA::arm714, arm_UI, &GBA::arm716, arm_UI, // 718
+    &GBA::arm720, arm_UI, &GBA::arm722, arm_UI, &GBA::arm724, arm_UI, &GBA::arm726, arm_UI, // 720
+    &GBA::arm720, arm_UI, &GBA::arm722, arm_UI, &GBA::arm724, arm_UI, &GBA::arm726, arm_UI, // 728
+    &GBA::arm730, arm_UI, &GBA::arm732, arm_UI, &GBA::arm734, arm_UI, &GBA::arm736, arm_UI, // 730
+    &GBA::arm730, arm_UI, &GBA::arm732, arm_UI, &GBA::arm734, arm_UI, &GBA::arm736, arm_UI, // 738
+    &GBA::arm740, arm_UI, &GBA::arm742, arm_UI, &GBA::arm744, arm_UI, &GBA::arm746, arm_UI, // 740
+    &GBA::arm740, arm_UI, &GBA::arm742, arm_UI, &GBA::arm744, arm_UI, &GBA::arm746, arm_UI, // 748
+    &GBA::arm750, arm_UI, &GBA::arm752, arm_UI, &GBA::arm754, arm_UI, &GBA::arm756, arm_UI, // 750
+    &GBA::arm750, arm_UI, &GBA::arm752, arm_UI, &GBA::arm754, arm_UI, &GBA::arm756, arm_UI, // 758
+    &GBA::arm760, arm_UI, &GBA::arm762, arm_UI, &GBA::arm764, arm_UI, &GBA::arm766, arm_UI, // 760
+    &GBA::arm760, arm_UI, &GBA::arm762, arm_UI, &GBA::arm764, arm_UI, &GBA::arm766, arm_UI, // 768
+    &GBA::arm770, arm_UI, &GBA::arm772, arm_UI, &GBA::arm774, arm_UI, &GBA::arm776, arm_UI, // 770
+    &GBA::arm770, arm_UI, &GBA::arm772, arm_UI, &GBA::arm774, arm_UI, &GBA::arm776, arm_UI, // 778
+    &GBA::arm780, arm_UI, &GBA::arm782, arm_UI, &GBA::arm784, arm_UI, &GBA::arm786, arm_UI, // 780
+    &GBA::arm780, arm_UI, &GBA::arm782, arm_UI, &GBA::arm784, arm_UI, &GBA::arm786, arm_UI, // 788
+    &GBA::arm790, arm_UI, &GBA::arm792, arm_UI, &GBA::arm794, arm_UI, &GBA::arm796, arm_UI, // 790
+    &GBA::arm790, arm_UI, &GBA::arm792, arm_UI, &GBA::arm794, arm_UI, &GBA::arm796, arm_UI, // 798
+    &GBA::arm7A0, arm_UI, &GBA::arm7A2, arm_UI, &GBA::arm7A4, arm_UI, &GBA::arm7A6, arm_UI, // 7A0
+    &GBA::arm7A0, arm_UI, &GBA::arm7A2, arm_UI, &GBA::arm7A4, arm_UI, &GBA::arm7A6, arm_UI, // 7A8
+    &GBA::arm7B0, arm_UI, &GBA::arm7B2, arm_UI, &GBA::arm7B4, arm_UI, &GBA::arm7B6, arm_UI, // 7B0
+    &GBA::arm7B0, arm_UI, &GBA::arm7B2, arm_UI, &GBA::arm7B4, arm_UI, &GBA::arm7B6, arm_UI, // 7B8
+    &GBA::arm7C0, arm_UI, &GBA::arm7C2, arm_UI, &GBA::arm7C4, arm_UI, &GBA::arm7C6, arm_UI, // 7C0
+    &GBA::arm7C0, arm_UI, &GBA::arm7C2, arm_UI, &GBA::arm7C4, arm_UI, &GBA::arm7C6, arm_UI, // 7C8
+    &GBA::arm7D0, arm_UI, &GBA::arm7D2, arm_UI, &GBA::arm7D4, arm_UI, &GBA::arm7D6, arm_UI, // 7D0
+    &GBA::arm7D0, arm_UI, &GBA::arm7D2, arm_UI, &GBA::arm7D4, arm_UI, &GBA::arm7D6, arm_UI, // 7D8
+    &GBA::arm7E0, arm_UI, &GBA::arm7E2, arm_UI, &GBA::arm7E4, arm_UI, &GBA::arm7E6, arm_UI, // 7E0
+    &GBA::arm7E0, arm_UI, &GBA::arm7E2, arm_UI, &GBA::arm7E4, arm_UI, &GBA::arm7E6, arm_UI, // 7E8
+    &GBA::arm7F0, arm_UI, &GBA::arm7F2, arm_UI, &GBA::arm7F4, arm_UI, &GBA::arm7F6, arm_UI, // 7F0
+    &GBA::arm7F0, arm_UI, &GBA::arm7F2, arm_UI, &GBA::arm7F4, arm_UI, &GBA::arm7F6, arm_BP, // 7F8
 
-    REP16(arm800), REP16(arm810), REP16(arm820), REP16(arm830), // 800
-    REP16(arm840), REP16(arm850), REP16(arm860), REP16(arm870), // 840
-    REP16(arm880), REP16(arm890), REP16(arm8A0), REP16(arm8B0), // 880
-    REP16(arm8C0), REP16(arm8D0), REP16(arm8E0), REP16(arm8F0), // 8C0
-    REP16(arm900), REP16(arm910), REP16(arm920), REP16(arm930), // 900
-    REP16(arm940), REP16(arm950), REP16(arm960), REP16(arm970), // 940
-    REP16(arm980), REP16(arm990), REP16(arm9A0), REP16(arm9B0), // 980
-    REP16(arm9C0), REP16(arm9D0), REP16(arm9E0), REP16(arm9F0), // 9C0
+    REP16(&GBA::arm800), REP16(&GBA::arm810), REP16(&GBA::arm820), REP16(&GBA::arm830), // 800
+    REP16(&GBA::arm840), REP16(&GBA::arm850), REP16(&GBA::arm860), REP16(&GBA::arm870), // 840
+    REP16(&GBA::arm880), REP16(&GBA::arm890), REP16(&GBA::arm8A0), REP16(&GBA::arm8B0), // 880
+    REP16(&GBA::arm8C0), REP16(&GBA::arm8D0), REP16(&GBA::arm8E0), REP16(&GBA::arm8F0), // 8C0
+    REP16(&GBA::arm900), REP16(&GBA::arm910), REP16(&GBA::arm920), REP16(&GBA::arm930), // 900
+    REP16(&GBA::arm940), REP16(&GBA::arm950), REP16(&GBA::arm960), REP16(&GBA::arm970), // 940
+    REP16(&GBA::arm980), REP16(&GBA::arm990), REP16(&GBA::arm9A0), REP16(&GBA::arm9B0), // 980
+    REP16(&GBA::arm9C0), REP16(&GBA::arm9D0), REP16(&GBA::arm9E0), REP16(&GBA::arm9F0), // 9C0
 
-    REP256(armA00), // A00
-    REP256(armB00), // B00
+    REP256(&GBA::armA00), // A00
+    REP256(&GBA::armB00), // B00
     REP256(arm_UI), // C00
     REP256(arm_UI), // D00
 
-    arm_UI, armE01, arm_UI, armE01, arm_UI, armE01, arm_UI, armE01, // E00
-    arm_UI, armE01, arm_UI, armE01, arm_UI, armE01, arm_UI, armE01, // E08
-    arm_UI, armE01, arm_UI, armE01, arm_UI, armE01, arm_UI, armE01, // E10
-    arm_UI, armE01, arm_UI, armE01, arm_UI, armE01, arm_UI, armE01, // E18
+    arm_UI, &GBA::armE01, arm_UI, &GBA::armE01, arm_UI, &GBA::armE01, arm_UI, &GBA::armE01, // E00
+    arm_UI, &GBA::armE01, arm_UI, &GBA::armE01, arm_UI, &GBA::armE01, arm_UI, &GBA::armE01, // E08
+    arm_UI, &GBA::armE01, arm_UI, &GBA::armE01, arm_UI, &GBA::armE01, arm_UI, &GBA::armE01, // E10
+    arm_UI, &GBA::armE01, arm_UI, &GBA::armE01, arm_UI, &GBA::armE01, arm_UI, &GBA::armE01, // E18
     REP16(arm_UI), // E20
     REP16(arm_UI), // E30
     REP16(arm_UI), REP16(arm_UI), REP16(arm_UI), REP16(arm_UI), // E40
 
-    armE80, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, // E80
+    &GBA::armE80, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, // E80
     arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, arm_UI, // E88
 
     REP16(arm_UI), REP16(arm_UI), REP16(arm_UI), // E90
     REP16(arm_UI), REP16(arm_UI), REP16(arm_UI), REP16(arm_UI), // EC0
 
-    REP256(armF00), // F00
+    REP256(&GBA::armF00), // F00
 };
 
 // Wrapper routine (execution loop) ///////////////////////////////////////
@@ -3021,7 +3018,7 @@ static void tester(void) {
 }
 #endif
 
-int armExecute()
+int GBA::armExecute()
 {
     do {
         if (coreOptions.cheatsEnabled) {
@@ -3040,7 +3037,7 @@ int armExecute()
         if (busPrefetchCount & 0xFFFFFE00)
             busPrefetchCount = 0x100 | (busPrefetchCount & 0xFF);
 
-        clockTicks = 0;
+        armClockTicks = 0;
         int oldArmNextPC = armNextPC;
 
 #ifndef FINAL_VERSION
@@ -3123,7 +3120,7 @@ int armExecute()
         }
 
         if (cond_res)
-            (*armInsnTable[((opcode >> 16) & 0xFF0) | ((opcode >> 4) & 0x0F)])(opcode);
+            (this->*armInsnTable[((opcode >> 16) & 0xFF0) | ((opcode >> 4) & 0x0F)])(opcode);
 #ifdef INSN_COUNTER
         count(opcode, cond_res);
 #endif
@@ -3164,16 +3161,16 @@ int armExecute()
                 breakReg_check(15);
         }
 #endif
-        if (clockTicks < 0)
+        if (armClockTicks < 0)
             return 0;
-        if (clockTicks == 0)
-            clockTicks = 1 + codeTicksAccessSeq32(oldArmNextPC);
+        if (armClockTicks == 0)
+            armClockTicks = 1 + codeTicksAccessSeq32(oldArmNextPC);
         // Fold any PPU VRAM bus-contention stall accrued by this instruction's
         // VRAM accesses into its cycle count.
-        { extern int vramContentionCycles;
-          if (vramContentionCycles) { clockTicks += vramContentionCycles; vramContentionCycles = 0; } }
-        cpuTotalTicks += clockTicks;
-        cpuAbsCycle   += clockTicks;
+        {
+          if (vramContentionCycles) { armClockTicks += vramContentionCycles; vramContentionCycles = 0; } }
+        cpuTotalTicks += armClockTicks;
+        cpuAbsCycle   += armClockTicks;
 
     } while (cpuTotalTicks < cpuNextEvent && armState && !holdState && !SWITicks && !debugger);
 

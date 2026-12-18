@@ -58,13 +58,40 @@
 #include "core/gba/gbaRemote.h"
 #include "core/gba/internal/gbaBreakpoint.h"
 
+// This file is not part of the GBA object yet: it works on the GBA made
+// last (gbaCurrent()), so the core's macros are redefined to reach it.
+#undef UPDATE_REG
+#define UPDATE_REG(address, value)                 \
+    {                                              \
+        WRITE16LE(((uint16_t*)&gbaCurrentIoMem()[address]), value); \
+    }
+#undef ARM_PREFETCH
+#define ARM_PREFETCH                                                       \
+    {                                                                      \
+        gbaCurrent()->cpuPrefetch[0] = CPUReadMemoryQuick(gbaCurrent()->armNextPC & 0xFFFFFFFC);       \
+        gbaCurrent()->cpuPrefetch[1] = CPUReadMemoryQuick((gbaCurrent()->armNextPC & 0xFFFFFFFC) + 4); \
+    }
+#undef THUMB_PREFETCH
+#define THUMB_PREFETCH                                        \
+    {                                                         \
+        gbaCurrent()->cpuPrefetch[0] = CPUReadHalfWordQuick(gbaCurrent()->armNextPC);     \
+        gbaCurrent()->cpuPrefetch[1] = CPUReadHalfWordQuick(gbaCurrent()->armNextPC + 2); \
+    }
+#undef CPUReadByteQuick
+#define CPUReadByteQuick(addr) gbaCurrent()->map[(addr) >> 24].address[(addr)&gbaCurrent()->map[(addr) >> 24].mask]
+#undef CPUReadHalfWordQuick
+#define CPUReadHalfWordQuick(addr) \
+    READ16LE(((uint16_t*)&gbaCurrent()->map[(addr) >> 24].address[(addr)&gbaCurrent()->map[(addr) >> 24].mask]))
+#undef CPUReadMemoryQuick
+#define CPUReadMemoryQuick(addr) \
+    READ32LE(((uint32_t*)&gbaCurrent()->map[(addr) >> 24].address[(addr)&gbaCurrent()->map[(addr) >> 24].mask]))
+
 #if __STDC_WANT_SECURE_LIB__
 #define snprintf sprintf_s
 #define sscanf sscanf_s
 #endif
 
 extern int emulating;
-extern void CPUUpdateCPSR();
 
 int remotePort = 0;
 int remoteSignal = 5;
@@ -87,22 +114,22 @@ void remoteSetSockets(SOCKET l, SOCKET r)
 #endif
 
 #define debuggerReadMemory(addr) \
-    (*(uint32_t*)&map[(addr) >> 24].address[(addr)&map[(addr) >> 24].mask])
+    (*(uint32_t*)&gbaCurrent()->map[(addr) >> 24].address[(addr)&gbaCurrent()->map[(addr) >> 24].mask])
 
 #define debuggerReadHalfWord(addr) \
-    (*(uint16_t*)&map[(addr) >> 24].address[(addr)&map[(addr) >> 24].mask])
+    (*(uint16_t*)&gbaCurrent()->map[(addr) >> 24].address[(addr)&gbaCurrent()->map[(addr) >> 24].mask])
 
 #define debuggerReadByte(addr) \
-    map[(addr) >> 24].address[(addr)&map[(addr) >> 24].mask]
+    gbaCurrent()->map[(addr) >> 24].address[(addr)&gbaCurrent()->map[(addr) >> 24].mask]
 
 #define debuggerWriteMemory(addr, value) \
-    *(uint32_t*)&map[(addr) >> 24].address[(addr)&map[(addr) >> 24].mask] = (value)
+    *(uint32_t*)&gbaCurrent()->map[(addr) >> 24].address[(addr)&gbaCurrent()->map[(addr) >> 24].mask] = (value)
 
 #define debuggerWriteHalfWord(addr, value) \
-    *(uint16_t*)&map[(addr) >> 24].address[(addr)&map[(addr) >> 24].mask] = (value)
+    *(uint16_t*)&gbaCurrent()->map[(addr) >> 24].address[(addr)&gbaCurrent()->map[(addr) >> 24].mask] = (value)
 
 #define debuggerWriteByte(addr, value) \
-    map[(addr) >> 24].address[(addr)&map[(addr) >> 24].mask] = (value)
+    gbaCurrent()->map[(addr) >> 24].address[(addr)&gbaCurrent()->map[(addr) >> 24].mask] = (value)
 
 bool dontBreakNow = false;
 int debuggerNumOfDontBreak = 0;
@@ -176,7 +203,7 @@ void breakReg_check(int i)
             break;
         } else {
             if (brkR->flags != 0) {
-                uint32_t regVal = (i == 15 ? (armState ? reg[15].I - 4 : reg[15].I - 2) : reg[i].I);
+                uint32_t regVal = (i == 15 ? (gbaCurrent()->armState ? gbaCurrent()->reg[15].I - 4 : gbaCurrent()->reg[15].I - 2) : gbaCurrent()->reg[i].I);
                 if ((brkR->flags & 0x1) && (regVal == brkR->intVal)) {
                     debuggerBreakOnRegisterCondition((uint8_t)i, brkR->intVal, regVal, 1);
                     notFound = false;
@@ -599,14 +626,14 @@ bool debuggerBreakOnRegisterCondition(uint8_t registerName, uint32_t compareVal,
         snprintf(monbuf, sizeof(monbuf), "Breakpoint on R%02d : %08x is %s register content (%08x)\n", registerName, compareVal, typeName, regVal);
         monprintf(monbuf);
     }
-    if (debuggerInDB(armState ? reg[15].I - 4 : reg[15].I - 2)) {
+    if (debuggerInDB(gbaCurrent()->armState ? gbaCurrent()->reg[15].I - 4 : gbaCurrent()->reg[15].I - 2)) {
         {
             snprintf(monbuf, sizeof(monbuf), "But this address is marked not to break, so skipped\n");
             monprintf(monbuf);
         }
         return false;
     }
-    debugger = true;
+    gbaCurrent()->debugger = true;
     return true;
 }
 
@@ -653,34 +680,34 @@ void debuggerEditRegister(int n, char** args)
             return;
         }
         if (r == 16) {
-            bool savedArmState = armState;
-            reg[r].I = val;
-            CPUUpdateFlags();
-            if (armState != savedArmState) {
-                if (armState) {
-                    reg[15].I &= 0xFFFFFFFC;
-                    armNextPC = reg[15].I;
-                    reg[15].I += 4;
+            bool savedArmState = gbaCurrent()->armState;
+            gbaCurrent()->reg[r].I = val;
+            gbaCurrent()->CPUUpdateFlags();
+            if (gbaCurrent()->armState != savedArmState) {
+                if (gbaCurrent()->armState) {
+                    gbaCurrent()->reg[15].I &= 0xFFFFFFFC;
+                    gbaCurrent()->armNextPC = gbaCurrent()->reg[15].I;
+                    gbaCurrent()->reg[15].I += 4;
                     ARM_PREFETCH;
                 } else {
-                    reg[15].I &= 0xFFFFFFFE;
-                    armNextPC = reg[15].I;
-                    reg[15].I += 2;
+                    gbaCurrent()->reg[15].I &= 0xFFFFFFFE;
+                    gbaCurrent()->armNextPC = gbaCurrent()->reg[15].I;
+                    gbaCurrent()->reg[15].I += 2;
                     THUMB_PREFETCH;
                 }
             }
         } else {
-            reg[r].I = val;
+            gbaCurrent()->reg[r].I = val;
             if (r == 15) {
-                if (armState) {
-                    reg[15].I = val & 0xFFFFFFFC;
-                    armNextPC = reg[15].I;
-                    reg[15].I += 4;
+                if (gbaCurrent()->armState) {
+                    gbaCurrent()->reg[15].I = val & 0xFFFFFFFC;
+                    gbaCurrent()->armNextPC = gbaCurrent()->reg[15].I;
+                    gbaCurrent()->reg[15].I += 4;
                     ARM_PREFETCH;
                 } else {
-                    reg[15].I = val & 0xFFFFFFFE;
-                    armNextPC = reg[15].I;
-                    reg[15].I += 2;
+                    gbaCurrent()->reg[15].I = val & 0xFFFFFFFE;
+                    gbaCurrent()->armNextPC = gbaCurrent()->reg[15].I;
+                    gbaCurrent()->reg[15].I += 2;
                     THUMB_PREFETCH;
                 }
             }
@@ -829,20 +856,20 @@ unsigned int AddressToGBA(uint8_t* mem)
 {
     if (mem >= &g_bios[0] && mem <= &g_bios[0x3fff])
         return (unsigned int)(0x00000000 + (mem - &g_bios[0]));
-    else if (mem >= &g_workRAM[0] && mem <= &g_workRAM[0x3ffff])
-        return (unsigned int)(0x02000000 + (mem - &g_workRAM[0]));
-    else if (mem >= &g_internalRAM[0] && mem <= &g_internalRAM[0x7fff])
-        return (unsigned int)(0x03000000 + (mem - &g_internalRAM[0]));
-    else if (mem >= &g_ioMem[0] && mem <= &g_ioMem[0x3ff])
-        return (unsigned int)(0x04000000 + (mem - &g_ioMem[0]));
-    else if (mem >= &g_paletteRAM[0] && mem <= &g_paletteRAM[0x3ff])
-        return (unsigned int)(0x05000000 + (mem - &g_paletteRAM[0]));
-    else if (mem >= &g_vram[0] && mem <= &g_vram[0x1ffff])
-        return (unsigned int)(0x06000000 + (mem - &g_vram[0]));
-    else if (mem >= &g_oam[0] && mem <= &g_oam[0x3ff])
-        return (unsigned int)(0x07000000 + (mem - &g_oam[0]));
-    else if (mem >= &g_rom[0] && mem <= &g_rom[0x1ffffff])
-        return (unsigned int)(0x08000000 + (mem - &g_rom[0]));
+    else if (mem >= &gbaCurrent()->g_workRAM[0] && mem <= &gbaCurrent()->g_workRAM[0x3ffff])
+        return (unsigned int)(0x02000000 + (mem - &gbaCurrent()->g_workRAM[0]));
+    else if (mem >= &gbaCurrent()->g_internalRAM[0] && mem <= &gbaCurrent()->g_internalRAM[0x7fff])
+        return (unsigned int)(0x03000000 + (mem - &gbaCurrent()->g_internalRAM[0]));
+    else if (mem >= &gbaCurrentIoMem()[0] && mem <= &gbaCurrentIoMem()[0x3ff])
+        return (unsigned int)(0x04000000 + (mem - &gbaCurrentIoMem()[0]));
+    else if (mem >= &gbaCurrent()->g_paletteRAM[0] && mem <= &gbaCurrent()->g_paletteRAM[0x3ff])
+        return (unsigned int)(0x05000000 + (mem - &gbaCurrent()->g_paletteRAM[0]));
+    else if (mem >= &gbaCurrent()->g_vram[0] && mem <= &gbaCurrent()->g_vram[0x1ffff])
+        return (unsigned int)(0x06000000 + (mem - &gbaCurrent()->g_vram[0]));
+    else if (mem >= &gbaCurrent()->g_oam[0] && mem <= &gbaCurrent()->g_oam[0x3ff])
+        return (unsigned int)(0x07000000 + (mem - &gbaCurrent()->g_oam[0]));
+    else if (mem >= &gbaCurrent()->g_rom[0] && mem <= &gbaCurrent()->g_rom[0x1ffffff])
+        return (unsigned int)(0x08000000 + (mem - &gbaCurrent()->g_rom[0]));
     else
         return 0xFFFFFFFF;
 };
@@ -871,8 +898,8 @@ void debuggerDoSearch()
                 SearchStart = 0x03000000;
                 continue;
             } else {
-                start = g_workRAM + (SearchStart & 0x3FFFF);
-                end = g_workRAM + 0x3FFFF;
+                start = gbaCurrent()->g_workRAM + (SearchStart & 0x3FFFF);
+                end = gbaCurrent()->g_workRAM + 0x3FFFF;
                 break;
             };
         case 3:
@@ -880,8 +907,8 @@ void debuggerDoSearch()
                 SearchStart = 0x04000000;
                 continue;
             } else {
-                start = g_internalRAM + (SearchStart & 0x7FFF);
-                end = g_internalRAM + 0x7FFF;
+                start = gbaCurrent()->g_internalRAM + (SearchStart & 0x7FFF);
+                end = gbaCurrent()->g_internalRAM + 0x7FFF;
                 break;
             };
         case 4:
@@ -889,8 +916,8 @@ void debuggerDoSearch()
                 SearchStart = 0x05000000;
                 continue;
             } else {
-                start = g_ioMem + (SearchStart & 0x3FF);
-                end = g_ioMem + 0x3FF;
+                start = gbaCurrentIoMem() + (SearchStart & 0x3FF);
+                end = gbaCurrentIoMem() + 0x3FF;
                 break;
             };
         case 5:
@@ -898,8 +925,8 @@ void debuggerDoSearch()
                 SearchStart = 0x06000000;
                 continue;
             } else {
-                start = g_paletteRAM + (SearchStart & 0x3FF);
-                end = g_paletteRAM + 0x3FF;
+                start = gbaCurrent()->g_paletteRAM + (SearchStart & 0x3FF);
+                end = gbaCurrent()->g_paletteRAM + 0x3FF;
                 break;
             };
         case 6:
@@ -907,8 +934,8 @@ void debuggerDoSearch()
                 SearchStart = 0x07000000;
                 continue;
             } else {
-                start = g_vram + (SearchStart & 0x1FFFF);
-                end = g_vram + 0x1FFFF;
+                start = gbaCurrent()->g_vram + (SearchStart & 0x1FFFF);
+                end = gbaCurrent()->g_vram + 0x1FFFF;
                 break;
             };
         case 7:
@@ -916,8 +943,8 @@ void debuggerDoSearch()
                 SearchStart = 0x08000000;
                 continue;
             } else {
-                start = g_oam + (SearchStart & 0x3FF);
-                end = g_oam + 0x3FF;
+                start = gbaCurrent()->g_oam + (SearchStart & 0x3FF);
+                end = gbaCurrent()->g_oam + 0x3FF;
                 break;
             };
         case 8:
@@ -927,8 +954,8 @@ void debuggerDoSearch()
         case 12:
         case 13:
             if (final <= 0x09FFFFFF) {
-                start = g_rom + (SearchStart & 0x01FFFFFF);
-                end = g_rom + 0x01FFFFFF;
+                start = gbaCurrent()->g_rom + (SearchStart & 0x01FFFFFF);
+                end = gbaCurrent()->g_rom + 0x01FFFFFF;
                 break;
             }
             [[fallthrough]];
@@ -1244,71 +1271,71 @@ void debuggerCopyWord(int n, char** args)
 void debuggerIoVideo()
 {
     {
-        snprintf(monbuf, sizeof(monbuf), "DISPCNT  = %04x\n", DISPCNT);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->DISPCNT  = %04x\n", gbaCurrent()->DISPCNT);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "DISPSTAT = %04x\n", DISPSTAT);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->DISPSTAT = %04x\n", gbaCurrent()->DISPSTAT);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "VCOUNT   = %04x\n", VCOUNT);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->VCOUNT   = %04x\n", gbaCurrent()->VCOUNT);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG0CNT   = %04x\n", BG0CNT);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BG0CNT   = %04x\n", gbaCurrent()->BG0CNT);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG1CNT   = %04x\n", BG1CNT);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BG1CNT   = %04x\n", gbaCurrent()->BG1CNT);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG2CNT   = %04x\n", BG2CNT);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BG2CNT   = %04x\n", gbaCurrent()->BG2CNT);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG3CNT   = %04x\n", BG3CNT);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BG3CNT   = %04x\n", gbaCurrent()->BG3CNT);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "WIN0H    = %04x\n", WIN0H);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->WIN0H    = %04x\n", gbaCurrent()->WIN0H);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "WIN0V    = %04x\n", WIN0V);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->WIN0V    = %04x\n", gbaCurrent()->WIN0V);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "WIN1H    = %04x\n", WIN1H);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->WIN1H    = %04x\n", gbaCurrent()->WIN1H);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "WIN1V    = %04x\n", WIN1V);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->WIN1V    = %04x\n", gbaCurrent()->WIN1V);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "WININ    = %04x\n", WININ);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->WININ    = %04x\n", gbaCurrent()->WININ);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "WINOUT   = %04x\n", WINOUT);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->WINOUT   = %04x\n", gbaCurrent()->WINOUT);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "MOSAIC   = %04x\n", MOSAIC);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->MOSAIC   = %04x\n", gbaCurrent()->MOSAIC);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BLDMOD   = %04x\n", BLDMOD);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BLDMOD   = %04x\n", gbaCurrent()->BLDMOD);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "COLEV    = %04x\n", COLEV);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->COLEV    = %04x\n", gbaCurrent()->COLEV);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "COLY     = %04x\n", COLY);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->COLY     = %04x\n", gbaCurrent()->COLY);
         monprintf(monbuf);
     }
 }
@@ -1316,83 +1343,83 @@ void debuggerIoVideo()
 void debuggerIoVideo2()
 {
     {
-        snprintf(monbuf, sizeof(monbuf), "BG0HOFS  = %04x\n", BG0HOFS);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BG0HOFS  = %04x\n", gbaCurrent()->BG0HOFS);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG0VOFS  = %04x\n", BG0VOFS);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BG0VOFS  = %04x\n", gbaCurrent()->BG0VOFS);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG1HOFS  = %04x\n", BG1HOFS);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BG1HOFS  = %04x\n", gbaCurrent()->BG1HOFS);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG1VOFS  = %04x\n", BG1VOFS);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BG1VOFS  = %04x\n", gbaCurrent()->BG1VOFS);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG2HOFS  = %04x\n", BG2HOFS);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BG2HOFS  = %04x\n", gbaCurrent()->BG2HOFS);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG2VOFS  = %04x\n", BG2VOFS);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BG2VOFS  = %04x\n", gbaCurrent()->BG2VOFS);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG3HOFS  = %04x\n", BG3HOFS);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BG3HOFS  = %04x\n", gbaCurrent()->BG3HOFS);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG3VOFS  = %04x\n", BG3VOFS);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BG3VOFS  = %04x\n", gbaCurrent()->BG3VOFS);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG2PA    = %04x\n", BG2PA);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BG2PA    = %04x\n", gbaCurrent()->BG2PA);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG2PB    = %04x\n", BG2PB);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BG2PB    = %04x\n", gbaCurrent()->BG2PB);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG2PC    = %04x\n", BG2PC);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BG2PC    = %04x\n", gbaCurrent()->BG2PC);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG2PD    = %04x\n", BG2PD);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BG2PD    = %04x\n", gbaCurrent()->BG2PD);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG2X     = %08x\n", (BG2X_H << 16) | BG2X_L);
+        snprintf(monbuf, sizeof(monbuf), "BG2X     = %08x\n", (gbaCurrent()->BG2X_H << 16) | gbaCurrent()->BG2X_L);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG2Y     = %08x\n", (BG2Y_H << 16) | BG2Y_L);
+        snprintf(monbuf, sizeof(monbuf), "BG2Y     = %08x\n", (gbaCurrent()->BG2Y_H << 16) | gbaCurrent()->BG2Y_L);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG3PA    = %04x\n", BG3PA);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BG3PA    = %04x\n", gbaCurrent()->BG3PA);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG3PB    = %04x\n", BG3PB);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BG3PB    = %04x\n", gbaCurrent()->BG3PB);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG3PC    = %04x\n", BG3PC);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BG3PC    = %04x\n", gbaCurrent()->BG3PC);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG3PD    = %04x\n", BG3PD);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->BG3PD    = %04x\n", gbaCurrent()->BG3PD);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG3X     = %08x\n", (BG3X_H << 16) | BG3X_L);
+        snprintf(monbuf, sizeof(monbuf), "BG3X     = %08x\n", (gbaCurrent()->BG3X_H << 16) | gbaCurrent()->BG3X_L);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "BG3Y     = %08x\n", (BG3Y_H << 16) | BG3Y_L);
+        snprintf(monbuf, sizeof(monbuf), "BG3Y     = %08x\n", (gbaCurrent()->BG3Y_H << 16) | gbaCurrent()->BG3Y_L);
         monprintf(monbuf);
     }
 }
@@ -1400,51 +1427,51 @@ void debuggerIoVideo2()
 void debuggerIoDMA()
 {
     {
-        snprintf(monbuf, sizeof(monbuf), "DM0SAD   = %08x\n", (DM0SAD_H << 16) | DM0SAD_L);
+        snprintf(monbuf, sizeof(monbuf), "DM0SAD   = %08x\n", (gbaCurrent()->DM0SAD_H << 16) | gbaCurrent()->DM0SAD_L);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "DM0DAD   = %08x\n", (DM0DAD_H << 16) | DM0DAD_L);
+        snprintf(monbuf, sizeof(monbuf), "DM0DAD   = %08x\n", (gbaCurrent()->DM0DAD_H << 16) | gbaCurrent()->DM0DAD_L);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "DM0CNT   = %08x\n", (DM0CNT_H << 16) | DM0CNT_L);
+        snprintf(monbuf, sizeof(monbuf), "DM0CNT   = %08x\n", (gbaCurrent()->DM0CNT_H << 16) | gbaCurrent()->DM0CNT_L);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "DM1SAD   = %08x\n", (DM1SAD_H << 16) | DM1SAD_L);
+        snprintf(monbuf, sizeof(monbuf), "DM1SAD   = %08x\n", (gbaCurrent()->DM1SAD_H << 16) | gbaCurrent()->DM1SAD_L);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "DM1DAD   = %08x\n", (DM1DAD_H << 16) | DM1DAD_L);
+        snprintf(monbuf, sizeof(monbuf), "DM1DAD   = %08x\n", (gbaCurrent()->DM1DAD_H << 16) | gbaCurrent()->DM1DAD_L);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "DM1CNT   = %08x\n", (DM1CNT_H << 16) | DM1CNT_L);
+        snprintf(monbuf, sizeof(monbuf), "DM1CNT   = %08x\n", (gbaCurrent()->DM1CNT_H << 16) | gbaCurrent()->DM1CNT_L);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "DM2SAD   = %08x\n", (DM2SAD_H << 16) | DM2SAD_L);
+        snprintf(monbuf, sizeof(monbuf), "DM2SAD   = %08x\n", (gbaCurrent()->DM2SAD_H << 16) | gbaCurrent()->DM2SAD_L);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "DM2DAD   = %08x\n", (DM2DAD_H << 16) | DM2DAD_L);
+        snprintf(monbuf, sizeof(monbuf), "DM2DAD   = %08x\n", (gbaCurrent()->DM2DAD_H << 16) | gbaCurrent()->DM2DAD_L);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "DM2CNT   = %08x\n", (DM2CNT_H << 16) | DM2CNT_L);
+        snprintf(monbuf, sizeof(monbuf), "DM2CNT   = %08x\n", (gbaCurrent()->DM2CNT_H << 16) | gbaCurrent()->DM2CNT_L);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "DM3SAD   = %08x\n", (DM3SAD_H << 16) | DM3SAD_L);
+        snprintf(monbuf, sizeof(monbuf), "DM3SAD   = %08x\n", (gbaCurrent()->DM3SAD_H << 16) | gbaCurrent()->DM3SAD_L);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "DM3DAD   = %08x\n", (DM3DAD_H << 16) | DM3DAD_L);
+        snprintf(monbuf, sizeof(monbuf), "DM3DAD   = %08x\n", (gbaCurrent()->DM3DAD_H << 16) | gbaCurrent()->DM3DAD_L);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "DM3CNT   = %08x\n", (DM3CNT_H << 16) | DM3CNT_L);
+        snprintf(monbuf, sizeof(monbuf), "DM3CNT   = %08x\n", (gbaCurrent()->DM3CNT_H << 16) | gbaCurrent()->DM3CNT_L);
         monprintf(monbuf);
     }
 }
@@ -1452,35 +1479,35 @@ void debuggerIoDMA()
 void debuggerIoTimer()
 {
     {
-        snprintf(monbuf, sizeof(monbuf), "TM0D     = %04x\n", TM0D);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->TM0D     = %04x\n", gbaCurrent()->TM0D);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "TM0CNT   = %04x\n", TM0CNT);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->TM0CNT   = %04x\n", gbaCurrent()->TM0CNT);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "TM1D     = %04x\n", TM1D);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->TM1D     = %04x\n", gbaCurrent()->TM1D);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "TM1CNT   = %04x\n", TM1CNT);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->TM1CNT   = %04x\n", gbaCurrent()->TM1CNT);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "TM2D     = %04x\n", TM2D);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->TM2D     = %04x\n", gbaCurrent()->TM2D);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "TM2CNT   = %04x\n", TM2CNT);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->TM2CNT   = %04x\n", gbaCurrent()->TM2CNT);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "TM3D     = %04x\n", TM3D);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->TM3D     = %04x\n", gbaCurrent()->TM3D);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "TM3CNT   = %04x\n", TM3CNT);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->TM3CNT   = %04x\n", gbaCurrent()->TM3CNT);
         monprintf(monbuf);
     }
 }
@@ -1488,19 +1515,19 @@ void debuggerIoTimer()
 void debuggerIoMisc()
 {
     {
-        snprintf(monbuf, sizeof(monbuf), "P1       = %04x\n", P1);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->P1       = %04x\n", gbaCurrent()->P1);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "IE       = %04x\n", IE);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->IE       = %04x\n", gbaCurrent()->IE);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "IF       = %04x\n", IF);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->IF       = %04x\n", gbaCurrent()->IF);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "IME      = %04x\n", IME);
+        snprintf(monbuf, sizeof(monbuf), "gbaCurrent()->IME      = %04x\n", gbaCurrent()->IME);
         monprintf(monbuf);
     }
 }
@@ -1823,32 +1850,32 @@ void debuggerStringRead(int n, char** args)
 void debuggerRegisters(int, char**)
 {
     {
-        snprintf(monbuf, sizeof(monbuf), "R00=%08x R04=%08x R08=%08x R12=%08x\n", reg[0].I, reg[4].I, reg[8].I, reg[12].I);
+        snprintf(monbuf, sizeof(monbuf), "R00=%08x R04=%08x R08=%08x R12=%08x\n", gbaCurrent()->reg[0].I, gbaCurrent()->reg[4].I, gbaCurrent()->reg[8].I, gbaCurrent()->reg[12].I);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "R01=%08x R05=%08x R09=%08x R13=%08x\n", reg[1].I, reg[5].I, reg[9].I, reg[13].I);
+        snprintf(monbuf, sizeof(monbuf), "R01=%08x R05=%08x R09=%08x R13=%08x\n", gbaCurrent()->reg[1].I, gbaCurrent()->reg[5].I, gbaCurrent()->reg[9].I, gbaCurrent()->reg[13].I);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "R02=%08x R06=%08x R10=%08x R14=%08x\n", reg[2].I, reg[6].I, reg[10].I, reg[14].I);
+        snprintf(monbuf, sizeof(monbuf), "R02=%08x R06=%08x R10=%08x R14=%08x\n", gbaCurrent()->reg[2].I, gbaCurrent()->reg[6].I, gbaCurrent()->reg[10].I, gbaCurrent()->reg[14].I);
         monprintf(monbuf);
     }
     {
-        snprintf(monbuf, sizeof(monbuf), "R03=%08x R07=%08x R11=%08x R15=%08x\n", reg[3].I, reg[7].I, reg[11].I, reg[15].I);
+        snprintf(monbuf, sizeof(monbuf), "R03=%08x R07=%08x R11=%08x R15=%08x\n", gbaCurrent()->reg[3].I, gbaCurrent()->reg[7].I, gbaCurrent()->reg[11].I, gbaCurrent()->reg[15].I);
         monprintf(monbuf);
     }
     {
         snprintf(monbuf, sizeof(monbuf), "CPSR=%08x (%c%c%c%c%c%c%c Mode: %02x)\n",
-            reg[16].I,
-            (N_FLAG ? 'N' : '.'),
-            (Z_FLAG ? 'Z' : '.'),
-            (C_FLAG ? 'C' : '.'),
-            (V_FLAG ? 'V' : '.'),
-            (armIrqEnable ? '.' : 'I'),
-            ((!(reg[16].I & 0x40)) ? '.' : 'F'),
-            (armState ? '.' : 'T'),
-            armMode);
+            gbaCurrent()->reg[16].I,
+            (gbaCurrent()->N_FLAG ? 'N' : '.'),
+            (gbaCurrent()->Z_FLAG ? 'Z' : '.'),
+            (gbaCurrent()->C_FLAG ? 'C' : '.'),
+            (gbaCurrent()->V_FLAG ? 'V' : '.'),
+            (gbaCurrent()->armIrqEnable ? '.' : 'I'),
+            ((!(gbaCurrent()->reg[16].I & 0x40)) ? '.' : 'F'),
+            (gbaCurrent()->armState ? '.' : 'T'),
+            gbaCurrent()->armMode);
         monprintf(monbuf);
     }
 }
@@ -1876,7 +1903,7 @@ void debuggerExecuteCommands(int n, char** args)
                 while (fgets(buffer, 4096, toExec)) {
                     std::string buf(buffer);
                     dbgExecute(buf);
-                    if (!debugger || !emulating) {
+                    if (!gbaCurrent()->debugger || !emulating) {
                         return;
                     }
                 }
@@ -1982,7 +2009,7 @@ void debuggerWhere(int n, char** args)
     (void)n; // unused params
     (void)args; // unused params
     void elfPrintCallChain(uint32_t);
-    elfPrintCallChain(armNextPC);
+    elfPrintCallChain(gbaCurrent()->armNextPC);
 }
 
 void debuggerVar(int n, char** args)
@@ -2062,14 +2089,14 @@ bool debuggerBreakOnExecution(uint32_t address, uint8_t state)
         return false;
     if (debuggerInDB(address))
         return false;
-    if (!doesBreak(address, armState ? 0x44 : 0x88))
+    if (!doesBreak(address, gbaCurrent()->armState ? 0x44 : 0x88))
         return false;
 
     {
-        snprintf(monbuf, sizeof(monbuf), "Breakpoint (on %s) address %08x\n", (armState ? "ARM" : "Thumb"), address);
+        snprintf(monbuf, sizeof(monbuf), "Breakpoint (on %s) address %08x\n", (gbaCurrent()->armState ? "ARM" : "Thumb"), address);
         monprintf(monbuf);
     }
-    debugger = true;
+    gbaCurrent()->debugger = true;
     return true;
 }
 
@@ -2078,7 +2105,7 @@ bool debuggerBreakOnRead(uint32_t address, int size)
     (void)size; // unused params
     if (dontBreakNow)
         return false;
-    if (debuggerInDB(armState ? reg[15].I - 4 : reg[15].I - 2))
+    if (debuggerInDB(gbaCurrent()->armState ? gbaCurrent()->reg[15].I - 4 : gbaCurrent()->reg[15].I - 2))
         return false;
     if (!doesBreak(address, 0x22))
         return false;
@@ -2091,7 +2118,7 @@ bool debuggerBreakOnRead(uint32_t address, int size)
     //else
     //	monprintf("Breakpoint (on read) address %08x value:%02x\n",
     //	address, debuggerReadByte(address));
-    debugger = true;
+    gbaCurrent()->debugger = true;
     return true;
 }
 
@@ -2101,7 +2128,7 @@ bool debuggerBreakOnWrite(uint32_t address, uint32_t value, int size)
     (void)size; // unused params
     if (dontBreakNow)
         return false;
-    if (debuggerInDB(armState ? reg[15].I - 4 : reg[15].I - 2))
+    if (debuggerInDB(gbaCurrent()->armState ? gbaCurrent()->reg[15].I - 4 : gbaCurrent()->reg[15].I - 2))
         return false;
     if (!doesBreak(address, 0x11))
         return false;
@@ -2116,7 +2143,7 @@ bool debuggerBreakOnWrite(uint32_t address, uint32_t value, int size)
     //else
     //	monprintf("Breakpoint (on write) address %08x old:%02x new:%02x\n",
     //	address, (uint8_t)lastValue, (uint8_t)value);
-    debugger = true;
+    gbaCurrent()->debugger = true;
     return true;
 }
 
@@ -3731,7 +3758,7 @@ void remoteSendStatus()
     char* s = buffer;
     s += 3;
     for (int i = 0; i < 15; i++) {
-        uint32_t v = reg[i].I;
+        uint32_t v = gbaCurrent()->reg[i].I;
         snprintf(s, (sizeof(buffer) - (s - buffer)), "%02x:%02x%02x%02x%02x;", i,
             (v & 255),
             (v >> 8) & 255,
@@ -3739,14 +3766,14 @@ void remoteSendStatus()
             (v >> 24) & 255);
         s += 12;
     }
-    uint32_t v = armNextPC;
+    uint32_t v = gbaCurrent()->armNextPC;
     snprintf(s, (sizeof(buffer) - (s - buffer)), "0f:%02x%02x%02x%02x;", (v & 255),
         (v >> 8) & 255,
         (v >> 16) & 255,
         (v >> 24) & 255);
     s += 12;
-    CPUUpdateCPSR();
-    v = reg[16].I;
+    gbaCurrent()->CPUUpdateCPSR();
+    v = gbaCurrent()->reg[16].I;
     snprintf(s, (sizeof(buffer) - (s - buffer)), "19:%02x%02x%02x%02x;", (v & 255),
         (v >> 8) & 255,
         (v >> 16) & 255,
@@ -3871,10 +3898,10 @@ void remoteStepOverRange(char* p)
 
     remoteResumed = true;
     do {
-        CPULoop(1);
-        if (debugger)
+        gbaCurrent()->CPULoop(1);
+        if (gbaCurrent()->debugger)
             break;
-    } while (armNextPC >= address && armNextPC < final);
+    } while (gbaCurrent()->armNextPC >= address && gbaCurrent()->armNextPC < final);
 
     remoteResumed = false;
 
@@ -3888,7 +3915,7 @@ void remoteSetBreakPoint(char* p)
     sscanf(p, ",%x,%x#", &address, &count);
 
     for (int n = 0; n < count; n += 4)
-        addConditionalBreak(address + n, armState ? 0x04 : 0x08);
+        addConditionalBreak(address + n, gbaCurrent()->armState ? 0x04 : 0x08);
 
     // Out of bounds memory checks
     //if (address < 0x2000000 || address > 0x3007fff) {
@@ -3922,7 +3949,7 @@ void remoteClearBreakPoint(char* p)
     sscanf(p, ",%x,%x#", &address, &count);
 
     for (int n = 0; n < count; n += 4)
-        result = removeConditionalWithAddressAndFlag(address + n, armState ? 0x04 : 0x08, true);
+        result = removeConditionalWithAddressAndFlag(address + n, gbaCurrent()->armState ? 0x04 : 0x08, true);
 
     if (result != -2)
         remotePutPacket("OK");
@@ -4076,9 +4103,9 @@ void remoteWriteWatch(char* p, bool active)
 #ifdef VBAM_ENABLE_DEBUGGER
     for (int i = 0; i < count; i++) {
         if ((address >> 24) == 2)
-            freezeWorkRAM[address & 0x3ffff] = active;
+            gbaCurrent()->freezeWorkRAM[address & 0x3ffff] = active;
         else
-            freezeInternalRAM[address & 0x7fff] = active;
+            gbaCurrent()->freezeInternalRAM[address & 0x7fff] = active;
         address++;
     }
 #endif
@@ -4097,7 +4124,7 @@ void remoteReadRegister(char* p)
     }
     char buffer[1024];
     char* s = buffer;
-    uint32_t v = reg[r].I;
+    uint32_t v = gbaCurrent()->reg[r].I;
     snprintf(s, sizeof(buffer), "%02x%02x%02x%02x", v & 255, (v >> 8) & 255,
         (v >> 16) & 255, (v >> 24) & 255);
     remotePutPacket(buffer);
@@ -4112,13 +4139,13 @@ void remoteReadRegisters(char* p)
     int i;
     // regular registers
     for (i = 0; i < 15; i++) {
-        uint32_t v = reg[i].I;
+        uint32_t v = gbaCurrent()->reg[i].I;
         snprintf(s, sizeof(buffer), "%02x%02x%02x%02x", v & 255, (v >> 8) & 255,
             (v >> 16) & 255, (v >> 24) & 255);
         s += 8;
     }
     // PC
-    uint32_t pc = armNextPC;
+    uint32_t pc = gbaCurrent()->armNextPC;
     snprintf(s, sizeof(buffer) - 8, "%02x%02x%02x%02x", pc & 255, (pc >> 8) & 255,
         (pc >> 16) & 255, (pc >> 24) & 255);
     s += 8;
@@ -4133,8 +4160,8 @@ void remoteReadRegisters(char* p)
     snprintf(s, sizeof(buffer) - 40, "00000000");
     s += 8;
     // CPSR
-    CPUUpdateCPSR();
-    uint32_t v = reg[16].I;
+    gbaCurrent()->CPUUpdateCPSR();
+    uint32_t v = gbaCurrent()->reg[16].I;
     snprintf(s, sizeof(buffer) - 48, "%02x%02x%02x%02x", v & 255, (v >> 8) & 255,
         (v >> 16) & 255, (v >> 24) & 255);
     s += 8;
@@ -4184,34 +4211,34 @@ void remoteWriteRegister(char* p)
 
     //  monprintf("Write register %d=%08x\n", r, v);
     if (r == 16) {
-        bool savedArmState = armState;
-        reg[r].I = v;
-        CPUUpdateFlags();
-        if (armState != savedArmState) {
-            if (armState) {
-                reg[15].I &= 0xFFFFFFFC;
-                armNextPC = reg[15].I;
-                reg[15].I += 4;
+        bool savedArmState = gbaCurrent()->armState;
+        gbaCurrent()->reg[r].I = v;
+        gbaCurrent()->CPUUpdateFlags();
+        if (gbaCurrent()->armState != savedArmState) {
+            if (gbaCurrent()->armState) {
+                gbaCurrent()->reg[15].I &= 0xFFFFFFFC;
+                gbaCurrent()->armNextPC = gbaCurrent()->reg[15].I;
+                gbaCurrent()->reg[15].I += 4;
                 ARM_PREFETCH;
             } else {
-                reg[15].I &= 0xFFFFFFFE;
-                armNextPC = reg[15].I;
-                reg[15].I += 2;
+                gbaCurrent()->reg[15].I &= 0xFFFFFFFE;
+                gbaCurrent()->armNextPC = gbaCurrent()->reg[15].I;
+                gbaCurrent()->reg[15].I += 2;
                 THUMB_PREFETCH;
             }
         }
     } else {
-        reg[r].I = v;
+        gbaCurrent()->reg[r].I = v;
         if (r == 15) {
-            if (armState) {
-                reg[15].I = v & 0xFFFFFFFC;
-                armNextPC = reg[15].I;
-                reg[15].I += 4;
+            if (gbaCurrent()->armState) {
+                gbaCurrent()->reg[15].I = v & 0xFFFFFFFC;
+                gbaCurrent()->armNextPC = gbaCurrent()->reg[15].I;
+                gbaCurrent()->reg[15].I += 4;
                 ARM_PREFETCH;
             } else {
-                reg[15].I = v & 0xFFFFFFFE;
-                armNextPC = reg[15].I;
-                reg[15].I += 2;
+                gbaCurrent()->reg[15].I = v & 0xFFFFFFFE;
+                gbaCurrent()->armNextPC = gbaCurrent()->reg[15].I;
+                gbaCurrent()->reg[15].I += 2;
                 THUMB_PREFETCH;
             }
         }
@@ -4221,7 +4248,7 @@ void remoteWriteRegister(char* p)
 
 void remoteStubMain()
 {
-    if (!debugger)
+    if (!gbaCurrent()->debugger)
         return;
 
     if (remoteResumed) {
@@ -4237,7 +4264,7 @@ void remoteStubMain()
 
         if (res == -1) {
             fprintf(stderr, "GDB connection lost\n");
-            debugger = false;
+            gbaCurrent()->debugger = false;
             break;
         } else if (res == -2)
             break;
@@ -4278,28 +4305,28 @@ void remoteStubMain()
                         case 'D':
                             remotePutPacket("OK");
                             remoteResumed = true;
-                            debugger = false;
+                            gbaCurrent()->debugger = false;
                             return;
                         case 'e':
                             remoteStepOverRange(p);
                             break;
                         case 'k':
                             remotePutPacket("OK");
-                            debugger = false;
+                            gbaCurrent()->debugger = false;
                             emulating = false;
                             return;
                         case 'C':
                             remoteResumed = true;
-                            debugger = false;
+                            gbaCurrent()->debugger = false;
                             return;
                         case 'c':
                             remoteResumed = true;
-                            debugger = false;
+                            gbaCurrent()->debugger = false;
                             return;
                         case 's':
                             remoteResumed = true;
                             remoteSignal = 5;
-                            CPULoop(1);
+                            gbaCurrent()->CPULoop(1);
                             if (remoteResumed) {
                                 remoteResumed = false;
                                 remoteSendStatus();
@@ -4393,7 +4420,7 @@ void remoteStubSignal(int sig, int number)
     remoteSignal = sig;
     remoteResumed = false;
     remoteSendStatus();
-    debugger = true;
+    gbaCurrent()->debugger = true;
 }
 
 void remoteCleanUp()

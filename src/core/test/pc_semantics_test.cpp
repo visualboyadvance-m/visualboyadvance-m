@@ -27,7 +27,16 @@
 #include "core/base/file_util.h"
 #include "core/gba/gbaSound.h"
 
-extern uint8_t* g_workRAM;
+GBA& CurrentGBA();
+
+// The quick memory reads, on the test's GBA.
+#undef CPUReadHalfWordQuick
+#define CPUReadHalfWordQuick(addr) \
+    READ16LE(((uint16_t*)&CurrentGBA().map[(addr) >> 24].address[(addr)&CurrentGBA().map[(addr) >> 24].mask]))
+#undef CPUReadMemoryQuick
+#define CPUReadMemoryQuick(addr) \
+    READ32LE(((uint32_t*)&CurrentGBA().map[(addr) >> 24].address[(addr)&CurrentGBA().map[(addr) >> 24].mask]))
+
 
 // ---- stubs lifted from suite_runner ----
 static uint32_t g_joy_mask = 0;
@@ -62,6 +71,12 @@ TestHost g_host_instance;
 const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
 }  // namespace
 
+GBA& CurrentGBA()
+{
+    static GBA* gba = new GBA(&g_host_instance);
+    return *gba;
+}
+
 void (*dbgOutput)(const char* s, uint32_t addr) = nullptr;
 void (*dbgSignal)(int sig, int number) = nullptr;
 
@@ -90,23 +105,22 @@ int emulating = 0;
 // ---------------------------------------------------------------------------
 static void writeWords(uint32_t ewramAddr, const uint32_t* w, int n) {
     for (int i = 0; i < n; i++)
-        memcpy(g_workRAM + ((ewramAddr + 4u * i) & 0x3FFFF), &w[i], 4);
+        memcpy(CurrentGBA().g_workRAM + ((ewramAddr + 4u * i) & 0x3FFFF), &w[i], 4);
 }
 static void armJump(uint32_t pc) {
-    armState = true; armNextPC = pc; reg[15].I = pc + 4;
-    cpuPrefetch[0] = CPUReadMemoryQuick(armNextPC);
-    cpuPrefetch[1] = CPUReadMemoryQuick(armNextPC + 4);
+    CurrentGBA().armState = true; CurrentGBA().armNextPC = pc; CurrentGBA().reg[15].I = pc + 4;
+    CurrentGBA().cpuPrefetch[0] = CPUReadMemoryQuick(CurrentGBA().armNextPC);
+    CurrentGBA().cpuPrefetch[1] = CPUReadMemoryQuick(CurrentGBA().armNextPC + 4);
 }
 static void thumbJump(uint32_t pc) {
-    armState = false; armNextPC = pc; reg[15].I = pc + 2;
-    cpuPrefetch[0] = CPUReadHalfWordQuick(armNextPC);
-    cpuPrefetch[1] = CPUReadHalfWordQuick(armNextPC + 2);
+    CurrentGBA().armState = false; CurrentGBA().armNextPC = pc; CurrentGBA().reg[15].I = pc + 2;
+    CurrentGBA().cpuPrefetch[0] = CPUReadHalfWordQuick(CurrentGBA().armNextPC);
+    CurrentGBA().cpuPrefetch[1] = CPUReadHalfWordQuick(CurrentGBA().armNextPC + 2);
 }
 static void step(int n) {
-    extern int armExecute(); extern int thumbExecute();
     for (int i = 0; i < n; i++) {
-        cpuNextEvent = cpuTotalTicks + 1;
-        if (armState) armExecute(); else thumbExecute();
+        CurrentGBA().cpuNextEvent = CurrentGBA().cpuTotalTicks + 1;
+        if (CurrentGBA().armState) CurrentGBA().armExecute(); else CurrentGBA().thumbExecute();
     }
 }
 
@@ -122,16 +136,16 @@ static void check(const char* fam, int low, bool expArm) {
     // ARM7TDMI: ARM-state PC write keeps bit 1 (fetch is word-aligned);
     // bit 0 is consumed by BX as the state select / ignored otherwise.
     uint32_t expR7 = expArm ? ((val & ~1u) + 8) : ((val & ~1u) + 4);
-    bool coher = expArm ? (reg[8].I == 0xAB) : ((reg[6].I & 0xFF) == 0xAB);
-    bool pcOk  = expArm ? (reg[7].I == expR7) : true; // THUMB adr aligns pc; value tested ARM-side only
-    bool stOk  = (armState == expArm);
+    bool coher = expArm ? (CurrentGBA().reg[8].I == 0xAB) : ((CurrentGBA().reg[6].I & 0xFF) == 0xAB);
+    bool pcOk  = expArm ? (CurrentGBA().reg[7].I == expR7) : true; // THUMB adr aligns pc; value tested ARM-side only
+    bool stOk  = (CurrentGBA().armState == expArm);
     bool ok = coher && pcOk && stOk;
     if (!ok) gFails++;
     printf("%-16s |%d -> %s  r7=%08x want=%08x marker=%s state=%s\n",
-           fam, low, ok ? "PASS" : "FAIL", reg[7].I, expR7,
+           fam, low, ok ? "PASS" : "FAIL", CurrentGBA().reg[7].I, expR7,
            coher ? "ok" : "MISSING", stOk ? "ok" : "WRONG");
 }
-static void clearRegs() { reg[6].I = reg[7].I = reg[8].I = 0; }
+static void clearRegs() { CurrentGBA().reg[6].I = CurrentGBA().reg[7].I = CurrentGBA().reg[8].I = 0; }
 
 int main(int argc, char** argv) {
     (void)argc; (void)argv;
@@ -139,15 +153,15 @@ int main(int argc, char** argv) {
     // and a reset; every case force-jumps into EWRAM afterwards.
     static uint32_t synth[0x10000 / 4];
     for (size_t i = 0; i < sizeof(synth) / 4; i++) synth[i] = 0xEAFFFFFE;
-    if (CPULoadRomData((const char*)synth, (int)sizeof(synth)) == 0) {
+    if (CurrentGBA().CPULoadRomData((const char*)synth, (int)sizeof(synth)) == 0) {
         fprintf(stderr, "pc_semantics_test: synthetic ROM load failed\n");
         return 2;
     }
-    CPUInit("", false);
+    CurrentGBA().CPUInit("", false);
     soundInit();
-    CPUReset();
+    CurrentGBA().CPUReset();
     emulating = 1;
-    CPULoop(280896 * 2);   // let reset/HLE settle; the image just spins
+    CurrentGBA().CPULoop(280896 * 2);   // let reset/HLE settle; the image just spins
 
     // ARM probe: mov r7,pc ; mov r8,#0xAB ; b .
     uint32_t armProbe[] = { 0xE1A0700F, 0xE3A080AB, 0xEAFFFFFE };
@@ -161,7 +175,7 @@ int main(int argc, char** argv) {
         writeWords(kTramp, code, 2);
         uint32_t v = kArmTarget | (uint32_t)lb;
         writeWords(kPool, &v, 1);
-        clearRegs(); reg[0].I = kPool;
+        clearRegs(); CurrentGBA().reg[0].I = kPool;
         armJump(kTramp); step(4);
         check("arm ldm{pc}", lb, true);
     }
@@ -170,14 +184,14 @@ int main(int argc, char** argv) {
         writeWords(kTramp, code, 2);
         uint32_t v = kArmTarget | (uint32_t)lb;
         writeWords(kPool, &v, 1);
-        clearRegs(); reg[0].I = kPool;
+        clearRegs(); CurrentGBA().reg[0].I = kPool;
         armJump(kTramp); step(4);
         check("arm ldr pc", lb, true);
     }
     for (int lb = 0; lb < 4; lb++) {               // ARM mov pc,r1
         uint32_t code[] = { 0xE1A0F001, 0xEAFFFFFE };
         writeWords(kTramp, code, 2);
-        clearRegs(); reg[1].I = kArmTarget | (uint32_t)lb;
+        clearRegs(); CurrentGBA().reg[1].I = kArmTarget | (uint32_t)lb;
         armJump(kTramp); step(4);
         check("arm mov pc", lb, true);
     }
@@ -186,7 +200,7 @@ int main(int argc, char** argv) {
         writeWords(kTramp, code, 2);
         bool expArm = !(lb & 1);
         clearRegs();
-        reg[1].I = (expArm ? kArmTarget : kThumbTarget) | (uint32_t)lb;
+        CurrentGBA().reg[1].I = (expArm ? kArmTarget : kThumbTarget) | (uint32_t)lb;
         armJump(kTramp); step(4);
         check("arm bx", lb, expArm);
     }
@@ -195,7 +209,7 @@ int main(int argc, char** argv) {
         writeWords(kTramp, code, 1);
         bool expArm = !(lb & 1);
         clearRegs();
-        reg[1].I = (expArm ? kArmTarget : kThumbTarget) | (uint32_t)lb;
+        CurrentGBA().reg[1].I = (expArm ? kArmTarget : kThumbTarget) | (uint32_t)lb;
         thumbJump(kTramp); step(4);
         check("thumb bx", lb, expArm);
     }
@@ -204,14 +218,14 @@ int main(int argc, char** argv) {
         writeWords(kTramp, code, 1);
         uint32_t v = kThumbTarget | (uint32_t)lb;
         writeWords(kPool, &v, 1);
-        clearRegs(); reg[13].I = kPool;
+        clearRegs(); CurrentGBA().reg[13].I = kPool;
         thumbJump(kTramp); step(4);
         check("thumb pop{pc}", lb, false);          // v4: stays THUMB
     }
     for (int lb = 0; lb < 4; lb++) {               // THUMB mov pc,r1 (hi-reg)
         uint32_t code[] = { 0x46C0468F };          // mov pc,r1 ; nop
         writeWords(kTramp, code, 1);
-        clearRegs(); reg[1].I = kThumbTarget | (uint32_t)lb;
+        clearRegs(); CurrentGBA().reg[1].I = kThumbTarget | (uint32_t)lb;
         thumbJump(kTramp); step(4);
         check("thumb mov pc", lb, false);
     }
@@ -241,19 +255,19 @@ int main(int argc, char** argv) {
             code[0] = variant ? 0xE2CFC0B2 : 0xE2CFC0B0;  // * = 2 (new) / 0 (old)
             writeWords(pay, code, 31);
             uint32_t bx[] = { 0x46C04708 }; writeWords(kTramp, bx, 1);
-            reg[1].I = variant ? (pay | 2) : pay;
+            CurrentGBA().reg[1].I = variant ? (pay | 2) : pay;
             // The paste's arithmetic assumes C=0 (sbc = Rn-op-1, adc = Rn+op)
-            reg[16].I &= ~0x20000000u; CPUUpdateFlags();
+            CurrentGBA().reg[16].I &= ~0x20000000u; CurrentGBA().CPUUpdateFlags();
             thumbJump(kTramp);
             step(1 + 13);  // bx + through `strh r12,[r0,#F0]!` (index 12)
-            uint32_t base = reg[0].I;   // documented result layout base
+            uint32_t base = CurrentGBA().reg[0].I;   // documented result layout base
             step(17);      // the rest, stopping before the self-written bx r0
-            uint32_t h0 = CPUReadHalfWord(base), h4 = CPUReadHalfWord(base + 4);
-            uint32_t w10 = CPUReadMemory(base + 0x10);
-            r12s[variant] = reg[12].I; bases[variant] = base;
+            uint32_t h0 = CurrentGBA().CPUReadHalfWord(base), h4 = CurrentGBA().CPUReadHalfWord(base + 4);
+            uint32_t w10 = CurrentGBA().CPUReadMemory(base + 0x10);
+            r12s[variant] = CurrentGBA().reg[12].I; bases[variant] = base;
             printf("ACE Code1 %-26s r12=%08x base=%08x [base]=%04x [+4]=%04x [+10]=%08x\n",
                    variant ? "B2 @pay|2 (console-class)" : "B0 @pay (old-class)",
-                   reg[12].I, base, h0, h4, w10);
+                   CurrentGBA().reg[12].I, base, h0, h4, w10);
             (void)h0; (void)h4; (void)w10;
         }
         printf("ACE equivalence: %s (r12 %08x vs %08x, base %08x vs %08x)\n",

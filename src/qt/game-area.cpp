@@ -112,12 +112,12 @@ long GetSampleRate() {
 QString gbaGetOverrideId() {
     bool valid = true;
     for (int i = 0; i < 4; i++) {
-        uint8_t c = g_rom[0xac + i];
+        uint8_t c = CurrentGBA().g_rom[0xac + i];
         if (c < 0x21 || c > 0x7e) { valid = false; break; }
     }
     if (valid)
-        return QString::fromLatin1(reinterpret_cast<const char*>(&g_rom[0xac]), 4);
-    uint32_t romcrc = crc32(0L, g_rom, static_cast<uInt>(gbaGetRomSize()));
+        return QString::fromLatin1(reinterpret_cast<const char*>(&CurrentGBA().g_rom[0xac]), 4);
+    uint32_t romcrc = crc32(0L, CurrentGBA().g_rom, static_cast<uInt>(CurrentGBA().gbaGetRomSize()));
     return QStringLiteral("CRC_%1").arg(romcrc, 8, 16, QLatin1Char('0')).toUpper();
 }
 
@@ -508,19 +508,19 @@ void GameArea::LoadGame(const QString& load_path)
         emusys = &CurrentGB();
     } else /* if(t == IMAGE_GBA) */
     {
-        if (!(rom_size = CPULoadRom(fn))) {
+        if (!(rom_size = CurrentGBA().CPULoadRom(fn))) {
             QMessageBox::critical(parentWidget(), TR("Problem loading file"),
                                   TR("Unable to load Game Boy Advance ROM %1").arg(name));
             return;
         }
 
-        rom_crc32 = crc32(0L, g_rom, rom_size);
+        rom_crc32 = crc32(0L, CurrentGBA().g_rom, rom_size);
 
         if (loadpatch) {
             // don't use real rom size or it might try to resize rom[]
             int size = 0x2000000 < rom_size ? 0x2000000 : rom_size;
-            applyPatch(vbam::ToPath(pfn).c_str(), &g_rom, &size);
-            gbaUpdateRomSize(size);
+            applyPatch(vbam::ToPath(pfn).c_str(), &CurrentGBA().g_rom, &size);
+            CurrentGBA().gbaUpdateRomSize(size);
         }
 
         QSettings* cfg = vbamApp().overrides();
@@ -531,13 +531,13 @@ void GameArea::LoadGame(const QString& load_path)
             // Apply RTC override
             const bool enable_rtc =
                 ReadOverride<int>(cfg, QStringLiteral("rtcEnabled"), coreOptions.rtcEnabled) != 0;
-            rtcEnable(enable_rtc);
+            CurrentGBA().rtcEnable(enable_rtc);
 
             // Set Flash size from config; fallback to global preference
             int fsz = ReadOverride<int>(cfg, QStringLiteral("flashSize"), 0);
             if (fsz != 0x10000 && fsz != 0x20000)
                 fsz = 0x10000 << OPTION(kPrefFlashSize);
-            flashSetSize(fsz);
+            CurrentGBA().flashSetSize(fsz);
 
             // Set save type from override; fallback to detection if set to Auto (0)
             ovSaveType = ReadOverride<int>(cfg, QStringLiteral("saveType"), coreOptions.cpuSaveType);
@@ -545,40 +545,40 @@ void GameArea::LoadGame(const QString& load_path)
                 ovSaveType = 0;
 
             if (ovSaveType == 0) {
-                flashDetectSaveType(rom_size);
+                CurrentGBA().flashDetectSaveType(rom_size);
             } else {
                 coreOptions.saveType = ovSaveType;
             }
 
             // Initialize eepromMask to prevent DMA freeze on un-initialized battery
             if (coreOptions.saveType == GBA_SAVE_EEPROM) {
-                eepromSetSize(SIZE_EEPROM_512);
+                CurrentGBA().eepromSetSize(SIZE_EEPROM_512);
             }
 
             coreOptions.mirroringEnable =
                 ReadOverride<int>(cfg, QStringLiteral("mirroringEnabled"), 1) != 0;
             cfg->endGroup();
         } else {
-            rtcEnable(coreOptions.rtcEnabled);
-            flashSetSize(0x10000 << OPTION(kPrefFlashSize));
+            CurrentGBA().rtcEnable(coreOptions.rtcEnabled);
+            CurrentGBA().flashSetSize(0x10000 << OPTION(kPrefFlashSize));
 
             if (coreOptions.cpuSaveType < 0 || coreOptions.cpuSaveType > 5)
                 coreOptions.cpuSaveType = 0;
 
             if (coreOptions.cpuSaveType == 0) {
-                flashDetectSaveType(rom_size);
+                CurrentGBA().flashDetectSaveType(rom_size);
             } else {
                 coreOptions.saveType = coreOptions.cpuSaveType;
             }
 
             if (coreOptions.saveType == GBA_SAVE_EEPROM) {
-                eepromSetSize(SIZE_EEPROM_512);
+                CurrentGBA().eepromSetSize(SIZE_EEPROM_512);
             }
 
             coreOptions.mirroringEnable = false;
         }
 
-        doMirroring(coreOptions.mirroringEnable);
+        CurrentGBA().doMirroring(coreOptions.mirroringEnable);
         // start sound; this must happen before CPU stuff
         {
             vbam::LogNull no_sound_error_dialog;
@@ -589,19 +589,19 @@ void GameArea::LoadGame(const QString& load_path)
         soundSetThrottle(coreOptions.throttle);
         soundFiltering = (float)OPTION(kSoundGBAFiltering) / 100.0f;
 
-        rtcEnableRumble(true);
+        CurrentGBA().rtcEnableRumble(true);
 
         // The Android file picker hands back Storage-Access-Framework content://
         // URIs; resolve them to a real local file the stdio loader can open.
         const QString bios_file = VbamResolveAndroidContentUri(gopts.gba_bios);
 
-        CPUInit(vbam::ToPath(bios_file).c_str(), OPTION(kPrefUseBiosGBA));
+        CurrentGBA().CPUInit(vbam::ToPath(bios_file).c_str(), OPTION(kPrefUseBiosGBA));
 
         if (OPTION(kPrefUseBiosGBA) && !coreOptions.useBios) {
             vbam::LogError(TR("Could not load BIOS %1").arg(gopts.gba_bios));
         }
 
-        CPUReset();
+        CurrentGBA().CPUReset();
         basic_width = GBAWidth;
         basic_height = GBAHeight;
         emusys = &CurrentGBA();
@@ -675,7 +675,7 @@ void GameArea::LoadGame(const QString& load_path)
         CurrentGB().gbSerialFunction = [](uint8_t b) { return CurrentGB().gbPrinterSend(b); };
 
     // probably only need to do this for GBA carts
-    agbPrintEnable(OPTION(kPrefAgbPrint));
+    CurrentGBA().agbPrintEnable(OPTION(kPrefAgbPrint));
 
     // set frame skip based on ROM type
     const int frame_skip = OPTION(kPrefFrameSkip);
@@ -711,7 +711,7 @@ void GameArea::LoadGame(const QString& load_path)
                 case 0x200:
                 case 0x2000:
                     coreOptions.saveType = GBA_SAVE_EEPROM;
-                    eepromSetSize(static_cast<int>(bat_size));
+                    CurrentGBA().eepromSetSize(static_cast<int>(bat_size));
                     break;
 
                 case 0x8000:
@@ -725,14 +725,14 @@ void GameArea::LoadGame(const QString& load_path)
 
                 case 0x20000:
                     coreOptions.saveType = GBA_SAVE_FLASH;
-                    flashSetSize(static_cast<int>(bat_size));
+                    CurrentGBA().flashSetSize(static_cast<int>(bat_size));
                     break;
 
                 default:
                     break;
                 }
 
-                SetSaveType(coreOptions.saveType);
+                CurrentGBA().SetSaveType(coreOptions.saveType);
             }
         }
 
@@ -743,7 +743,7 @@ void GameArea::LoadGame(const QString& load_path)
     // do an immediate rewind save
     do_rewind = gopts.rewind_interval > 0;
     cheats_dirty = (did_autoload && !coreOptions.skipSaveGameCheats) ||
-                   (loaded == IMAGE_GB ? CurrentGB().gbCheatNumber > 0 : cheatsNumber > 0);
+                   (loaded == IMAGE_GB ? CurrentGB().gbCheatNumber > 0 : CurrentGBA().cheatsNumber > 0);
 
     if (OPTION(kPrefAutoSaveLoadCheatList) && (!did_autoload || coreOptions.skipSaveGameCheats)) {
         const QString cfn = loaded_game + QStringLiteral(".clt");
@@ -754,7 +754,7 @@ void GameArea::LoadGame(const QString& load_path)
             if (loaded == IMAGE_GB)
                 cld = CurrentGB().gbCheatsLoadCheatList(vbam::ToPath(cfn).c_str());
             else
-                cld = cheatsLoadCheatList(vbam::ToPath(cfn).c_str());
+                cld = CurrentGBA().cheatsLoadCheatList(vbam::ToPath(cfn).c_str());
 
             if (cld) {
                 systemScreenMessage(TR("Loaded cheats"));
@@ -866,10 +866,10 @@ void GameArea::UnloadGame(bool destruct)
             else
                 CurrentGB().gbCheatsSaveCheatList(vbam::ToPath(cfn).c_str());
         } else {
-            if (!cheatsNumber)
+            if (!CurrentGBA().cheatsNumber)
                 QFile::remove(cfn);
             else
-                cheatsSaveCheatList(vbam::ToPath(cfn).c_str());
+                CurrentGBA().cheatsSaveCheatList(vbam::ToPath(cfn).c_str());
         }
     }
 
@@ -890,7 +890,7 @@ void GameArea::UnloadGame(bool destruct)
     vbam::lua::LuaSetRomName("");
 
 #if defined(VBAM_ENABLE_DEBUGGER)
-    debugger = false;
+    CurrentGBA().debugger = false;
     remoteCleanUp();
     if (mf)
         mf->cmd_enable |= CMDEN_NGDB_ANY;
@@ -903,8 +903,8 @@ void GameArea::UnloadGame(bool destruct)
         // Reset overrides.
         coreOptions.gbPrinterEnabled = OPTION(kPrefGBPrinter);
     } else if (loaded == IMAGE_GBA) {
-        CPUCleanUp();
-        cheatsDeleteAll(false);
+        CurrentGBA().CPUCleanUp();
+        CurrentGBA().cheatsDeleteAll(false);
     }
 
     UnsuspendScreenSaver();
@@ -1437,7 +1437,7 @@ void GameArea::OnIdle()
             mf->GDBBreak();
         }
 
-        if (debugger && loaded != IMAGE_GBA) {
+        if (CurrentGBA().debugger && loaded != IMAGE_GBA) {
             vbam::LogError(TR("Not a valid Game Boy Advance cartridge"));
             UnloadGame();
         }
@@ -1567,7 +1567,7 @@ void GameArea::OnIdle()
         RequestMore();
 
 #if defined(VBAM_ENABLE_DEBUGGER)
-        if (debugger) {
+        if (CurrentGBA().debugger) {
             was_paused = true;
             dbgMain();
 

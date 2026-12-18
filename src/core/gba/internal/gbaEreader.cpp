@@ -9,90 +9,27 @@
 #include "core/gba/gbaInline.h"
 #include "core/gba/gbaGlobals.h"
 
-char US_Ereader[19] = "CARDE READERPSAE01";
-char JAP_Ereader[19] = "CARDE READERPEAJ01";
-char JAP_Ereader_plus[19] = "CARDEREADER+PSAJ01";
-char rom_info[19];
 
-char Signature[0x29] = "E-Reader Dotcode -Created- by CaitSith2";
 
-unsigned char ShortDotCodeHeader[0x30] = {
-    0x00, 0x30, 0x01, 0x01,
-    0x00, 0x01, 0x05, 0x10,
-    0x00, 0x00, 0x10, 0x12, //Constant data
 
-    0x00, 0x00, //Header First 2 bytes
 
-    0x02, 0x00, //Constant data
 
-    0x00, 0x00, //Header Second 2 bytes
 
-    0x10, 0x47, 0xEF, //Global Checksum 1
 
-    0x19, 0x00, 0x00, 0x00, 0x08, 0x4E, 0x49,
-    0x4E, 0x54, 0x45, 0x4E, 0x44, 0x4F, 0x00, 0x22,
-    0x00, 0x09, //Constant data
 
-    0x00, 0x00, //Header, last 8 bytes
-    0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00,
-    0x00, //Header Checksum
-    0x57 //Global Checksum 2
-};
 
-unsigned char LongDotCodeHeader[0x30] = {
-    0x00, 0x30, 0x01, 0x02,
-    0x00, 0x01, 0x08, 0x10,
-    0x00, 0x00, 0x10, 0x12, //Constant Data
 
-    0x00, 0x00, //Header, first 2 bytes
 
-    0x01, 0x00, //Constant data
 
-    0x00, 0x00, //Header, second 2 bytes
-    0x10, 0x9A, 0x99, //Global Checksum 1
 
-    0x19, 0x00, 0x00, 0x00, 0x08, 0x4E, 0x49,
-    0x4E, 0x54, 0x45, 0x4E, 0x44, 0x4F, 0x00, 0x22,
-    0x00, 0x09, //Constant data
 
-    0x00, 0x00, //Header, last 8 bytes
-    0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00,
-    0x00, //Header Checksum
-    0x57 //Global Checksum 2
-};
 
-unsigned char shortheader[0x18] = {
-    0x00, 0x02, 0x00, 0x01, 0x40, 0x10, 0x00, 0x1C,
-    0x10, 0x6F, 0x40, 0xDA, 0x39, 0x25, 0x8E, 0xE0,
-    0x7B, 0xB5, 0x98, 0xB6, 0x5B, 0xCF, 0x7F, 0x72
-};
-unsigned char longheader[0x18] = {
-    0x00, 0x03, 0x00, 0x19, 0x40, 0x10, 0x00, 0x2C,
-    0x0E, 0x88, 0xED, 0x82, 0x50, 0x67, 0xFB, 0xD1,
-    0x43, 0xEE, 0x03, 0xC6, 0xC6, 0x2B, 0x2C, 0x93
-};
-
-unsigned char dotcodeheader[0x48];
-unsigned char dotcodedata[0xB38];
-unsigned char dotcodetemp[0xB00];
-int dotcodepointer;
-int dotcodeinterleave;
-int decodestate;
-
-uint32_t GFpow;
-
-unsigned char* DotCodeData;
-char filebuffer[2048];
-
-int dotcodesize;
 
 #if (defined __WIN32__ || defined _WIN32)
 #define strcasecmp _stricmp
 #endif
 
-int CheckEReaderRegion(void) //US = 1, JAP = 2, JAP+ = 3
+int GBA::CheckEReaderRegion(void)
 {
     int i;
     for (i = 0; i < 18; i++)
@@ -109,7 +46,7 @@ int CheckEReaderRegion(void) //US = 1, JAP = 2, JAP+ = 3
     return 0;
 }
 
-int LoadDotCodeData(int size, uint32_t* DCdata, unsigned long MEM1, unsigned long MEM2, int loadraw)
+int GBA::LoadDotCodeData(int size, uint32_t* DCdata, unsigned long MEM1, unsigned long MEM2, int loadraw)
 {
     uint32_t temp1;
     int i, j;
@@ -197,7 +134,7 @@ int LoadDotCodeData(int size, uint32_t* DCdata, unsigned long MEM1, unsigned lon
     return 0;
 }
 
-void EReaderWriteMemory(uint32_t address, uint32_t value)
+void GBA::EReaderWriteMemory(uint32_t address, uint32_t value)
 {
     switch (address >> 24) {
     case 2:
@@ -213,7 +150,7 @@ void EReaderWriteMemory(uint32_t address, uint32_t value)
     }
 }
 
-void BIOS_EReader_ScanCard(int swi_num)
+void GBA::BIOS_EReader_ScanCard(int swi_num)
 {
 
     int i, j, k;

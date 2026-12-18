@@ -26,6 +26,8 @@
 #include "core/gba/gbaSound.h"
 #include "qt/config/option-proxy.h"
 #include "qt/log.h"
+#include "core/gba/gba.h"
+#include "qt/emulators.h"
 
 namespace audio {
 namespace internal {
@@ -308,7 +310,7 @@ void OpenAL::write(uint16_t* finalWave, int length) {
             }
         }
 
-        if (!coreOptions.speedup && coreOptions.throttle && !gba_joybus_active) {
+        if (!coreOptions.speedup && coreOptions.throttle && !CurrentGBA().gba_joybus_active) {
             // wait until at least one buffer has finished
             while (nBuffersProcessed == 0) {
                 winlog(" waiting...\n");

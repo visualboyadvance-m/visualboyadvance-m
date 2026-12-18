@@ -47,16 +47,16 @@ GameBoyAdvanceConfig* GameBoyAdvanceConfig::NewInstance(QWidget* parent) {
 QString GameBoyAdvanceConfig::GetOverrideId() {
     bool valid = true;
     for (int i = 0; i < 4; i++) {
-        const uint8_t c = g_rom[0xac + i];
+        const uint8_t c = CurrentGBA().g_rom[0xac + i];
         if (c < 0x21 || c > 0x7e) {
             valid = false;
             break;
         }
     }
     if (valid) {
-        return QString::fromLatin1(reinterpret_cast<const char*>(&g_rom[0xac]), 4);
+        return QString::fromLatin1(reinterpret_cast<const char*>(&CurrentGBA().g_rom[0xac]), 4);
     }
-    const uint32_t romcrc = crc32(0L, g_rom, static_cast<uInt>(gbaGetRomSize()));
+    const uint32_t romcrc = crc32(0L, CurrentGBA().g_rom, static_cast<uInt>(CurrentGBA().gbaGetRomSize()));
     return QStringLiteral("CRC_%1").arg(romcrc, 8, 16, QLatin1Char('0')).toUpper();
 }
 
@@ -195,11 +195,11 @@ void GameBoyAdvanceConfig::OnDetect() {
         return;
     }
     const uint32_t sz = vbamApp().frame->GetPanel()->game_size();
-    flashDetectSaveType(static_cast<int>(sz));
+    CurrentGBA().flashDetectSaveType(static_cast<int>(sz));
     save_type_->setCurrentIndex(coreOptions.saveType);
 
     if (coreOptions.saveType == GBA_SAVE_FLASH) {
-        flash_size_->setCurrentIndex(g_flashSize == 0x20000 ? 1 : 0);
+        flash_size_->setCurrentIndex(CurrentGBA().g_flashSize == 0x20000 ? 1 : 0);
         flash_size_->setEnabled(true);
     } else {
         flash_size_->setEnabled(false);
@@ -232,7 +232,7 @@ void GameBoyAdvanceConfig::LoadOverrides() {
 
     const QString id = GetOverrideId();
     game_code_->setText(id);
-    QString cmt = QString::fromLatin1(reinterpret_cast<const char*>(&g_rom[0xa0]), 12);
+    QString cmt = QString::fromLatin1(reinterpret_cast<const char*>(&CurrentGBA().g_rom[0xa0]), 12);
 
     QSettings* cfg = vbamApp().overrides();
     if (cfg && cfg->childGroups().contains(id)) {
