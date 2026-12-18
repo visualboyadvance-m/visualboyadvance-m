@@ -110,8 +110,6 @@ TestHost g_host_instance;
 const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
 }  // namespace
 
-void (*dbgOutput)(const char* s, uint32_t addr) = nullptr;
-void (*dbgSignal)(int sig, int number) = nullptr;
 
 uint8_t  systemColorMap8[0x10000];
 uint16_t systemColorMap16[0x10000];

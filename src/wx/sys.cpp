@@ -83,6 +83,16 @@ public:
     int GetSensorZ() override;
     void GbPrint(uint8_t* data, int len, int pages, int feed, int pal, int cont) override;
     void ScreenMessage(const char* msg) override;
+#if defined(VBAM_ENABLE_DEBUGGER)
+    void DebugOutput(const char* text, uint32_t addr) override {
+        if (dbgOutput)
+            dbgOutput(CurrentGBA(), text, addr);
+    }
+    void DebugSignal(int sig, int number) override {
+        if (dbgSignal)
+            dbgSignal(CurrentGBA(), sig, number);
+    }
+#endif  // defined(VBAM_ENABLE_DEBUGGER)
     bool CanChangeSoundQuality() override;
     bool PauseOnFrame() override;
     void GbBorderOn() override;

@@ -153,11 +153,15 @@ GBA& CurrentGBA();
 
 extern void remoteInit();
 extern void remoteCleanUp();
-extern void remoteStubMain();
-extern void remoteStubSignal(int, int);
-extern void remoteOutput(const char*, uint32_t);
+extern void remoteStubMain(GBA&);
+extern void remoteStubSignal(GBA&, int, int);
+extern void remoteOutput(GBA&, const char*, uint32_t);
 extern void remoteSetProtocol(int);
 extern void remoteSetPort(int);
+#if defined(VBAM_ENABLE_DEBUGGER)
+extern void (*dbgSignal)(GBA&, int, int);
+extern void (*dbgOutput)(GBA&, const char*, uint32_t);
+#endif  // defined(VBAM_ENABLE_DEBUGGER)
 extern int userColorDepth;
 
 struct CoreOptions coreOptions;
@@ -2568,7 +2572,7 @@ int main(int argc, char** argv)
     while (emulating) {
         if (!paused) {
             if (CurrentGBA().debugger && emulator->emuHasDebugger)
-                remoteStubMain();
+                remoteStubMain(CurrentGBA());
             else {
                 emulator->emuMain(emulator->emuCount);
                 if (rewindSaveNeeded && rewindMemory) {
@@ -2680,6 +2684,16 @@ public:
     uint32_t GetClock() override;
     void GbPrint(uint8_t* data, int len, int pages, int feed, int palette, int contrast) override;
     void ScreenMessage(const char* msg) override;
+#if defined(VBAM_ENABLE_DEBUGGER)
+    void DebugOutput(const char* text, uint32_t addr) override {
+        if (dbgOutput)
+            dbgOutput(CurrentGBA(), text, addr);
+    }
+    void DebugSignal(int sig, int number) override {
+        if (dbgSignal)
+            dbgSignal(CurrentGBA(), sig, number);
+    }
+#endif  // defined(VBAM_ENABLE_DEBUGGER)
     bool PauseOnFrame() override;
     void GbBorderOn() override;
     uint32_t ReadJoypad(int which) override;

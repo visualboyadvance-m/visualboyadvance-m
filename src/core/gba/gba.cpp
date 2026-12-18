@@ -1934,7 +1934,7 @@ void GBA::SetMapMasks()
             }
         }
     }
-    clearBreakRegList();
+    clearBreakRegList(*this);
 #endif
 }
 

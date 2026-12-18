@@ -2110,7 +2110,7 @@ int GBA::thumbExecute()
         uint32_t memAddr = armNextPC;
         memoryMap* m = &map[memAddr >> 24];
         if (m->breakPoints && BreakThumbCheck(m->breakPoints, memAddr & m->mask)) {
-            if (debuggerBreakOnExecution(memAddr, armState)) {
+            if (debuggerBreakOnExecution(*this, memAddr, armState)) {
                 // Revert tickcount?
                 debugger = true;
                 return 0;
@@ -2123,37 +2123,37 @@ int GBA::thumbExecute()
 #ifdef VBAM_ENABLE_DEBUGGER
         if (enableRegBreak) {
             if (lowRegBreakCounter[0])
-                breakReg_check(0);
+                breakReg_check(*this, 0);
             if (lowRegBreakCounter[1])
-                breakReg_check(1);
+                breakReg_check(*this, 1);
             if (lowRegBreakCounter[2])
-                breakReg_check(2);
+                breakReg_check(*this, 2);
             if (lowRegBreakCounter[3])
-                breakReg_check(3);
+                breakReg_check(*this, 3);
             if (medRegBreakCounter[0])
-                breakReg_check(4);
+                breakReg_check(*this, 4);
             if (medRegBreakCounter[1])
-                breakReg_check(5);
+                breakReg_check(*this, 5);
             if (medRegBreakCounter[2])
-                breakReg_check(6);
+                breakReg_check(*this, 6);
             if (medRegBreakCounter[3])
-                breakReg_check(7);
+                breakReg_check(*this, 7);
             if (highRegBreakCounter[0])
-                breakReg_check(8);
+                breakReg_check(*this, 8);
             if (highRegBreakCounter[1])
-                breakReg_check(9);
+                breakReg_check(*this, 9);
             if (highRegBreakCounter[2])
-                breakReg_check(10);
+                breakReg_check(*this, 10);
             if (highRegBreakCounter[3])
-                breakReg_check(11);
+                breakReg_check(*this, 11);
             if (statusRegBreakCounter[0])
-                breakReg_check(12);
+                breakReg_check(*this, 12);
             if (statusRegBreakCounter[1])
-                breakReg_check(13);
+                breakReg_check(*this, 13);
             if (statusRegBreakCounter[2])
-                breakReg_check(14);
+                breakReg_check(*this, 14);
             if (statusRegBreakCounter[3])
-                breakReg_check(15);
+                breakReg_check(*this, 15);
         }
 #endif
 

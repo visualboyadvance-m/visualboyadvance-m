@@ -158,9 +158,9 @@ int	patchNum = 0;
 char *patchNames[PATCH_MAX_NUM] = { NULL }; // and so on
 
 #if defined(VBAM_ENABLE_DEBUGGER)
-void(*dbgMain)() = remoteStubMain;
-void(*dbgSignal)(int, int) = remoteStubSignal;
-void(*dbgOutput)(const char *, uint32_t) = debuggerOutput;
+void (*dbgMain)(GBA&) = remoteStubMain;
+void (*dbgSignal)(GBA&, int, int) = remoteStubSignal;
+void (*dbgOutput)(GBA&, const char*, uint32_t) = debuggerOutput;
 #endif  // defined(VBAM_ENABLE_DEBUGGER)
 
 char* arg0 = NULL;

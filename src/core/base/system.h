@@ -103,6 +103,8 @@ protected:
     void system10Frames();
     void systemFrame();
     void systemGbBorderOn();
+    void dbgOutput(const char* s, uint32_t addr);
+    void dbgSignal(int sig, int number);
 
     EmulatorHost* host_;
 };
@@ -156,6 +158,11 @@ public:
     // A short message shown on screen.
     virtual void ScreenMessage(const char* /*text*/) {}
     virtual void SetTitle(const char* /*title*/) {}
+    // For the debugger: text the game prints for it (AGBPrint, the
+    // debug-output SWIs), and the game stopping on a breakpoint
+    // instruction (signal 5 with the BKPT/SWI comment).
+    virtual void DebugOutput(const char* /*text*/, uint32_t /*addr*/) {}
+    virtual void DebugSignal(int /*sig*/, int /*number*/) {}
 
     // Called once per frame; true pauses emulation after it.
     virtual bool PauseOnFrame() { return false; }
@@ -231,8 +238,6 @@ void systemShowSpeed(int);
 void system10Frames();
 void systemFrame();
 void systemGbBorderOn();
-extern void (*dbgOutput)(const char* s, uint32_t addr);
-extern void (*dbgSignal)(int sig, int number);
 extern uint8_t  systemColorMap8[0x10000];
 extern uint16_t systemColorMap16[0x10000];
 extern uint32_t systemColorMap32[0x10000];

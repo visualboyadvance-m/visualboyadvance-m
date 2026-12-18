@@ -117,8 +117,6 @@ GBA& CurrentGBA()
     return *gba;
 }
 
-void (*dbgOutput)(const char* s, uint32_t addr);
-void (*dbgSignal)(int sig, int number);
 
 // One frame of cycles per core, as the frontends count them.
 static constexpr int kGbaTicksPerFrame = 280896;

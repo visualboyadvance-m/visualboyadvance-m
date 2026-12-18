@@ -1569,7 +1569,7 @@ void GameArea::OnIdle()
 #if defined(VBAM_ENABLE_DEBUGGER)
         if (CurrentGBA().debugger) {
             was_paused = true;
-            dbgMain();
+            dbgMain(CurrentGBA());
 
             if (!emulating) {
                 emulating = true;

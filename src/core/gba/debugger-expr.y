@@ -5,6 +5,8 @@
 #include "core/gba/gba.h"
 #include "core/gba/gbaGlobals.h"
 
+extern GBA* g_debuggerGBA;
+
 #include <string>
 #include <map>
 
@@ -16,13 +18,13 @@ extern char *dexp_text;
 std::map<std::string, uint32_t> dexp_vars;
 
 #define readWord(addr) \
-  READ32LE((&gbaCurrent()->map[(addr)>>24].address[(addr) & gbaCurrent()->map[(addr)>>24].mask]))
+  READ32LE((&g_debuggerGBA->map[(addr)>>24].address[(addr) & g_debuggerGBA->map[(addr)>>24].mask]))
 
 #define readHalfWord(addr) \
-  READ16LE((&gbaCurrent()->map[(addr)>>24].address[(addr) & gbaCurrent()->map[(addr)>>24].mask]))
+  READ16LE((&g_debuggerGBA->map[(addr)>>24].address[(addr) & g_debuggerGBA->map[(addr)>>24].mask]))
 
 #define readByte(addr) \
-  gbaCurrent()->map[(addr)>>24].address[(addr) & gbaCurrent()->map[(addr)>>24].mask]
+  g_debuggerGBA->map[(addr)>>24].address[(addr) & g_debuggerGBA->map[(addr)>>24].mask]
 
 
 %}
@@ -76,13 +78,17 @@ exp: TOK_NUMBER           { $$ = $1; }
 | exp TOK_AND exp { $$ = $1 & $3;}
 | exp TOK_OR exp { $$ = $1 | $3;}
 | exp TOK_XOR exp { $$ = $1 ^ $3; }
-| TOK_REGISTER { $$ = gbaCurrent()->reg[$1].I; }
+| TOK_REGISTER { $$ = g_debuggerGBA->reg[$1].I; }
 | TOK_BBRACKET exp TOK_RBRACKET { $$ = readByte($2); }
 | TOK_HBRACKET exp TOK_RBRACKET { $$ = readHalfWord($2); }
 | TOK_WBRACKET exp TOK_RBRACKET { $$ = readWord($2); }
 | TOK_LBRACKET exp TOK_RBRACKET { $$ = readWord($2); }
 ;
 %%
+
+// The GBA being debugged (see gbaRemote.h); here because this parser is
+// built with or without the debugger.
+GBA* g_debuggerGBA = nullptr;
 
 bool dexp_eval(char *expr, uint32_t *result)
 {

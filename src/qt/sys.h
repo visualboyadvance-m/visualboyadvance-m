@@ -11,14 +11,16 @@
 
 #include "core/base/system.h"
 
+class GBA;
+
 #if defined(VBAM_ENABLE_DEBUGGER)
-extern void (*dbgMain)();
-extern void (*dbgSignal)(int, int);
-extern void (*dbgOutput)(const char*, uint32_t);
-extern void remoteStubMain();
+extern void (*dbgMain)(GBA&);
+extern void (*dbgSignal)(GBA&, int, int);
+extern void (*dbgOutput)(GBA&, const char*, uint32_t);
+extern void remoteStubMain(GBA&);
 extern void remoteCleanUp();
-extern void remoteStubSignal(int, int);
-extern void remoteOutput(const char*, uint32_t);
+extern void remoteStubSignal(GBA&, int, int);
+extern void remoteOutput(GBA&, const char*, uint32_t);
 
 // GDB stub transports (sys.cpp): pseudo terminal and TCP (QTcpServer).
 extern bool debugOpenPty();

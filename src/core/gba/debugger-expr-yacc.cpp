@@ -82,6 +82,8 @@
 #include "core/gba/gba.h"
 #include "core/gba/gbaGlobals.h"
 
+extern GBA* g_debuggerGBA;
+
 #include <string>
 #include <map>
 
@@ -93,13 +95,13 @@ extern char *dexp_text;
 std::map<std::string, uint32_t> dexp_vars;
 
 #define readWord(addr) \
-  READ32LE((&gbaCurrent()->map[(addr)>>24].address[(addr) & gbaCurrent()->map[(addr)>>24].mask]))
+  READ32LE((&g_debuggerGBA->map[(addr)>>24].address[(addr) & g_debuggerGBA->map[(addr)>>24].mask]))
 
 #define readHalfWord(addr) \
-  READ16LE((&gbaCurrent()->map[(addr)>>24].address[(addr) & gbaCurrent()->map[(addr)>>24].mask]))
+  READ16LE((&g_debuggerGBA->map[(addr)>>24].address[(addr) & g_debuggerGBA->map[(addr)>>24].mask]))
 
 #define readByte(addr) \
-  gbaCurrent()->map[(addr)>>24].address[(addr) & gbaCurrent()->map[(addr)>>24].mask]
+  g_debuggerGBA->map[(addr)>>24].address[(addr) & g_debuggerGBA->map[(addr)>>24].mask]
 
 
 
@@ -1247,7 +1249,7 @@ yyreduce:
 
   case 17: /* exp: TOK_REGISTER  */
 #line 80 "debugger-expr.y"
-               { (yyval.number) = gbaCurrent()->reg[(yyvsp[0].number)].I; }
+               { (yyval.number) = g_debuggerGBA->reg[(yyvsp[0].number)].I; }
 #line 1253 "debugger-expr-yacc.cpp"
     break;
 
@@ -1471,6 +1473,10 @@ yyreturnlab:
 
 #line 86 "debugger-expr.y"
 
+
+// The GBA being debugged (see gbaRemote.h); here because this parser is
+// built with or without the debugger.
+GBA* g_debuggerGBA = nullptr;
 
 bool dexp_eval(char *expr, uint32_t *result)
 {

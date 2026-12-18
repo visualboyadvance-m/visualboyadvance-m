@@ -137,6 +137,8 @@ void Emulator::systemOnWriteDataToSoundBuffer(const uint16_t* finalWave, int len
 }
 void Emulator::systemOnSoundShutdown() { host_->OnSoundShutdown(); }
 void Emulator::systemScreenMessage(const char* text) { host_->ScreenMessage(text); }
+void Emulator::dbgOutput(const char* s, uint32_t addr) { host_->DebugOutput(s, addr); }
+void Emulator::dbgSignal(int sig, int number) { host_->DebugSignal(sig, number); }
 void Emulator::systemUpdateMotionSensor() { host_->UpdateMotionSensor(); }
 int Emulator::systemGetSensorX() { return host_->GetSensorX(); }
 int Emulator::systemGetSensorY() { return host_->GetSensorY(); }

@@ -2779,7 +2779,6 @@ bool GBA::cheatsLoadCheatList(const char* file)
 #endif
 
 
-extern void debuggerBreakOnWrite(uint32_t, uint32_t, uint32_t, int, int);
 
 #ifdef VBAM_ENABLE_DEBUGGER
 uint8_t GBA::cheatsGetType(uint32_t address)
@@ -2810,7 +2809,7 @@ void GBA::cheatsWriteMemory(uint32_t address, uint32_t value)
         int type = cheatsGetType(address);
         uint32_t oldValue = debuggerReadMemory(address);
         if (type == 1 || (type == 2 && oldValue != value)) {
-            debuggerBreakOnWrite(address, oldValue, value, 2, type);
+            debuggerBreakOnWrite(*this, address, oldValue, value, 2, type);
             cpuNextEvent = 0;
         }
         debuggerWriteMemory(address, value);
@@ -2823,7 +2822,7 @@ void GBA::cheatsWriteHalfWord(uint32_t address, uint16_t value)
         int type = cheatsGetType(address);
         uint16_t oldValue = debuggerReadHalfWord(address);
         if (type == 1 || (type == 2 && oldValue != value)) {
-            debuggerBreakOnWrite(address, oldValue, value, 1, type);
+            debuggerBreakOnWrite(*this, address, oldValue, value, 1, type);
             cpuNextEvent = 0;
         }
         debuggerWriteHalfWord(address, value);
@@ -2836,7 +2835,7 @@ void GBA::cheatsWriteByte(uint32_t address, uint8_t value)
         int type = cheatsGetType(address);
         uint8_t oldValue = debuggerReadByte(address);
         if (type == 1 || (type == 2 && oldValue != value)) {
-            debuggerBreakOnWrite(address, oldValue, value, 0, type);
+            debuggerBreakOnWrite(*this, address, oldValue, value, 0, type);
             cpuNextEvent = 0;
         }
         debuggerWriteByte(address, value);

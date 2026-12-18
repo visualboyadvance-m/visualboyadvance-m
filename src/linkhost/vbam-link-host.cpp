@@ -118,8 +118,6 @@ uint32_t HelperHost::GetClock()
 }
 void HelperHost::ScreenMessage(const char* msg) { fprintf(stderr, "vbam-link-host: %s\n", msg); }
 void HelperHost::Frame() { ++g_frames; }
-void (*dbgOutput)(const char* s, uint32_t addr);
-void (*dbgSignal)(int sig, int number);
 
 namespace {
 

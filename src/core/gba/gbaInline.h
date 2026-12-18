@@ -376,7 +376,7 @@ inline uint32_t GBA::CPUReadMemory(uint32_t address) {
 #ifdef VBAM_ENABLE_DEBUGGER
     memoryMap* m = &map[address >> 24];
     if (m->breakPoints && BreakReadCheck(m->breakPoints, address & m->mask)) {
-        if (debuggerBreakOnRead(address, 2)) {
+        if (debuggerBreakOnRead(*this, address, 2)) {
             // CPU_BREAK_LOOP_2;
         }
     }
@@ -556,7 +556,7 @@ inline uint32_t GBA::CPUReadHalfWord(uint32_t address) {
 #ifdef VBAM_ENABLE_DEBUGGER
     memoryMap* m = &map[address >> 24];
     if (m->breakPoints && BreakReadCheck(m->breakPoints, address & m->mask)) {
-        if (debuggerBreakOnRead(address, 1)) {
+        if (debuggerBreakOnRead(*this, address, 1)) {
             // CPU_BREAK_LOOP_2;
         }
     }
@@ -795,7 +795,7 @@ inline uint8_t GBA::CPUReadByte(uint32_t address) {
 #ifdef VBAM_ENABLE_DEBUGGER
     memoryMap* m = &map[address >> 24];
     if (m->breakPoints && BreakReadCheck(m->breakPoints, address & m->mask)) {
-        if (debuggerBreakOnRead(address, 0)) {
+        if (debuggerBreakOnRead(*this, address, 0)) {
             // CPU_BREAK_LOOP_2;
         }
     }
@@ -913,7 +913,7 @@ inline void GBA::CPUWriteMemory(uint32_t address, uint32_t value) {
 #ifdef VBAM_ENABLE_DEBUGGER
     memoryMap* m = &map[address >> 24];
     if (m->breakPoints && BreakWriteCheck(m->breakPoints, address & m->mask)) {
-        if (debuggerBreakOnWrite(address, value, 1)) {
+        if (debuggerBreakOnWrite(*this, address, value, 1)) {
             // CPU_BREAK_LOOP_2;
         }
     }
@@ -1032,7 +1032,7 @@ inline void GBA::CPUWriteHalfWord(uint32_t address, uint16_t value) {
 #ifdef VBAM_ENABLE_DEBUGGER
     memoryMap* m = &map[address >> 24];
     if (m->breakPoints && BreakWriteCheck(m->breakPoints, address & m->mask)) {
-        if (debuggerBreakOnWrite(address, value, 1)) {
+        if (debuggerBreakOnWrite(*this, address, value, 1)) {
             // CPU_BREAK_LOOP_2;
         }
     }
@@ -1148,7 +1148,7 @@ inline void GBA::CPUWriteByte(uint32_t address, uint8_t b) {
 #ifdef VBAM_ENABLE_DEBUGGER
     memoryMap* m = &map[address >> 24];
     if (m->breakPoints && BreakWriteCheck(m->breakPoints, address & m->mask)) {
-        if (debuggerBreakOnWrite(address, b, 1)) {
+        if (debuggerBreakOnWrite(*this, address, b, 1)) {
             // CPU_BREAK_LOOP_2;
         }
     }

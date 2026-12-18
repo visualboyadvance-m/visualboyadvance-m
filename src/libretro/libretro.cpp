@@ -107,8 +107,6 @@ static const size_t serializationBufferSize = 2 * 1024 * 1024; // 2MB buffer
 struct CoreOptions coreOptions;
 
 #ifdef VBAM_ENABLE_DEBUGGER
-void (*dbgOutput)(const char* s, uint32_t addr);
-void (*dbgSignal)(int sig, int number);
 #endif
 
 #define GS555(x) (x | (x << 5) | (x << 10))

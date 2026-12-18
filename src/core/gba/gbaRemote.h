@@ -7,6 +7,13 @@
 
 #include <cstdint>
 
+class GBA;
+
+// The GBA the debugger and the GDB stub act on: every entry point below
+// that takes a GBA makes it the target. One GBA is debugged at a time.
+// Defined with the expression parser (debugger-expr.y).
+extern GBA* g_debuggerGBA;
+
 #define BitSet(array, bit) ((uint8_t*)(array))[(bit) >> 3] |= (1 << ((bit)&7))
 
 #define BitClear(array, bit) ((uint8_t*)(array))[(bit) >> 3] &= ~(1 << ((bit)&7))
@@ -37,12 +44,12 @@ extern void dexp_listVars();
 extern void dexp_saveVars(char*);
 extern void dexp_loadVars(char*);
 
-void debuggerOutput(const char* s, uint32_t addr);
+void debuggerOutput(GBA& gba, const char* s, uint32_t addr);
 
-bool debuggerBreakOnExecution(uint32_t address, uint8_t state);
-bool debuggerBreakOnWrite(uint32_t address, uint32_t value, int size);
-void debuggerBreakOnWrite(uint32_t address, uint32_t oldvalue, uint32_t value, int size, int t);
-bool debuggerBreakOnRead(uint32_t address, int size);
+bool debuggerBreakOnExecution(GBA& gba, uint32_t address, uint8_t state);
+bool debuggerBreakOnWrite(GBA& gba, uint32_t address, uint32_t value, int size);
+void debuggerBreakOnWrite(GBA& gba, uint32_t address, uint32_t oldvalue, uint32_t value, int size, int t);
+bool debuggerBreakOnRead(GBA& gba, uint32_t address, int size);
 
 struct regBreak {
     // uint8_t regNum; /No longer needed
@@ -61,20 +68,20 @@ extern uint8_t statusRegBreakCounter[4]; //(r12-r15)
 
 extern bool enableRegBreak;
 extern regBreak* breakRegList[16];
-extern void breakReg_check(int i);
+extern void breakReg_check(GBA& gba, int i);
 
 struct regBreak* getFromBreakRegList(uint8_t regnum, int location);
 
-void clearBreakRegList();
+void clearBreakRegList(GBA& gba);
 void clearParticularRegListBreaks(int reg);
 void deleteFromBreakRegList(uint8_t regnum, int location);
 
 void addBreakRegToList(uint8_t regnum, uint8_t flags, uint32_t value);
 void printBreakRegList(bool verbose);
 
-void remoteStubMain();
-void remoteStubSignal(int sig, int number);
-void remoteOutput(const char* s, uint32_t addr);
+void remoteStubMain(GBA& gba);
+void remoteStubSignal(GBA& gba, int sig, int number);
+void remoteOutput(GBA& gba, const char* s, uint32_t addr);
 void remoteSetProtocol(int p);
 void remoteSetPort(int port);
 
