@@ -1,7 +1,9 @@
 #ifndef VBAM_CORE_BASE_SYSTEM_H_
 #define VBAM_CORE_BASE_SYSTEM_H_
 
+#include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <memory>
 
 #include "core/base/sound_driver.h"
@@ -27,6 +29,17 @@ public:
     virtual ~Emulator();
     Emulator(const Emulator&) = delete;
     Emulator& operator=(const Emulator&) = delete;
+
+    // An emulator starts zeroed, as its state did when it was globals:
+    // members without an initializer read as 0 until the game sets them.
+    // The member initializers run after this. Make emulators with new.
+    static void* operator new(std::size_t size)
+    {
+        void* p = ::operator new(size);
+        std::memset(p, 0, size);
+        return p;
+    }
+    static void operator delete(void* p) { ::operator delete(p); }
 
     EmulatorHost* host() const { return host_; }
 
