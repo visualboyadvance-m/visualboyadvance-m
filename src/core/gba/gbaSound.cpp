@@ -1,6 +1,8 @@
 #include "core/gba/gbaSound.h"
 
+#include <algorithm>
 #include <array>
+#include <iterator>
 #include <cstring>
 
 #include "core/apu/Gb_Apu.h"
@@ -40,87 +42,16 @@ std::unique_ptr<SoundDriver> soundDriver;
 
 extern bool stopState; // TODO: silence sound when true
 
-int const SOUND_CLOCK_TICKS_ = 280896; // ~1074 samples per frame
 
-static uint16_t soundFinalWave[2048];
 long soundSampleRate = 44100;
 bool g_gbaSoundInterpolation = true;
 bool soundPaused = true;
 float soundFiltering = 0.5f;
-int SOUND_CLOCK_TICKS = SOUND_CLOCK_TICKS_;
-int soundTicks = SOUND_CLOCK_TICKS_;
 
 static float soundVolume = 1.0f;
-static int soundEnableFlag = 0x3ff; // emulator channels enabled
-static float soundFiltering_ = -1.0f;
-static float soundVolume_ = -1.0f;
+// Emulator channels enabled. A save state carries it too.
+int soundEnableFlag = 0x3ff;
 
-void interp_rate() { /* empty for now */}
-
-class Gba_Pcm {
-public:
-    void init();
-    void apply_control(int idx);
-    void update(int dac);
-    void end_frame(blip_time_t);
-
-private:
-    Blip_Buffer* output;
-    blip_time_t last_time;
-    int last_amp;
-    int shift;
-};
-
-class Gba_Pcm_Fifo {
-public:
-    int which;
-    Gba_Pcm pcm;
-
-    void write_control(int data);
-    void write_fifo(int data);
-    void timer_overflowed(int which_timer);
-
-    // public only so save state routines can access it
-    int readIndex;
-    int count;
-    int writeIndex;
-    uint8_t fifo[32];
-    int dac;
-
-    // FIFO model:
-    //   - 7-word ring buffer (the main FIFO storage).
-    //   - 1-word (4-byte / 4-sample) playing buffer fed one word at
-    //     a time from the ring.
-    //   - At each timer overflow:
-    //       (1) Sample whether main_words <= 3 (a DMA refill request).
-    //           One DMA per overflow.
-    //       (2) If the playing buffer is empty and the ring has data,
-    //           move one word from ring to playing.
-    //       (3) Output one sample from the playing buffer.
-    //       (4) Run the requested refill. It lands after (2) and (3).
-    //   - If both ring and playing are empty, the last sample is held.
-    //   - CPU writes advance the write pointer by one word regardless
-    //     of write size (8/16/32-bit). Sub-word writes leave stale ring
-    //     data in the unwritten byte lanes.
-    //   - Ring overflow resets the ring to empty.
-    //
-    // main_words (0..7) tracks ring word count; playing_samples (0..4)
-    // tracks the playing buffer. The byte-level `count` is preserved
-    // for save-state compatibility. Invariant:
-    //   count == main_words*4 + playing_samples.
-    int main_words;
-    int playing_samples;
-
-private:
-    int timer;
-    bool enabled;
-};
-
-static Gba_Pcm_Fifo pcm[2];
-static Gb_Apu* gb_apu;
-static Stereo_Buffer* stereo_buffer;
-
-static Blip_Synth<blip_best_quality, 1> pcm_synth[3]; // 32 kHz, 16 kHz, 8 kHz
 
 void Gba_Pcm::init()
 {
@@ -132,29 +63,29 @@ void Gba_Pcm::init()
 
 void Gba_Pcm::apply_control(int idx)
 {
-    shift = ~gbaCurrentIoMem()[SGCNT0_H] >> (2 + idx) & 1;
+    shift = ~gba->g_ioMem[SGCNT0_H] >> (2 + idx) & 1;
 
     int ch = 0;
-    if ((soundEnableFlag >> idx & 0x100) && (gbaCurrentIoMem()[NR52] & 0x80))
-        ch = gbaCurrentIoMem()[SGCNT0_H + 1] >> (idx * 4) & 3;
+    if ((soundEnableFlag >> idx & 0x100) && (gba->g_ioMem[NR52] & 0x80))
+        ch = gba->g_ioMem[SGCNT0_H + 1] >> (idx * 4) & 3;
 
     Blip_Buffer* out = 0;
     switch (ch) {
     case 1:
-        out = stereo_buffer->right();
+        out = gba->stereo_buffer->right();
         break;
     case 2:
-        out = stereo_buffer->left();
+        out = gba->stereo_buffer->left();
         break;
     case 3:
-        out = stereo_buffer->center();
+        out = gba->stereo_buffer->center();
         break;
     }
 
     if (output != out) {
         if (output) {
             output->set_modified();
-            pcm_synth[0].offset(soundTicks, -last_amp, output);
+            gba->pcm_synth[0].offset(gba->soundTicks, -last_amp, output);
         }
         last_amp = 0;
         output = out;
@@ -174,7 +105,7 @@ void Gba_Pcm::end_frame(blip_time_t time)
 void Gba_Pcm::update(int dac)
 {
     if (output) {
-        blip_time_t time = soundTicks;
+        blip_time_t time = gba->soundTicks;
 
         dac = (int8_t)dac >> shift;
         int delta = dac - last_amp;
@@ -194,7 +125,7 @@ void Gba_Pcm::update(int dac)
                 filter = filters[idx];
             }
 
-            pcm_synth[filter].offset(time, delta, output);
+            gba->pcm_synth[filter].offset(time, delta, output);
         }
         last_time = time;
     }
@@ -210,7 +141,7 @@ void Gba_Pcm_Fifo::timer_overflowed(int which_timer)
     // output below — they fold the FIFO latch into the stereo
     // output — but the DMA-refill plumbing keeps running as long
     // as master is on.
-    if (!(gbaCurrentIoMem()[NR52] & 0x80)) return;
+    if (!(gba->g_ioMem[NR52] & 0x80)) return;
 
     // Step 1: sample the request condition: the main ring has >= 4 empty
     // words. Hardware fires at most one DMA per overflow. The request only
@@ -243,15 +174,15 @@ void Gba_Pcm_Fifo::timer_overflowed(int which_timer)
 
     // Step 4: run the requested refill.
     if (request) {
-        gbaCurrent()->CPUCheckDMA(3, which ? 4 : 2);
+        gba->CPUCheckDMA(3, which ? 4 : 2);
         // Fallback: if no DMA is configured to service this FIFO and
         // both ring and playing were empty, write 16 bytes of silence
         // so `count` stays consistent with the visible FIFO state.
         if (empty && main_words == 0) {
             const int io_reg = which ? FIFOB_L : FIFOA_L;
             for (int n = 8; n--;) {
-                soundEvent16(io_reg, (uint16_t)0);
-                soundEvent16(io_reg + 2, (uint16_t)0);
+                gba->soundEvent16(io_reg, (uint16_t)0);
+                gba->soundEvent16(io_reg + 2, (uint16_t)0);
             }
         }
     }
@@ -317,7 +248,7 @@ void Gba_Pcm_Fifo::write_fifo(int data)
     }
 }
 
-static void apply_control()
+void GBA::apply_control()
 {
     pcm[0].pcm.apply_control(0);
     pcm[1].pcm.apply_control(1);
@@ -340,10 +271,10 @@ static int gba_to_gb_sound(int addr)
     return 0;
 }
 
-void soundEvent8(uint32_t address, uint8_t data)
+void GBA::soundEvent8(uint32_t address, uint8_t data)
 {
     // Only a GBA makes these calls; the check is for the compiler.
-    uint8_t* const io = gbaCurrentIoMem();
+    uint8_t* const io = g_ioMem;
     if (!io)
         return;
     int gb_addr = gba_to_gb_sound(address);
@@ -406,14 +337,14 @@ void soundEvent8(uint32_t address, uint8_t data)
     // TODO: what about byte writes to SGCNT0_H etc.?
 }
 
-static void apply_volume(bool apu_only = false)
+void GBA::apply_volume(bool apu_only)
 {
     if (!apu_only)
         soundVolume_ = soundVolume;
 
     if (gb_apu) {
         static float const apu_vols[4] = { 0.25f, 0.5f, 1.0f, 0.25f };
-        gb_apu->volume(soundVolume_ * apu_vols[gbaCurrentIoMem()[SGCNT0_H] & 3]);
+        gb_apu->volume(soundVolume_ * apu_vols[g_ioMem[SGCNT0_H] & 3]);
     }
 
     if (!apu_only) {
@@ -424,10 +355,10 @@ static void apply_volume(bool apu_only = false)
     }
 }
 
-static void write_SGCNT0_H(int data)
+void GBA::write_SGCNT0_H(int data)
 {
     // Only a GBA makes these calls; the check is for the compiler.
-    uint8_t* const io = gbaCurrentIoMem();
+    uint8_t* const io = g_ioMem;
     if (!io)
         return;
     WRITE16LE(&io[SGCNT0_H], data & 0x770F);
@@ -436,10 +367,10 @@ static void write_SGCNT0_H(int data)
     apply_volume(true);
 }
 
-void soundEvent16(uint32_t address, uint16_t data)
+void GBA::soundEvent16(uint32_t address, uint16_t data)
 {
     // Only a GBA makes these calls; the check is for the compiler.
-    uint8_t* const io = gbaCurrentIoMem();
+    uint8_t* const io = g_ioMem;
     if (!io)
         return;
     // g_ioMem is allocated by CPUInit()/CPUReset() before any register write
@@ -479,16 +410,16 @@ void soundEvent16(uint32_t address, uint16_t data)
     }
 }
 
-void soundTimerOverflow(int timer)
+void GBA::soundTimerOverflow(int timer)
 {
     pcm[0].timer_overflowed(timer);
     pcm[1].timer_overflowed(timer);
 }
 
-uint8_t soundReadNR52()
+uint8_t GBA::soundReadNR52()
 {
     // Only a GBA makes these calls; the check is for the compiler.
-    uint8_t* const io = gbaCurrentIoMem();
+    uint8_t* const io = g_ioMem;
     if (!io)
         return 0;
     // SOUNDCNT_X (NR52) compose-and-writeback helper. This is the
@@ -538,7 +469,7 @@ uint8_t soundReadNR52()
     return composed;
 }
 
-static void end_frame(blip_time_t time)
+void GBA::end_frame(blip_time_t time)
 {
     pcm[0].pcm.end_frame(time);
     pcm[1].pcm.end_frame(time);
@@ -550,7 +481,17 @@ static void end_frame(blip_time_t time)
 #ifdef __LIBRETRO__
 void flush_samples(Multi_Buffer* buffer)
 {
+    // Each caller's own: two emulators may flush at once.
+    uint16_t soundFinalWave[2048];
     long numSamples = buffer->samples_avail();
+    if (!soundDriver) {
+        while (numSamples > 0) {
+            const long n = numSamples > 2048 ? 2048 : numSamples;
+            buffer->read_samples((blip_sample_t*)soundFinalWave, n);
+            numSamples -= n;
+        }
+        return;
+    }
     if ((static_cast<size_t>(numSamples) * 2) > sizeof(soundFinalWave)) {
         // when there is more than 1-frame worth of samples, we
         // split it so as not to overflow our buffer.
@@ -579,6 +520,9 @@ void flush_samples(Multi_Buffer* buffer)
     // TODO: Update the Win32 audio drivers (DS, OAL, XA2), and flush all the
     // samples at once to help reducing the audio delay on all platforms.
     int soundBufferLen = (soundSampleRate / 60) * 4;
+    // Each caller's own: two emulators may flush at once.
+    uint16_t soundFinalWave[2048];
+    VBAM_CHECK(soundBufferLen <= (int)sizeof soundFinalWave);
 
     // soundBufferLen should have a whole number of sample pairs
     assert(soundBufferLen % (2 * sizeof *soundFinalWave) == 0);
@@ -589,6 +533,9 @@ void flush_samples(Multi_Buffer* buffer)
     // Keep filling and writing soundFinalWave until it can't be fully filled
     while (buffer->samples_avail() >= out_buf_size) {
         buffer->read_samples((blip_sample_t*)soundFinalWave, out_buf_size);
+        // Without a driver the samples are dropped.
+        if (!soundDriver)
+            continue;
         if (soundPaused)
             soundResume();
 
@@ -598,7 +545,7 @@ void flush_samples(Multi_Buffer* buffer)
 }
 #endif // ! __LIBRETRO__
 
-static void apply_filtering()
+void GBA::apply_filtering()
 {
     soundFiltering_ = soundFiltering;
 
@@ -613,7 +560,7 @@ static void apply_filtering()
     }
 }
 
-void psoundTickfn()
+void GBA::psoundTickfn()
 {
     if (gb_apu && stereo_buffer) {
         // End-of-frame refresh of g_ioMem[NR52] (call site #4 of
@@ -628,20 +575,30 @@ void psoundTickfn()
 
         flush_samples(stereo_buffer);
 
-        if (soundFiltering_ != soundFiltering)
-            apply_filtering();
+        // Settings changed since the last frame. A new sample rate means
+        // a new stereo buffer, which takes the rest along.
+        if (soundSampleRate_ != soundSampleRate) {
+            remake_stereo_buffer();
+        } else {
+            if (soundFiltering_ != soundFiltering)
+                apply_filtering();
 
-        if (soundVolume_ != soundVolume)
-            apply_volume();
+            if (soundVolume_ != soundVolume)
+                apply_volume();
+
+            if (soundEnableFlag_ != soundEnableFlag)
+                apply_muting();
+        }
     }
 
     soundTicks = 0;
 }
 
-static void apply_muting()
+void GBA::apply_muting()
 {
-    if (!stereo_buffer || !gbaCurrentIoMem())
+    if (!stereo_buffer || !g_ioMem)
         return;
+    soundEnableFlag_ = soundEnableFlag;
 
     // PCM
     apply_control();
@@ -658,7 +615,7 @@ static void apply_muting()
     }
 }
 
-static void reset_apu()
+void GBA::reset_apu()
 {
     gb_apu->reset(gb_apu->mode_agb, true);
 
@@ -673,12 +630,6 @@ void soundShutdown()
     soundDriver.reset();
 
     systemOnSoundShutdown();
-
-    delete stereo_buffer;
-    stereo_buffer = 0;
-
-    delete gb_apu;
-    gb_apu = 0;
 }
 
 void soundPause()
@@ -707,27 +658,8 @@ float soundGetVolume()
 
 void soundSetEnable(int channels)
 {
+    // The emulator applies it at the end of its frame.
     soundEnableFlag = channels;
-
-    // Recompute main_words / playing_samples from loaded `count` (these
-    // aren't saved in the state). Conservative split: assume playing
-    // buffer is full first, rest in main ring.
-    for (int i = 0; i < 2; ++i) {
-        int c = pcm[i].count;
-        if (c < 0) c = 0;
-        if (c > 32) c = 32;
-        if (c >= 4) {
-            pcm[i].playing_samples = 4;
-            int rem = c - 4;
-            pcm[i].main_words = (rem + 3) / 4;
-            if (pcm[i].main_words > 7) pcm[i].main_words = 7;
-        } else {
-            pcm[i].playing_samples = c;
-            pcm[i].main_words = 0;
-        }
-    }
-
-    apply_muting();
 }
 
 int soundGetEnable()
@@ -735,13 +667,12 @@ int soundGetEnable()
     return (soundEnableFlag & 0x30f);
 }
 
-void soundReset()
+void GBA::soundReset()
 {
-    if (!soundDriver)
-        return;
-
-    soundDriver->pause();
-    soundDriver->reset();
+    if (soundDriver) {
+        soundDriver->pause();
+        soundDriver->reset();
+    }
 
     if (gb_apu) {
         gb_apu->end_frame(soundTicks);
@@ -774,10 +705,6 @@ bool soundInit()
         }
     }
 
-    if (!stereo_buffer) {
-        remake_stereo_buffer();
-    }
-
     soundPaused = true;
     return true;
 }
@@ -804,12 +731,10 @@ void soundSetSampleRate(long sampleRate)
         } else {
             soundSampleRate = sampleRate;
         }
-
-        remake_stereo_buffer();
+        // The emulator remakes its buffers at the end of its frame.
     }
 }
 
-static int dummy_state[16];
 
 #define SKIP(type, name)          \
     {                             \
@@ -821,17 +746,14 @@ static int dummy_state[16];
         &name, sizeof(type) \
     }
 
-static struct {
-    gb_apu_state_t apu;
 
-    // old state
-    uint8_t soundDSAValue;
-    int soundDSBValue;
-} state;
-
+// The save state tables of gbaSound.cpp: where each field is, in this object.
+void GBA::InitStateTables_gbaSound()
+{
 #ifndef __LIBRETRO__
-// Old GBA sound state format
-static variable_desc old_gba_state[] = {
+    // Old GBA sound state format
+    {
+        const variable_desc table[] = {
     SKIP(int, soundPaused),
     SKIP(int, soundPlay),
     SKIP(int, soundTicks),
@@ -893,32 +815,38 @@ static variable_desc old_gba_state[] = {
     SKIP(uint8_t, soundDSAEnabled), // was bool, which was one byte on MS compiler
     SKIP(int, soundDSATimer),
     LOAD(uint8_t[32], pcm[0].fifo),
-    LOAD(uint8_t, state.soundDSAValue),
+    LOAD(uint8_t, soundState.soundDSAValue),
     LOAD(int, pcm[1].readIndex),
     LOAD(int, pcm[1].count),
     LOAD(int, pcm[1].writeIndex),
     SKIP(int, soundDSBEnabled),
     SKIP(int, soundDSBTimer),
     LOAD(uint8_t[32], pcm[1].fifo),
-    LOAD(int, state.soundDSBValue),
+    LOAD(int, soundState.soundDSBValue),
 
     // skipped manually
     //LOAD( int, soundBuffer[0][0], 6*735 },
     //LOAD( int, soundFinalWave[0], 2*735 },
     { NULL, 0 }
-};
-
-variable_desc old_gba_state2[] = {
-    LOAD(uint8_t[0x20], state.apu.regs[0x20]),
+        };
+        static_assert(sizeof(table) == sizeof(old_gba_state), "old_gba_state size");
+        std::copy(std::begin(table), std::end(table), old_gba_state);
+    }
+    {
+        const variable_desc table[] = {
+    LOAD(uint8_t[0x20], soundState.apu.regs[0x20]),
     SKIP(int, sound3Bank),
     SKIP(int, sound3DataSize),
     SKIP(int, sound3ForcedOutput),
     { NULL, 0 }
-};
+        };
+        static_assert(sizeof(table) == sizeof(old_gba_state2), "old_gba_state2 size");
+        std::copy(std::begin(table), std::end(table), old_gba_state2);
+    }
 #endif
-
-// New state format
-static variable_desc gba_state[] = {
+    // New state format
+    {
+        const variable_desc table[] = {
     // PCM
     LOAD(int, pcm[0].readIndex),
     LOAD(int, pcm[0].count),
@@ -937,29 +865,29 @@ static variable_desc gba_state[] = {
     SKIP(int[4], room_for_expansion),
 
     // APU
-    LOAD(uint8_t[0x40], state.apu.regs), // last values written to registers and wave RAM (both banks)
-    LOAD(int, state.apu.frame_time), // clocks until next frame sequencer action
-    LOAD(int, state.apu.frame_phase), // next step frame sequencer will run
+    LOAD(uint8_t[0x40], soundState.apu.regs), // last values written to registers and wave RAM (both banks)
+    LOAD(int, soundState.apu.frame_time), // clocks until next frame sequencer action
+    LOAD(int, soundState.apu.frame_phase), // next step frame sequencer will run
 
-    LOAD(int, state.apu.sweep_freq), // sweep's internal frequency register
-    LOAD(int, state.apu.sweep_delay), // clocks until next sweep action
-    LOAD(int, state.apu.sweep_enabled),
-    LOAD(int, state.apu.sweep_neg), // obscure internal flag
-    LOAD(int, state.apu.noise_divider),
-    LOAD(int, state.apu.wave_buf), // last read byte of wave RAM
+    LOAD(int, soundState.apu.sweep_freq), // sweep's internal frequency register
+    LOAD(int, soundState.apu.sweep_delay), // clocks until next sweep action
+    LOAD(int, soundState.apu.sweep_enabled),
+    LOAD(int, soundState.apu.sweep_neg), // obscure internal flag
+    LOAD(int, soundState.apu.noise_divider),
+    LOAD(int, soundState.apu.wave_buf), // last read byte of wave RAM
 
-    LOAD(int[4], state.apu.delay), // clocks until next channel action
-    LOAD(int[4], state.apu.length_ctr),
-    LOAD(int[4], state.apu.phase), // square/wave phase, noise LFSR
-    LOAD(int[4], state.apu.enabled), // internal enabled flag
+    LOAD(int[4], soundState.apu.delay), // clocks until next channel action
+    LOAD(int[4], soundState.apu.length_ctr),
+    LOAD(int[4], soundState.apu.phase), // square/wave phase, noise LFSR
+    LOAD(int[4], soundState.apu.enabled), // internal enabled flag
 
-    LOAD(int[3], state.apu.env_delay), // clocks until next envelope action
-    LOAD(int[3], state.apu.env_volume),
-    LOAD(int[3], state.apu.env_enabled),
+    LOAD(int[3], soundState.apu.env_delay), // clocks until next envelope action
+    LOAD(int[3], soundState.apu.env_volume),
+    LOAD(int[3], soundState.apu.env_enabled),
 
     // Took the first expansion slot, which older states wrote as zero, so
     // they load with the mixer grid restarting at the load point.
-    LOAD(int, state.apu.noise_mix_delay), // clocks to the next AGB mixer sample
+    LOAD(int, soundState.apu.noise_mix_delay), // clocks to the next AGB mixer sample
 
     SKIP(int[12], room_for_expansion),
 
@@ -969,13 +897,23 @@ static variable_desc gba_state[] = {
     SKIP(int[14], room_for_expansion),
 
     { NULL, 0 }
-};
+        };
+        static_assert(sizeof(table) == sizeof(gba_state), "gba_state size");
+        std::copy(std::begin(table), std::end(table), gba_state);
+    }
+}
 
-void remake_stereo_buffer()
+void GBA::remake_stereo_buffer()
 {
-    uint8_t* const io = gbaCurrentIoMem();
+    uint8_t* const io = g_ioMem;
     if (!io)
         return;
+
+    for (int i = 0; i < 2; i++) {
+        pcm[i].gba = this;
+        pcm[i].pcm.gba = this;
+    }
+    soundSampleRate_ = soundSampleRate;
 
     // Clears pointers kept to old stereo_buffer
     pcm[0].pcm.init();
@@ -987,7 +925,7 @@ void remake_stereo_buffer()
         reset_apu();
     }
 
-    gb_apu->save_state(&state.apu);
+    gb_apu->save_state(&soundState.apu);
 
     // Stereo_Buffer
     delete stereo_buffer;
@@ -1005,13 +943,13 @@ void remake_stereo_buffer()
             io[addr] |= 0x80;
 
         if (gb_reg >= 0xFF10) {
-            state.apu.regs[gb_reg - 0xFF10] = io[addr];
+            soundState.apu.regs[gb_reg - 0xFF10] = io[addr];
         }
     }
 
     // Reapply wave RAM
-    memcpy(&state.apu.regs[0x20], &io[0x90], 0x10);
-    memcpy(&state.apu.regs[0x30], &io[0x90], 0x10);
+    memcpy(&soundState.apu.regs[0x20], &io[0x90], 0x10);
+    memcpy(&soundState.apu.regs[0x30], &io[0x90], 0x10);
 
     // PCM
     pcm[0].which = 0;
@@ -1019,26 +957,26 @@ void remake_stereo_buffer()
     apply_filtering();
 
     // Volume Level
-    gb_apu->load_state(state.apu);
+    gb_apu->load_state(soundState.apu);
     write_SGCNT0_H(READ16LE(&io[SGCNT0_H]) & 0x770F);
 
     apply_muting();
     apply_volume();
 }
 
-size_t soundTimingStateSize()
+size_t GBA::soundTimingStateSize()
 {
     return 5 * sizeof(int);
 }
 
-void soundTimingStateSave(uint8_t* out)
+void GBA::soundTimingStateSave(uint8_t* out)
 {
     const int v[5] = { pcm[0].main_words, pcm[0].playing_samples, pcm[1].main_words,
         pcm[1].playing_samples, soundTicks };
     memcpy(out, v, sizeof(v));
 }
 
-void soundTimingStateLoad(const uint8_t* in)
+void GBA::soundTimingStateLoad(const uint8_t* in)
 {
     int v[5];
     memcpy(v, in, sizeof(v));
@@ -1050,9 +988,9 @@ void soundTimingStateLoad(const uint8_t* in)
 }
 
 #ifndef __LIBRETRO__
-void soundSaveGame(gzFile out)
+void GBA::soundSaveGame(gzFile out)
 {
-    gb_apu->save_state(&state.apu);
+    gb_apu->save_state(&soundState.apu);
 
     // Be sure areas for expansion get written as zero
     memset(dummy_state, 0, sizeof dummy_state);
@@ -1075,10 +1013,10 @@ static void skip_read(gzFile in, int count)
     }
 }
 
-static void soundReadGameOld(gzFile in, int version)
+void GBA::soundReadGameOld(gzFile in, int version)
 {
     // Only a GBA makes these calls; the check is for the compiler.
-    uint8_t* const io = gbaCurrentIoMem();
+    uint8_t* const io = g_ioMem;
     if (!io)
         return;
     // Read main data
@@ -1099,42 +1037,42 @@ static void soundReadGameOld(gzFile in, int version)
     for (const int gba_reg: regs_to_copy) {
         const int gb_reg = gba_to_gb_sound(gba_reg);
         if (gb_reg >= 0xFF10) {
-            state.apu.regs[gb_reg - 0xFF10] = io[gba_reg];
+            soundState.apu.regs[gb_reg - 0xFF10] = io[gba_reg];
         }
     }
 
     // Copy wave RAM to both banks
-    memcpy(&state.apu.regs[0x20], &io[0x90], 0x10);
-    memcpy(&state.apu.regs[0x30], &io[0x90], 0x10);
+    memcpy(&soundState.apu.regs[0x20], &io[0x90], 0x10);
+    memcpy(&soundState.apu.regs[0x30], &io[0x90], 0x10);
 
     // Read both banks of wave RAM if available
     if (version >= SAVE_GAME_VERSION_3)
         utilReadData(in, old_gba_state2);
 
     // Restore PCM
-    pcm[0].dac = state.soundDSAValue;
-    pcm[1].dac = state.soundDSBValue;
+    pcm[0].dac = soundState.soundDSAValue;
+    pcm[1].dac = soundState.soundDSBValue;
 
     (void)utilReadInt(in); // ignore quality
 }
 
 #include <stdio.h>
 
-void soundReadGame(gzFile in, int version)
+void GBA::soundReadGame(gzFile in, int version)
 {
     // Prepare APU and default state
     reset_apu();
     pcm[0].pcm.init();
     pcm[1].pcm.init();
-    gb_apu->save_state(&state.apu);
+    gb_apu->save_state(&soundState.apu);
 
     if (version > SAVE_GAME_VERSION_9)
         utilReadData(in, gba_state);
     else
         soundReadGameOld(in, version);
 
-    gb_apu->load_state(state.apu);
-    write_SGCNT0_H(READ16LE(&gbaCurrentIoMem()[SGCNT0_H]) & 0x770F);
+    gb_apu->load_state(soundState.apu);
+    write_SGCNT0_H(READ16LE(&g_ioMem[SGCNT0_H]) & 0x770F);
 
 
     // Recompute main_words / playing_samples from loaded `count` (these
@@ -1166,9 +1104,9 @@ void soundReadGame(gzFile in, int version)
 #endif // !__LIBRETRO__
 
 #ifdef __LIBRETRO__
-void soundSaveGame(uint8_t*& out)
+void GBA::soundSaveGame(uint8_t*& out)
 {
-    gb_apu->save_state(&state.apu);
+    gb_apu->save_state(&soundState.apu);
 
     // Be sure areas for expansion get written as zero
     memset(dummy_state, 0, sizeof dummy_state);
@@ -1176,18 +1114,18 @@ void soundSaveGame(uint8_t*& out)
     utilWriteDataMem(out, gba_state);
 }
 
-void soundReadGame(const uint8_t*& in)
+void GBA::soundReadGame(const uint8_t*& in)
 {
     // Prepare APU and default state
     reset_apu();
     pcm[0].pcm.init();
     pcm[1].pcm.init();
-    gb_apu->save_state(&state.apu);
+    gb_apu->save_state(&soundState.apu);
 
     utilReadDataMem(in, gba_state);
 
-    gb_apu->load_state(state.apu);
-    write_SGCNT0_H(READ16LE(&gbaCurrentIoMem()[SGCNT0_H]) & 0x770F);
+    gb_apu->load_state(soundState.apu);
+    write_SGCNT0_H(READ16LE(&g_ioMem[SGCNT0_H]) & 0x770F);
 
 
     // Recompute main_words / playing_samples from loaded `count` (these

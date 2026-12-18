@@ -15,6 +15,7 @@ typedef struct gzFile_s* gzFile;
 #include "core/gba/gbaEeprom.h"
 #include "core/gba/gbaFlash.h"
 #include "core/gba/gbaScheduler.h"
+#include "core/gba/gbaSound.h"
 
 const uint64_t TICKS_PER_SECOND = 16777216;
 
@@ -2626,6 +2627,70 @@ public:
     uint32_t line1Snapshot[240];
     uint32_t line2Snapshot[240];
     uint32_t line3Snapshot[240];
+
+    // ---- sound (gbaSound.cpp): the emulated sound hardware. The driver
+    // and the settings (volume, muting, filtering, sample rate) are the
+    // frontend's, in gbaSound.h; changes to them are applied at the end of
+    // the frame.
+    void apply_control();
+    void soundEvent8(uint32_t address, uint8_t data);
+    void apply_volume(bool apu_only = false);
+    void write_SGCNT0_H(int data);
+    void soundEvent16(uint32_t address, uint16_t data);
+    // Notifies the sound hardware that a timer has overflowed.
+    void soundTimerOverflow(int timer);
+    // Reads NR52/SOUNDCNT_X (address 0x84) returning the current PSG
+    // channel-ON status from the APU in bits 0-3 plus the master enable
+    // bit in bit 7. Bits 4-6 read as 0. Use this instead of reading
+    // g_ioMem[NR52] directly when implementing CPU reads of 0x04000084,
+    // since those status bits are auto-updated by hardware as PSG
+    // channels start/stop and are commonly polled by games.
+    uint8_t soundReadNR52();
+    void end_frame(blip_time_t time);
+    void apply_filtering();
+    // Runs the sound hardware to the end of the frame and hands its
+    // samples to the driver.
+    void psoundTickfn();
+    void apply_muting();
+    void reset_apu();
+    // Resets the emulated sound hardware.
+    void soundReset();
+    void remake_stereo_buffer();
+    // The sound timing a state from version 13 on also holds (see
+    // CPUTimingState() in gba.cpp): each FIFO's split between its ring
+    // and the word playing, which decides when the refill DMA is asked
+    // for, and the sound clock. Written as soundTimingStateSize() bytes.
+    size_t soundTimingStateSize();
+    void soundTimingStateSave(uint8_t* out);
+    void soundTimingStateLoad(const uint8_t* in);
+#ifdef __LIBRETRO__
+    void soundSaveGame(uint8_t*& out);
+    void soundReadGame(const uint8_t*& in);
+#else
+    void soundSaveGame(gzFile out);
+    void soundReadGameOld(gzFile in, int version);
+    void soundReadGame(gzFile in, int version);
+#endif
+    void InitStateTables_gbaSound();
+
+    Gba_Pcm_Fifo pcm[2];
+    Gb_Apu* gb_apu = nullptr;
+    Stereo_Buffer* stereo_buffer = nullptr;
+    Blip_Synth<blip_best_quality, 1> pcm_synth[3]; // 32 kHz, 16 kHz, 8 kHz
+    // Number of 16.8 MHz clocks between calls to psoundTickfn(), and the
+    // count since the last call.
+    int SOUND_CLOCK_TICKS = 280896; // ~1074 samples per frame
+    int soundTicks = 280896;
+    // The settings as last applied to this emulator's hardware.
+    float soundFiltering_ = -1.0f;
+    float soundVolume_ = -1.0f;
+    int soundEnableFlag_ = -1;
+    long soundSampleRate_ = 0;
+    int dummy_state[16];
+    GbaSoundState soundState;
+    variable_desc old_gba_state[70];
+    variable_desc old_gba_state2[5];
+    variable_desc gba_state[34];
 };
 
 // The GBA constructed last, for code that is not yet part of the object

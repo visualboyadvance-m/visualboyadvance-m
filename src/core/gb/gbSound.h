@@ -49,8 +49,6 @@ struct gb_effects_config_t {
 
 #define SOUND_EVENT gbSoundEvent
 
-extern int SOUND_CLOCK_TICKS; // Number of 16.8 MHz clocks between calls to gbSoundTick()
-extern int soundTicks; // Number of 16.8 MHz clocks until gbSoundTick() will be called
 
 // Saves/loads emulator state
 

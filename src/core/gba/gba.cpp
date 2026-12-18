@@ -1,4 +1,5 @@
 #include "core/gba/gba.h"
+#include "core/apu/Multi_Buffer.h"
 
 #include <cmath>
 #include <cstddef>
@@ -1309,7 +1310,6 @@ bool GBA::CPUReadState(gzFile gzFile)
         timer1Ticks = ((0x10000 - TM1D) << timer1ClockReload) - timer1Ticks;
         timer2Ticks = ((0x10000 - TM2D) << timer2ClockReload) - timer2Ticks;
         timer3Ticks = ((0x10000 - TM3D) << timer3ClockReload) - timer3Ticks;
-        interp_rate();
     }
 
     // set pointers!
@@ -4421,7 +4421,6 @@ void GBA::CPUUpdateRegister(uint32_t address, uint16_t value)
 
     case IO_REG_TM0CNT_L:
         timer0Reload = value;
-        interp_rate();
         break;
     case IO_REG_TM0CNT_H:
         timer0Value = value;
@@ -4444,7 +4443,6 @@ void GBA::CPUUpdateRegister(uint32_t address, uint16_t value)
         break;
     case IO_REG_TM1CNT_L:
         timer1Reload = value;
-        interp_rate();
         break;
     case IO_REG_TM1CNT_H:
         timer1Value = value;
@@ -4758,7 +4756,6 @@ void GBA::applyTimer()
         }
         timer0On = timer0Value & 0x80 ? true : false;
         TM0CNT = timer0Value & 0xC7;
-        interp_rate();
         UPDATE_REG(IO_REG_TM0CNT_H, TM0CNT);
         //    CPUUpdateTicks();
     }
@@ -4779,7 +4776,6 @@ void GBA::applyTimer()
         }
         timer1On = timer1Value & 0x80 ? true : false;
         TM1CNT = timer1Value & 0xC7;
-        interp_rate();
         UPDATE_REG(IO_REG_TM1CNT_H, TM1CNT);
     }
     if (timerOnOffDelay & 4) {
@@ -6276,6 +6272,11 @@ GBA* gbaCurrent()
 GBA::GBA(EmulatorHost* host) : Emulator(host)
 {
     g_current_gba = this;
+    for (int i = 0; i < 2; i++) {
+        pcm[i].gba = this;
+        pcm[i].pcm.gba = this;
+    }
+    InitStateTables_gbaSound();
     emuHasDebugger = true;
 #ifdef FINAL_VERSION
     emuCount = 300000;
@@ -6288,6 +6289,8 @@ GBA::~GBA()
 {
     if (g_rom)
         CPUCleanUp();
+    delete stereo_buffer;
+    delete gb_apu;
     if (g_current_gba == this)
         g_current_gba = nullptr;
 }

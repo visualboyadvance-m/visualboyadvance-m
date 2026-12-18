@@ -26,13 +26,6 @@
 #include "core/test/save_state_test_util.h"
 #include "core/test/test_emulators.h"
 
-// Defined in gbaSound.cpp but not declared in gbaSound.h. Brings up the APU
-// and mixing buffers, which is all soundSaveGame/soundReadGame need. Going
-// through soundInit() instead is not an option here: the fake core's
-// systemSoundInit() returns no driver, so soundInit() fails before it gets
-// this far.
-extern void remake_stereo_buffer();
-
 namespace {
 
 // Field offsets within gba_state, which starts with the two Gba_Pcm_Fifo
@@ -60,7 +53,9 @@ protected:
         ASSERT_NE(CurrentGBA().g_ioMem, nullptr);
     }
 
-    void SetUp() override { remake_stereo_buffer(); }
+    // Brings up the APU and mixing buffers, which is all soundSaveGame and
+    // soundReadGame need; no sound driver is involved.
+    void SetUp() override { CurrentGBA().remake_stereo_buffer(); }
 
     // Produce a real save state, overwrite the FIFO index fields in it, load
     // it back, then save again and return the round-tripped blob.
@@ -71,7 +66,7 @@ protected:
 
         gzFile out = file.OpenWrite();
         EXPECT_NE(out, nullptr);
-        soundSaveGame(out);
+        CurrentGBA().soundSaveGame(out);
         utilGzClose(out);
 
         vbam_test::StateBlob blob = file.ReadAll();
@@ -91,7 +86,7 @@ protected:
 
         gzFile in = hostile.OpenRead();
         EXPECT_NE(in, nullptr);
-        soundReadGame(in, SAVE_GAME_VERSION_11);
+        CurrentGBA().soundReadGame(in, SAVE_GAME_VERSION_11);
         utilGzClose(in);
 
         // Write the now-loaded state back out to observe what was kept.
@@ -99,7 +94,7 @@ protected:
             (std::string(name) + "_after").c_str());
         gzFile out2 = after.OpenWrite();
         EXPECT_NE(out2, nullptr);
-        soundSaveGame(out2);
+        CurrentGBA().soundSaveGame(out2);
         utilGzClose(out2);
 
         return after.ReadAll();
@@ -157,12 +152,12 @@ TEST_F(GbaSoundSaveStateTest, FifoWriteAtRingEndDoesNotRunPastIt)
     ASSERT_EQ(after.ReadAt<int>(kPcm0Dac), kDacSentinel);
 
     // Drive a FIFO write through the register the DMA path uses.
-    soundEvent16(FIFOA_L, static_cast<uint16_t>(0xCCDD));
+    CurrentGBA().soundEvent16(FIFOA_L, static_cast<uint16_t>(0xCCDD));
 
     const vbam_test::TempStateFile file("gba_sound_write_end_check");
     gzFile out = file.OpenWrite();
     ASSERT_NE(out, nullptr);
-    soundSaveGame(out);
+    CurrentGBA().soundSaveGame(out);
     utilGzClose(out);
 
     const vbam_test::StateBlob blob = file.ReadAll();

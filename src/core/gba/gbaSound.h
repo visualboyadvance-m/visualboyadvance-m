@@ -4,6 +4,9 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "core/apu/Blip_Buffer.h"
+#include "core/apu/Gb_Apu.h"
+
 #if !defined(__LIBRETRO__)
 #include <zlib.h>
 #endif  // !defined(__LIBRETRO__)
@@ -60,55 +63,91 @@ extern float soundFiltering; // 0.0 = none, 1.0 = max
 #define FIFOB_L   0xa4
 #define FIFOB_H   0xa6
 
-// Resets emulated sound hardware
-void soundReset();
+// The emulated sound hardware is part of the GBA object (gba.h): its
+// soundEvent8(), soundReset(), psoundTickfn() and the rest. Settings
+// changed through the functions above reach it at the end of its next
+// frame.
 
-// Emulates write to sound hardware
-void soundEvent8(uint32_t addr, uint8_t data);
-void soundEvent16(uint32_t addr, uint16_t data); // TODO: error-prone to overload like this
+class GBA;
+class Stereo_Buffer;
 
-// Notifies emulator that a timer has overflowed
-void soundTimerOverflow(int which);
+// One of the two Direct Sound PCM channels' outputs.
+class Gba_Pcm {
+public:
+    GBA* gba = nullptr;
 
-// Reads NR52/SOUNDCNT_X (address 0x84) returning the current PSG
-// channel-ON status from the APU in bits 0-3 plus the master enable
-// bit in bit 7. Bits 4-6 read as 0. Use this instead of reading
-// g_ioMem[NR52] directly when implementing CPU reads of 0x04000084,
-// since those status bits are auto-updated by hardware as PSG
-// channels start/stop and are commonly polled by games.
-uint8_t soundReadNR52();
+    void init();
+    void apply_control(int idx);
+    void update(int dac);
+    void end_frame(blip_time_t);
 
-// Notifies emulator that PCM rate may have changed
-void interp_rate();
+private:
+    Blip_Buffer* output;
+    blip_time_t last_time;
+    int last_amp;
+    int shift;
+};
 
-// Notifies emulator that SOUND_CLOCK_TICKS clocks have passed
-void psoundTickfn();
-extern int SOUND_CLOCK_TICKS; // Number of 16.8 MHz clocks between calls to soundTick()
+// One of the two Direct Sound FIFOs.
+class Gba_Pcm_Fifo {
+public:
+    GBA* gba = nullptr;
+    int which;
+    Gba_Pcm pcm;
 
-// 2018-12-10 - counts up from 0 since last psoundTickfn() was called
-extern int soundTicks;
+    void write_control(int data);
+    void write_fifo(int data);
+    void timer_overflowed(int which_timer);
 
-// The sound timing a state from version 13 on also holds (see
-// CPUTimingState() in gba.cpp): each FIFO's split between its ring and the
-// word playing, which decides when the refill DMA is asked for, and the
-// sound clock. Written as soundTimingStateSize() bytes.
-size_t soundTimingStateSize();
-void soundTimingStateSave(uint8_t* out);
-void soundTimingStateLoad(const uint8_t* in);
+    // public only so save state routines can access it
+    int readIndex;
+    int count;
+    int writeIndex;
+    uint8_t fifo[32];
+    int dac;
 
-// Saves/loads emulator state
-#ifdef __LIBRETRO__
-void soundSaveGame(uint8_t*&);
-void soundReadGame(const uint8_t*& in);
-#else
-void soundSaveGame(gzFile);
-void soundReadGame(gzFile, int version);
-#endif
+    // FIFO model:
+    //   - 7-word ring buffer (the main FIFO storage).
+    //   - 1-word (4-byte / 4-sample) playing buffer fed one word at
+    //     a time from the ring.
+    //   - At each timer overflow:
+    //       (1) Sample whether main_words <= 3 (a DMA refill request).
+    //           One DMA per overflow.
+    //       (2) If the playing buffer is empty and the ring has data,
+    //           move one word from ring to playing.
+    //       (3) Output one sample from the playing buffer.
+    //       (4) Run the requested refill. It lands after (2) and (3).
+    //   - If both ring and playing are empty, the last sample is held.
+    //   - CPU writes advance the write pointer by one word regardless
+    //     of write size (8/16/32-bit). Sub-word writes leave stale ring
+    //     data in the unwritten byte lanes.
+    //   - Ring overflow resets the ring to empty.
+    //
+    // main_words (0..7) tracks ring word count; playing_samples (0..4)
+    // tracks the playing buffer. The byte-level `count` is preserved
+    // for save-state compatibility. Invariant:
+    //   count == main_words*4 + playing_samples.
+    int main_words;
+    int playing_samples;
+
+private:
+    int timer;
+    bool enabled;
+};
+
+// The APU state a save state goes through, and two fields of the old
+// format.
+struct GbaSoundState {
+    gb_apu_state_t apu;
+
+    // old state
+    uint8_t soundDSAValue;
+    int soundDSBValue;
+};
 
 class Multi_Buffer;
 
+// Writes the samples in buffer to the sound driver.
 void flush_samples(Multi_Buffer* buffer);
-
-void remake_stereo_buffer();
 
 #endif  // VBAM_CORE_GBA_GBASOUND_H_

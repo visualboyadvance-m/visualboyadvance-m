@@ -899,6 +899,10 @@ public:
 
     // ---- state from gbSound.cpp
     gb_effects_config_t gb_effects_config_current;
+    // Number of clocks between calls to gbSoundTick(), and the count since
+    // the last call.
+    int SOUND_CLOCK_TICKS = 280896;
+    int soundTicks = 280896;
     Simple_Effects_Buffer * stereo_buffer = 0;
     Gb_Apu * gb_apu;
     float soundVolume_ = -1;
