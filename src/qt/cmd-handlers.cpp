@@ -1383,22 +1383,25 @@ static bool printer_suspended_by_link = false;
 
 // Reattaches the GB serial handler to whichever of the two owns it now.
 static void UpdateGbSerialFunction() {
-    gbSerialFunction = coreOptions.gbPrinterEnabled ? gbPrinterSend : gbStartLink;
+    if (coreOptions.gbPrinterEnabled)
+        CurrentGB().gbSerialFunction = [](uint8_t b) { return CurrentGB().gbPrinterSend(b); };
+    else
+        CurrentGB().gbSerialFunction = gbStartLink;
 }
 #endif  // NO_LINK
 
 void MainWindow::DoPrinter() {
     GetMenuOptionInt(cmd::kPrinter, &coreOptions.gbPrinterEnabled, 1);
 #ifndef NO_LINK
-    gbSerialFunction = gbStartLink;
+    CurrentGB().gbSerialFunction = gbStartLink;
     // An explicit toggle is the user's preference, so it survives the next
     // link session rather than being overwritten when that session ends.
     printer_enabled_before_link = coreOptions.gbPrinterEnabled != 0;
 #else
-    gbSerialFunction = nullptr;
+    CurrentGB().gbSerialFunction = nullptr;
 #endif
     if (coreOptions.gbPrinterEnabled)
-        gbSerialFunction = gbPrinterSend;
+        CurrentGB().gbSerialFunction = [](uint8_t b) { return CurrentGB().gbPrinterSend(b); };
 
     update_opts();
 }

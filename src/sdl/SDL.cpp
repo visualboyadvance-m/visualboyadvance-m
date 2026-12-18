@@ -141,6 +141,9 @@
 #include "sdl/filters.h"
 #include "sdl/inputSDL.h"
 
+GB& CurrentGB();
+GBA& CurrentGBA();
+
 #if __STDC_WANT_SECURE_LIB__
 #define snprintf sprintf_s
 #endif
@@ -159,22 +162,8 @@ extern int userColorDepth;
 
 struct CoreOptions coreOptions;
 
-struct EmulatedSystem emulator = {
-    NULL,
-    NULL,
-    NULL,
-    NULL,
-    NULL,
-    NULL,
-    NULL,
-    NULL,
-    NULL,
-    NULL,
-    NULL,
-    NULL,
-    false,
-    0
-};
+// The console the loaded game runs in; null before one is loaded.
+Emulator* emulator = nullptr;
 
 SDL_Surface* surface = NULL;
 SDL_Window* window = NULL;
@@ -832,8 +821,8 @@ void sdlWriteState(int num)
 
     stateName = sdlStateName(num);
 
-    if (emulator.emuWriteState)
-        emulator.emuWriteState(stateName);
+    if (emulator)
+        emulator->emuWriteState(stateName);
 
     // now we reuse the stateName buffer - 2048 bytes fit in a lot
     if (num == SLOT_POS_LOAD_BACKUP) {
@@ -852,8 +841,8 @@ void sdlReadState(int num)
     char* stateName;
 
     stateName = sdlStateName(num);
-    if (emulator.emuReadState)
-        emulator.emuReadState(stateName);
+    if (emulator)
+        emulator->emuReadState(stateName);
 
     if (num == SLOT_POS_LOAD_BACKUP) {
         snprintf(stateName, 2048, "Last load UNDONE");
@@ -936,7 +925,7 @@ void sdlWriteBattery()
     else
         snprintf(buffer, sizeof(buffer), "%s%c%s.sav", homeDataDir, kFileSep, gameFile);
 
-    bool result = emulator.emuWriteBattery(buffer);
+    bool result = emulator->emuWriteBattery(buffer);
 
     if (result)
         systemMessage(0, "Wrote battery '%s'", buffer);
@@ -958,7 +947,7 @@ void sdlReadBattery()
     else
         snprintf(buffer, sizeof(buffer), "%s%c%s.sav", homeDataDir, kFileSep, gameFile);
 
-    bool result = emulator.emuReadBattery(buffer);
+    bool result = emulator->emuReadBattery(buffer);
 
     if (result)
         systemMessage(0, "Loaded battery '%s'", buffer);
@@ -1355,10 +1344,10 @@ void sdlInitVideo()
  */
 void change_rewind(int howmuch)
 {
-    if (emulating && emulator.emuReadMemState && rewindMemory
+    if (emulating && emulator && rewindMemory
         && rewindCount) {
         rewindPos = (rewindPos + rewindCount + howmuch) % rewindCount;
-        emulator.emuReadMemState(
+        emulator->emuReadMemState(
             &rewindMemory[REWIND_SIZE * rewindPos],
             REWIND_SIZE);
         rewindCounter = 0;
@@ -1577,7 +1566,7 @@ void sdlPollEvents()
 				if (!(event.key.mod & MOD_NOCTRL) && (event.key.mod & SDL_KMOD_CTRL)) {
 #endif
                     if (emulating) {
-                        emulator.emuReset();
+                        emulator->emuReset();
 
                         systemScreenMessage("Reset");
                     }
@@ -1949,7 +1938,7 @@ void lircCheckInput(void)
                         systemScreenMessage(paused ? "Pause on" : "Pause off");
                     } else if (strcmp(CmdLIRC, "RESET") == 0) {
                         if (emulating) {
-                            emulator.emuReset();
+                            emulator->emuReset();
                             systemScreenMessage("Reset");
                         }
                     } else if (strcmp(CmdLIRC, "MUTE") == 0) {
@@ -2144,8 +2133,8 @@ void handleRewinds()
     curSavePos = (rewindTopPos + 1) % rewindCount; // [1] depends on previous
     long resize;
     if (
-        emulator.emuWriteMemState
-        && emulator.emuWriteMemState(
+        emulator
+        && emulator->emuWriteMemState(
                &rewindMemory[curSavePos * REWIND_SIZE],
                REWIND_SIZE, /* available*/
                resize /* actual size */
@@ -2359,31 +2348,31 @@ int main(int argc, char** argv)
         cartridgeType = (int)type;
 
         if (type == IMAGE_GB) {
-            failed = !gbLoadRom(szFile);
+            failed = !CurrentGB().gbLoadRom(szFile);
             if (!failed) {
-                gbGetHardwareType();
+                CurrentGB().gbGetHardwareType();
 
                 // Load BIOS for the actual system being emulated
                 // gbHardware: 1=GB, 2=GBC, 4=SGB/SGB2, 8=GBA
                 // Only load BIOS for GB and GBC modes
-                if (gbHardware == 2) {
+                if (CurrentGB().gbHardware == 2) {
                     // Game Boy Color
-                    gbCPUInit(biosFileNameGBC, coreOptions.useBios);
-                } else if (gbHardware == 1) {
+                    CurrentGB().gbCPUInit(biosFileNameGBC, coreOptions.useBios);
+                } else if (CurrentGB().gbHardware == 1) {
                     // Game Boy
-                    gbCPUInit(biosFileNameGB, coreOptions.useBios);
+                    CurrentGB().gbCPUInit(biosFileNameGB, coreOptions.useBios);
                 } else {
                     // SGB/SGB2 (4) or GBA (8) - no BIOS loaded
-                    gbCPUInit(NULL, false);
+                    CurrentGB().gbCPUInit(NULL, false);
                 }
 
                 cartridgeType = IMAGE_GB;
-                emulator = GBSystem;
+                emulator = &CurrentGB();
                 for (int patchnum = 0; patchnum < patchNum; patchnum++) {
                     fprintf(stdout, "Trying patch %s%s\n", patchNames[patchnum],
-                        gbApplyPatch(patchNames[patchnum]) ? " [success]" : "");
+                        CurrentGB().gbApplyPatch(patchNames[patchnum]) ? " [success]" : "");
                 }
-                gbReset();
+                CurrentGB().gbReset();
             }
         } else if (type == IMAGE_GBA) {
             int size = CPULoadRom(szFile);
@@ -2409,7 +2398,7 @@ int main(int argc, char** argv)
                 doMirroring(coreOptions.mirroringEnable);
 
                 cartridgeType = 0;
-                emulator = GBASystem;
+                emulator = &CurrentGBA();
 
                 CPUInit(biosFileNameGBA, coreOptions.useBios);
                 int patchnum;
@@ -2443,7 +2432,7 @@ int main(int argc, char** argv)
         g_pix = (uint8_t*)calloc(1, 4 * 241 * 162);
         g_ioMem = (uint8_t*)calloc(1, 0x400);
 
-        emulator = GBASystem;
+        emulator = &CurrentGBA();
 
         CPUInit(biosFileNameGBA, coreOptions.useBios);
         CPUReset();
@@ -2496,15 +2485,15 @@ int main(int argc, char** argv)
         if (gbBorderOn) {
             sizeX = 256;
             sizeY = 224;
-            gbBorderLineSkip = 256;
-            gbBorderColumnSkip = 48;
-            gbBorderRowSkip = 40;
+            CurrentGB().gbBorderLineSkip = 256;
+            CurrentGB().gbBorderColumnSkip = 48;
+            CurrentGB().gbBorderRowSkip = 40;
         } else {
             sizeX = 160;
             sizeY = 144;
-            gbBorderLineSkip = 160;
-            gbBorderColumnSkip = 0;
-            gbBorderRowSkip = 0;
+            CurrentGB().gbBorderLineSkip = 160;
+            CurrentGB().gbBorderColumnSkip = 0;
+            CurrentGB().gbBorderRowSkip = 0;
         }
         systemFrameSkip = gbFrameSkip;
     } else {
@@ -2569,7 +2558,7 @@ int main(int argc, char** argv)
                 cheatsAddCBACode(p, p);
             } else if (l == 8) {
                 fprintf(stdout, "Adding GB(GS) cheat code %s\n", p);
-                gbAddGsCheat(p, p);
+                CurrentGB().gbAddGsCheat(p, p);
             } else {
                 fprintf(stderr, "Unknown format for cheat code %s\n", p);
             }
@@ -2578,11 +2567,11 @@ int main(int argc, char** argv)
 
     while (emulating) {
         if (!paused) {
-            if (debugger && emulator.emuHasDebugger)
+            if (debugger && emulator->emuHasDebugger)
                 remoteStubMain();
             else {
-                emulator.emuMain(emulator.emuCount);
-                if (rewindSaveNeeded && rewindMemory && emulator.emuWriteMemState) {
+                emulator->emuMain(emulator->emuCount);
+                if (rewindSaveNeeded && rewindMemory) {
                     handleRewinds();
                 }
 
@@ -2621,9 +2610,9 @@ int main(int argc, char** argv)
     }
 #endif
 
-    if (gbRom != NULL || g_rom != NULL) {
+    if (CurrentGB().gbRom != NULL || g_rom != NULL) {
         sdlWriteBattery();
-        emulator.emuCleanUp();
+        emulator->emuCleanUp();
     }
 
     if (delta) {
@@ -2654,7 +2643,7 @@ void drawScreenMessage(uint8_t* screen, int pitch, int x, int y, unsigned int du
 {
     if (screenMessage) {
         if (cartridgeType == 1 && gbBorderOn) {
-            gbSgbRenderBorder();
+            CurrentGB().gbSgbRenderBorder();
         }
         if (((systemGetClock() - screenMessageTime) < duration) && !disableStatusMessages) {
             drawText(screen, pitch, x, y,
@@ -2876,7 +2865,7 @@ void SdlHost::ScreenCapture(int a)
         else
             snprintf(buffer, sizeof(buffer), "%s%c%s%02d.bmp", homeDataDir, kFileSep, gameFile, a);
 
-        result = emulator.emuWriteBMP(buffer);
+        result = emulator->emuWriteBMP(buffer);
     } else {
         if (screenShotDir)
             snprintf(buffer, sizeof(buffer), "%s%c%s%02d.png", screenShotDir, kFileSep, gameFile, a);
@@ -2885,7 +2874,7 @@ void SdlHost::ScreenCapture(int a)
         else
             snprintf(buffer, sizeof(buffer), "%s%c%s%02d.png", homeDataDir, kFileSep, gameFile, a);
 
-        result = emulator.emuWritePNG(buffer);
+        result = emulator->emuWritePNG(buffer);
     }
 
     if (result)
@@ -2980,9 +2969,9 @@ void SdlHost::GbBorderOn()
 {
     sizeX = 256;
     sizeY = 224;
-    gbBorderLineSkip = 256;
-    gbBorderColumnSkip = 48;
-    gbBorderRowSkip = 40;
+    CurrentGB().gbBorderLineSkip = 256;
+    CurrentGB().gbBorderColumnSkip = 48;
+    CurrentGB().gbBorderRowSkip = 40;
 
     sdlInitVideo();
 
@@ -3047,6 +3036,18 @@ namespace {
 SdlHost g_host_instance;
 const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
 }  // namespace
+
+GB& CurrentGB()
+{
+    static GB* gb = new GB(&g_host_instance);
+    return *gb;
+}
+
+GBA& CurrentGBA()
+{
+    static GBA* gba = new GBA(&g_host_instance);
+    return *gba;
+}
 
 
 void SdlHost::Log(const char* text)

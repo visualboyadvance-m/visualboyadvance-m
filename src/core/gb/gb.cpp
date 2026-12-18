@@ -39,1018 +39,47 @@
 
 extern uint8_t* g_pix;
 
-namespace {
-
-// Mapper functions.
-void (*g_mapper)(uint16_t, uint8_t) = NULL;
-void (*g_mapperRAM)(uint16_t, uint8_t) = NULL;
-uint8_t (*g_mapperReadRAM)(uint16_t) = NULL;
-void (*g_mapperUpdateClock)() = NULL;
-
-// Set to true on battery load error.
-bool g_gbBatteryError = false;
-
-#ifndef __LIBRETRO__
-
-// This structure is used to save and restore the battery-backed RAM. It is
-// similar to the iovec structure used in Linux.
-struct VBamIoVec {
-    // Pointer to the raw data.
-    void* data;
-    // Data length.
-    size_t length;
-    // Optional leeway for compatibility with older versions.
-    int leeway = 0;
-    // Optional action to take on read failure.
-    // If this is set, `g_gbBatteryError` will not be set.
-    void (*action_on_failure)() = NULL;
-};
-std::vector<VBamIoVec> g_vbamIoVecs;
-
-void ResetMBC3RTC() {
-    time(&gbDataMBC3.mapperLastTime);
-    [[maybe_unused]] struct tm lt_storage;
-    struct tm* lt = NULL;
-#if __STDC_WANT_SECURE_LIB__
-    localtime_s(&lt_storage, &gbDataMBC3.mapperLastTime);
-    lt = &lt_storage;
-#else
-    lt = localtime(&gbDataMBC3.mapperLastTime);
-#endif
-    gbDataMBC3.mapperSeconds = lt->tm_sec;
-    gbDataMBC3.mapperMinutes = lt->tm_min;
-    gbDataMBC3.mapperHours = lt->tm_hour;
-    gbDataMBC3.mapperDays = lt->tm_yday; // Keep full 9-bit value
-
-    // Set control register: bit 0 = day bit 8, bits 6-7 = 0 (not halted, no overflow)
-    gbDataMBC3.mapperControl = (gbDataMBC3.mapperDays >> 8) & 0x01;
-
-    // Initialize latched values
-    gbDataMBC3.mapperLSeconds = gbDataMBC3.mapperSeconds;
-    gbDataMBC3.mapperLMinutes = gbDataMBC3.mapperMinutes;
-    gbDataMBC3.mapperLHours = gbDataMBC3.mapperHours;
-    gbDataMBC3.mapperLDays = gbDataMBC3.mapperDays & 0xFF;
-    gbDataMBC3.mapperLControl = gbDataMBC3.mapperControl;
-}
-
-void ResetTama5RTC() {
-    uint8_t gbDaysinMonth[12] = {31, 28, 31, 30, 31, 30,
-                                 31, 31, 30, 31, 30, 31};
-    time(&gbDataTAMA5.mapperLastTime);
-    struct tm* lt = NULL;
-#if __STDC_WANT_SECURE_LIB__
-    localtime_s(lt, &gbDataTAMA5.mapperLastTime);
-#else
-    lt = localtime(&gbDataTAMA5.mapperLastTime);
-#endif
-    gbDataTAMA5.mapperSeconds = lt->tm_sec;
-    gbDataTAMA5.mapperMinutes = lt->tm_min;
-    gbDataTAMA5.mapperHours = lt->tm_hour;
-    gbDataTAMA5.mapperDays = 1;
-    gbDataTAMA5.mapperMonths = 1;
-    gbDataTAMA5.mapperYears = 1970;
-    int days = lt->tm_yday + 365 * 3;
-    while (days) {
-        gbDataTAMA5.mapperDays++;
-        days--;
-        if (gbDataTAMA5.mapperDays >
-            gbDaysinMonth[gbDataTAMA5.mapperMonths - 1]) {
-            gbDataTAMA5.mapperDays = 1;
-            gbDataTAMA5.mapperMonths++;
-            if (gbDataTAMA5.mapperMonths > 12) {
-                gbDataTAMA5.mapperMonths = 1;
-                gbDataTAMA5.mapperYears++;
-                if ((gbDataTAMA5.mapperYears & 3) == 0)
-                    gbDaysinMonth[1] = 29;
-                else
-                    gbDaysinMonth[1] = 28;
-            }
-        }
-    }
-    gbDataTAMA5.mapperControl =
-        (gbDataTAMA5.mapperControl & 0xfe) | (lt->tm_yday > 255 ? 1 : 0);
-}
-
-void ResetHuc3RTC() {
-    time(&gbRTCHuC3.mapperLastTime);
-#if __STDC_WANT_SECURE_LIB__
-    struct tm* lt = NULL;
-    localtime_s(lt, &gbRTCHuC3.mapperLastTime);
-#else
-    localtime(&gbRTCHuC3.mapperLastTime);
-#endif
-}
-
-bool WriteBatteryFile(const char* file_name) {
-    if (g_gbBatteryError) {
-        return false;
-    }
-    if (!g_gbCartData.has_battery()) {
-        return true;
-    }
-
-    FILE* file = utilOpenFile(file_name, "wb");
-    if (file == NULL) {
-        systemMessage(MSG_ERROR_CREATING_FILE, N_("Error creating file %s"),
-                      file_name);
-        return false;
-    }
-
-    for (const VBamIoVec& vec : g_vbamIoVecs) {
-        fwrite(vec.data, 1, vec.length, file);
-    }
-
-    fclose(file);
-    return true;
-}
-
-bool ReadBatteryFile(const char* file_name) {
-    systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
-    if (!g_gbCartData.has_battery()) {
-        return false;
-    }
-
-    gzFile gzFile = utilAutoGzOpen(file_name, "rb");
-    if (gzFile == NULL) {
-        return false;
-    }
-
-    bool ret = true;
-    int total_read = 0;
-    for (const VBamIoVec& vec : g_vbamIoVecs) {
-        const int sizeToRead = (int)vec.length;
-        const int sizeToReadWithLeeway = sizeToRead + vec.leeway;
-        const int read = gzread(gzFile, vec.data, sizeToRead);
-        if (read == 0 && total_read == 0) {
-            // An empty file: nothing was ever saved in it (a write that
-            // failed after creating it), so there is no save yet rather than
-            // one that does not fit, and saving stays on.
-            gzclose(gzFile);
-            return false;
-        }
-        total_read += read;
-        if (read < 0 || (read != sizeToRead && read != sizeToReadWithLeeway)) {
-            if (vec.action_on_failure) {
-                systemMessage(
-                    MSG_FAILED_TO_READ_RTC,
-                    N_("Failed to read RTC from save game %s (continuing)"),
-                    file_name);
-                ret = false;
-                vec.action_on_failure();
-            } else {
-                systemMessage(
-                    MSG_FAILED_TO_READ_SGM,
-                    N_("Battery file's size incompatible with the rom settings %s (%d).\nWarning: save of the battery file is now disabled!"),
-                    file_name,
-                    total_read);
-                g_gbBatteryError = true;
-                gzclose(gzFile);
-                ret = false;
-                break;
-            }
-        }
-    }
-
-    if (!ret) {
-        // No need to perform any further check, just close the file.
-        gzclose(gzFile);
-        return false;
-    }
-
-    // Previous versions would initialize the 
-    // mapper.control bit to 0x80 in new saves
-    // causing it to be stuck, and triggering
-    // Time Not Set in Pokemon Gold/Silver/Crystal.
-    // So we check for it and and clear it if needed.
-    if (g_gbCartData.has_rtc()) {
-        if (gbDataMBC3.mapperControl & 0x80) {
-            if (gbDataMBC3.mapperDays < 512) {
-                gbDataMBC3.mapperControl &= ~0x80;
-            }
-        }
-    }
-
-    // Check if the battery file is larger than expected.
-    uint8_t data = 0;
-    const int read = (int)gzread(gzFile, &data, 1);
-    total_read += read;
-    if (read != 0) {
-        systemMessage(
-            MSG_FAILED_TO_READ_SGM,
-            N_("Battery file's size incompatible with the rom settings %s (%d).\nWarning: save of the battery file is now disabled!"),
-            file_name, total_read);
-        g_gbBatteryError = true;
-        ret = false;
-    }
-
-    if (gzclose(gzFile) != Z_OK) {
-        systemMessage(MSG_FAILED_TO_READ_SGM,
-                      N_("Battery file is corrupted (%s).\nWarning: save of the battery file is now disabled!"),
-                      file_name);
-        g_gbBatteryError = true;
-        ret = false;
-    }
-
-    return ret;
-}
-
-#endif // !__LIBRETRO__
-
-#if !defined(FINAL_VERSION)
-// debugging
-bool memorydebug = false;
-#endif  // FINAL_VERSION
-
-// These are the default palettes when launching a GB game for GBC, GBA and
-// GBA SP, respectively.
-static constexpr std::array<uint16_t, 0x40> kGbGbcPalette = {
-    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
-    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
-    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
-    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
-    0x0600, 0xfdf3, 0x041c, 0xf5db, 0x4419, 0x57ea, 0x2808, 0x9b75,
-    0x129b, 0xfce0, 0x22da, 0x4ac5, 0x2d71, 0xf0c2, 0x5137, 0x2d41,
-    0x6b2d, 0x2215, 0xbe0a, 0xc053, 0xfe5f, 0xe000, 0xbe10, 0x914d,
-    0x7f91, 0x02b5, 0x77ac, 0x14e5, 0xcf89, 0xa03d, 0xfd50, 0x91ff,
+static const int gbCycles[256] = {
+    
+    1, 3, 2, 2, 1, 1, 2, 1, 5, 2, 2, 2, 1, 1, 2, 1, 
+    1, 3, 2, 2, 1, 1, 2, 1, 3, 2, 2, 2, 1, 1, 2, 1, 
+    2, 3, 2, 2, 1, 1, 2, 1, 2, 2, 2, 2, 1, 1, 2, 1, 
+    2, 3, 2, 2, 3, 3, 3, 1, 2, 2, 2, 2, 1, 1, 2, 1, 
+    1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 
+    1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 
+    1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 
+    2, 2, 2, 2, 2, 2, 1, 2, 1, 1, 1, 1, 1, 1, 2, 1, 
+    1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 
+    1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 
+    1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 
+    1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, 
+    2, 3, 3, 4, 3, 4, 2, 4, 2, 4, 3, 2, 3, 6, 2, 4, 
+    2, 3, 3, 1, 3, 4, 2, 4, 2, 4, 3, 1, 3, 1, 2, 4, 
+    3, 3, 2, 1, 1, 4, 2, 4, 4, 1, 4, 1, 1, 1, 2, 4, 
+    3, 3, 2, 1, 1, 4, 2, 4, 3, 2, 4, 1, 0, 1, 2, 4 
 };
 
-static constexpr std::array<uint16_t, 0x40> kGbGbaPalette = {
-    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
-    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
-    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
-    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
-    0xbe00, 0xfdfd, 0xbd69, 0x7baf, 0xf5ff, 0x3f8f, 0xcee5, 0x5bf7,
-    0xb35b, 0xef97, 0xef9f, 0x97f7, 0x82bf, 0x9f3d, 0xddde, 0xbad5,
-    0x3cba, 0xdfd7, 0xedea, 0xfeda, 0xf7f9, 0xfdee, 0x6d2f, 0xf0e6,
-    0xf7f0, 0xf296, 0x3bf1, 0xe211, 0x69ba, 0x3d0d, 0xdfd3, 0xa6ba,
+static const int gbCyclesCB[256] = {
+    
+    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, 
+    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, 
+    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, 
+    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, 
+    2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 2, 2, 2, 3, 2, 
+    2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 2, 2, 2, 3, 2, 
+    2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 2, 2, 2, 3, 2, 
+    2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 2, 2, 2, 3, 2, 
+    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, 
+    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, 
+    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, 
+    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, 
+    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, 
+    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, 
+    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, 
+    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2 
 };
 
-static constexpr std::array<uint16_t, 0x40> kGbGbaSpPalette = {
-    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
-    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
-    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
-    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
-    0x9c00, 0x6340, 0x10c6, 0xdb97, 0x7622, 0x3e57, 0x2e12, 0x95c3,
-    0x1095, 0x488c, 0x8241, 0xde8c, 0xfabc, 0x0e81, 0x7675, 0xfdec,
-    0xddfd, 0x5995, 0x066a, 0xed1e, 0x1e84, 0x1d14, 0x11c3, 0x2749,
-    0xa727, 0x6266, 0xe27b, 0xe3fc, 0x1f76, 0xf158, 0x468e, 0xa540,
-};
-
-static constexpr size_t kTama5RamSize = k256B;
-
-// Initializes the `g_gbCartData` variable with the data in `gbRom`, expecting a
-// size of `romSize` bytes. Returns true on success.
-bool gbInitializeRom(size_t romSize) {
-    g_gbCartData = gbCartData(gbRom, romSize);
-
-    if (!g_gbCartData) {
-        switch (g_gbCartData.validity()) {
-            case gbCartData::Validity::kValid:
-            case gbCartData::Validity::kUninitialized:
-                VBAM_NOTREACHED();
-            case gbCartData::Validity::kSizeTooSmall:
-                systemMessage(MSG_UNSUPPORTED_ROM_SIZE,
-                              N_("Unsupported rom size %02x"), romSize);
-                break;
-            case gbCartData::Validity::kUnknownMapperType:
-                systemMessage(MSG_UNKNOWN_CARTRIDGE_TYPE,
-                              N_("Unknown cartridge type %02x"),
-                              g_gbCartData.mapper_flag());
-                break;
-            case gbCartData::Validity::kUnknownRomSize:
-                systemMessage(MSG_UNSUPPORTED_ROM_SIZE,
-                              N_("Unsupported rom size %02x"),
-                              g_gbCartData.rom_flag());
-                break;
-            case gbCartData::Validity::kUnknownRamSize:
-                systemMessage(MSG_UNSUPPORTED_RAM_SIZE,
-                              N_("Unsupported ram size %02x"),
-                              g_gbCartData.ram_flag());
-                break;
-            case gbCartData::Validity::kNoNintendoLogo:
-                systemMessage(MSG_INVALID_GAME_BOY_NINTENDO_LOGO,
-                              N_("No Nintendo logo in header"));
-                break;
-            case gbCartData::Validity::kInvalidHeaderChecksum:
-                systemMessage(
-                    MSG_INVALID_HEADER_CHECKSUM,
-                    N_("Invalid header checksum. Found: %02x. Expected: %02x"),
-                    g_gbCartData.header_checksum(),
-                    g_gbCartData.actual_header_checksum());
-                break;
-        }
-        g_gbCartData = gbCartData();
-        return false;
-    }
-
-    // We ignore romSize > romHeaderSize here, for backwards compatibility. This
-    // is necessary for some ROM hacks.
-    const size_t romHeaderSize = g_gbCartData.rom_size();
-    if (romSize < romHeaderSize) {
-        uint8_t* gbRomNew = (uint8_t*)realloc(gbRom, romHeaderSize);
-        if (!gbRomNew) {
-            return false;
-        };
-        gbRom = gbRomNew;
-
-        // Not sure if it's 0x00, 0xff or random data.
-        std::fill(gbRom + romSize, gbRom + romHeaderSize, (uint8_t)0);
-    }
-
-    // Override for compatibility.
-    gbRom[0x147] = g_gbCartData.mapper_flag();
-
-    // The initial RAM byte value.
-    uint8_t gbRamFill = 0xff;
-
-    switch (g_gbCartData.mapper_type()) {
-        case gbCartData::MapperType::kNone:
-        case gbCartData::MapperType::kMbc1:
-            g_mapper = mapperMBC1ROM;
-            g_mapperRAM = mapperMBC1RAM;
-            g_mapperReadRAM = mapperMBC1ReadRAM;
-            break;
-        case gbCartData::MapperType::kMbc2:
-            g_mapper = mapperMBC2ROM;
-            g_mapperRAM = mapperMBC2RAM;
-            g_mapperReadRAM = mapperMBC2ReadRAM;
-            break;
-        case gbCartData::MapperType::kMmm01:
-            g_mapper = mapperMMM01ROM;
-            g_mapperRAM = mapperMMM01RAM;
-            break;
-        case gbCartData::MapperType::kMbc3:
-        case gbCartData::MapperType::kPocketCamera:
-            g_mapper = mapperMBC3ROM;
-            g_mapperRAM = mapperMBC3RAM;
-            g_mapperReadRAM = mapperMBC3ReadRAM;
-            break;
-        case gbCartData::MapperType::kMbc5:
-            g_mapper = mapperMBC5ROM;
-            g_mapperRAM = mapperMBC5RAM;
-            g_mapperReadRAM = mapperMBC5ReadRAM;
-            break;
-        case gbCartData::MapperType::kMbc7:
-            g_mapper = mapperMBC7ROM;
-            g_mapperRAM = mapperMBC7RAM;
-            g_mapperReadRAM = mapperMBC7ReadRAM;
-            break;
-        case gbCartData::MapperType::kGameGenie:
-            // Clean-up Game Genie hardware registers.
-            for (int i = 0; i < 0x20; i++) {
-                gbRom[0x4000 + i] = 0;
-            }
-            g_mapper = mapperGGROM;
-            break;
-        case gbCartData::MapperType::kGameShark:
-            g_mapper = mapperGS3ROM;
-            break;
-        case gbCartData::MapperType::kTama5:
-            gbRamFill = 0x00;
-            if (gbTAMA5ram == NULL) {
-                gbTAMA5ram = (uint8_t*)calloc(1, kTama5RamSize);
-                if (gbTAMA5ram == NULL) {
-                    return false;
-                }
-            }
-
-            g_mapperRAM = mapperTAMA5RAM;
-            g_mapperReadRAM = mapperTAMA5ReadRAM;
-            g_mapperUpdateClock = memoryUpdateTAMA5Clock;
-            break;
-        case gbCartData::MapperType::kHuC3:
-            g_mapper = mapperHuC3ROM;
-            g_mapperRAM = mapperHuC3RAM;
-            g_mapperReadRAM = mapperHuC3ReadRAM;
-            break;
-        case gbCartData::MapperType::kHuC1:
-            g_mapper = mapperHuC1ROM;
-            g_mapperRAM = mapperHuC1RAM;
-            break;
-        default:
-            systemMessage(MSG_UNKNOWN_CARTRIDGE_TYPE,
-                          N_("Unknown cartridge type"));
-            return false;
-    }
-
-    // We need to explicitly reset gbRam here as the patch application process
-    // may have changed the RAM size.
-    if (gbRam != NULL) {
-        free(gbRam);
-        gbRam = NULL;
-    }
-
-    const size_t ramSize = g_gbCartData.ram_size();
-    if (g_gbCartData.HasRam()) {
-        // gbMemoryMap[0x0a] / [0x0b] cover $A000-$AFFF and $B000-$BFFF
-        // (8 KiB total), and several mappers (notably MBC2 with its
-        // 512-byte internal RAM) point both slots into the same gbRam
-        // buffer. Allocate at least 8 KiB so neither slot reads past
-        // the buffer end.
-        gbRam = (uint8_t*)malloc(std::max(k8KiB, ramSize));
-        if (gbRam == NULL) {
-            return false;
-        }
-        memset(gbRam, gbRamFill, std::max(k8KiB, ramSize));
-    }
-
-    gbSgbInit();
-    setColorizerHack(false);
-
-#if !defined(__LIBRETRO__)
-
-    // Populate the IO vectors for battery save/load.
-    g_vbamIoVecs.clear();
-    if (g_gbCartData.has_battery()) {
-        if (g_gbCartData.HasRam()) {
-            g_vbamIoVecs.push_back({gbRam, ramSize});
-        }
-
-        switch (g_gbCartData.mapper_type()) {
-            case gbCartData::MapperType::kMbc3:
-                if (g_gbCartData.has_rtc()) {
-                    g_vbamIoVecs.push_back({&gbDataMBC3.mapperSeconds,
-                                            MBC3_RTC_DATA_SIZE, -4,
-                                            &ResetMBC3RTC});
-                }
-                break;
-            case gbCartData::MapperType::kTama5:
-                g_vbamIoVecs.push_back({gbTAMA5ram, kTama5RamSize});
-                g_vbamIoVecs.push_back({&gbDataTAMA5.mapperSeconds,
-                                        TAMA5_RTC_DATA_SIZE, -4,
-                                        &ResetTama5RTC});
-                break;
-            case gbCartData::MapperType::kHuC3:
-                g_vbamIoVecs.push_back({&gbRTCHuC3.mapperLastTime,
-                                        HUC3_RTC_DATA_SIZE, -4,
-                                        &ResetHuc3RTC});
-                break;
-            case gbCartData::MapperType::kNone:
-            case gbCartData::MapperType::kMbc1:
-            case gbCartData::MapperType::kMbc2:
-            case gbCartData::MapperType::kMbc5:
-            case gbCartData::MapperType::kMbc6:
-            case gbCartData::MapperType::kMbc7:
-            case gbCartData::MapperType::kHuC1:
-            case gbCartData::MapperType::kMmm01:
-            case gbCartData::MapperType::kPocketCamera:
-            case gbCartData::MapperType::kGameGenie:
-            case gbCartData::MapperType::kGameShark:
-            case gbCartData::MapperType::kUnknown:
-                // Do nothing more.
-                break;
-        }
-    }
-
-#endif  // !defined(__LIBRETRO__)
-
-    return true;
-}
-
-}  // namespace
-
-#if !defined(__LIBRETRO__)
-std::vector<uint8_t> gbGetBattery() {
-    std::vector<uint8_t> out;
-    if (gbRom == nullptr || g_gbBatteryError || !g_gbCartData.has_battery()) {
-        return out;
-    }
-    for (const VBamIoVec& vec : g_vbamIoVecs) {
-        const uint8_t* data = static_cast<const uint8_t*>(vec.data);
-        out.insert(out.end(), data, data + vec.length);
-    }
-    return out;
-}
-
-bool gbSetBattery(const std::vector<uint8_t>& battery) {
-    if (gbRom == nullptr || !g_gbCartData.has_battery()) {
-        return false;
-    }
-    // Everything but the clock has to be there.
-    size_t needed = 0;
-    for (const VBamIoVec& vec : g_vbamIoVecs) {
-        if (!vec.action_on_failure) {
-            needed += vec.length;
-        }
-    }
-    if (needed == 0 || battery.size() < needed) {
-        return false;
-    }
-    size_t at = 0;
-    for (const VBamIoVec& vec : g_vbamIoVecs) {
-        if (battery.size() - at >= vec.length) {
-            memcpy(vec.data, battery.data() + at, vec.length);
-            at += vec.length;
-        } else if (vec.action_on_failure) {
-            vec.action_on_failure();
-        }
-    }
-    return true;
-}
-#endif  // !defined(__LIBRETRO__)
-
-// Set once the CGB+SGB handover has captured the border. Prevents
-// gbGetHardwareType from re-enabling gbSgbMode on subsequent resets in the
-// same session. Cleared on ROM load in gbCPUInit.
-bool gbSgbBorderCaptured = false;
-
-// Set for one gbReset only, and cleared as that reset consumes it. The SGB
-// border handover resets the machine to restart the cart in CGB mode; with a
-// boot ROM in use that would run the boot animation a second time, so the
-// player sees the logo scroll once before the border arrives and again after.
-// The reset is still needed -- only the boot ROM replay is not.
-bool gbSkipBiosNextReset = false;
-
-bool inBios = false;
-
-extern uint16_t gbLineMix[kGBWidth];
-
-// registers
-gbRegister PC;
-gbRegister SP;
-gbRegister AF;
-gbRegister BC;
-gbRegister DE;
-gbRegister HL;
-uint16_t IFF = 0;
-// 0xff04
-uint8_t register_DIV = 0;
-// 0xff05
-uint8_t register_TIMA = 0;
-// 0xff06
-uint8_t register_TMA = 0;
-// 0xff07
-uint8_t register_TAC = 0;
-// 0xff0f
-uint8_t register_IF = 0;
-// 0xff40
-uint8_t register_LCDC = 0;
-// 0xff41
-uint8_t register_STAT = 0;
-// 0xff42
-uint8_t register_SCY = 0;
-// 0xff43
-uint8_t register_SCX = 0;
-// 0xff44
-uint8_t register_LY = 0;
-// 0xff45
-uint8_t register_LYC = 0;
-// 0xff46
-uint8_t register_DMA = 0;
-// 0xff4a
-uint8_t register_WY = 0;
-// 0xff4b
-uint8_t register_WX = 0;
-// 0xff4f
-uint8_t register_VBK = 0;
-// 0xff51
-uint8_t register_HDMA1 = 0;
-// 0xff52
-uint8_t register_HDMA2 = 0;
-// 0xff53
-uint8_t register_HDMA3 = 0;
-// 0xff54
-uint8_t register_HDMA4 = 0;
-// 0xff55
-uint8_t register_HDMA5 = 0;
-// 0xff70
-uint8_t register_SVBK = 0;
-// 0xffff
-uint8_t register_IE = 0;
-
-// ticks definition
-int GBDIV_CLOCK_TICKS = 64;
-int GBLCD_MODE_0_CLOCK_TICKS = 51;
-int GBLCD_MODE_1_CLOCK_TICKS = 1140;
-int GBLCD_MODE_2_CLOCK_TICKS = 20;
-int GBLCD_MODE_3_CLOCK_TICKS = 43;
-int GBLY_INCREMENT_CLOCK_TICKS = 114;
-int GBTIMER_MODE_0_CLOCK_TICKS = 256;
-int GBTIMER_MODE_1_CLOCK_TICKS = 4;
-int GBTIMER_MODE_2_CLOCK_TICKS = 16;
-int GBTIMER_MODE_3_CLOCK_TICKS = 64;
-int GBSERIAL_CLOCK_TICKS = 128;
-int GBSYNCHRONIZE_CLOCK_TICKS = 52920;
-
-// state variables
-
-// general
-gbCartData g_gbCartData;
-int clockTicks = 0;
-bool gbSystemMessage = false;
-int gbGBCColorType = 0;
-int gbHardware = 0;
-int gbRemainingClockTicks = 0;
-int gbOldClockTicks = 0;
-int gbIntBreak = 0;
-int gbInterruptLaunched = 0;
-// breakpoint
-bool breakpoint = false;
-// interrupt
-int gbInt48Signal = 0;
-int gbInterruptWait = 0;
-// Interrupt-dispatch state machine. The SM83 dispatch takes 5 M-cycles:
-// two internal cycles, the PC-high push, the PC-low push and the vector
-// jump. IE and IF are read twice — once to decide that an interrupt
-// fires at all, and again (between the two pushes) to pick the vector.
-// A higher-priority interrupt raised during the first dispatch cycles
-// therefore hijacks the dispatch (Pinball Deluxe), and a PC-high push
-// that lands on IE ($FFFF) can cancel it entirely, jumping to $0000
-// (mooneye interrupts/ie_push). The dispatch always completes within a
-// single gbEmulate() call, so this state never has to be serialized.
-static int gbIrqDispatchStage = 0;
-static uint8_t gbIrqDispatchArmed = 0;
-static uint8_t gbIrqDispatchIE = 0;
-// Mode-3 fine-scroll penalty: SCX%8 shifts the BG fetcher, extending
-// mode 3 (and shortening H-Blank) by up to 7 T-cycles. Quantized to
-// this core's M-cycle ticks that is +1 tick for SCX%8 = 1-4 and +2
-// ticks for 5-7 (mooneye ppu/hblank_ly_scx_timing-GS: the STAT mode-0
-// interrupt to LY-increment distance is 51/50/49 cycles). Latched per
-// pipeline at each mode 2->3 transition so the mode 3 add and the
-// mode 0 subtract always balance to a full line even if the game
-// writes SCX mid-line.
-static int gbScxMode3Extra = 0;
-static int gbScxMode3ExtraDelayed = 0;
-// Global emulated M-cycle counter. Originally debug-only, now also the
-// time base for the TIMA reload window and the OAM DMA window.
-static uint64_t gbCycleCounter = 0;
-
-// TIMA overflow-reload window (mooneye timer/tima_reload,
-// tima_write_reloading, tma_write_reloading): when TIMA overflows it
-// reads $00 for exactly one M-cycle before TMA is loaded. A TIMA write
-// in that window cancels the reload; a TIMA write on the reload cycle
-// itself is ignored; a TMA write on the reload cycle propagates into
-// TIMA. Cycle-stamped against gbCycleCounter.
-static int gbTimaReloadPending = 0;
-static uint64_t gbTimaReloadCycle = 0;
-static uint64_t gbTimaReloadAppliedCycle = (uint64_t)-1;
-// Timed OAM DMA (mooneye oam_dma_timing/start/restart and every
-// instruction-timing test that uses OAM DMA as its probe): a write to
-// $FF46 at cycle W makes OAM unreadable (reads $FF) and unwritable for
-// access-completion cycles [W+2, W+162). The 160-byte copy itself is
-// performed immediately (the content is only observable once the
-// window closes). A restart during the setup delay extends the window.
-// gbMemAccessCycleAdj is the distance (in M-cycles) between the end of
-// the current instruction and the memory access being performed, set
-// via gbReadMemoryAt/gbWriteMemoryAt for opcodes whose accesses do not
-// happen in their final machine cycle. Opcode fetches complete one
-// cycle after instruction start (adj -1).
-static uint64_t gbOamDmaBlockFrom = 0;
-static uint64_t gbOamDmaBlockUntil = 0;
-static int gbOamDmaCopyPending = 0;
-static uint16_t gbOamDmaCopySource = 0;
-// The transfer reads its source as it runs, not when it completes. Games
-// commonly write their sprite table, start the transfer, then immediately
-// reuse that buffer to build the next frame; sampling the source at the end
-// of the window copies the rewritten buffer instead, and the sprites for that
-// frame come out wrong or missing.
-static uint8_t gbOamDmaStaging[0xa0];
-static int gbMemAccessCycleAdj = 0;
-// OAM DMA bus conflicts (gambatte oamdma/oamdma_src*_busy*): while the
-// DMA engine owns a bus, a CPU read from an address on that same bus
-// returns the byte the DMA is currently transferring, and a CPU write
-// replaces that in-flight byte (it lands in OAM) without reaching the
-// addressed memory. Buses: external (ROM, cart RAM — plus WRAM/echo on
-// DMG, where WRAM shares the external bus), video (VRAM); on CGB the
-// WRAM bus is separate. Transfer byte i is on the bus during cycle
-// gbOamDmaTransferStart + i.
-static uint64_t gbOamDmaTransferStart = 0;
-static int gbOamDmaSrcBusClass = -1;
-static uint8_t gbOamDmaOverride[0xa0];
-static uint8_t gbOamDmaOverridden[0xa0];
-
-// Bus classification: 0 = external, 1 = video (VRAM), 3 = CGB WRAM,
-// 2 = not on a DMA-shared bus (OAM / IO / HRAM).
-#if defined(_MSC_VER)
-#define GB_ALWAYS_INLINE __forceinline
-#elif defined(__GNUC__) || defined(__clang__)
-#define GB_ALWAYS_INLINE inline __attribute__((always_inline))
-#else
-#define GB_ALWAYS_INLINE inline
-#endif
-
-static GB_ALWAYS_INLINE int gbDmaBusClass(uint16_t addr)
-{
-    if (addr < 0x8000) return 0;
-    if (addr < 0xa000) return 1;
-    if (addr < 0xc000) return 0;
-    if (addr < 0xfe00) return gbCgbMode ? 3 : 0;
-    return 2;
-}
-
-// True while a transfer could still be on the bus.
-//
-// gbOamDmaSrcBusClass is never cleared once a transfer has run, so the cycle
-// window has to be part of the test as well, or every access for the rest of
-// the session pays for a check that can no longer match. The slack covers
-// gbMemAccessCycleAdj, which shifts the effective cycle by at most a couple of
-// M-cycles in either direction.
-static GB_ALWAYS_INLINE bool gbOamDmaBusActive(void)
-{
-    return gbOamDmaSrcBusClass >= 0 &&
-           gbCycleCounter < gbOamDmaBlockUntil + 4;
-}
-
-// Index of the DMA byte on the bus at effective CPU-access cycle `eff`,
-// or -1 when no transfer is on the bus at that moment.
-static GB_ALWAYS_INLINE int gbOamDmaInflightIndex(void)
-{
-    if (gbOamDmaSrcBusClass < 0)
-        return -1;
-    uint64_t eff = gbCycleCounter - (uint64_t)gbMemAccessCycleAdj;
-    if (eff < gbOamDmaTransferStart || eff >= gbOamDmaBlockUntil)
-        return -1;
-    uint64_t idx = eff - gbOamDmaTransferStart;
-    return idx > 159 ? 159 : (int)idx;
-}
-
-// CPU read conflict: returns true and sets *out when `address` is on
-// the bus the DMA engine currently owns.
-static bool gbOamDmaConflictRead(uint16_t address, uint8_t* out)
-{
-    int idx = gbOamDmaInflightIndex();
-    if (idx < 0 || gbDmaBusClass(address) != gbOamDmaSrcBusClass)
-        return false;
-    uint16_t src = (uint16_t)(gbOamDmaCopySource + idx);
-    if (src >= 0xe000 && src < 0xfe00)
-        src &= ~0x2000;  // echo RAM mirrors WRAM
-    *out = gbMemoryMap[src >> 12][src & 0x0fff];
-    return true;
-}
-
-// CPU write conflict: returns true (write swallowed) when `address` is
-// on the DMA bus; the written value replaces the in-flight byte.
-static bool gbOamDmaConflictWrite(uint16_t address, uint8_t value)
-{
-    int idx = gbOamDmaInflightIndex();
-    if (idx < 0 || gbDmaBusClass(address) != gbOamDmaSrcBusClass)
-        return false;
-    gbOamDmaOverride[idx] = value;
-    gbOamDmaOverridden[idx] = 1;
-    return true;
-}
-// Master-mode serial transfer with no link partner: the transfer
-// completes at the 8th edge of the free-running 8192 Hz serial clock,
-// which is derived from the same divider as DIV — edges align to the
-// reset time, not the SC write (mooneye serial/boot_sclk_align).
-static int gbSerialMasterWait = 0;
-// A CGB speed switch (STOP with KEY1 armed) stalls the CPU for 0x20000
-// T-cycles; the peripherals keep running at the OLD speed and the
-// actual clock switch happens when the stall ends (gambatte
-// speedchange/speedchange*_tima*).
-static int gbSpeedSwitchPending = 0;
-static int gbSpeedSwitchDivCarry = 0;
-// Edge-stepped master transfer (gambatte serial/*): one bit shifts per
-// serial-clock falling edge — SB itself is only committed on reads (see
-// the $FF01 read handler) and at completion, so pipelined sends that
-// rewrite SB mid-transfer are not corrupted. The arriving byte is
-// gbSerialShiftIn (MSB first); the completion IRQ fires on the 8th
-// edge. gbSerialPeriodCycles is 128 (8192 Hz) or 4 (CGB fast clock).
-static uint8_t gbSerialShiftIn = 0xff;
-static int gbSerialEdgesLeft = 0;
-static int gbSerialPeriodCycles = 128;
-// First line after LCD enable: the PPU skips the OAM scan and STAT
-// reads mode 0 until mode 3 begins (mooneye ppu/stat_lyc_onoff,
-// lcdon_timing-GS).
-static int gbLcdOnGlitchMode0 = 0;
-
-static inline bool gbLcdOnGlitchActive(void)
-{
-    return gbLcdOnGlitchMode0 != 0;
-}
-
-static GB_ALWAYS_INLINE bool gbOamDmaBlocked(void)
-{
-    uint64_t eff = gbCycleCounter - (uint64_t)gbMemAccessCycleAdj;
-    return eff >= gbOamDmaBlockFrom && eff < gbOamDmaBlockUntil;
-}
-
-// Complete a pending transfer irrespective of the CPU-visibility window.
-// That window models the bus the CPU reads OAM through; the PPU does not
-// fetch its sprites through it, so leaving the copy pending here makes the
-// per-scanline latch take the previous contents and the frame's sprites go
-// missing.
-static void gbOamDmaFlushForPpu(void)
-{
-    if (gbOamDmaCopyPending) {
-        gbOamDmaCopyPending = 0;
-        memcpy(&gbMemory[0xfe00], gbOamDmaStaging, 0xa0);
-    }
-}
-
-// The 160-byte copy is performed once the blocked window has passed
-// (during the setup delay and the transfer, reads of OAM must still
-// see the old content / $FF respectively — mooneye oam_dma_start).
-static void gbOamDmaFlushIfDue(void)
-{
-    extern void gbCopyMemory(uint16_t d, uint16_t s, int count);
-    uint64_t eff = gbCycleCounter - (uint64_t)gbMemAccessCycleAdj;
-    if (gbOamDmaCopyPending && eff >= gbOamDmaBlockUntil) {
-        gbOamDmaCopyPending = 0;
-    gbLcdOnGlitchMode0 = 0;
-        gbCopyMemory(0xfe00, gbOamDmaCopySource, 0xa0);
-        for (int i = 0; i < 0xa0; i++)
-            if (gbOamDmaOverridden[i])
-                gbMemory[0xfe00 + i] = gbOamDmaOverride[i];
-    }
-}
-
-// Set VBAM_GB_TRACE at build time to compile in the STAT/IRQ tracing.
-#ifdef VBAM_GB_TRACE
-#define GB_TRACE_STAT_READ(v)      gbTraceStatRead(v)
-#define GB_TRACE_STAT_RAISE(s, f)  gbTraceStatRaise((s), (f))
-#else
-#define GB_TRACE_STAT_READ(v)      ((void)0)
-#define GB_TRACE_STAT_RAISE(s, f)  ((void)0)
-#endif
-
-// Debug bookkeeping for VBAM_TRACE_GBIRQ (no effect on emulation).
-static uint64_t gbLastOamRaiseCycle = 0;
-static uint64_t gbLastTimerRaiseCycle = 0;
-static uint64_t gbLastRetiCycle = 0;
-static uint64_t gbIrqDecisionCycle = 0;
-#ifdef VBAM_GB_TRACE
-static long long gbTraceStatThresh(void)
-{
-    static long long thresh = -2;
-    if (thresh == -2) {
-        const char* e = getenv("VBAM_TRACE_STAT");
-        thresh = e ? atoll(e) : -1;
-    }
-    return thresh;
-}
-
-#ifdef VBAM_GB_TRACE
-// Forward declarations for trace state defined above gbReadMemory.
-static void gbTraceStatRead(uint8_t statv);
-#endif
-
-// VBAM_TRACE_STAT=<cycle>: log every STAT-IRQ raise decision once
-// gbCycleCounter passes <cycle>.
-static void gbTraceStatRaise(const char* src, int fired)
-{
-    long long thresh = gbTraceStatThresh();
-    if (thresh < 0 || gbCycleCounter < (uint64_t)thresh)
-        return;
-    fprintf(stderr,
-            "[stat] cyc=%llu %s %s LY=%d LYC=%d STAT=$%02X sig=$%02X IF=$%02X SCX=%d WY=%d LCDC=$%02X\n",
-            (unsigned long long)gbCycleCounter, src,
-            fired ? "FIRE" : "block", register_LY, register_LYC,
-            register_STAT, gbInt48Signal, register_IF,
-            register_SCX, register_WY, register_LCDC);
-}
-#endif  // VBAM_GB_TRACE
-// On DMG/SGB the OAM (mode 2) STAT interrupt for line 0 — the one at the
-// mode 1 -> mode 2 transition when V-Blank ends — is raised one M-cycle
-// after the mode transition itself (mooneye ppu/intr_1_2_timing-GS). The
-// immediate LCD pass decides whether the IRQ fires (STAT blocking is
-// evaluated there) and the delayed LCD pass, which runs exactly one tick
-// behind, sets the IF bit. Not serialized: the window is a single
-// M-cycle, so only a save state captured inside it could lose one IRQ.
-static int gbVblankEndOamIrqPending = 0;
-// DMG-compatibility mode on CGB/AGB hardware: CGB CPU revision, but the
-// CGB-only control registers are locked (set in gbGetHardwareType).
-int gbCgbDmgCompat = 0;
-extern bool inBios;
-// True when the CGB-only control registers are reachable.
-static GB_ALWAYS_INLINE bool gbCgbRegsUnlocked(void)
-{
-    // The boot ROM is what applies the lock, so it must be able to reach
-    // these registers itself: its logo animation is drawn by writing the
-    // CGB palettes. Locking them from reset leaves a DMG cart booting on
-    // CGB hardware with an audible chime and a blank screen.
-    return gbCgbMode && (!gbCgbDmgCompat || inBios);
-}
-// serial
-int gbSerialOn = 0;
-int gbSerialTicks = 0;
-int gbSerialBits = 0;
-// timer
-int gbTimerOn = 0;
-int gbTimerTicks = GBTIMER_MODE_0_CLOCK_TICKS;
-int gbTimerClockTicks = GBTIMER_MODE_0_CLOCK_TICKS;
-int gbTimerMode = 0;
-bool gbIncreased = false;
-// The internal timer is always active, and it is
-// not reset by writing to register_TIMA/TMA, but by
-// writing to register_DIV...
-int gbInternalTimer = 0x55;
-const uint8_t gbTimerMask[4] = { 0xff, 0x3, 0xf, 0x3f };
-bool gbTimerModeChange = false;
-bool gbTimerOnChange = false;
-// lcd
-bool gbScreenOn = true;
-int gbLcdMode = 2;
-int gbLcdModeDelayed = 2;
-int gbLcdTicks = GBLCD_MODE_2_CLOCK_TICKS - 1;
-int gbLcdTicksDelayed = GBLCD_MODE_2_CLOCK_TICKS;
-
-#ifdef VBAM_GB_TRACE
-static void gbTraceStatRead(uint8_t statv)
-{
-    long long thresh = gbTraceStatThresh();
-    if (thresh < 0 || gbCycleCounter < (uint64_t)thresh)
-        return;
-    fprintf(stderr, "[statrd] cyc=%llu val=$%02X mode=%d modeDel=%d LY=%d lcdT=%d lcdTDel=%d PC=$%04X\n",
-            (unsigned long long)gbCycleCounter, statv, gbLcdMode, gbLcdModeDelayed,
-            register_LY, gbLcdTicks, gbLcdTicksDelayed, PC.W);
-}
-#endif  // VBAM_GB_TRACE
-int gbLcdLYIncrementTicks = 114;
-int gbLcdLYIncrementTicksDelayed = 115;
-int gbScreenTicks = 0;
-uint8_t gbSCYLine[300];
-// Per-pixel LCDC snapshot within the current line, for mid-scanline
-// tile map / tile data select changes (gambatte bgtilemap/bgtiledata).
-uint8_t gbLcdcLine[300];
-uint8_t gbSCXLine[300];
-uint8_t gbBgpLine[300];
-uint8_t gbObp0Line[300];
-uint8_t gbObp1Line[300];
-uint8_t gbSpritesTicks[300];
-uint8_t gbOAMLatch[0xa0];
-uint8_t oldRegister_WY;
-bool gbLYChangeHappened = false;
-bool gbLCDChangeHappened = false;
-int gbLine99Ticks = 1;
-int gbRegisterLYLCDCOffOn = 0;
-int inUseRegister_WY = 0;
-
-// Used to keep track of the line that ellapse
-// when screen is off
-int gbWhiteScreen = 0;
-bool gbBlackScreen = false;
-int register_LCDCBusy = 0;
-
-// div
-int gbDivTicks = GBDIV_CLOCK_TICKS;
-// cgb
-int gbVramBank = 0;
-int gbWramBank = 1;
-//sgb
-bool gbSgbResetFlag = false;
-// gbHdmaDestination is 0x99d0 on startup (tested on HW)
-// but I'm not sure what gbHdmaSource is...
-int gbHdmaSource = 0x99d0;
-int gbHdmaDestination = 0x99d0;
-int gbHdmaBytes = 0x0000;
-int gbHdmaOn = 0;
-int gbSpeed = 0;
-// frame counting
-int gbFrameCount = 0;
-int gbFrameSkip = 0;
-int gbFrameSkipCount = 0;
-// timing
-uint32_t gbLastTime = 0;
-int gbSynchronizeTicks = GBSYNCHRONIZE_CLOCK_TICKS;
-// emulator features
-int gbCaptureNumber = 0;
-bool gbCapture = false;
-bool gbCapturePrevious = false;
-int gbJoymask[4] = { 0, 0, 0, 0 };
-static bool allow_colorizer_hack;
-
-int gbCycles[] = {
-    //  0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f
-    1, 3, 2, 2, 1, 1, 2, 1, 5, 2, 2, 2, 1, 1, 2, 1, // 0
-    1, 3, 2, 2, 1, 1, 2, 1, 3, 2, 2, 2, 1, 1, 2, 1, // 1
-    2, 3, 2, 2, 1, 1, 2, 1, 2, 2, 2, 2, 1, 1, 2, 1, // 2
-    2, 3, 2, 2, 3, 3, 3, 1, 2, 2, 2, 2, 1, 1, 2, 1, // 3
-    1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, // 4
-    1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, // 5
-    1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, // 6
-    2, 2, 2, 2, 2, 2, 1, 2, 1, 1, 1, 1, 1, 1, 2, 1, // 7
-    1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, // 8
-    1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, // 9
-    1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, // a
-    1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 2, 1, // b
-    2, 3, 3, 4, 3, 4, 2, 4, 2, 4, 3, 2, 3, 6, 2, 4, // c
-    2, 3, 3, 1, 3, 4, 2, 4, 2, 4, 3, 1, 3, 1, 2, 4, // d
-    3, 3, 2, 1, 1, 4, 2, 4, 4, 1, 4, 1, 1, 1, 2, 4, // e
-    3, 3, 2, 1, 1, 4, 2, 4, 3, 2, 4, 1, 0, 1, 2, 4 // f
-};
-
-int gbCyclesCB[] = {
-    //  0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f
-    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, // 0
-    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, // 1
-    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, // 2
-    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, // 3
-    2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 2, 2, 2, 3, 2, // 4
-    2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 2, 2, 2, 3, 2, // 5
-    2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 2, 2, 2, 3, 2, // 6
-    2, 2, 2, 2, 2, 2, 3, 2, 2, 2, 2, 2, 2, 2, 3, 2, // 7
-    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, // 8
-    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, // 9
-    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, // a
-    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, // b
-    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, // c
-    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, // d
-    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2, // e
-    2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 4, 2 // f
-};
-
-uint16_t DAATable[] = {
+static const uint16_t DAATable[2048] = {
     0x0080, 0x0100, 0x0200, 0x0300, 0x0400, 0x0500, 0x0600, 0x0700,
     0x0800, 0x0900, 0x1000, 0x1100, 0x1200, 0x1300, 0x1400, 0x1500,
     0x1000, 0x1100, 0x1200, 0x1300, 0x1400, 0x1500, 0x1600, 0x1700,
@@ -1309,7 +338,7 @@ uint16_t DAATable[] = {
     0x9250, 0x9350, 0x9450, 0x9550, 0x9650, 0x9750, 0x9850, 0x9950,
 };
 
-uint8_t ZeroTable[256] = {
+static const uint8_t ZeroTable[256] = {
     0x80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -1335,6 +364,672 @@ uint8_t ZeroTable[256] = {
     0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0
 };
+
+
+#ifndef __LIBRETRO__
+
+
+void GB::ResetMBC3RTC() {
+    time(&gbDataMBC3.mapperLastTime);
+    [[maybe_unused]] struct tm lt_storage;
+    struct tm* lt = NULL;
+#if __STDC_WANT_SECURE_LIB__
+    localtime_s(&lt_storage, &gbDataMBC3.mapperLastTime);
+    lt = &lt_storage;
+#else
+    lt = localtime(&gbDataMBC3.mapperLastTime);
+#endif
+    gbDataMBC3.mapperSeconds = lt->tm_sec;
+    gbDataMBC3.mapperMinutes = lt->tm_min;
+    gbDataMBC3.mapperHours = lt->tm_hour;
+    gbDataMBC3.mapperDays = lt->tm_yday; // Keep full 9-bit value
+
+    // Set control register: bit 0 = day bit 8, bits 6-7 = 0 (not halted, no overflow)
+    gbDataMBC3.mapperControl = (gbDataMBC3.mapperDays >> 8) & 0x01;
+
+    // Initialize latched values
+    gbDataMBC3.mapperLSeconds = gbDataMBC3.mapperSeconds;
+    gbDataMBC3.mapperLMinutes = gbDataMBC3.mapperMinutes;
+    gbDataMBC3.mapperLHours = gbDataMBC3.mapperHours;
+    gbDataMBC3.mapperLDays = gbDataMBC3.mapperDays & 0xFF;
+    gbDataMBC3.mapperLControl = gbDataMBC3.mapperControl;
+}
+
+void GB::ResetTama5RTC() {
+    uint8_t gbDaysinMonth[12] = {31, 28, 31, 30, 31, 30,
+                                 31, 31, 30, 31, 30, 31};
+    time(&gbDataTAMA5.mapperLastTime);
+    struct tm* lt = NULL;
+#if __STDC_WANT_SECURE_LIB__
+    localtime_s(lt, &gbDataTAMA5.mapperLastTime);
+#else
+    lt = localtime(&gbDataTAMA5.mapperLastTime);
+#endif
+    gbDataTAMA5.mapperSeconds = lt->tm_sec;
+    gbDataTAMA5.mapperMinutes = lt->tm_min;
+    gbDataTAMA5.mapperHours = lt->tm_hour;
+    gbDataTAMA5.mapperDays = 1;
+    gbDataTAMA5.mapperMonths = 1;
+    gbDataTAMA5.mapperYears = 1970;
+    int days = lt->tm_yday + 365 * 3;
+    while (days) {
+        gbDataTAMA5.mapperDays++;
+        days--;
+        if (gbDataTAMA5.mapperDays >
+            gbDaysinMonth[gbDataTAMA5.mapperMonths - 1]) {
+            gbDataTAMA5.mapperDays = 1;
+            gbDataTAMA5.mapperMonths++;
+            if (gbDataTAMA5.mapperMonths > 12) {
+                gbDataTAMA5.mapperMonths = 1;
+                gbDataTAMA5.mapperYears++;
+                if ((gbDataTAMA5.mapperYears & 3) == 0)
+                    gbDaysinMonth[1] = 29;
+                else
+                    gbDaysinMonth[1] = 28;
+            }
+        }
+    }
+    gbDataTAMA5.mapperControl =
+        (gbDataTAMA5.mapperControl & 0xfe) | (lt->tm_yday > 255 ? 1 : 0);
+}
+
+void GB::ResetHuc3RTC() {
+    time(&gbRTCHuC3.mapperLastTime);
+#if __STDC_WANT_SECURE_LIB__
+    struct tm* lt = NULL;
+    localtime_s(lt, &gbRTCHuC3.mapperLastTime);
+#else
+    localtime(&gbRTCHuC3.mapperLastTime);
+#endif
+}
+
+bool GB::WriteBatteryFile(const char* file_name) {
+    if (g_gbBatteryError) {
+        return false;
+    }
+    if (!g_gbCartData.has_battery()) {
+        return true;
+    }
+
+    FILE* file = utilOpenFile(file_name, "wb");
+    if (file == NULL) {
+        systemMessage(MSG_ERROR_CREATING_FILE, N_("Error creating file %s"),
+                      file_name);
+        return false;
+    }
+
+    for (const VBamIoVec& vec : g_vbamIoVecs) {
+        fwrite(vec.data, 1, vec.length, file);
+    }
+
+    fclose(file);
+    return true;
+}
+
+bool GB::ReadBatteryFile(const char* file_name) {
+    systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
+    if (!g_gbCartData.has_battery()) {
+        return false;
+    }
+
+    gzFile gzFile = utilAutoGzOpen(file_name, "rb");
+    if (gzFile == NULL) {
+        return false;
+    }
+
+    bool ret = true;
+    int total_read = 0;
+    for (const VBamIoVec& vec : g_vbamIoVecs) {
+        const int sizeToRead = (int)vec.length;
+        const int sizeToReadWithLeeway = sizeToRead + vec.leeway;
+        const int read = gzread(gzFile, vec.data, sizeToRead);
+        if (read == 0 && total_read == 0) {
+            // An empty file: nothing was ever saved in it (a write that
+            // failed after creating it), so there is no save yet rather than
+            // one that does not fit, and saving stays on.
+            gzclose(gzFile);
+            return false;
+        }
+        total_read += read;
+        if (read < 0 || (read != sizeToRead && read != sizeToReadWithLeeway)) {
+            if (vec.action_on_failure) {
+                systemMessage(
+                    MSG_FAILED_TO_READ_RTC,
+                    N_("Failed to read RTC from save game %s (continuing)"),
+                    file_name);
+                ret = false;
+                (this->*vec.action_on_failure)();
+            } else {
+                systemMessage(
+                    MSG_FAILED_TO_READ_SGM,
+                    N_("Battery file's size incompatible with the rom settings %s (%d).\nWarning: save of the battery file is now disabled!"),
+                    file_name,
+                    total_read);
+                g_gbBatteryError = true;
+                gzclose(gzFile);
+                ret = false;
+                break;
+            }
+        }
+    }
+
+    if (!ret) {
+        // No need to perform any further check, just close the file.
+        gzclose(gzFile);
+        return false;
+    }
+
+    // Previous versions would initialize the 
+    // mapper.control bit to 0x80 in new saves
+    // causing it to be stuck, and triggering
+    // Time Not Set in Pokemon Gold/Silver/Crystal.
+    // So we check for it and and clear it if needed.
+    if (g_gbCartData.has_rtc()) {
+        if (gbDataMBC3.mapperControl & 0x80) {
+            if (gbDataMBC3.mapperDays < 512) {
+                gbDataMBC3.mapperControl &= ~0x80;
+            }
+        }
+    }
+
+    // Check if the battery file is larger than expected.
+    uint8_t data = 0;
+    const int read = (int)gzread(gzFile, &data, 1);
+    total_read += read;
+    if (read != 0) {
+        systemMessage(
+            MSG_FAILED_TO_READ_SGM,
+            N_("Battery file's size incompatible with the rom settings %s (%d).\nWarning: save of the battery file is now disabled!"),
+            file_name, total_read);
+        g_gbBatteryError = true;
+        ret = false;
+    }
+
+    if (gzclose(gzFile) != Z_OK) {
+        systemMessage(MSG_FAILED_TO_READ_SGM,
+                      N_("Battery file is corrupted (%s).\nWarning: save of the battery file is now disabled!"),
+                      file_name);
+        g_gbBatteryError = true;
+        ret = false;
+    }
+
+    return ret;
+}
+
+#endif // !__LIBRETRO__
+
+#if !defined(FINAL_VERSION)
+#endif  // FINAL_VERSION
+
+// These are the default palettes when launching a GB game for GBC, GBA and
+// GBA SP, respectively.
+static constexpr std::array<uint16_t, 0x40> kGbGbcPalette = {
+    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
+    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
+    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
+    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
+    0x0600, 0xfdf3, 0x041c, 0xf5db, 0x4419, 0x57ea, 0x2808, 0x9b75,
+    0x129b, 0xfce0, 0x22da, 0x4ac5, 0x2d71, 0xf0c2, 0x5137, 0x2d41,
+    0x6b2d, 0x2215, 0xbe0a, 0xc053, 0xfe5f, 0xe000, 0xbe10, 0x914d,
+    0x7f91, 0x02b5, 0x77ac, 0x14e5, 0xcf89, 0xa03d, 0xfd50, 0x91ff,
+};
+
+static constexpr std::array<uint16_t, 0x40> kGbGbaPalette = {
+    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
+    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
+    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
+    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
+    0xbe00, 0xfdfd, 0xbd69, 0x7baf, 0xf5ff, 0x3f8f, 0xcee5, 0x5bf7,
+    0xb35b, 0xef97, 0xef9f, 0x97f7, 0x82bf, 0x9f3d, 0xddde, 0xbad5,
+    0x3cba, 0xdfd7, 0xedea, 0xfeda, 0xf7f9, 0xfdee, 0x6d2f, 0xf0e6,
+    0xf7f0, 0xf296, 0x3bf1, 0xe211, 0x69ba, 0x3d0d, 0xdfd3, 0xa6ba,
+};
+
+static constexpr std::array<uint16_t, 0x40> kGbGbaSpPalette = {
+    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
+    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
+    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
+    0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff, 0x7fff,
+    0x9c00, 0x6340, 0x10c6, 0xdb97, 0x7622, 0x3e57, 0x2e12, 0x95c3,
+    0x1095, 0x488c, 0x8241, 0xde8c, 0xfabc, 0x0e81, 0x7675, 0xfdec,
+    0xddfd, 0x5995, 0x066a, 0xed1e, 0x1e84, 0x1d14, 0x11c3, 0x2749,
+    0xa727, 0x6266, 0xe27b, 0xe3fc, 0x1f76, 0xf158, 0x468e, 0xa540,
+};
+
+static constexpr size_t kTama5RamSize = k256B;
+
+// Initializes the `g_gbCartData` variable with the data in `gbRom`, expecting a
+// size of `romSize` bytes. Returns true on success.
+bool GB::gbInitializeRom(size_t romSize) {
+    g_gbCartData = gbCartData(gbRom, romSize);
+
+    if (!g_gbCartData) {
+        switch (g_gbCartData.validity()) {
+            case gbCartData::Validity::kValid:
+            case gbCartData::Validity::kUninitialized:
+                VBAM_NOTREACHED();
+            case gbCartData::Validity::kSizeTooSmall:
+                systemMessage(MSG_UNSUPPORTED_ROM_SIZE,
+                              N_("Unsupported rom size %02x"), romSize);
+                break;
+            case gbCartData::Validity::kUnknownMapperType:
+                systemMessage(MSG_UNKNOWN_CARTRIDGE_TYPE,
+                              N_("Unknown cartridge type %02x"),
+                              g_gbCartData.mapper_flag());
+                break;
+            case gbCartData::Validity::kUnknownRomSize:
+                systemMessage(MSG_UNSUPPORTED_ROM_SIZE,
+                              N_("Unsupported rom size %02x"),
+                              g_gbCartData.rom_flag());
+                break;
+            case gbCartData::Validity::kUnknownRamSize:
+                systemMessage(MSG_UNSUPPORTED_RAM_SIZE,
+                              N_("Unsupported ram size %02x"),
+                              g_gbCartData.ram_flag());
+                break;
+            case gbCartData::Validity::kNoNintendoLogo:
+                systemMessage(MSG_INVALID_GAME_BOY_NINTENDO_LOGO,
+                              N_("No Nintendo logo in header"));
+                break;
+            case gbCartData::Validity::kInvalidHeaderChecksum:
+                systemMessage(
+                    MSG_INVALID_HEADER_CHECKSUM,
+                    N_("Invalid header checksum. Found: %02x. Expected: %02x"),
+                    g_gbCartData.header_checksum(),
+                    g_gbCartData.actual_header_checksum());
+                break;
+        }
+        g_gbCartData = gbCartData();
+        return false;
+    }
+
+    // We ignore romSize > romHeaderSize here, for backwards compatibility. This
+    // is necessary for some ROM hacks.
+    const size_t romHeaderSize = g_gbCartData.rom_size();
+    if (romSize < romHeaderSize) {
+        uint8_t* gbRomNew = (uint8_t*)realloc(gbRom, romHeaderSize);
+        if (!gbRomNew) {
+            return false;
+        };
+        gbRom = gbRomNew;
+
+        // Not sure if it's 0x00, 0xff or random data.
+        std::fill(gbRom + romSize, gbRom + romHeaderSize, (uint8_t)0);
+    }
+
+    // Override for compatibility.
+    gbRom[0x147] = g_gbCartData.mapper_flag();
+
+    // The initial RAM byte value.
+    uint8_t gbRamFill = 0xff;
+
+    switch (g_gbCartData.mapper_type()) {
+        case gbCartData::MapperType::kNone:
+        case gbCartData::MapperType::kMbc1:
+            g_mapper = &GB::mapperMBC1ROM;
+            g_mapperRAM = &GB::mapperMBC1RAM;
+            g_mapperReadRAM = &GB::mapperMBC1ReadRAM;
+            break;
+        case gbCartData::MapperType::kMbc2:
+            g_mapper = &GB::mapperMBC2ROM;
+            g_mapperRAM = &GB::mapperMBC2RAM;
+            g_mapperReadRAM = &GB::mapperMBC2ReadRAM;
+            break;
+        case gbCartData::MapperType::kMmm01:
+            g_mapper = &GB::mapperMMM01ROM;
+            g_mapperRAM = &GB::mapperMMM01RAM;
+            break;
+        case gbCartData::MapperType::kMbc3:
+        case gbCartData::MapperType::kPocketCamera:
+            g_mapper = &GB::mapperMBC3ROM;
+            g_mapperRAM = &GB::mapperMBC3RAM;
+            g_mapperReadRAM = &GB::mapperMBC3ReadRAM;
+            break;
+        case gbCartData::MapperType::kMbc5:
+            g_mapper = &GB::mapperMBC5ROM;
+            g_mapperRAM = &GB::mapperMBC5RAM;
+            g_mapperReadRAM = &GB::mapperMBC5ReadRAM;
+            break;
+        case gbCartData::MapperType::kMbc7:
+            g_mapper = &GB::mapperMBC7ROM;
+            g_mapperRAM = &GB::mapperMBC7RAM;
+            g_mapperReadRAM = &GB::mapperMBC7ReadRAM;
+            break;
+        case gbCartData::MapperType::kGameGenie:
+            // Clean-up Game Genie hardware registers.
+            for (int i = 0; i < 0x20; i++) {
+                gbRom[0x4000 + i] = 0;
+            }
+            g_mapper = &GB::mapperGGROM;
+            break;
+        case gbCartData::MapperType::kGameShark:
+            g_mapper = &GB::mapperGS3ROM;
+            break;
+        case gbCartData::MapperType::kTama5:
+            gbRamFill = 0x00;
+            if (gbTAMA5ram == NULL) {
+                gbTAMA5ram = (uint8_t*)calloc(1, kTama5RamSize);
+                if (gbTAMA5ram == NULL) {
+                    return false;
+                }
+            }
+
+            g_mapperRAM = &GB::mapperTAMA5RAM;
+            g_mapperReadRAM = &GB::mapperTAMA5ReadRAM;
+            g_mapperUpdateClock = &GB::memoryUpdateTAMA5Clock;
+            break;
+        case gbCartData::MapperType::kHuC3:
+            g_mapper = &GB::mapperHuC3ROM;
+            g_mapperRAM = &GB::mapperHuC3RAM;
+            g_mapperReadRAM = &GB::mapperHuC3ReadRAM;
+            break;
+        case gbCartData::MapperType::kHuC1:
+            g_mapper = &GB::mapperHuC1ROM;
+            g_mapperRAM = &GB::mapperHuC1RAM;
+            break;
+        default:
+            systemMessage(MSG_UNKNOWN_CARTRIDGE_TYPE,
+                          N_("Unknown cartridge type"));
+            return false;
+    }
+
+    // We need to explicitly reset gbRam here as the patch application process
+    // may have changed the RAM size.
+    if (gbRam != NULL) {
+        free(gbRam);
+        gbRam = NULL;
+    }
+
+    const size_t ramSize = g_gbCartData.ram_size();
+    if (g_gbCartData.HasRam()) {
+        // gbMemoryMap[0x0a] / [0x0b] cover $A000-$AFFF and $B000-$BFFF
+        // (8 KiB total), and several mappers (notably MBC2 with its
+        // 512-byte internal RAM) point both slots into the same gbRam
+        // buffer. Allocate at least 8 KiB so neither slot reads past
+        // the buffer end.
+        gbRam = (uint8_t*)malloc(std::max(k8KiB, ramSize));
+        if (gbRam == NULL) {
+            return false;
+        }
+        memset(gbRam, gbRamFill, std::max(k8KiB, ramSize));
+    }
+
+    gbSgbInit();
+    setColorizerHack(false);
+
+#if !defined(__LIBRETRO__)
+
+    // Populate the IO vectors for battery save/load.
+    g_vbamIoVecs.clear();
+    if (g_gbCartData.has_battery()) {
+        if (g_gbCartData.HasRam()) {
+            g_vbamIoVecs.push_back({gbRam, ramSize});
+        }
+
+        switch (g_gbCartData.mapper_type()) {
+            case gbCartData::MapperType::kMbc3:
+                if (g_gbCartData.has_rtc()) {
+                    g_vbamIoVecs.push_back({&gbDataMBC3.mapperSeconds,
+                                            MBC3_RTC_DATA_SIZE, -4,
+                                            &GB::ResetMBC3RTC});
+                }
+                break;
+            case gbCartData::MapperType::kTama5:
+                g_vbamIoVecs.push_back({gbTAMA5ram, kTama5RamSize});
+                g_vbamIoVecs.push_back({&gbDataTAMA5.mapperSeconds,
+                                        TAMA5_RTC_DATA_SIZE, -4,
+                                        &GB::ResetTama5RTC});
+                break;
+            case gbCartData::MapperType::kHuC3:
+                g_vbamIoVecs.push_back({&gbRTCHuC3.mapperLastTime,
+                                        HUC3_RTC_DATA_SIZE, -4,
+                                        &GB::ResetHuc3RTC});
+                break;
+            case gbCartData::MapperType::kNone:
+            case gbCartData::MapperType::kMbc1:
+            case gbCartData::MapperType::kMbc2:
+            case gbCartData::MapperType::kMbc5:
+            case gbCartData::MapperType::kMbc6:
+            case gbCartData::MapperType::kMbc7:
+            case gbCartData::MapperType::kHuC1:
+            case gbCartData::MapperType::kMmm01:
+            case gbCartData::MapperType::kPocketCamera:
+            case gbCartData::MapperType::kGameGenie:
+            case gbCartData::MapperType::kGameShark:
+            case gbCartData::MapperType::kUnknown:
+                // Do nothing more.
+                break;
+        }
+    }
+
+#endif  // !defined(__LIBRETRO__)
+
+    return true;
+}
+
+
+#if !defined(__LIBRETRO__)
+std::vector<uint8_t> GB::gbGetBattery() {
+    std::vector<uint8_t> out;
+    if (gbRom == nullptr || g_gbBatteryError || !g_gbCartData.has_battery()) {
+        return out;
+    }
+    for (const VBamIoVec& vec : g_vbamIoVecs) {
+        const uint8_t* data = static_cast<const uint8_t*>(vec.data);
+        out.insert(out.end(), data, data + vec.length);
+    }
+    return out;
+}
+
+bool GB::gbSetBattery(const std::vector<uint8_t>& battery) {
+    if (gbRom == nullptr || !g_gbCartData.has_battery()) {
+        return false;
+    }
+    // Everything but the clock has to be there.
+    size_t needed = 0;
+    for (const VBamIoVec& vec : g_vbamIoVecs) {
+        if (!vec.action_on_failure) {
+            needed += vec.length;
+        }
+    }
+    if (needed == 0 || battery.size() < needed) {
+        return false;
+    }
+    size_t at = 0;
+    for (const VBamIoVec& vec : g_vbamIoVecs) {
+        if (battery.size() - at >= vec.length) {
+            memcpy(vec.data, battery.data() + at, vec.length);
+            at += vec.length;
+        } else if (vec.action_on_failure) {
+            (this->*vec.action_on_failure)();
+        }
+    }
+    return true;
+}
+#endif  // !defined(__LIBRETRO__)
+
+
+// state variables
+
+
+// Bus classification: 0 = external, 1 = video (VRAM), 3 = CGB WRAM,
+// 2 = not on a DMA-shared bus (OAM / IO / HRAM).
+#if defined(_MSC_VER)
+#define GB_ALWAYS_INLINE __forceinline
+#elif defined(__GNUC__) || defined(__clang__)
+#define GB_ALWAYS_INLINE inline __attribute__((always_inline))
+#else
+#define GB_ALWAYS_INLINE inline
+#endif
+
+GB_ALWAYS_INLINE int GB::gbDmaBusClass(uint16_t addr)
+{
+    if (addr < 0x8000) return 0;
+    if (addr < 0xa000) return 1;
+    if (addr < 0xc000) return 0;
+    if (addr < 0xfe00) return gbCgbMode ? 3 : 0;
+    return 2;
+}
+
+// True while a transfer could still be on the bus.
+//
+// gbOamDmaSrcBusClass is never cleared once a transfer has run, so the cycle
+// window has to be part of the test as well, or every access for the rest of
+// the session pays for a check that can no longer match. The slack covers
+// gbMemAccessCycleAdj, which shifts the effective cycle by at most a couple of
+// M-cycles in either direction.
+GB_ALWAYS_INLINE bool GB::gbOamDmaBusActive(void)
+{
+    return gbOamDmaSrcBusClass >= 0 &&
+           gbCycleCounter < gbOamDmaBlockUntil + 4;
+}
+
+// Index of the DMA byte on the bus at effective CPU-access cycle `eff`,
+// or -1 when no transfer is on the bus at that moment.
+GB_ALWAYS_INLINE int GB::gbOamDmaInflightIndex(void)
+{
+    if (gbOamDmaSrcBusClass < 0)
+        return -1;
+    uint64_t eff = gbCycleCounter - (uint64_t)gbMemAccessCycleAdj;
+    if (eff < gbOamDmaTransferStart || eff >= gbOamDmaBlockUntil)
+        return -1;
+    uint64_t idx = eff - gbOamDmaTransferStart;
+    return idx > 159 ? 159 : (int)idx;
+}
+
+// CPU read conflict: returns true and sets *out when `address` is on
+// the bus the DMA engine currently owns.
+bool GB::gbOamDmaConflictRead(uint16_t address, uint8_t* out)
+{
+    int idx = gbOamDmaInflightIndex();
+    if (idx < 0 || gbDmaBusClass(address) != gbOamDmaSrcBusClass)
+        return false;
+    uint16_t src = (uint16_t)(gbOamDmaCopySource + idx);
+    if (src >= 0xe000 && src < 0xfe00)
+        src &= ~0x2000;  // echo RAM mirrors WRAM
+    *out = gbMemoryMap[src >> 12][src & 0x0fff];
+    return true;
+}
+
+// CPU write conflict: returns true (write swallowed) when `address` is
+// on the DMA bus; the written value replaces the in-flight byte.
+bool GB::gbOamDmaConflictWrite(uint16_t address, uint8_t value)
+{
+    int idx = gbOamDmaInflightIndex();
+    if (idx < 0 || gbDmaBusClass(address) != gbOamDmaSrcBusClass)
+        return false;
+    gbOamDmaOverride[idx] = value;
+    gbOamDmaOverridden[idx] = 1;
+    return true;
+}
+
+
+bool GB::gbLcdOnGlitchActive(void)
+{
+    return gbLcdOnGlitchMode0 != 0;
+}
+
+GB_ALWAYS_INLINE bool GB::gbOamDmaBlocked(void)
+{
+    uint64_t eff = gbCycleCounter - (uint64_t)gbMemAccessCycleAdj;
+    return eff >= gbOamDmaBlockFrom && eff < gbOamDmaBlockUntil;
+}
+
+// Complete a pending transfer irrespective of the CPU-visibility window.
+// That window models the bus the CPU reads OAM through; the PPU does not
+// fetch its sprites through it, so leaving the copy pending here makes the
+// per-scanline latch take the previous contents and the frame's sprites go
+// missing.
+void GB::gbOamDmaFlushForPpu(void)
+{
+    if (gbOamDmaCopyPending) {
+        gbOamDmaCopyPending = 0;
+        memcpy(&gbMemory[0xfe00], gbOamDmaStaging, 0xa0);
+    }
+}
+
+// The 160-byte copy is performed once the blocked window has passed
+// (during the setup delay and the transfer, reads of OAM must still
+// see the old content / $FF respectively — mooneye oam_dma_start).
+void GB::gbOamDmaFlushIfDue(void)
+{
+    uint64_t eff = gbCycleCounter - (uint64_t)gbMemAccessCycleAdj;
+    if (gbOamDmaCopyPending && eff >= gbOamDmaBlockUntil) {
+        gbOamDmaCopyPending = 0;
+    gbLcdOnGlitchMode0 = 0;
+        gbCopyMemory(0xfe00, gbOamDmaCopySource, 0xa0);
+        for (int i = 0; i < 0xa0; i++)
+            if (gbOamDmaOverridden[i])
+                gbMemory[0xfe00 + i] = gbOamDmaOverride[i];
+    }
+}
+
+// Set VBAM_GB_TRACE at build time to compile in the STAT/IRQ tracing.
+#ifdef VBAM_GB_TRACE
+#define GB_TRACE_STAT_READ(v)      gbTraceStatRead(v)
+#define GB_TRACE_STAT_RAISE(s, f)  gbTraceStatRaise((s), (f))
+#else
+#define GB_TRACE_STAT_READ(v)      ((void)0)
+#define GB_TRACE_STAT_RAISE(s, f)  ((void)0)
+#endif
+
+
+#ifdef VBAM_GB_TRACE
+long long GB::gbTraceStatThresh(void)
+{
+    static long long thresh = -2;
+    if (thresh == -2) {
+        const char* e = getenv("VBAM_TRACE_STAT");
+        thresh = e ? atoll(e) : -1;
+    }
+    return thresh;
+}
+
+#ifdef VBAM_GB_TRACE
+#endif
+
+// VBAM_TRACE_STAT=<cycle>: log every STAT-IRQ raise decision once
+// gbCycleCounter passes <cycle>.
+void GB::gbTraceStatRaise(const char* src, int fired)
+{
+    long long thresh = gbTraceStatThresh();
+    if (thresh < 0 || gbCycleCounter < (uint64_t)thresh)
+        return;
+    fprintf(stderr,
+            "[stat] cyc=%llu %s %s LY=%d LYC=%d STAT=$%02X sig=$%02X IF=$%02X SCX=%d WY=%d LCDC=$%02X\n",
+            (unsigned long long)gbCycleCounter, src,
+            fired ? "FIRE" : "block", register_LY, register_LYC,
+            register_STAT, gbInt48Signal, register_IF,
+            register_SCX, register_WY, register_LCDC);
+}
+#endif
+
+// True when the CGB-only control registers are reachable.
+GB_ALWAYS_INLINE bool GB::gbCgbRegsUnlocked(void)
+{
+    // The boot ROM is what applies the lock, so it must be able to reach
+    // these registers itself: its logo animation is drawn by writing the
+    // CGB palettes. Locking them from reset leaves a DMG cart booting on
+    // CGB hardware with an audible chime and a blank screen.
+    return gbCgbMode && (!gbCgbDmgCompat || inBios);
+}
+
+
+const uint8_t gbTimerMask[4] = { 0xff, 0x3, 0xf, 0x3f };
+
+
+#ifdef VBAM_GB_TRACE
+void GB::gbTraceStatRead(uint8_t statv)
+{
+    long long thresh = gbTraceStatThresh();
+    if (thresh < 0 || gbCycleCounter < (uint64_t)thresh)
+        return;
+    fprintf(stderr, "[statrd] cyc=%llu val=$%02X mode=%d modeDel=%d LY=%d lcdT=%d lcdTDel=%d PC=$%04X\n",
+            (unsigned long long)gbCycleCounter, statv, gbLcdMode, gbLcdModeDelayed,
+            register_LY, gbLcdTicks, gbLcdTicksDelayed, PC.W);
+}
+#endif
+
 
 // Title checksums that are treated specially by the CGB boot ROM
 static const uint8_t gbColorizationChecksums[79] = {
@@ -1548,21 +1243,20 @@ static const uint16_t gbColorizationPaletteData[32][3][4] = {
 #define GBSAVE_GAME_VERSION_14 14 // timing state: cycle counter, DMA, IRQ, serial
 #define GBSAVE_GAME_VERSION GBSAVE_GAME_VERSION_14
 
-void setColorizerHack(bool value)
+void GB::setColorizerHack(bool value)
 {
     allow_colorizer_hack = value;
 }
 
-bool allowColorizerHack(void)
+bool GB::allowColorizerHack(void)
 {
     if (gbHardware & 0xA)
         return (allow_colorizer_hack);
     return false;
 }
 
-static inline bool gbLcdOnGlitchActive(void);
 
-static GB_ALWAYS_INLINE bool gbVramReadAccessValid(void)
+GB_ALWAYS_INLINE bool GB::gbVramReadAccessValid(void)
 {
     if (gbLcdOnGlitchActive())
         return true;
@@ -1574,7 +1268,7 @@ static GB_ALWAYS_INLINE bool gbVramReadAccessValid(void)
     return false;
 }
 
-static GB_ALWAYS_INLINE bool gbVramWriteAccessValid(void)
+GB_ALWAYS_INLINE bool GB::gbVramWriteAccessValid(void)
 {
     if (gbLcdOnGlitchActive())
         return true;
@@ -1589,7 +1283,7 @@ static GB_ALWAYS_INLINE bool gbVramWriteAccessValid(void)
     return false;
 }
 
-static GB_ALWAYS_INLINE bool gbCgbPaletteAccessValid(void)
+GB_ALWAYS_INLINE bool GB::gbCgbPaletteAccessValid(void)
 {
     // No access to gbPalette during mode 3 (Color Panel Demo)
     if (allowColorizerHack() ||
@@ -1628,13 +1322,11 @@ bool gbIsGameboyRom(char* file)
 // CPU executes, which is what busy-looping code like a boot ROM animation or a
 // per-scanline fade does most of.
 
-// Forward declaration — gbReadMemory is defined further down.
-uint8_t gbReadMemory(uint16_t address);
 
 // Perform a memory access whose true position is `endOff` machine
 // cycles before the end of the current instruction. Only the OAM-DMA
 // visibility window looks at this — all other timing is unchanged.
-static GB_ALWAYS_INLINE uint8_t gbReadMemoryAt(uint16_t address, int endOff)
+GB_ALWAYS_INLINE uint8_t GB::gbReadMemoryAt(uint16_t address, int endOff)
 {
     // Nothing reads gbMemAccessCycleAdj unless the access lands in OAM or the
     // I/O page, or a transfer is on the bus. Everywhere else the two stores
@@ -1649,9 +1341,8 @@ static GB_ALWAYS_INLINE uint8_t gbReadMemoryAt(uint16_t address, int endOff)
     return v;
 }
 
-void gbWriteMemory(uint16_t address, uint8_t value);
 
-static GB_ALWAYS_INLINE void gbWriteMemoryAt(uint16_t address, uint8_t value, int endOff)
+GB_ALWAYS_INLINE void GB::gbWriteMemoryAt(uint16_t address, uint8_t value, int endOff)
 {
     if (address < 0xfe00 && !gbOamDmaBusActive()) {
         gbWriteMemory(address, value);
@@ -1663,7 +1354,7 @@ static GB_ALWAYS_INLINE void gbWriteMemoryAt(uint16_t address, uint8_t value, in
     gbMemAccessCycleAdj = 0;
 }
 
-void gbCopyMemory(uint16_t d, uint16_t s, int count)
+void GB::gbCopyMemory(uint16_t d, uint16_t s, int count)
 {
     while (count) {
         uint8_t v;
@@ -1689,7 +1380,7 @@ void gbCopyMemory(uint16_t d, uint16_t s, int count)
     }
 }
 
-void gbDoHdma()
+void GB::gbDoHdma()
 {
 
     gbCopyMemory((gbHdmaDestination & 0x1ff0) | 0x8000,
@@ -1726,7 +1417,7 @@ void gbDoHdma()
 }
 
 // fix for Harley and Lego Racers
-void gbCompareLYToLYC()
+void GB::gbCompareLYToLYC()
 {
     if (register_LCDC & 0x80) {
         if (register_LY == register_LYC) {
@@ -1776,18 +1467,18 @@ void gbCompareLYToLYC()
 #define GB_OAM_BUG_WRITE    1
 #define GB_OAM_BUG_READ_INC 2
 
-static GB_ALWAYS_INLINE uint16_t gbOamBugReadWord(int offset)
+GB_ALWAYS_INLINE uint16_t GB::gbOamBugReadWord(int offset)
 {
     return (uint16_t)(gbMemory[0xFE00 + offset] | (gbMemory[0xFE01 + offset] << 8));
 }
 
-static GB_ALWAYS_INLINE void gbOamBugWriteWord(int offset, uint16_t value)
+GB_ALWAYS_INLINE void GB::gbOamBugWriteWord(int offset, uint16_t value)
 {
     gbMemory[0xFE00 + offset] = (uint8_t)(value & 0xFF);
     gbMemory[0xFE01 + offset] = (uint8_t)(value >> 8);
 }
 
-static void gbOamBugCorrupt(int type, int row)
+void GB::gbOamBugCorrupt(int type, int row)
 {
     uint8_t* oam = &gbMemory[0xFE00];
 
@@ -1828,7 +1519,7 @@ static void gbOamBugCorrupt(int type, int row)
     memcpy(&oam[row * 8 + 2], &oam[(row - 1) * 8 + 2], 6);
 }
 
-static GB_ALWAYS_INLINE void gbOamBugAccess(uint16_t addr, int type, int cyclesBeforeEnd)
+GB_ALWAYS_INLINE void GB::gbOamBugAccess(uint16_t addr, int type, int cyclesBeforeEnd)
 {
     if (!(gbHardware & 1))               return;
     if (!(register_LCDC & 0x80))         return;
@@ -1842,7 +1533,7 @@ static GB_ALWAYS_INLINE void gbOamBugAccess(uint16_t addr, int type, int cyclesB
 // the state at instruction start; the access itself lands
 // (clockTicks + gbMemAccessCycleAdj) machine cycles later (gambatte
 // sound/ch1_late_div_write_nr52_1a vs 1b differ by exactly one cycle).
-static GB_ALWAYS_INLINE int gbSoundAccessTime(void)
+GB_ALWAYS_INLINE int GB::gbSoundAccessTime(void)
 {
     int in_instr = clockTicks + gbMemAccessCycleAdj;
     if (in_instr < 0)
@@ -1854,7 +1545,7 @@ static GB_ALWAYS_INLINE int gbSoundAccessTime(void)
 // or without a link partner; the printer still completes at once): shift
 // a bit into SB; the 8th edge completes the transfer (SC bit 7 clears,
 // serial IF raised).
-static void gbSerialMasterEdge(void)
+void GB::gbSerialMasterEdge(void)
 {
     if (--gbSerialEdgesLeft <= 0) {
         gbSerialMasterWait = 0;
@@ -1866,7 +1557,7 @@ static void gbSerialMasterEdge(void)
     }
 }
 
-void gbWriteMemory(uint16_t address, uint8_t value)
+void GB::gbWriteMemory(uint16_t address, uint8_t value)
 {
     // Lua memory.registerwrite hooks. Pre-write the value Lua sees is
     // the new one; the write itself proceeds as normal afterward.
@@ -1891,7 +1582,7 @@ void gbWriteMemory(uint16_t address, uint8_t value)
 
 #endif
         if (g_mapper)
-            (*g_mapper)(address, value);
+            (this->*g_mapper)(address, value);
         return;
     }
 
@@ -1918,7 +1609,7 @@ void gbWriteMemory(uint16_t address, uint8_t value)
 
         // Is that a correct fix ??? (it used to be 'if (g_mapper)')...
         if (g_mapperRAM)
-            (*g_mapperRAM)(address, value);
+            (this->*g_mapperRAM)(address, value);
         return;
     }
 
@@ -2928,7 +2619,7 @@ void gbWriteMemory(uint16_t address, uint8_t value)
     gbMemory[address] = value;
 }
 
-uint8_t gbReadMemory(uint16_t address)
+uint8_t GB::gbReadMemory(uint16_t address)
 {
     // Lua memory.registerread hook. We dispatch with value=0 because
     // gbReadMemory has many early-return paths and hoisting the hook
@@ -2981,7 +2672,7 @@ uint8_t gbReadMemory(uint16_t address)
         // would short-circuit those reads to $FF). Other mappers'
         // hooks already handle the mask themselves.
         if (g_mapperReadRAM) {
-            return g_mapperReadRAM(address);
+            return (this->*g_mapperReadRAM)(address);
         }
 
         // for the 2kb ram limit (fixes crash in shawu's story
@@ -3439,7 +3130,7 @@ uint8_t gbReadMemory(uint16_t address)
     return gbMemoryMap[address >> 12][address & 0x0fff];
 }
 
-void gbVblank_interrupt()
+void GB::gbVblank_interrupt()
 {
     gbCheatWrite(false); // Emulates GS codes.
     gbMemory[0xff0f] = register_IF &= 0xfe;
@@ -3448,7 +3139,7 @@ void gbVblank_interrupt()
     PC.W = 0x40;
 }
 
-void gbLcd_interrupt()
+void GB::gbLcd_interrupt()
 {
     gbCheatWrite(false); // Emulates GS codes.
     gbMemory[0xff0f] = register_IF &= 0xfd;
@@ -3457,7 +3148,7 @@ void gbLcd_interrupt()
     PC.W = 0x48;
 }
 
-void gbTimer_interrupt()
+void GB::gbTimer_interrupt()
 {
     gbMemory[0xff0f] = register_IF &= 0xfb;
     gbWriteMemory(--SP.W, PC.B.B1);
@@ -3465,7 +3156,7 @@ void gbTimer_interrupt()
     PC.W = 0x50;
 }
 
-void gbSerial_interrupt()
+void GB::gbSerial_interrupt()
 {
     gbMemory[0xff0f] = register_IF &= 0xf7;
     gbWriteMemory(--SP.W, PC.B.B1);
@@ -3473,7 +3164,7 @@ void gbSerial_interrupt()
     PC.W = 0x58;
 }
 
-void gbJoypad_interrupt()
+void GB::gbJoypad_interrupt()
 {
     gbMemory[0xff0f] = register_IF &= 0xef;
     gbWriteMemory(--SP.W, PC.B.B1);
@@ -3481,7 +3172,7 @@ void gbJoypad_interrupt()
     PC.W = 0x60;
 }
 
-void gbSpeedSwitch()
+void GB::gbSpeedSwitch()
 {
     gbBlackScreen = true;
     if (gbSpeed == 0) {
@@ -3535,7 +3226,7 @@ void gbSpeedSwitch()
     }
 }
 
-bool CPUIsGBBios(const char* file)
+bool GB::CPUIsGBBios(const char* file)
 {
     if (strlen(file) > 4) {
         const char* p = strrchr(file, '.');
@@ -3557,7 +3248,7 @@ bool CPUIsGBBios(const char* file)
     return false;
 }
 
-void gbCPUInit(const char* biosFileName, bool useBiosFile)
+void GB::gbCPUInit(const char* biosFileName, bool useBiosFile)
 {
     // Fresh cart: clear any handover state from a previous session.
     gbSgbBorderCaptured = false;
@@ -3584,7 +3275,7 @@ void gbCPUInit(const char* biosFileName, bool useBiosFile)
     }
 }
 
-void gbGetHardwareType()
+void GB::gbGetHardwareType()
 {
     if (g_gbCartData.header_type() == gbCartData::RomHeaderType::kInvalid) {
         gbHardware = 0;
@@ -3632,7 +3323,7 @@ void gbGetHardwareType()
         gbGBCColorType = 2; // (0 = GBC, 1 = GBA, 2 = GBASP)
 }
 
-static void gbSelectColorizationPalette()
+void GB::gbSelectColorizationPalette()
 {
     int infoIdx = 0;
 
@@ -3708,7 +3399,7 @@ static void gbSelectColorizationPalette()
     memcpy(gbPalette, gbColorizationPaletteData[palette][2], sizeof(gbColorizationPaletteData[palette][0]));
 }
 
-void gbResetPalette() {
+void GB::gbResetPalette() {
     if (!gbCgbMode && !gbSgbMode) {
         // In SGB Mode, palette initialization is done in gbSgbReset().
         memcpy(gbPalette, &systemGbPalette[gbPaletteOption * 8],
@@ -3716,7 +3407,7 @@ void gbResetPalette() {
     }
 }
 
-void gbReset()
+void GB::gbReset()
 {
 #ifndef NO_LINK
     if (GetLinkMode() == LINK_GAMEBOY_IPC || GetLinkMode() == LINK_GAMEBOY_SOCKET) {
@@ -4264,7 +3955,7 @@ void gbReset()
     gbCheatWrite(true); // Emulates GS codes.
 }
 
-bool gbReadGSASnapshot(const char* fileName)
+bool GB::gbReadGSASnapshot(const char* fileName)
 {
     FILE* file = utilOpenFile(fileName, "rb");
 
@@ -4313,95 +4004,6 @@ bool gbReadGSASnapshot(const char* fileName)
     return true;
 }
 
-variable_desc gbSaveGameStruct[] = {
-    { &PC.W, sizeof(uint16_t) },
-    { &SP.W, sizeof(uint16_t) },
-    { &AF.W, sizeof(uint16_t) },
-    { &BC.W, sizeof(uint16_t) },
-    { &DE.W, sizeof(uint16_t) },
-    { &HL.W, sizeof(uint16_t) },
-    { &IFF, sizeof(uint8_t) },
-    { &GBLCD_MODE_0_CLOCK_TICKS, sizeof(int) },
-    { &GBLCD_MODE_1_CLOCK_TICKS, sizeof(int) },
-    { &GBLCD_MODE_2_CLOCK_TICKS, sizeof(int) },
-    { &GBLCD_MODE_3_CLOCK_TICKS, sizeof(int) },
-    { &GBDIV_CLOCK_TICKS, sizeof(int) },
-    { &GBLY_INCREMENT_CLOCK_TICKS, sizeof(int) },
-    { &GBTIMER_MODE_0_CLOCK_TICKS, sizeof(int) },
-    { &GBTIMER_MODE_1_CLOCK_TICKS, sizeof(int) },
-    { &GBTIMER_MODE_2_CLOCK_TICKS, sizeof(int) },
-    { &GBTIMER_MODE_3_CLOCK_TICKS, sizeof(int) },
-    { &GBSERIAL_CLOCK_TICKS, sizeof(int) },
-    { &GBSYNCHRONIZE_CLOCK_TICKS, sizeof(int) },
-    { &gbDivTicks, sizeof(int) },
-    { &gbLcdMode, sizeof(int) },
-    { &gbLcdTicks, sizeof(int) },
-    { &gbLcdLYIncrementTicks, sizeof(int) },
-    { &gbTimerTicks, sizeof(int) },
-    { &gbTimerClockTicks, sizeof(int) },
-    { &gbSerialTicks, sizeof(int) },
-    { &gbSerialBits, sizeof(int) },
-    { &gbInt48Signal, sizeof(int) },
-    { &gbInterruptWait, sizeof(int) },
-    { &gbSynchronizeTicks, sizeof(int) },
-    { &gbTimerOn, sizeof(int) },
-    { &gbTimerMode, sizeof(int) },
-    { &gbSerialOn, sizeof(int) },
-    { &gbWindowLine, sizeof(int) },
-    // gbCgbMode and gbSgbMode are bool: listing them here reads and writes
-    // four bytes onto one. Handled explicitly below, still four on the wire.
-    { NULL, 0 }
-};
-
-variable_desc gbSaveGameStruct2[] = {
-    { &gbVramBank, sizeof(int) },
-    { &gbWramBank, sizeof(int) },
-    { &gbHdmaSource, sizeof(int) },
-    { &gbHdmaDestination, sizeof(int) },
-    { &gbHdmaBytes, sizeof(int) },
-    { &gbHdmaOn, sizeof(int) },
-    { &gbSpeed, sizeof(int) },
-    { NULL, 0 }
-};
-
-variable_desc gbSaveGameStruct3[] = {
-    { &register_DIV, sizeof(uint8_t) },
-    { &register_TIMA, sizeof(uint8_t) },
-    { &register_TMA, sizeof(uint8_t) },
-    { &register_TAC, sizeof(uint8_t) },
-    { &register_IF, sizeof(uint8_t) },
-    { &register_LCDC, sizeof(uint8_t) },
-    { &register_STAT, sizeof(uint8_t) },
-    { &register_SCY, sizeof(uint8_t) },
-    { &register_SCX, sizeof(uint8_t) },
-    { &register_LY, sizeof(uint8_t) },
-    { &register_LYC, sizeof(uint8_t) },
-    { &register_DMA, sizeof(uint8_t) },
-    { &register_WY, sizeof(uint8_t) },
-    { &register_WX, sizeof(uint8_t) },
-    { &register_VBK, sizeof(uint8_t) },
-    { &register_HDMA1, sizeof(uint8_t) },
-    { &register_HDMA2, sizeof(uint8_t) },
-    { &register_HDMA3, sizeof(uint8_t) },
-    { &register_HDMA4, sizeof(uint8_t) },
-    { &register_HDMA5, sizeof(uint8_t) },
-    { &register_SVBK, sizeof(uint8_t) },
-    { &register_IE, sizeof(uint8_t) },
-    { &gbBgp[0], sizeof(uint8_t) },
-    { &gbBgp[1], sizeof(uint8_t) },
-    { &gbBgp[2], sizeof(uint8_t) },
-    { &gbBgp[3], sizeof(uint8_t) },
-    { &gbObp0[0], sizeof(uint8_t) },
-    { &gbObp0[1], sizeof(uint8_t) },
-    { &gbObp0[2], sizeof(uint8_t) },
-    { &gbObp0[3], sizeof(uint8_t) },
-    { &gbObp1[0], sizeof(uint8_t) },
-    { &gbObp1[1], sizeof(uint8_t) },
-    { &gbObp1[2], sizeof(uint8_t) },
-    { &gbObp1[3], sizeof(uint8_t) },
-    { &gbCartBus, sizeof(uint8_t) },
-    { NULL, 0 }
-};
 
 // Point the CGB banked memory map entries at the banks named by register_VBK
 // and register_SVBK after a save state has been loaded.
@@ -4414,7 +4016,7 @@ variable_desc gbSaveGameStruct3[] = {
 //
 // Sits above the __LIBRETRO__ guards below because both the gzFile and the
 // in-memory loader call it.
-void gbApplySaveStateBanks()
+void GB::gbApplySaveStateBanks()
 {
     // VBK selects one of two 8 KiB VRAM banks: 1 bit.
     const int vram_bank = register_VBK & 1;
@@ -4431,73 +4033,8 @@ void gbApplySaveStateBanks()
     gbMemoryMap[0x0d] = &gbWram[wram_bank * 0x1000];
 }
 
-// The timing state a state from version 14 on also holds: the cycle
-// counter and what is stamped from it, the OAM DMA, the TIMA reload, the
-// IRQ dispatch, the serial shifter, the per-line latches, the rest of the
-// timing bookkeeping and the picture. Without it a loaded state ran
-// differently from the same game played straight through, which a link
-// that rolls back to correct a guess cannot have: the replay must be the
-// same game.
-static variable_desc gbSaveGameTimingStruct[] = {
-    { &gbCycleCounter, sizeof(uint64_t) },
-    { &gbLastRetiCycle, sizeof(uint64_t) },
-    { &gbOamDmaBlockFrom, sizeof(uint64_t) },
-    { &gbOamDmaBlockUntil, sizeof(uint64_t) },
-    { &gbOamDmaTransferStart, sizeof(uint64_t) },
-    { &gbOamDmaCopySource, sizeof(uint16_t) },
-    { &gbOamDmaCopyPending, sizeof(int) },
-    { &gbOamDmaSrcBusClass, sizeof(int) },
-    { &gbOamDmaStaging[0], sizeof(gbOamDmaStaging) },
-    { &gbOamDmaOverride[0], sizeof(gbOamDmaOverride) },
-    { &gbOamDmaOverridden[0], sizeof(gbOamDmaOverridden) },
-    { &gbTimaReloadPending, sizeof(int) },
-    { &gbTimaReloadCycle, sizeof(uint64_t) },
-    { &gbTimaReloadAppliedCycle, sizeof(uint64_t) },
-    { &gbIrqDecisionCycle, sizeof(uint64_t) },
-    { &gbIrqDispatchIE, sizeof(uint8_t) },
-    { &gbIrqDispatchArmed, sizeof(uint8_t) },
-    { &gbIrqDispatchStage, sizeof(int) },
-    { &gbLastOamRaiseCycle, sizeof(uint64_t) },
-    { &gbLastTimerRaiseCycle, sizeof(uint64_t) },
-    { &gbSerialShiftIn, sizeof(uint8_t) },
-    { &gbSerialEdgesLeft, sizeof(int) },
-    { &gbSerialMasterWait, sizeof(int) },
-    { &gbSerialPeriodCycles, sizeof(int) },
-    { &gbScxMode3Extra, sizeof(int) },
-    { &gbScxMode3ExtraDelayed, sizeof(int) },
-    { &gbLcdOnGlitchMode0, sizeof(int) },
-    { &gbMemAccessCycleAdj, sizeof(int) },
-    { &gbSpeedSwitchPending, sizeof(int) },
-    { &gbSpeedSwitchDivCarry, sizeof(int) },
-    { &gbVblankEndOamIrqPending, sizeof(int) },
-    { &gbOAMLatch[0], sizeof(gbOAMLatch) },
-    { &gbBgpLine[0], sizeof(gbBgpLine) },
-    { &gbLcdcLine[0], sizeof(gbLcdcLine) },
-    { &gbObp0Line[0], sizeof(gbObp0Line) },
-    { &gbObp1Line[0], sizeof(gbObp1Line) },
-    { &gbSCXLine[0], sizeof(gbSCXLine) },
-    { &gbSCYLine[0], sizeof(gbSCYLine) },
-    { &gbSpritesTicks[0], sizeof(gbSpritesTicks) },
-    { &clockTicks, sizeof(int) },
-    { &gbRemainingClockTicks, sizeof(int) },
-    { &gbOldClockTicks, sizeof(int) },
-    { &gbInterruptLaunched, sizeof(int) },
-    { &gbIntBreak, sizeof(int) },
-    { &gbLCDChangeHappened, sizeof(bool) },
-    { &gbLYChangeHappened, sizeof(bool) },
-    { &gbRegisterLYLCDCOffOn, sizeof(int) },
-    { &register_LCDCBusy, sizeof(int) },
-    { &gbLine99Ticks, sizeof(int) },
-    { &gbInternalTimer, sizeof(int) },
-    { &gbScreenTicks, sizeof(int) },
-    { &gbWhiteScreen, sizeof(int) },
-    { &gbIncreased, sizeof(bool) },
-    { &gbDmaTicks, sizeof(int) },
-    { &gbFrameCount, sizeof(int) },
-    { NULL, 0 }
-};
 
-static std::vector<uint8_t> gbTimingState()
+std::vector<uint8_t> GB::gbTimingState()
 {
     std::vector<uint8_t> out;
     for (const variable_desc* d = gbSaveGameTimingStruct; d->address; d++) {
@@ -4515,7 +4052,7 @@ static std::vector<uint8_t> gbTimingState()
 
 // Applied last, after the load's own fix-ups (gbLine99Ticks doubled for
 // double speed, which would otherwise double again on every load).
-static void gbApplyTimingState(const std::vector<uint8_t>& in)
+void GB::gbApplyTimingState(const std::vector<uint8_t>& in)
 {
     size_t n = kGBPixSize;
     for (const variable_desc* d = gbSaveGameTimingStruct; d->address; d++)
@@ -4532,7 +4069,7 @@ static void gbApplyTimingState(const std::vector<uint8_t>& in)
 }
 
 #ifndef __LIBRETRO__
-static bool gbWriteSaveState(gzFile gzFile)
+bool GB::gbWriteSaveState(gzFile gzFile)
 {
 
     utilWriteInt(gzFile, GBSAVE_GAME_VERSION);
@@ -4606,7 +4143,7 @@ static bool gbWriteSaveState(gzFile gzFile)
     return true;
 }
 
-bool gbWriteMemSaveState(char* memory, int available, long& reserved)
+bool GB::gbWriteMemSaveState(char* memory, int available, long& reserved)
 {
     gzFile gzFile = utilMemGzOpen(memory, available, "w");
 
@@ -4626,7 +4163,7 @@ bool gbWriteMemSaveState(char* memory, int available, long& reserved)
     return res;
 }
 
-bool gbWriteSaveState(const char* name)
+bool GB::gbWriteSaveState(const char* name)
 {
     gzFile gzFile = utilGzOpen(name, "wb");
 
@@ -4639,7 +4176,7 @@ bool gbWriteSaveState(const char* name)
     return res;
 }
 
-static bool gbReadSaveState(gzFile gzFile)
+bool GB::gbReadSaveState(gzFile gzFile)
 {
     int version = utilReadInt(gzFile);
 
@@ -4779,7 +4316,6 @@ static bool gbReadSaveState(gzFile gzFile)
     {
         // Entries 64 up are the border's colours. If the on-screen border was
         // kept, its palette must be kept too or the tiles come back greyscale.
-        extern bool gbSgbKeptExistingBorder;
         uint16_t keptBorderPalette[64];
         if (gbSgbKeptExistingBorder)
             memcpy(keptBorderPalette, &gbPalette[64], sizeof(keptBorderPalette));
@@ -5026,7 +4562,7 @@ static bool gbReadSaveState(gzFile gzFile)
     return true;
 }
 
-bool gbReadMemSaveState(char* memory, int available)
+bool GB::gbReadMemSaveState(char* memory, int available)
 {
     gzFile gzFile = utilMemGzOpen(memory, available, "r");
 
@@ -5037,7 +4573,7 @@ bool gbReadMemSaveState(char* memory, int available)
     return res;
 }
 
-bool gbReadSaveState(const char* name)
+bool GB::gbReadSaveState(const char* name)
 {
     gzFile gzFile = utilGzOpen(name, "rb");
 
@@ -5052,14 +4588,14 @@ bool gbReadSaveState(const char* name)
     return res;
 }
 
-bool gbWritePNGFile(const char* fileName)
+bool GB::gbWritePNGFile(const char* fileName)
 {
     if (gbBorderVisible())
         return utilWritePNGFile(fileName, kSGBWidth, kSGBHeight, g_pix);
     return utilWritePNGFile(fileName, kGBWidth, kGBHeight, g_pix);
 }
 
-bool gbWriteBMPFile(const char* fileName)
+bool GB::gbWriteBMPFile(const char* fileName)
 {
     if (gbBorderVisible())
         return utilWriteBMPFile(fileName, kSGBWidth, kSGBHeight, g_pix);
@@ -5067,7 +4603,7 @@ bool gbWriteBMPFile(const char* fileName)
 }
 #endif // !__LIBRETRO__
 
-void gbCleanUp()
+void GB::gbCleanUp()
 {
     if (gbRam != NULL) {
         free(gbRam);
@@ -5117,10 +4653,10 @@ void gbCleanUp()
     }
 
     g_gbCartData = gbCartData();
-    g_mapper = NULL;
-    g_mapperRAM = NULL;
-    g_mapperReadRAM = NULL;
-    g_mapperUpdateClock = NULL;
+    g_mapper = nullptr;
+    g_mapperRAM = nullptr;
+    g_mapperReadRAM = nullptr;
+    g_mapperUpdateClock = nullptr;
     systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
 
 #if !defined(__LIBRETRO__)
@@ -5128,7 +4664,7 @@ void gbCleanUp()
 #endif  // !__LIBRETRO__
 }
 
-bool gbLoadRom(const char* filename) {
+bool GB::gbLoadRom(const char* filename) {
     int romSize = 0;
 
     if (gbRom != NULL) {
@@ -5170,7 +4706,7 @@ bool gbLoadRom(const char* filename) {
     return gbInitializeRom(romSize);
 }
 
-int gbGetNextEvent(int _clockTicks)
+int GB::gbGetNextEvent(int _clockTicks)
 {
     if (register_LCDC & 0x80) {
         if (gbLcdTicks < _clockTicks)
@@ -5201,7 +4737,7 @@ int gbGetNextEvent(int _clockTicks)
     return _clockTicks;
 }
 
-void gbDrawLine()
+void GB::gbDrawLine()
 {
     switch (systemColorDepth) {
     case 8: {
@@ -5385,7 +4921,7 @@ void gbDrawLine()
     }
 }
 
-static void gbUpdateJoypads() {
+void GB::gbUpdateJoypads() {
     if (systemReadJoypads()) {
         // read joystick
         if (gbSgbMode && gbSgbMultiplayer) {
@@ -5408,7 +4944,7 @@ static void gbUpdateJoypads() {
     }
 }
 
-void gbEmulate(int ticksToStop)
+void GB::gbEmulate(int ticksToStop)
 {
 #ifndef NO_LINK
     // Connected to a button press server: its game runs instead.
@@ -5863,11 +5399,8 @@ void gbEmulate(int ticksToStop)
                 if ((gbLcdTicksDelayed <= 0) && (gbLCDChangeHappened)) {
                     int framesToSkip = systemFrameSkip;
 
-                    static bool speedup_throttle_set = false;
                     bool turbo_button_pressed        = (gbJoymask[0] >> 10) & 1;
 #ifndef __LIBRETRO__
-                    static uint32_t last_throttle;
-
                     if (turbo_button_pressed) {
                         if (coreOptions.speedup_frame_skip)
                             framesToSkip = coreOptions.speedup_frame_skip;
@@ -6185,9 +5718,8 @@ void gbEmulate(int ticksToStop)
                     gbSerialTicks += gbSerialPeriodCycles;
             }
         } else {
-        static int SIOctr = 0;
-        SIOctr++;
-        if (SIOctr % 5)
+        gbSioCounter++;
+        if (gbSioCounter % 5)
             //Transfer Started
             if (gbSerialOn && (GetLinkMode() == LINK_GAMEBOY_IPC || GetLinkMode() == LINK_GAMEBOY_SOCKET)) {
 #ifdef OLD_GB_LINK
@@ -6280,9 +5812,8 @@ void gbEmulate(int ticksToStop)
                     gbSerialTicks += gbSerialPeriodCycles;
             }
         }
-        static int SIOctr = 0;
-        SIOctr++;
-        if (SIOctr % 5 && !gbSerialMasterWait) {
+        gbSioCounter++;
+        if (gbSioCounter % 5 && !gbSerialMasterWait) {
             if (gbSerialOn) {
                 if  (gbMemory[0xff02] & 1) {
                     gbSerialTicks -= clockTicks;
@@ -6529,12 +6060,12 @@ void gbEmulate(int ticksToStop)
                 // with interrupt-order sensitivities (Pinball Deluxe):
                 // VBAM_TRACE_GBIRQ=1 logs every dispatch to stderr.
                 {
-                    static int trace = -1;
 #ifdef VBAM_GB_TRACE
+                    static int trace = -1;
                     if (trace < 0)
                         trace = getenv("VBAM_TRACE_GBIRQ") ? 1 : 0;
 #else
-                    trace = 0;
+                    const int trace = 0;
 #endif
                     if (trace) {
                         uint16_t pushedPC = (uint16_t)(gbReadMemory((uint16_t)(SP.W + 1)) << 8
@@ -6589,7 +6120,7 @@ void gbEmulate(int ticksToStop)
     soundTicks = 0;
 }
 
-bool gbLoadRomData(const char* data, size_t size) {
+bool GB::gbLoadRomData(const char* data, size_t size) {
     if (gbRom != NULL) {
         gbCleanUp();
     }
@@ -6634,7 +6165,7 @@ bool gbLoadRomData(const char* data, size_t size) {
 }
 
 #ifndef __LIBRETRO__
-bool gbApplyPatch(const char* patchName) {
+bool GB::gbApplyPatch(const char* patchName) {
     int size = (int)g_gbCartData.rom_size();
     if (!applyPatch(patchName, &gbRom, &size)) {
         return false;
@@ -6649,7 +6180,8 @@ bool gbApplyPatch(const char* patchName) {
 #ifdef __LIBRETRO__
 #include <stddef.h>
 
-unsigned int gbWriteSaveState(uint8_t* data)
+
+unsigned int GB::gbWriteSaveState(uint8_t* data)
 {
 	const uint8_t* orig = data;
 
@@ -6720,7 +6252,7 @@ unsigned int gbWriteSaveState(uint8_t* data)
 	return static_cast<unsigned int>(data - orig);
 }
 
-bool gbReadSaveState(const uint8_t* data)
+bool GB::gbReadSaveState(const uint8_t* data)
 {
     int version = utilReadIntMem(data);
 
@@ -6964,48 +6496,197 @@ bool gbReadSaveState(const uint8_t* data)
 }
 #endif /* __LIBRETRO__ */
 
-struct EmulatedSystem GBSystem = {
-    // emuMain
-    gbEmulate,
-    // emuReset
-    gbReset,
-    // emuCleanUp
-    gbCleanUp,
-#ifdef __LIBRETRO__
-    NULL,               // emuReadBattery
-    NULL,               // emuWriteBattery
-    gbReadSaveState,    // emuReadState
-    gbWriteSaveState,   // emuWriteState
-    NULL,               // emuReadMemState
-    NULL,               // emuWriteMemState
-    NULL,               // emuWritePNG
-    NULL,               // emuWriteBMP
-#else    
-    // emuReadBattery
-    ReadBatteryFile,
-    // emuWriteBattery
-    WriteBatteryFile,
-    // emuReadState
-    gbReadSaveState,
-    // emuWriteState
-    gbWriteSaveState,
-    // emuReadMemState
-    gbReadMemSaveState,
-    // emuWriteMemState
-    gbWriteMemSaveState,
-    // emuWritePNG
-    gbWritePNGFile,
-    // emuWriteBMP
-    gbWriteBMPFile,
-#endif /* ! __LIBRETRO__ */
-    // emuUpdateCPSR
-    NULL,
-    // emuHasDebugger
-    false,
-    // emuCount
+static GB* g_current_gb = nullptr;
+
+GB* gbCurrent()
+{
+    return g_current_gb;
+}
+
+GB::GB(EmulatorHost* host) : Emulator(host)
+{
+    g_current_gb = this;
+    emuHasDebugger = false;
 #ifdef FINAL_VERSION
-    72000,
+    emuCount = 72000;
 #else
-    1000,
+    emuCount = 1000;
 #endif
-};
+    InitStateTables_gb();
+    InitStateTables_gbSGB();
+    InitStateTables_gbSound();
+}
+
+GB::~GB()
+{
+    if (gbRom != NULL)
+        gbCleanUp();
+    if (g_current_gb == this)
+        g_current_gb = nullptr;
+}
+
+// The save state tables of gb.cpp: where each field is, in this object.
+void GB::InitStateTables_gb()
+{
+    {
+        const variable_desc table[] = {
+        { &PC.W, sizeof(uint16_t) },
+        { &SP.W, sizeof(uint16_t) },
+        { &AF.W, sizeof(uint16_t) },
+        { &BC.W, sizeof(uint16_t) },
+        { &DE.W, sizeof(uint16_t) },
+        { &HL.W, sizeof(uint16_t) },
+        { &IFF, sizeof(uint8_t) },
+        { &GBLCD_MODE_0_CLOCK_TICKS, sizeof(int) },
+        { &GBLCD_MODE_1_CLOCK_TICKS, sizeof(int) },
+        { &GBLCD_MODE_2_CLOCK_TICKS, sizeof(int) },
+        { &GBLCD_MODE_3_CLOCK_TICKS, sizeof(int) },
+        { &GBDIV_CLOCK_TICKS, sizeof(int) },
+        { &GBLY_INCREMENT_CLOCK_TICKS, sizeof(int) },
+        { &GBTIMER_MODE_0_CLOCK_TICKS, sizeof(int) },
+        { &GBTIMER_MODE_1_CLOCK_TICKS, sizeof(int) },
+        { &GBTIMER_MODE_2_CLOCK_TICKS, sizeof(int) },
+        { &GBTIMER_MODE_3_CLOCK_TICKS, sizeof(int) },
+        { &GBSERIAL_CLOCK_TICKS, sizeof(int) },
+        { &GBSYNCHRONIZE_CLOCK_TICKS, sizeof(int) },
+        { &gbDivTicks, sizeof(int) },
+        { &gbLcdMode, sizeof(int) },
+        { &gbLcdTicks, sizeof(int) },
+        { &gbLcdLYIncrementTicks, sizeof(int) },
+        { &gbTimerTicks, sizeof(int) },
+        { &gbTimerClockTicks, sizeof(int) },
+        { &gbSerialTicks, sizeof(int) },
+        { &gbSerialBits, sizeof(int) },
+        { &gbInt48Signal, sizeof(int) },
+        { &gbInterruptWait, sizeof(int) },
+        { &gbSynchronizeTicks, sizeof(int) },
+        { &gbTimerOn, sizeof(int) },
+        { &gbTimerMode, sizeof(int) },
+        { &gbSerialOn, sizeof(int) },
+        { &gbWindowLine, sizeof(int) },
+    
+    
+        { NULL, 0 }
+        };
+        static_assert(sizeof(table) <= sizeof(gbSaveGameStruct), "gbSaveGameStruct is too small");
+        std::copy(std::begin(table), std::end(table), gbSaveGameStruct);
+    }
+    {
+        const variable_desc table[] = {
+        { &gbVramBank, sizeof(int) },
+        { &gbWramBank, sizeof(int) },
+        { &gbHdmaSource, sizeof(int) },
+        { &gbHdmaDestination, sizeof(int) },
+        { &gbHdmaBytes, sizeof(int) },
+        { &gbHdmaOn, sizeof(int) },
+        { &gbSpeed, sizeof(int) },
+        { NULL, 0 }
+        };
+        static_assert(sizeof(table) <= sizeof(gbSaveGameStruct2), "gbSaveGameStruct2 is too small");
+        std::copy(std::begin(table), std::end(table), gbSaveGameStruct2);
+    }
+    {
+        const variable_desc table[] = {
+        { &register_DIV, sizeof(uint8_t) },
+        { &register_TIMA, sizeof(uint8_t) },
+        { &register_TMA, sizeof(uint8_t) },
+        { &register_TAC, sizeof(uint8_t) },
+        { &register_IF, sizeof(uint8_t) },
+        { &register_LCDC, sizeof(uint8_t) },
+        { &register_STAT, sizeof(uint8_t) },
+        { &register_SCY, sizeof(uint8_t) },
+        { &register_SCX, sizeof(uint8_t) },
+        { &register_LY, sizeof(uint8_t) },
+        { &register_LYC, sizeof(uint8_t) },
+        { &register_DMA, sizeof(uint8_t) },
+        { &register_WY, sizeof(uint8_t) },
+        { &register_WX, sizeof(uint8_t) },
+        { &register_VBK, sizeof(uint8_t) },
+        { &register_HDMA1, sizeof(uint8_t) },
+        { &register_HDMA2, sizeof(uint8_t) },
+        { &register_HDMA3, sizeof(uint8_t) },
+        { &register_HDMA4, sizeof(uint8_t) },
+        { &register_HDMA5, sizeof(uint8_t) },
+        { &register_SVBK, sizeof(uint8_t) },
+        { &register_IE, sizeof(uint8_t) },
+        { &gbBgp[0], sizeof(uint8_t) },
+        { &gbBgp[1], sizeof(uint8_t) },
+        { &gbBgp[2], sizeof(uint8_t) },
+        { &gbBgp[3], sizeof(uint8_t) },
+        { &gbObp0[0], sizeof(uint8_t) },
+        { &gbObp0[1], sizeof(uint8_t) },
+        { &gbObp0[2], sizeof(uint8_t) },
+        { &gbObp0[3], sizeof(uint8_t) },
+        { &gbObp1[0], sizeof(uint8_t) },
+        { &gbObp1[1], sizeof(uint8_t) },
+        { &gbObp1[2], sizeof(uint8_t) },
+        { &gbObp1[3], sizeof(uint8_t) },
+        { &gbCartBus, sizeof(uint8_t) },
+        { NULL, 0 }
+        };
+        static_assert(sizeof(table) <= sizeof(gbSaveGameStruct3), "gbSaveGameStruct3 is too small");
+        std::copy(std::begin(table), std::end(table), gbSaveGameStruct3);
+    }
+    {
+        const variable_desc table[] = {
+        { &gbCycleCounter, sizeof(uint64_t) },
+        { &gbLastRetiCycle, sizeof(uint64_t) },
+        { &gbOamDmaBlockFrom, sizeof(uint64_t) },
+        { &gbOamDmaBlockUntil, sizeof(uint64_t) },
+        { &gbOamDmaTransferStart, sizeof(uint64_t) },
+        { &gbOamDmaCopySource, sizeof(uint16_t) },
+        { &gbOamDmaCopyPending, sizeof(int) },
+        { &gbOamDmaSrcBusClass, sizeof(int) },
+        { &gbOamDmaStaging[0], sizeof(gbOamDmaStaging) },
+        { &gbOamDmaOverride[0], sizeof(gbOamDmaOverride) },
+        { &gbOamDmaOverridden[0], sizeof(gbOamDmaOverridden) },
+        { &gbTimaReloadPending, sizeof(int) },
+        { &gbTimaReloadCycle, sizeof(uint64_t) },
+        { &gbTimaReloadAppliedCycle, sizeof(uint64_t) },
+        { &gbIrqDecisionCycle, sizeof(uint64_t) },
+        { &gbIrqDispatchIE, sizeof(uint8_t) },
+        { &gbIrqDispatchArmed, sizeof(uint8_t) },
+        { &gbIrqDispatchStage, sizeof(int) },
+        { &gbLastOamRaiseCycle, sizeof(uint64_t) },
+        { &gbLastTimerRaiseCycle, sizeof(uint64_t) },
+        { &gbSerialShiftIn, sizeof(uint8_t) },
+        { &gbSerialEdgesLeft, sizeof(int) },
+        { &gbSerialMasterWait, sizeof(int) },
+        { &gbSerialPeriodCycles, sizeof(int) },
+        { &gbScxMode3Extra, sizeof(int) },
+        { &gbScxMode3ExtraDelayed, sizeof(int) },
+        { &gbLcdOnGlitchMode0, sizeof(int) },
+        { &gbMemAccessCycleAdj, sizeof(int) },
+        { &gbSpeedSwitchPending, sizeof(int) },
+        { &gbSpeedSwitchDivCarry, sizeof(int) },
+        { &gbVblankEndOamIrqPending, sizeof(int) },
+        { &gbOAMLatch[0], sizeof(gbOAMLatch) },
+        { &gbBgpLine[0], sizeof(gbBgpLine) },
+        { &gbLcdcLine[0], sizeof(gbLcdcLine) },
+        { &gbObp0Line[0], sizeof(gbObp0Line) },
+        { &gbObp1Line[0], sizeof(gbObp1Line) },
+        { &gbSCXLine[0], sizeof(gbSCXLine) },
+        { &gbSCYLine[0], sizeof(gbSCYLine) },
+        { &gbSpritesTicks[0], sizeof(gbSpritesTicks) },
+        { &clockTicks, sizeof(int) },
+        { &gbRemainingClockTicks, sizeof(int) },
+        { &gbOldClockTicks, sizeof(int) },
+        { &gbInterruptLaunched, sizeof(int) },
+        { &gbIntBreak, sizeof(int) },
+        { &gbLCDChangeHappened, sizeof(bool) },
+        { &gbLYChangeHappened, sizeof(bool) },
+        { &gbRegisterLYLCDCOffOn, sizeof(int) },
+        { &register_LCDCBusy, sizeof(int) },
+        { &gbLine99Ticks, sizeof(int) },
+        { &gbInternalTimer, sizeof(int) },
+        { &gbScreenTicks, sizeof(int) },
+        { &gbWhiteScreen, sizeof(int) },
+        { &gbIncreased, sizeof(bool) },
+        { &gbDmaTicks, sizeof(int) },
+        { &gbFrameCount, sizeof(int) },
+        { NULL, 0 }
+        };
+        static_assert(sizeof(table) <= sizeof(gbSaveGameTimingStruct), "gbSaveGameTimingStruct is too small");
+        std::copy(std::begin(table), std::end(table), gbSaveGameTimingStruct);
+    }
+}

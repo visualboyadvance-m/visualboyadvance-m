@@ -194,7 +194,30 @@ void gbaUpdateRomSize(int size);
 // NOTE: size will not be always be power-of-twos, dont use for mask calculation
 size_t gbaGetRomSize();
 
-extern struct EmulatedSystem GBASystem;
+// The Game Boy Advance. Its state is still global: one at a time.
+class GBA final : public Emulator {
+public:
+    explicit GBA(EmulatorHost* host = nullptr);
+    ~GBA() override;
+
+    void emuMain(int ticks) override;
+    void emuReset() override;
+    void emuCleanUp() override;
+#ifdef __LIBRETRO__
+    bool emuReadState(const uint8_t* data) override;
+    unsigned emuWriteState(uint8_t* data) override;
+#else
+    bool emuReadBattery(const char* file) override;
+    bool emuWriteBattery(const char* file) override;
+    bool emuReadState(const char* file) override;
+    bool emuWriteState(const char* file) override;
+    bool emuReadMemState(char* data, int size) override;
+    bool emuWriteMemState(char* data, int available, long& reserved) override;
+    bool emuWritePNG(const char* file) override;
+    bool emuWriteBMP(const char* file) override;
+#endif
+    void emuUpdateCPSR() override;
+};
 
 enum MemoryRegion : uint8_t {
     REGION_BIOS     = 0x00,

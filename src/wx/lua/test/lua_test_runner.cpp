@@ -10,6 +10,8 @@
 
 #include "wx/lua/lua_engine.h"
 #include "core/base/system.h"
+#include "core/gb/gb.h"
+#include "core/gba/gba.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -20,6 +22,18 @@
 // vbam-core-fake target stubs everything except `coreOptions` and a
 // few wx-named globals; supply those here so the link can complete.
 struct CoreOptions coreOptions;
+
+GB& CurrentGB()
+{
+    static GB* gb = new GB();
+    return *gb;
+}
+
+GBA& CurrentGBA()
+{
+    static GBA* gba = new GBA();
+    return *gba;
+}
 bool pause_next = false;
 
 int main(int argc, char** argv) {

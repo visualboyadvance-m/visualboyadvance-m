@@ -28,6 +28,7 @@
 #include "core/gba/gbaGlobals.h"
 #include "core/gba/gbaRtc.h"
 #include "core/gba/gbaSound.h"
+#include "core/gba/gba.h"
 
 #if __STDC_WANT_SECURE_LIB__
 #define snprintf sprintf_s
@@ -40,6 +41,9 @@
 #ifndef VBAM_VERSION
 #define VBAM_VERSION "2.1.3"
 #endif
+
+GB& CurrentGB();
+GBA& CurrentGBA();
 
 static retro_log_printf_t log_cb;
 static retro_video_refresh_t video_cb;
@@ -78,7 +82,7 @@ static IFBFilterFunc ifb_filter_func = NULL;
 static unsigned retropad_device[4] = {0};
 static unsigned systemWidth = gbaWidth;
 static unsigned systemHeight = gbaHeight;
-static EmulatedSystem* core = NULL;
+static Emulator* core = NULL;
 static IMAGE_TYPE type = IMAGE_UNKNOWN;
 static bool libretro_supports_bitmasks = false;
 static bool enable_variable_serialization_size;
@@ -166,25 +170,25 @@ static void set_gbPalette(void)
     if (type != IMAGE_GB)
         return;
 
-    if (gbCgbMode || gbSgbMode)
+    if (CurrentGB().gbCgbMode || CurrentGB().gbSgbMode)
         return;
 
     const uint16_t *pal = defaultGBPalettes[option_gbPalette].data;
     for (int i = 0; i < 8; i++) {
         uint16_t val = pal[i];
-        gbPalette[i] = val;
+        CurrentGB().gbPalette[i] = val;
     }
 }
 
 static void* gb_rtcdata_prt(void)
 {
-    switch (g_gbCartData.mapper_type()) {
+    switch (CurrentGB().g_gbCartData.mapper_type()) {
     case gbCartData::MapperType::kMbc3:
-        return &gbDataMBC3.mapperSeconds;
+        return &CurrentGB().gbDataMBC3.mapperSeconds;
     case gbCartData::MapperType::kTama5:
-        return &gbDataTAMA5.mapperSeconds;
+        return &CurrentGB().gbDataTAMA5.mapperSeconds;
     case gbCartData::MapperType::kHuC3:
-        return &gbRTCHuC3.mapperLastTime;
+        return &CurrentGB().gbRTCHuC3.mapperLastTime;
     case gbCartData::MapperType::kNone:
     case gbCartData::MapperType::kMbc1:
     case gbCartData::MapperType::kMbc2:
@@ -204,13 +208,13 @@ static void* gb_rtcdata_prt(void)
 
 static size_t gb_rtcdata_size(void)
 {
-    switch (g_gbCartData.mapper_type()) {
+    switch (CurrentGB().g_gbCartData.mapper_type()) {
     case gbCartData::MapperType::kMbc3:
         return MBC3_RTC_DATA_SIZE;
     case gbCartData::MapperType::kTama5:
         return TAMA5_RTC_DATA_SIZE;
     case gbCartData::MapperType::kHuC3:
-        return sizeof(gbRTCHuC3.mapperLastTime);
+        return sizeof(CurrentGB().gbRTCHuC3.mapperLastTime);
     case gbCartData::MapperType::kNone:
     case gbCartData::MapperType::kMbc1:
     case gbCartData::MapperType::kMbc2:
@@ -235,46 +239,46 @@ static void gbInitRTC(void)
     time(&rawtime);
     lt = localtime(&rawtime);
 
-    switch (g_gbCartData.mapper_type()) {
+    switch (CurrentGB().g_gbCartData.mapper_type()) {
     case gbCartData::MapperType::kMbc3:
-        gbDataMBC3.mapperSeconds = lt->tm_sec;
-        gbDataMBC3.mapperMinutes = lt->tm_min;
-        gbDataMBC3.mapperHours = lt->tm_hour;
-        gbDataMBC3.mapperDays = lt->tm_yday & 255;
-        gbDataMBC3.mapperControl = (gbDataMBC3.mapperControl & 0xfe) | (lt->tm_yday > 255 ? 1 : 0);
-        gbDataMBC3.mapperLastTime = rawtime;
+        CurrentGB().gbDataMBC3.mapperSeconds = lt->tm_sec;
+        CurrentGB().gbDataMBC3.mapperMinutes = lt->tm_min;
+        CurrentGB().gbDataMBC3.mapperHours = lt->tm_hour;
+        CurrentGB().gbDataMBC3.mapperDays = lt->tm_yday & 255;
+        CurrentGB().gbDataMBC3.mapperControl = (CurrentGB().gbDataMBC3.mapperControl & 0xfe) | (lt->tm_yday > 255 ? 1 : 0);
+        CurrentGB().gbDataMBC3.mapperLastTime = rawtime;
         break;
     case gbCartData::MapperType::kTama5: {
         uint8_t gbDaysinMonth[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
         int days = lt->tm_yday + 365 * 3;
-        gbDataTAMA5.mapperSeconds = lt->tm_sec;
-        gbDataTAMA5.mapperMinutes = lt->tm_min;
-        gbDataTAMA5.mapperHours = lt->tm_hour;
-        gbDataTAMA5.mapperDays = 1;
-        gbDataTAMA5.mapperMonths = 1;
-        gbDataTAMA5.mapperYears = 1970;
-        gbDataTAMA5.mapperLastTime = rawtime;
+        CurrentGB().gbDataTAMA5.mapperSeconds = lt->tm_sec;
+        CurrentGB().gbDataTAMA5.mapperMinutes = lt->tm_min;
+        CurrentGB().gbDataTAMA5.mapperHours = lt->tm_hour;
+        CurrentGB().gbDataTAMA5.mapperDays = 1;
+        CurrentGB().gbDataTAMA5.mapperMonths = 1;
+        CurrentGB().gbDataTAMA5.mapperYears = 1970;
+        CurrentGB().gbDataTAMA5.mapperLastTime = rawtime;
         while (days) {
-            gbDataTAMA5.mapperDays++;
+            CurrentGB().gbDataTAMA5.mapperDays++;
             days--;
-                if (gbDataTAMA5.mapperDays > gbDaysinMonth[gbDataTAMA5.mapperMonths - 1]) {
-                    gbDataTAMA5.mapperDays = 1;
-                    gbDataTAMA5.mapperMonths++;
-                    if (gbDataTAMA5.mapperMonths > 12) {
-                        gbDataTAMA5.mapperMonths = 1;
-                        gbDataTAMA5.mapperYears++;
-                        if ((gbDataTAMA5.mapperYears & 3) == 0)
+                if (CurrentGB().gbDataTAMA5.mapperDays > gbDaysinMonth[CurrentGB().gbDataTAMA5.mapperMonths - 1]) {
+                    CurrentGB().gbDataTAMA5.mapperDays = 1;
+                    CurrentGB().gbDataTAMA5.mapperMonths++;
+                    if (CurrentGB().gbDataTAMA5.mapperMonths > 12) {
+                        CurrentGB().gbDataTAMA5.mapperMonths = 1;
+                        CurrentGB().gbDataTAMA5.mapperYears++;
+                        if ((CurrentGB().gbDataTAMA5.mapperYears & 3) == 0)
                             gbDaysinMonth[1] = 29;
                         else
                             gbDaysinMonth[1] = 28;
                     }
                 }
             }
-            gbDataTAMA5.mapperControl = (gbDataTAMA5.mapperControl & 0xfe) | (lt->tm_yday > 255 ? 1 : 0);
+            CurrentGB().gbDataTAMA5.mapperControl = (CurrentGB().gbDataTAMA5.mapperControl & 0xfe) | (lt->tm_yday > 255 ? 1 : 0);
         }
         break;
     case gbCartData::MapperType::kHuC3:
-        gbRTCHuC3.mapperLastTime = rawtime;
+        CurrentGB().gbRTCHuC3.mapperLastTime = rawtime;
         break;
     case gbCartData::MapperType::kNone:
     case gbCartData::MapperType::kMbc1:
@@ -308,16 +312,16 @@ static void SetGBBorder(unsigned val)
     switch (val) {
         case 0:
             gbFullReInit = ((systemWidth != kGBWidth) || (systemHeight != kGBHeight)) ? 1 : 0;
-            systemWidth = gbBorderLineSkip = kGBWidth;
+            systemWidth = CurrentGB().gbBorderLineSkip = kGBWidth;
             systemHeight = kGBHeight;
-            gbBorderColumnSkip = gbBorderRowSkip = 0;
+            CurrentGB().gbBorderColumnSkip = CurrentGB().gbBorderRowSkip = 0;
             break;
         case 1:
             gbFullReInit = ((systemWidth != kSGBWidth) || (systemHeight != kSGBHeight)) ? 1 : 0;
-            systemWidth = gbBorderLineSkip = kSGBWidth;
+            systemWidth = CurrentGB().gbBorderLineSkip = kSGBWidth;
             systemHeight = kSGBHeight;
-            gbBorderColumnSkip = (kSGBWidth - kGBWidth) >> 1;
-            gbBorderRowSkip = (kSGBHeight - kGBHeight) >> 1;
+            CurrentGB().gbBorderColumnSkip = (kSGBWidth - kGBWidth) >> 1;
+            CurrentGB().gbBorderRowSkip = (kSGBHeight - kGBHeight) >> 1;
             break;
     }
 }
@@ -347,17 +351,17 @@ void* retro_get_memory_data(unsigned id)
     case IMAGE_GB:
         switch (id) {
         case RETRO_MEMORY_SAVE_RAM:
-            if (g_gbCartData.has_battery())
-                data = gbRam;
+            if (CurrentGB().g_gbCartData.has_battery())
+                data = CurrentGB().gbRam;
             break;
         case RETRO_MEMORY_SYSTEM_RAM:
-            data = (gbCgbMode ? gbWram : (gbMemory + 0xC000));
+            data = (CurrentGB().gbCgbMode ? CurrentGB().gbWram : (CurrentGB().gbMemory + 0xC000));
             break;
         case RETRO_MEMORY_VIDEO_RAM:
-            data = (gbCgbMode ? gbVram : (gbMemory + 0x8000));
+            data = (CurrentGB().gbCgbMode ? CurrentGB().gbVram : (CurrentGB().gbMemory + 0x8000));
             break;
         case RETRO_MEMORY_RTC:
-            if (g_gbCartData.has_rtc())
+            if (CurrentGB().g_gbCartData.has_rtc())
                 data = gb_rtcdata_prt();
             break;
         }
@@ -395,17 +399,17 @@ size_t retro_get_memory_size(unsigned id)
     case IMAGE_GB:
         switch (id) {
         case RETRO_MEMORY_SAVE_RAM:
-            if (g_gbCartData.has_battery())
-                size = g_gbCartData.ram_size();
+            if (CurrentGB().g_gbCartData.has_battery())
+                size = CurrentGB().g_gbCartData.ram_size();
             break;
         case RETRO_MEMORY_SYSTEM_RAM:
-            size = gbCgbMode ? 0x8000 : 0x2000;
+            size = CurrentGB().gbCgbMode ? 0x8000 : 0x2000;
             break;
         case RETRO_MEMORY_VIDEO_RAM:
-            size = gbCgbMode ? 0x4000 : 0x2000;
+            size = CurrentGB().gbCgbMode ? 0x4000 : 0x2000;
             break;
         case RETRO_MEMORY_RTC:
-            if (g_gbCartData.has_rtc())
+            if (CurrentGB().g_gbCartData.has_rtc())
                 size = gb_rtcdata_size();
             break;
         }
@@ -695,7 +699,7 @@ static const char *gbGetCartridgeType(void)
 {
     const char *cart_type = "Unknown";
 
-    switch (g_gbCartData.mapper_flag()) {
+    switch (CurrentGB().g_gbCartData.mapper_flag()) {
     case 0x00:
         cart_type = "ROM";
         break;
@@ -786,7 +790,7 @@ static const char *gbGetSaveRamSize(void)
 {
     const char *ram_size = "Unknown";
 
-    switch (g_gbCartData.ram_size()) {
+    switch (CurrentGB().g_gbCartData.ram_size()) {
     case 0:
         ram_size = "None";
         break;
@@ -1070,9 +1074,9 @@ static void gb_init(void)
 
     log("Loading VBA-M Core (GB/GBC)...\n");
 
-    gbGetHardwareType();
+    CurrentGB().gbGetHardwareType();
 
-    setColorizerHack(option_colorizerHack);
+    CurrentGB().setColorizerHack(option_colorizerHack);
 
     // Disable bios loading when using Colorizer hack
     if (option_colorizerHack)
@@ -1082,9 +1086,9 @@ static void gb_init(void)
     // gbHardware: 1=GB, 2=GBC, 4=SGB/SGB2, 8=GBA
     // Only load BIOS for GB and GBC modes
     bool useBios = false;
-    if (option_useBios && (gbHardware == 1 || gbHardware == 2)) {
+    if (option_useBios && (CurrentGB().gbHardware == 1 || CurrentGB().gbHardware == 2)) {
         int biosIndex;
-        if (gbHardware == 2) {
+        if (CurrentGB().gbHardware == 2) {
             // Game Boy Color
             biosIndex = 1;  // gbc_bios.bin
         } else {
@@ -1097,38 +1101,38 @@ static void gb_init(void)
         useBios = true;
     }
     // For SGB/SGB2 (4) and GBA (8), no BIOS is loaded
-    gbCPUInit(biosfile, useBios);
+    CurrentGB().gbCPUInit(biosfile, useBios);
 
     if (gbBorderOn) {
-        systemWidth = gbBorderLineSkip = kSGBWidth;
+        systemWidth = CurrentGB().gbBorderLineSkip = kSGBWidth;
         systemHeight = kSGBHeight;
-        gbBorderColumnSkip = (kSGBWidth - kGBWidth) >> 1;
-        gbBorderRowSkip = (kSGBHeight - kGBHeight) >> 1;
+        CurrentGB().gbBorderColumnSkip = (kSGBWidth - kGBWidth) >> 1;
+        CurrentGB().gbBorderRowSkip = (kSGBHeight - kGBHeight) >> 1;
     } else {
-        systemWidth = gbBorderLineSkip = kGBWidth;
+        systemWidth = CurrentGB().gbBorderLineSkip = kGBWidth;
         systemHeight = kGBHeight;
-        gbBorderColumnSkip = gbBorderRowSkip = 0;
+        CurrentGB().gbBorderColumnSkip = CurrentGB().gbBorderRowSkip = 0;
     }
 
-    gbSoundSetSampleRate(static_cast<long>(SAMPLERATE));
-    gbSoundSetDeclicking(1);
+    CurrentGB().gbSoundSetSampleRate(static_cast<long>(SAMPLERATE));
+    CurrentGB().gbSoundSetDeclicking(1);
 
-    gbReset(); // also resets sound;
+    CurrentGB().gbReset(); // also resets sound;
     set_gbPalette();
 
-    log("Rom size       : %02x (%dK)\n", g_gbCartData.rom_flag(), (romSize + 1023) / 1024);
-    log("Cartridge type : %02x (%s)\n", g_gbCartData.mapper_flag(), gbGetCartridgeType());
-    log("Ram size       : %02x (%s)\n", g_gbCartData.ram_flag(), gbGetSaveRamSize());
-    log("CRC            : %02x (%02x)\n", g_gbCartData.header_checksum(), g_gbCartData.actual_header_checksum());
-    log("Checksum       : %04x (%04x)\n", g_gbCartData.global_checksum(), g_gbCartData.actual_global_checksum());
+    log("Rom size       : %02x (%dK)\n", CurrentGB().g_gbCartData.rom_flag(), (romSize + 1023) / 1024);
+    log("Cartridge type : %02x (%s)\n", CurrentGB().g_gbCartData.mapper_flag(), gbGetCartridgeType());
+    log("Ram size       : %02x (%s)\n", CurrentGB().g_gbCartData.ram_flag(), gbGetSaveRamSize());
+    log("CRC            : %02x (%02x)\n", CurrentGB().g_gbCartData.header_checksum(), CurrentGB().g_gbCartData.actual_header_checksum());
+    log("Checksum       : %04x (%04x)\n", CurrentGB().g_gbCartData.global_checksum(), CurrentGB().g_gbCartData.actual_global_checksum());
 
-    if (g_gbCartData.has_battery())
+    if (CurrentGB().g_gbCartData.has_battery())
         log("Game supports battery save ram.\n");
-    if (g_gbCartData.RequiresCGB())
+    if (CurrentGB().g_gbCartData.RequiresCGB())
         log("Game works on CGB only\n");
-    else if (g_gbCartData.SupportsCGB())
+    else if (CurrentGB().g_gbCartData.SupportsCGB())
         log("Game supports GBC functions, GB compatible.\n");
-    if (g_gbCartData.sgb_support())
+    if (CurrentGB().g_gbCartData.sgb_support())
         log("Game supports SGB functions\n");
 }
 
@@ -1637,6 +1641,7 @@ static void update_variables(bool startup)
 // System analog stick range is -0x7fff to 0x7fff
 // Implementation from mupen64plus-libretro
 #include <math.h>
+
 #define ROUND(x)    floor((x) + 0.5)
 #define ASTICK_MAX  0x8000
 static int analog_x, analog_y, analog_z;
@@ -1782,19 +1787,19 @@ void retro_run(void)
         firstrun = false;
         /* Check if GB game has RTC data. Has to be check here since this is where the data will be
          * available when using libretro api. */
-        if ((type == IMAGE_GB) && g_gbCartData.has_rtc()) {
-            switch (g_gbCartData.mapper_type()) {
+        if ((type == IMAGE_GB) && CurrentGB().g_gbCartData.has_rtc()) {
+            switch (CurrentGB().g_gbCartData.mapper_type()) {
             case gbCartData::MapperType::kMbc3:
                 /* Check if any RTC has been loaded, zero value means nothing has been loaded. */
-                if (!gbDataMBC3.mapperLastTime)
+                if (!CurrentGB().gbDataMBC3.mapperLastTime)
                     initRTC = true;
                 break;
             case gbCartData::MapperType::kTama5:
-                if (!gbDataTAMA5.mapperLastTime)
+                if (!CurrentGB().gbDataTAMA5.mapperLastTime)
                     initRTC = true;
                 break;
             case gbCartData::MapperType::kHuC3:
-                if (!gbRTCHuC3.mapperLastTime)
+                if (!CurrentGB().gbRTCHuC3.mapperLastTime)
                     initRTC = true;
                 break;
             case gbCartData::MapperType::kNone:
@@ -1879,7 +1884,7 @@ void retro_cheat_reset(void)
     if (type == IMAGE_GBA)
         cheatsDeleteAll(false);
     else if (type == IMAGE_GB)
-        gbCheatRemoveAll();
+        CurrentGB().gbCheatRemoveAll();
 }
 
 #define ISHEXDEC \
@@ -1911,11 +1916,11 @@ void retro_cheat_set(unsigned index, [[maybe_unused]] bool enabled, const char* 
                 if (codePos >= 7) {
                     if (codePos == 7 || codePos == 11) {
                         codeLine[codePos] = '\0';
-                        if (gbAddGgCheat(codeLine, name))
+                        if (CurrentGB().gbAddGgCheat(codeLine, name))
                             log("Cheat code added: '%s'\n", codeLine);
                     } else if (codePos == 8) {
                         codeLine[codePos] = '\0';
-                        if (gbAddGsCheat(codeLine, name))
+                        if (CurrentGB().gbAddGsCheat(codeLine, name))
                             log("Cheat code added: '%s'\n", codeLine);
                     } else {
                         codeLine[codePos] = '\0';
@@ -1958,7 +1963,7 @@ void retro_cheat_set(unsigned index, [[maybe_unused]] bool enabled, const char* 
 static void update_input_descriptors(void)
 {
     if (type == IMAGE_GB) {
-        if (gbSgbMode) {
+        if (CurrentGB().gbSgbMode) {
             environ_cb(RETRO_ENVIRONMENT_SET_CONTROLLER_INFO, (void*)ports_sgb);
             environ_cb(RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS, input_sgb);
         } else {
@@ -1990,7 +1995,7 @@ bool retro_load_game(const struct retro_game_info *game)
       if (!romSize)
          return false;
 
-      core = &GBASystem;
+      core = &CurrentGBA();
 
       gba_init();
 
@@ -2037,12 +2042,12 @@ bool retro_load_game(const struct retro_game_info *game)
    }
 
    else if (type == IMAGE_GB) {
-      if (!gbLoadRomData((const char *)game->data, game->size))
+      if (!CurrentGB().gbLoadRomData((const char *)game->data, game->size))
          return false;
 
       romSize = static_cast<int>(game->size);
 
-      core = &GBSystem;
+      core = &CurrentGB();
 
       gb_init();
 
@@ -2073,20 +2078,20 @@ bool retro_load_game(const struct retro_game_info *game)
          if (addr == 13) continue;
          if (addr == 14) continue;
          if (addr == 12) {                               // WRAM, bank 0-1
-            if (!gbCgbMode) {                            // WRAM-GB
-               if (!gbMemory) continue;
-               desc[i].ptr      = gbMemory + 0xC000;
+            if (!CurrentGB().gbCgbMode) {                            // WRAM-GB
+               if (!CurrentGB().gbMemory) continue;
+               desc[i].ptr      = CurrentGB().gbMemory + 0xC000;
             } else {                                     // WRAM GBC
-               if (!gbWram) continue;
-               desc[i].ptr      = gbWram;
+               if (!CurrentGB().gbWram) continue;
+               desc[i].ptr      = CurrentGB().gbWram;
             }
             desc[i].start       = addr * 0x1000;
             desc[i].len         = 0x2000;
             i++;
             continue;
          } else {                                        // Everything else map
-            if (gbMemoryMap[addr]) {
-               desc[i].ptr      = gbMemoryMap[addr];
+            if (CurrentGB().gbMemoryMap[addr]) {
+               desc[i].ptr      = CurrentGB().gbMemoryMap[addr];
                desc[i].start    = addr * 0x1000;
                desc[i].len      = 0x1000;
                if (addr < 4)
@@ -2096,8 +2101,8 @@ bool retro_load_game(const struct retro_game_info *game)
          }
       }
 
-      if (gbWram && gbCgbMode) { // banks 2-7 of GBC work ram banks at $10000
-         desc[i].ptr    = gbWram;
+      if (CurrentGB().gbWram && CurrentGB().gbCgbMode) { // banks 2-7 of GBC work ram banks at $10000
+         desc[i].ptr    = CurrentGB().gbWram;
          desc[i].offset = 0x2000;
          desc[i].start  = 0x10000;
          desc[i].select = 0xFFFFA000;
@@ -2360,5 +2365,17 @@ namespace {
 RetroHost g_host_instance;
 const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
 }  // namespace
+
+GB& CurrentGB()
+{
+    static GB* gb = new GB(&g_host_instance);
+    return *gb;
+}
+
+GBA& CurrentGBA()
+{
+    static GBA* gba = new GBA(&g_host_instance);
+    return *gba;
+}
 
 

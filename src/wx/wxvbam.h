@@ -637,7 +637,7 @@ public:
 
     // Delete() & set to NULL to force reinit
     DrawingPanelBase* panel;
-    struct EmulatedSystem* emusys;
+    Emulator* emusys;
 
     // pause game or signal a long operation, similar to pausing
     void Pause();
@@ -1178,6 +1178,7 @@ private:
 };
 
 #include "wx/opts.h"
+#include "wx/emulators.h"
 
 #if defined(VBAM_ENABLE_DEBUGGER)
 extern bool debugger;

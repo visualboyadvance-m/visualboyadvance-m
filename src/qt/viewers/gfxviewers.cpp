@@ -33,7 +33,7 @@
 #include "qt/viewers/viewer.h"
 
 // FIXME: this should be in a header
-extern uint8_t gbInvertTab[256];
+extern const uint8_t gbInvertTab[256];
 
 namespace viewers {
 
@@ -723,11 +723,11 @@ public:
     void Update() override {
         uint8_t *bank0, *bank1;
 
-        if (gbCgbMode) {
-            bank0 = &gbVram[0x0000];
-            bank1 = &gbVram[0x2000];
+        if (CurrentGB().gbCgbMode) {
+            bank0 = &CurrentGB().gbVram[0x0000];
+            bank1 = &CurrentGB().gbVram[0x2000];
         } else {
-            bank0 = &gbMemory[0x8000];
+            bank0 = &CurrentGB().gbMemory[0x8000];
             bank1 = nullptr;
         }
 
@@ -777,10 +777,10 @@ public:
                         uint8_t c = (tile_a & mask) ? 1 : 0;
                         c += (tile_b & mask) ? 2 : 0;
 
-                        if (gbCgbMode)
+                        if (CurrentGB().gbCgbMode)
                             c = c + (attrs & 7) * 4;
 
-                        uint16_t color = gbPalette[c];
+                        uint16_t color = CurrentGB().gbPalette[c];
                         *bmp++ = (color & 0x1f) << 3;
                         *bmp++ = ((color >> 5) & 0x1f) << 3;
                         *bmp++ = ((color >> 10) & 0x1f) << 3;
@@ -820,11 +820,11 @@ private:
             uint16_t address = mapbase + 0x8000 + (sely >> 3) * 32 + (selx >> 3);
             addr_->setText(QStringLiteral("0x") + Hex(address, 4));
             uint8_t attrs = 0;
-            uint8_t tilev = gbMemoryMap[9][address & 0xfff];
+            uint8_t tilev = CurrentGB().gbMemoryMap[9][address & 0xfff];
 
-            if (gbCgbMode) {
-                attrs = gbVram[0x2000 + address - 0x8000];
-                tilev = gbVram[address & 0x1fff];
+            if (CurrentGB().gbCgbMode) {
+                attrs = CurrentGB().gbVram[0x2000 + address - 0x8000];
+                tilev = CurrentGB().gbVram[address & 0x1fff];
             }
 
             if (charbase) {
@@ -839,7 +839,7 @@ private:
             s += attrs & 0x40 ? QLatin1Char('V') : QLatin1Char('-');
             flip_->setText(s);
 
-            if (gbCgbMode)
+            if (CurrentGB().gbCgbMode)
                 palette_->setText(QString::number(attrs & 7));
             else
                 palette_->setText(QStringLiteral("---"));
@@ -1199,41 +1199,41 @@ public:
         uint8_t* bmp = ImageData();
         // following is almost verbatim from GBOamView.cpp
         uint16_t addr = sprite * 4 + 0xfe00;
-        int size = register_LCDC & 4;
-        uint8_t y = gbMemory[addr++];
-        uint8_t x = gbMemory[addr++];
-        uint8_t tile = gbMemory[addr++];
+        int size = CurrentGB().register_LCDC & 4;
+        uint8_t y = CurrentGB().gbMemory[addr++];
+        uint8_t x = CurrentGB().gbMemory[addr++];
+        uint8_t tile = CurrentGB().gbMemory[addr++];
 
         if (size)
             tile &= 254;
 
-        uint8_t flags = gbMemory[addr++];
+        uint8_t flags = CurrentGB().gbMemory[addr++];
         int w = 8;
         int h = size ? 16 : 8;
         BMPSize(w, h);
         uint8_t* bank0;
         uint8_t* bank1;
 
-        if (gbCgbMode) {
-            bank0 = &gbVram[0x0000];
-            bank1 = &gbVram[0x2000];
+        if (CurrentGB().gbCgbMode) {
+            bank0 = &CurrentGB().gbVram[0x0000];
+            bank1 = &CurrentGB().gbVram[0x2000];
         } else {
-            bank0 = &gbMemory[0x8000];
+            bank0 = &CurrentGB().gbMemory[0x8000];
             bank1 = nullptr;
         }
 
         int init = 0x0000;
-        uint8_t* pal = gbObp0;
+        uint8_t* pal = CurrentGB().gbObp0;
 
         if ((flags & 0x10))
-            pal = gbObp1;
+            pal = CurrentGB().gbObp1;
 
         for (int yy = 0; yy < h; yy++) {
             int address = init + tile * 16 + 2 * yy;
             int a = 0;
             int b = 0;
 
-            if (gbCgbMode && (flags & 0x08) && bank1) {
+            if (CurrentGB().gbCgbMode && (flags & 0x08) && bank1) {
                 a = bank1[address++];
                 b = bank1[address++];
             } else {
@@ -1252,13 +1252,13 @@ public:
                     c += 2;
 
                 // make sure that sprites will work even in CGB mode
-                if (gbCgbMode) {
+                if (CurrentGB().gbCgbMode) {
                     c = c + (flags & 0x07) * 4 + 32;
                 } else {
                     c = pal[c];
                 }
 
-                uint16_t color = gbPalette[c];
+                uint16_t color = CurrentGB().gbPalette[c];
                 *bmp++ = (color & 0x1f) << 3;
                 *bmp++ = ((color >> 5) & 0x1f) << 3;
                 *bmp++ = ((color >> 10) & 0x1f) << 3;
@@ -1578,7 +1578,7 @@ public:
     }
 
     void Update() override {
-        uint16_t* pp = gbPalette;
+        uint16_t* pp = CurrentGB().gbPalette;
         uint8_t* bmp = colbmp;
 
         for (int i = 0; i < 64; i++, pp++) {
@@ -1891,7 +1891,7 @@ public:
     void Update() override {
         // following copied almost verbatim from GBTileView.cpp
         uint8_t* charBase =
-            (gbVram != nullptr) ? &gbVram[bank + charbase] : &gbMemory[0x8000 + charbase];
+            (CurrentGB().gbVram != nullptr) ? &CurrentGB().gbVram[bank + charbase] : &CurrentGB().gbMemory[0x8000 + charbase];
         int tile = 0;
 
         for (int y = 0; y < 16; y++) {
@@ -1942,16 +1942,16 @@ private:
                 c += ((tile_b & mask) ? 2 : 0);
 
                 uint16_t color = 0;
-                if (gbCgbMode) {
+                if (CurrentGB().gbCgbMode) {
                     int pal_idx = c + palette * 4;
                     if (pal_idx >= 0 && pal_idx < 64)  // CGB palettes: 8 palettes * 4 colors
-                        color = gbPalette[pal_idx];
+                        color = CurrentGB().gbPalette[pal_idx];
                     else
                         color = 0;  // fallback to black
                 } else {
-                    int pal_idx = gbBgp[c];
+                    int pal_idx = CurrentGB().gbBgp[c];
                     if (pal_idx >= 0 && pal_idx < 4)  // DMG palettes: 4 colors
-                        color = gbPalette[pal_idx];
+                        color = CurrentGB().gbPalette[pal_idx];
                     else
                         color = 0;  // fallback to black
                 }

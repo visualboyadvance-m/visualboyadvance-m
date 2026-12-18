@@ -232,6 +232,10 @@ static void sleep_us(unsigned us) { usleep(us); }
 #include "link_remote.h"
 #include "core/gba/gbaRtc.h"
 #include "core/gba/gbaSound.h"
+#include "core/gb/gb.h"
+
+GB& CurrentGB();
+GBA& CurrentGBA();
 
 // ---- System-callback stubs --------------------------------------------------
 
@@ -285,6 +289,18 @@ namespace {
 TestHost g_host_instance;
 const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
 }  // namespace
+
+GB& CurrentGB()
+{
+    static GB* gb = new GB(&g_host_instance);
+    return *gb;
+}
+
+GBA& CurrentGBA()
+{
+    static GBA* gba = new GBA(&g_host_instance);
+    return *gba;
+}
 
 void (*dbgOutput)(const char* s, uint32_t addr) = nullptr;
 void (*dbgSignal)(int sig, int number) = nullptr;
@@ -660,7 +676,7 @@ static void run_frames(long n) {
         }
         hold_for_resume();
         pace_frame();
-        GBASystem.emuMain(TICKS_PER_FRAME);
+        CurrentGBA().emuMain(TICKS_PER_FRAME);
         ++g_frame;
         if (g_trace)
             trace_sio();

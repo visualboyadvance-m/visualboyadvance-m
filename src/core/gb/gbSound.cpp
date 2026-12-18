@@ -1,5 +1,7 @@
 #include "gbSound.h"
 
+#include <algorithm>
+#include <iterator>
 #include <cstring>
 
 #include "core/apu/Effects_Buffer.h"
@@ -11,22 +13,15 @@
 #include "core/gba/gbaSound.h"
 
 
-extern long soundSampleRate; // current sound quality
+extern long soundSampleRate;
 
-gb_effects_config_t gb_effects_config = { false, 0.20f, 0.15f, false };
 
-static gb_effects_config_t gb_effects_config_current;
-static Simple_Effects_Buffer* stereo_buffer = 0;
-static Gb_Apu* gb_apu;
 
-static float soundVolume_ = -1;
-static int prevSoundEnable = -1;
-static bool declicking = false;
 
-int const chan_count = 4;
-int const ticks_to_time = 2 * GB_APU_OVERCLOCK;
 
-void gbSoundFrameSeqAlign(int st, int to_next_st, int phase)
+
+
+void GB::gbSoundFrameSeqAlign(int st, int to_next_st, int phase)
 {
     if (gb_apu)
         gb_apu->align_frame_sequencer((blip_time_t)(st * ticks_to_time),
@@ -34,13 +29,13 @@ void gbSoundFrameSeqAlign(int st, int to_next_st, int phase)
                                       phase);
 }
 
-void gbSoundDivReset(int st, bool tap_high)
+void GB::gbSoundDivReset(int st, bool tap_high)
 {
     if (gb_apu)
         gb_apu->divider_reset((blip_time_t)(st * ticks_to_time), tap_high);
 }
 
-uint8_t gbSoundRead(int st, uint16_t address)
+uint8_t GB::gbSoundRead(int st, uint16_t address)
 {
     if (gb_apu && address >= NR10 && address <= 0xFF3F)
         return gb_apu->read_register((blip_time_t)(st * ticks_to_time), address);
@@ -48,7 +43,7 @@ uint8_t gbSoundRead(int st, uint16_t address)
     return gbMemory[address];
 }
 
-void gbSoundEvent(int st, uint16_t address, uint8_t data)
+void GB::gbSoundEvent(int st, uint16_t address, uint8_t data)
 {
     gbMemory[address] = data;
 
@@ -56,13 +51,13 @@ void gbSoundEvent(int st, uint16_t address, uint8_t data)
         gb_apu->write_register((blip_time_t)(st * ticks_to_time), address, data);
 }
 
-static void end_frame(blip_time_t time)
+void GB::end_frame(blip_time_t time)
 {
     gb_apu->end_frame(time);
     stereo_buffer->end_frame(time);
 }
 
-static void apply_effects()
+void GB::apply_effects()
 {
     prevSoundEnable = soundGetEnable();
     gb_effects_config_current = gb_effects_config;
@@ -81,12 +76,12 @@ static void apply_effects()
     }
 }
 
-void gbSoundConfigEffects(gb_effects_config_t const& c)
+void GB::gbSoundConfigEffects(gb_effects_config_t const& c)
 {
     gb_effects_config = c;
 }
 
-static void apply_volume()
+void GB::apply_volume()
 {
     soundVolume_ = soundGetVolume();
 
@@ -94,7 +89,7 @@ static void apply_volume()
         gb_apu->volume(soundVolume_);
 }
 
-void gbSoundTick(int st)
+void GB::gbSoundTick(int st)
 {
     if (gb_apu && stereo_buffer) {
         // Run sound hardware to present
@@ -113,7 +108,7 @@ void gbSoundTick(int st)
     }
 }
 
-static void reset_apu()
+void GB::reset_apu()
 {
     Gb_Apu::mode_t mode = Gb_Apu::mode_dmg;
     if (gbHardware & 2)
@@ -130,7 +125,7 @@ static void reset_apu()
     soundTicks = 0;
 }
 
-static void gb_remake_stereo_buffer()
+void GB::gb_remake_stereo_buffer()
 {
     // APU
     if (!gb_apu) {
@@ -160,7 +155,7 @@ static void gb_remake_stereo_buffer()
     apply_volume();
 }
 
-void gbSoundSetDeclicking(bool enable)
+void GB::gbSoundSetDeclicking(bool enable)
 {
     if (declicking != enable) {
         declicking = enable;
@@ -176,12 +171,12 @@ void gbSoundSetDeclicking(bool enable)
     }
 }
 
-bool gbSoundGetDeclicking()
+bool GB::gbSoundGetDeclicking()
 {
     return declicking;
 }
 
-void gbSoundReset()
+void GB::gbSoundReset()
 {
     SOUND_CLOCK_TICKS = 35112;
 
@@ -207,7 +202,6 @@ void gbSoundReset()
     // happen to set; the boot ROM's own NR12 write then lands on an enabled
     // channel and the zombie path lifts the volume back off zero, so it sings
     // at that frequency until the ding reprograms it.
-    extern bool inBios;
     if (inBios || (gbHardware & 0x4)) {
         // SGB boot plays no ding: ch1 configured but never triggered.
         gbSoundEvent(0, 0xff12, 0xf3);   // NR12  ch1 envelope: init=$F, decay, period=3
@@ -251,7 +245,7 @@ void gbSoundReset()
     }
 }
 
-void gbSoundSetSampleRate(long sampleRate)
+void GB::gbSoundSetSampleRate(long sampleRate)
 {
     if (soundSampleRate != sampleRate) {
         if (systemCanChangeSoundQuality()) {
@@ -266,12 +260,7 @@ void gbSoundSetSampleRate(long sampleRate)
     }
 }
 
-static struct {
-    int version;
-    gb_apu_state_t apu;
-} state;
 
-static char dummy_state[735 * 2];
 
 #define SKIP(type, name)          \
     {                             \
@@ -284,88 +273,8 @@ static char dummy_state[735 * 2];
     }
 
 #ifndef __LIBRETRO__
-// Old save state support
 
-static variable_desc gbsound_format[] = {
-    SKIP(int, soundPaused),
-    SKIP(int, soundPlay),
-    SKIP(int, soundTicks),
-    SKIP(int, SOUND_CLOCK_TICKS),
-    SKIP(int, soundLevel1),
-    SKIP(int, soundLevel2),
-    SKIP(int, soundBalance),
-    SKIP(int, soundMasterOn),
-    SKIP(int, soundIndex),
-    SKIP(int, soundVIN),
-    SKIP(int, soundOn[0]),
-    SKIP(int, soundATL[0]),
-    SKIP(int, sound1Skip),
-    SKIP(int, soundIndex[0]),
-    SKIP(int, sound1Continue),
-    SKIP(int, soundEnvelopeVolume[0]),
-    SKIP(int, soundEnvelopeATL[0]),
-    SKIP(int, sound1EnvelopeATLReload),
-    SKIP(int, sound1EnvelopeUpDown),
-    SKIP(int, sound1SweepATL),
-    SKIP(int, sound1SweepATLReload),
-    SKIP(int, sound1SweepSteps),
-    SKIP(int, sound1SweepUpDown),
-    SKIP(int, sound1SweepStep),
-    SKIP(int, soundOn[1]),
-    SKIP(int, soundATL[1]),
-    SKIP(int, sound2Skip),
-    SKIP(int, soundIndex[1]),
-    SKIP(int, sound2Continue),
-    SKIP(int, soundEnvelopeVolume[1]),
-    SKIP(int, soundEnvelopeATL[1]),
-    SKIP(int, sound2EnvelopeATLReload),
-    SKIP(int, sound2EnvelopeUpDown),
-    SKIP(int, soundOn[2]),
-    SKIP(int, soundATL[2]),
-    SKIP(int, sound3Skip),
-    SKIP(int, soundIndex[2]),
-    SKIP(int, sound3Continue),
-    SKIP(int, sound3OutputLevel),
-    SKIP(int, soundOn[3]),
-    SKIP(int, soundATL[3]),
-    SKIP(int, sound4Skip),
-    SKIP(int, soundIndex[3]),
-    SKIP(int, sound4Clock),
-    SKIP(int, sound4ShiftRight),
-    SKIP(int, sound4ShiftSkip),
-    SKIP(int, sound4ShiftIndex),
-    SKIP(int, sound4NSteps),
-    SKIP(int, sound4CountDown),
-    SKIP(int, sound4Continue),
-    SKIP(int, soundEnvelopeVolume[2]),
-    SKIP(int, soundEnvelopeATL[2]),
-    SKIP(int, sound4EnvelopeATLReload),
-    SKIP(int, sound4EnvelopeUpDown),
-    SKIP(int, soundEnableFlag),
-    { NULL, 0 }
-};
 
-static variable_desc gbsound_format2[] = {
-    SKIP(int, sound1ATLreload),
-    SKIP(int, freq1low),
-    SKIP(int, freq1high),
-    SKIP(int, sound2ATLreload),
-    SKIP(int, freq2low),
-    SKIP(int, freq2high),
-    SKIP(int, sound3ATLreload),
-    SKIP(int, freq3low),
-    SKIP(int, freq3high),
-    SKIP(int, sound4ATLreload),
-    SKIP(int, freq4),
-    { NULL, 0 }
-};
-
-static variable_desc gbsound_format3[] = {
-    SKIP(uint8_t[2 * 735], soundBuffer),
-    SKIP(uint8_t[2 * 735], soundBuffer),
-    SKIP(uint16_t[735], soundFinalWave),
-    { NULL, 0 }
-};
 
 enum {
     nr10 = 0,
@@ -393,7 +302,7 @@ enum {
     nr52
 };
 
-static void gbSoundReadGameOld(int version, gzFile gzFile)
+void GB::gbSoundReadGameOld(int version, gzFile gzFile)
 {
     if (version == 11) {
         // Version 11 didn't save any state
@@ -432,46 +341,9 @@ static void gbSoundReadGameOld(int version, gzFile gzFile)
 }
 #endif // ! __LIBRETRO__
 
-// New state format
-static variable_desc gb_state[] = {
-    LOAD(int, state.version), // room_for_expansion will be used by later versions
-
-    // APU
-    LOAD(uint8_t[0x40], state.apu.regs), // last values written to registers and wave RAM (both banks)
-    LOAD(int, state.apu.frame_time), // clocks until next frame sequencer action
-    LOAD(int, state.apu.frame_phase), // next step frame sequencer will run
-
-    LOAD(int, state.apu.sweep_freq), // sweep's internal frequency register
-    LOAD(int, state.apu.sweep_delay), // clocks until next sweep action
-    LOAD(int, state.apu.sweep_enabled),
-    LOAD(int, state.apu.sweep_neg), // obscure internal flag
-    LOAD(int, state.apu.noise_divider),
-    LOAD(int, state.apu.wave_buf), // last read byte of wave RAM
-
-    LOAD(int[4], state.apu.delay), // clocks until next channel action
-    LOAD(int[4], state.apu.length_ctr),
-    LOAD(int[4], state.apu.phase), // square/wave phase, noise LFSR
-    LOAD(int[4], state.apu.enabled), // internal enabled flag
-
-    LOAD(int[3], state.apu.env_delay), // clocks until next envelope action
-    LOAD(int[3], state.apu.env_volume),
-    LOAD(int[3], state.apu.env_enabled),
-
-    // Took the first expansion slot, which older states wrote as zero, so
-    // they load with the mixer grid restarting at the load point.
-    LOAD(int, state.apu.noise_mix_delay), // clocks to the next AGB mixer sample
-
-    SKIP(int[12], room_for_expansion),
-
-    // Emulator
-    LOAD(int, soundTicks),
-    SKIP(int[15], room_for_expansion),
-
-    { NULL, 0 }
-};
 
 #ifndef __LIBRETRO__
-void gbSoundSaveGame(gzFile out)
+void GB::gbSoundSaveGame(gzFile out)
 {
     gb_apu->save_state(&state.apu);
 
@@ -482,7 +354,7 @@ void gbSoundSaveGame(gzFile out)
     utilWriteData(out, gb_state);
 }
 
-void gbSoundReadGame(int version, gzFile in)
+void GB::gbSoundReadGame(int version, gzFile in)
 {
     // Prepare APU and default state
     reset_apu();
@@ -498,7 +370,7 @@ void gbSoundReadGame(int version, gzFile in)
 #endif // ! __LIBRETRO__
 
 #ifdef __LIBRETRO__
-void gbSoundSaveGame(uint8_t*& out)
+void GB::gbSoundSaveGame(uint8_t*& out)
 {
     gb_apu->save_state(&state.apu);
 
@@ -509,7 +381,7 @@ void gbSoundSaveGame(uint8_t*& out)
     utilWriteDataMem(out, gb_state);
 }
 
-void gbSoundReadGame(const uint8_t*& in)
+void GB::gbSoundReadGame(const uint8_t*& in)
 {
     // Prepare APU and default state
     reset_apu();
@@ -519,3 +391,138 @@ void gbSoundReadGame(const uint8_t*& in)
     gb_apu->load_state(state.apu);
 }
 #endif // __LIBRETRO__
+
+// The save state tables of gbSound.cpp: where each field is, in this object.
+void GB::InitStateTables_gbSound()
+{
+    {
+        const variable_desc table[] = {
+        SKIP(int, soundPaused),
+        SKIP(int, soundPlay),
+        SKIP(int, soundTicks),
+        SKIP(int, SOUND_CLOCK_TICKS),
+        SKIP(int, soundLevel1),
+        SKIP(int, soundLevel2),
+        SKIP(int, soundBalance),
+        SKIP(int, soundMasterOn),
+        SKIP(int, soundIndex),
+        SKIP(int, soundVIN),
+        SKIP(int, soundOn[0]),
+        SKIP(int, soundATL[0]),
+        SKIP(int, sound1Skip),
+        SKIP(int, soundIndex[0]),
+        SKIP(int, sound1Continue),
+        SKIP(int, soundEnvelopeVolume[0]),
+        SKIP(int, soundEnvelopeATL[0]),
+        SKIP(int, sound1EnvelopeATLReload),
+        SKIP(int, sound1EnvelopeUpDown),
+        SKIP(int, sound1SweepATL),
+        SKIP(int, sound1SweepATLReload),
+        SKIP(int, sound1SweepSteps),
+        SKIP(int, sound1SweepUpDown),
+        SKIP(int, sound1SweepStep),
+        SKIP(int, soundOn[1]),
+        SKIP(int, soundATL[1]),
+        SKIP(int, sound2Skip),
+        SKIP(int, soundIndex[1]),
+        SKIP(int, sound2Continue),
+        SKIP(int, soundEnvelopeVolume[1]),
+        SKIP(int, soundEnvelopeATL[1]),
+        SKIP(int, sound2EnvelopeATLReload),
+        SKIP(int, sound2EnvelopeUpDown),
+        SKIP(int, soundOn[2]),
+        SKIP(int, soundATL[2]),
+        SKIP(int, sound3Skip),
+        SKIP(int, soundIndex[2]),
+        SKIP(int, sound3Continue),
+        SKIP(int, sound3OutputLevel),
+        SKIP(int, soundOn[3]),
+        SKIP(int, soundATL[3]),
+        SKIP(int, sound4Skip),
+        SKIP(int, soundIndex[3]),
+        SKIP(int, sound4Clock),
+        SKIP(int, sound4ShiftRight),
+        SKIP(int, sound4ShiftSkip),
+        SKIP(int, sound4ShiftIndex),
+        SKIP(int, sound4NSteps),
+        SKIP(int, sound4CountDown),
+        SKIP(int, sound4Continue),
+        SKIP(int, soundEnvelopeVolume[2]),
+        SKIP(int, soundEnvelopeATL[2]),
+        SKIP(int, sound4EnvelopeATLReload),
+        SKIP(int, sound4EnvelopeUpDown),
+        SKIP(int, soundEnableFlag),
+        { NULL, 0 }
+        };
+        static_assert(sizeof(table) <= sizeof(gbsound_format), "gbsound_format is too small");
+        std::copy(std::begin(table), std::end(table), gbsound_format);
+    }
+    {
+        const variable_desc table[] = {
+        SKIP(int, sound1ATLreload),
+        SKIP(int, freq1low),
+        SKIP(int, freq1high),
+        SKIP(int, sound2ATLreload),
+        SKIP(int, freq2low),
+        SKIP(int, freq2high),
+        SKIP(int, sound3ATLreload),
+        SKIP(int, freq3low),
+        SKIP(int, freq3high),
+        SKIP(int, sound4ATLreload),
+        SKIP(int, freq4),
+        { NULL, 0 }
+        };
+        static_assert(sizeof(table) <= sizeof(gbsound_format2), "gbsound_format2 is too small");
+        std::copy(std::begin(table), std::end(table), gbsound_format2);
+    }
+    {
+        const variable_desc table[] = {
+        SKIP(uint8_t[2 * 735], soundBuffer),
+        SKIP(uint8_t[2 * 735], soundBuffer),
+        SKIP(uint16_t[735], soundFinalWave),
+        { NULL, 0 }
+        };
+        static_assert(sizeof(table) <= sizeof(gbsound_format3), "gbsound_format3 is too small");
+        std::copy(std::begin(table), std::end(table), gbsound_format3);
+    }
+    {
+        const variable_desc table[] = {
+        LOAD(int, state.version), 
+
+    
+        LOAD(uint8_t[0x40], state.apu.regs), 
+        LOAD(int, state.apu.frame_time), 
+        LOAD(int, state.apu.frame_phase), 
+
+        LOAD(int, state.apu.sweep_freq), 
+        LOAD(int, state.apu.sweep_delay), 
+        LOAD(int, state.apu.sweep_enabled),
+        LOAD(int, state.apu.sweep_neg), 
+        LOAD(int, state.apu.noise_divider),
+        LOAD(int, state.apu.wave_buf), 
+
+        LOAD(int[4], state.apu.delay), 
+        LOAD(int[4], state.apu.length_ctr),
+        LOAD(int[4], state.apu.phase), 
+        LOAD(int[4], state.apu.enabled), 
+
+        LOAD(int[3], state.apu.env_delay), 
+        LOAD(int[3], state.apu.env_volume),
+        LOAD(int[3], state.apu.env_enabled),
+
+    
+    
+        LOAD(int, state.apu.noise_mix_delay), 
+
+        SKIP(int[12], room_for_expansion),
+
+    
+        LOAD(int, soundTicks),
+        SKIP(int[15], room_for_expansion),
+
+        { NULL, 0 }
+        };
+        static_assert(sizeof(table) <= sizeof(gb_state), "gb_state is too small");
+        std::copy(std::begin(table), std::end(table), gb_state);
+    }
+}

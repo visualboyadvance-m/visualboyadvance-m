@@ -14,6 +14,8 @@
 #include "core/base/file_util.h"
 #include "core/gb/gbCheats.h"
 #include "core/test/save_state_test_util.h"
+#include "core/test/test_emulators.h"
+#include "core/gb/gb.h"
 
 namespace {
 
@@ -27,18 +29,18 @@ class GbCheatSaveStateTest : public ::testing::Test {
 protected:
     void SetUp() override
     {
-        gbCheatRemoveAll();
+        CurrentGB().gbCheatRemoveAll();
         // Fill the entry the overflow would run into with a known pattern so
         // the test detects the corruption without needing a sanitizer.
-        memset(&gbCheatList[1], kCanary, sizeof(gbCheatList[1]));
+        memset(&CurrentGB().gbCheatList[1], kCanary, sizeof(CurrentGB().gbCheatList[1]));
     }
 
-    void TearDown() override { gbCheatRemoveAll(); }
+    void TearDown() override { CurrentGB().gbCheatRemoveAll(); }
 
     static bool CanaryIntact()
     {
-        const uint8_t* p = reinterpret_cast<const uint8_t*>(&gbCheatList[1]);
-        for (size_t i = 0; i < sizeof(gbCheatList[1]); i++) {
+        const uint8_t* p = reinterpret_cast<const uint8_t*>(&CurrentGB().gbCheatList[1]);
+        for (size_t i = 0; i < sizeof(CurrentGB().gbCheatList[1]); i++) {
             if (p[i] != kCanary)
                 return false;
         }
@@ -52,10 +54,10 @@ TEST_F(GbCheatSaveStateTest, GgCheatDescriptionIsTruncatedNotOverflowed)
 {
     const std::string desc(sizeof(gbXxCheat::cheatDesc) - 1, 'A');
 
-    ASSERT_TRUE(gbAddGgCheat(kValidGgCode, desc.c_str()));
+    ASSERT_TRUE(CurrentGB().gbAddGgCheat(kValidGgCode, desc.c_str()));
 
-    EXPECT_LT(strlen(gbCheatList[0].cheatDesc), sizeof(gbCheatList[0].cheatDesc));
-    EXPECT_EQ(gbCheatList[0].cheatDesc[sizeof(gbCheatList[0].cheatDesc) - 1], '\0');
+    EXPECT_LT(strlen(CurrentGB().gbCheatList[0].cheatDesc), sizeof(CurrentGB().gbCheatList[0].cheatDesc));
+    EXPECT_EQ(CurrentGB().gbCheatList[0].cheatDesc[sizeof(CurrentGB().gbCheatList[0].cheatDesc) - 1], '\0');
     EXPECT_TRUE(CanaryIntact()) << "overflowed into the next gbCheatList entry";
 }
 
@@ -63,10 +65,10 @@ TEST_F(GbCheatSaveStateTest, GsCheatDescriptionIsTruncatedNotOverflowed)
 {
     const std::string desc(sizeof(gbXxCheat::cheatDesc) - 1, 'B');
 
-    ASSERT_TRUE(gbAddGsCheat(kValidGsCode, desc.c_str()));
+    ASSERT_TRUE(CurrentGB().gbAddGsCheat(kValidGsCode, desc.c_str()));
 
-    EXPECT_LT(strlen(gbCheatList[0].cheatDesc), sizeof(gbCheatList[0].cheatDesc));
-    EXPECT_EQ(gbCheatList[0].cheatDesc[sizeof(gbCheatList[0].cheatDesc) - 1], '\0');
+    EXPECT_LT(strlen(CurrentGB().gbCheatList[0].cheatDesc), sizeof(CurrentGB().gbCheatList[0].cheatDesc));
+    EXPECT_EQ(CurrentGB().gbCheatList[0].cheatDesc[sizeof(CurrentGB().gbCheatList[0].cheatDesc) - 1], '\0');
     EXPECT_TRUE(CanaryIntact()) << "overflowed into the next gbCheatList entry";
 }
 
@@ -74,10 +76,10 @@ TEST_F(GbCheatSaveStateTest, GsCheatDescriptionIsTruncatedNotOverflowed)
 // what was asked for, so ordinary cheat names keep working.
 TEST_F(GbCheatSaveStateTest, ShortDescriptionIsPreservedExactly)
 {
-    ASSERT_TRUE(gbAddGgCheat(kValidGgCode, "Infinite lives"));
+    ASSERT_TRUE(CurrentGB().gbAddGgCheat(kValidGgCode, "Infinite lives"));
 
-    EXPECT_STREQ(gbCheatList[0].cheatDesc, "Infinite lives");
-    EXPECT_STREQ(gbCheatList[0].cheatCode, kValidGgCode);
+    EXPECT_STREQ(CurrentGB().gbCheatList[0].cheatDesc, "Infinite lives");
+    EXPECT_STREQ(CurrentGB().gbCheatList[0].cheatCode, kValidGgCode);
 }
 
 // End to end: a crafted legacy save state, exactly as gbCheatsReadGame reads
@@ -100,11 +102,11 @@ TEST_F(GbCheatSaveStateTest, CraftedLegacyStateDoesNotOverflow)
 
     gzFile in = file.OpenRead();
     ASSERT_NE(in, nullptr);
-    gbCheatsReadGame(in, 8);
+    CurrentGB().gbCheatsReadGame(in, 8);
     utilGzClose(in);
 
-    ASSERT_EQ(gbCheatNumber, 1);
-    EXPECT_LT(strlen(gbCheatList[0].cheatDesc), sizeof(gbCheatList[0].cheatDesc));
+    ASSERT_EQ(CurrentGB().gbCheatNumber, 1);
+    EXPECT_LT(strlen(CurrentGB().gbCheatList[0].cheatDesc), sizeof(CurrentGB().gbCheatList[0].cheatDesc));
     EXPECT_TRUE(CanaryIntact()) << "crafted save state overflowed gbCheatList";
 }
 
@@ -129,10 +131,10 @@ TEST_F(GbCheatSaveStateTest, CraftedLegacyStateRecordCountIsClamped)
 
     gzFile in = file.OpenRead();
     ASSERT_NE(in, nullptr);
-    gbCheatsReadGame(in, 8);
+    CurrentGB().gbCheatsReadGame(in, 8);
     utilGzClose(in);
 
-    EXPECT_LE(gbCheatNumber, MAX_CHEATS);
+    EXPECT_LE(CurrentGB().gbCheatNumber, MAX_CHEATS);
 }
 
 // A negative count must not be treated as "read forever" either.
@@ -148,10 +150,10 @@ TEST_F(GbCheatSaveStateTest, CraftedLegacyStateNegativeCountAddsNothing)
 
     gzFile in = file.OpenRead();
     ASSERT_NE(in, nullptr);
-    gbCheatsReadGame(in, 8);
+    CurrentGB().gbCheatsReadGame(in, 8);
     utilGzClose(in);
 
-    EXPECT_EQ(gbCheatNumber, 0);
+    EXPECT_EQ(CurrentGB().gbCheatNumber, 0);
     EXPECT_TRUE(CanaryIntact());
 }
 

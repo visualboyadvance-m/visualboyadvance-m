@@ -14,6 +14,21 @@ typedef struct {
     const char* mnen;
 } GBOPCODE;
 
+static const GBOPCODE cbOpcodes[12] = {
+    { 0xf8, 0x00, "RLC %r0" },
+    { 0xf8, 0x08, "RRC %r0" },
+    { 0xf8, 0x10, "RL %r0" },
+    { 0xf8, 0x18, "RR %r0" },
+    { 0xf8, 0x20, "SLA %r0" },
+    { 0xf8, 0x28, "SRA %r0" },
+    { 0xf8, 0x30, "SWAP %r0" },
+    { 0xf8, 0x38, "SRL %r0" },
+    { 0xc0, 0x40, "BIT %b,%r0" },
+    { 0xc0, 0x80, "RES %b,%r0" },
+    { 0xc0, 0xc0, "SET %b,%r0" },
+    { 0x00, 0x00, "DB CBh,%B" }
+};
+
 #define GB_READ(x) gbMemoryMap[(x) >> 12][(x)&0xfff]
 
 static const char* registers[] = { "B", "C", "D", "E", "H", "L", "(HL)", "A" };
@@ -100,35 +115,20 @@ static GBOPCODE opcodes[] = {
     { 0x00, 0x00, "DB %B" }
 };
 
-static GBOPCODE cbOpcodes[] = {
-    { 0xf8, 0x00, "RLC %r0" },
-    { 0xf8, 0x08, "RRC %r0" },
-    { 0xf8, 0x10, "RL %r0" },
-    { 0xf8, 0x18, "RR %r0" },
-    { 0xf8, 0x20, "SLA %r0" },
-    { 0xf8, 0x28, "SRA %r0" },
-    { 0xf8, 0x30, "SWAP %r0" },
-    { 0xf8, 0x38, "SRL %r0" },
-    { 0xc0, 0x40, "BIT %b,%r0" },
-    { 0xc0, 0x80, "RES %b,%r0" },
-    { 0xc0, 0xc0, "SET %b,%r0" },
-    { 0x00, 0x00, "DB CBh,%B" }
-};
-
-static char* addHex(char* p, uint8_t value)
+char* GB::addHex(char* p, uint8_t value)
 {
     *p++ = hexDigits[value >> 4];
     *p++ = hexDigits[value & 15];
     return p;
 }
 
-static char* addHex16(char* p, uint16_t value)
+char* GB::addHex16(char* p, uint16_t value)
 {
     p = addHex(p, value >> 8);
     return addHex(p, value & 255);
 }
 
-static char* addStr(char* p, const char* s)
+char* GB::addStr(char* p, const char* s)
 {
     while (*s) {
         *p++ = *s++;
@@ -136,7 +136,7 @@ static char* addStr(char* p, const char* s)
     return p;
 }
 
-int gbDis(char* buffer, int buflen, uint16_t address)
+int GB::gbDis(char* buffer, int buflen, uint16_t address)
 {
     char* p = buffer;
     uint16_t instr = 1;
@@ -147,7 +147,7 @@ int gbDis(char* buffer, int buflen, uint16_t address)
     uint8_t opcode = GB_READ(address);
     address++;
     const char* mnen;
-    GBOPCODE* op;
+    const GBOPCODE* op;
     if (opcode == 0xcb) {
         opcode = GB_READ(address);
         address++;

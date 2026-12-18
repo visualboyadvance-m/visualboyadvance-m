@@ -29,11 +29,9 @@ extern "C" {
 #include "core/gba/gba.h"
 
 // Core save/load entry points — file-path overloads. Declared here in
-// the global namespace because the in-class `gbReadSaveState` /
+// the global namespace because the in-class `CurrentGB().gbReadSaveState` /
 // `CPUReadState` overloads in gb.h / gba.h take a `(const uint8_t*)`
 // buffer and aren't what we want.
-extern bool gbReadSaveState  (const char* name);
-extern bool gbWriteSaveState (const char* name);
 extern bool CPUReadState     (const char* name);
 extern bool CPUWriteState    (const char* name);
 
@@ -66,7 +64,7 @@ int l_save(lua_State* L) {
     if (!e) return 0;
     std::string slot = luaL_checkstring(L, 1);
     e->DispatchSaveStateBefore(slot);
-    bool ok = gbRom ? gbWriteSaveState(SlotPath(slot).c_str())
+    bool ok = CurrentGB().gbRom ? CurrentGB().gbWriteSaveState(SlotPath(slot).c_str())
                     : CPUWriteState(SlotPath(slot).c_str());
     e->DispatchSaveStateAfter(slot);
     lua_pushboolean(L, ok ? 1 : 0);
@@ -78,7 +76,7 @@ int l_load(lua_State* L) {
     if (!e) return 0;
     std::string slot = luaL_checkstring(L, 1);
     e->DispatchLoadStateBefore(slot);
-    bool ok = gbRom ? gbReadSaveState(SlotPath(slot).c_str())
+    bool ok = CurrentGB().gbRom ? CurrentGB().gbReadSaveState(SlotPath(slot).c_str())
                     : CPUReadState(SlotPath(slot).c_str());
     e->DispatchLoadStateAfter(slot);
     lua_pushboolean(L, ok ? 1 : 0);

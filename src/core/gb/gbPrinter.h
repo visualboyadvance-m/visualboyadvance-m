@@ -1,8 +1,9 @@
 #ifndef VBAM_CORE_GB_GBPRINTER_H_
 #define VBAM_CORE_GB_GBPRINTER_H_
 
-#include <cstdint>
+// The Game Boy core is the GB class.
+#include "core/gb/gb.h"
 
-uint8_t gbPrinterSend(uint8_t b);
+#include <cstdint>
 
 #endif // VBAM_CORE_GB_GBPRINTER_H_

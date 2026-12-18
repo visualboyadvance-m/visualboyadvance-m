@@ -24,6 +24,7 @@
 
 #include "core/base/system.h"
 #include "core/base/sound_driver.h"
+#include "core/gb/gb.h"
 #include "core/gba/gba.h"
 #ifndef NO_LINK
 #include "core/gba/gbaLink.h"
@@ -67,6 +68,18 @@ namespace {
 TestHost g_host_instance;
 const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
 }  // namespace
+
+GB& CurrentGB()
+{
+    static GB* gb = new GB(&g_host_instance);
+    return *gb;
+}
+
+GBA& CurrentGBA()
+{
+    static GBA* gba = new GBA(&g_host_instance);
+    return *gba;
+}
 
 void (*dbgOutput)(const char* s, uint32_t addr) = nullptr;
 void (*dbgSignal)(int sig, int number) = nullptr;
@@ -410,7 +423,7 @@ static constexpr int TICKS_PER_FRAME = 280896;
 static void run_frames(int n, uint32_t joy = 0) {
     g_joy_mask = joy;
     for (int i = 0; i < n; ++i) {
-        GBASystem.emuMain(TICKS_PER_FRAME);
+        CurrentGBA().emuMain(TICKS_PER_FRAME);
     }
 }
 
@@ -1162,7 +1175,7 @@ int main(int argc, char** argv) {
     }
     dump_sram_log(stdout, dump_mode);
 
-    GBASystem.emuCleanUp();
+    CurrentGBA().emuCleanUp();
     if (min_pass >= 0) {
         if ((int)grand_pass >= min_pass) {
             fprintf(stderr,

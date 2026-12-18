@@ -466,32 +466,32 @@ void CheatSearch::ResetSearch() {
         if (isgb_) {
             block->offset = 0xa000;
 
-            if (gbRam)
-                block->data = gbRam;
+            if (CurrentGB().gbRam)
+                block->data = CurrentGB().gbRam;
             else
-                block->data = &gbMemory[0xa000];
+                block->data = &CurrentGB().gbMemory[0xa000];
 
-            block->saved = (uint8_t*)malloc(g_gbCartData.ram_size());
-            block->size = static_cast<int>(g_gbCartData.ram_size());
-            block->bits = (uint8_t*)malloc(g_gbCartData.ram_size() >> 3);
+            block->saved = (uint8_t*)malloc(CurrentGB().g_gbCartData.ram_size());
+            block->size = static_cast<int>(CurrentGB().g_gbCartData.ram_size());
+            block->bits = (uint8_t*)malloc(CurrentGB().g_gbCartData.ram_size() >> 3);
 
-            if (gbCgbMode) {
+            if (CurrentGB().gbCgbMode) {
                 block++;
                 block->offset = 0xc000;
-                block->data = &gbMemory[0xc000];
+                block->data = &CurrentGB().gbMemory[0xc000];
                 block->saved = (uint8_t*)malloc(0x1000);
                 block->size = 0x1000;
                 block->bits = (uint8_t*)malloc(0x1000 >> 3);
                 block++;
                 block->offset = 0xd000;
-                block->data = gbWram;
+                block->data = CurrentGB().gbWram;
                 block->saved = (uint8_t*)malloc(0x8000);
                 block->size = 0x8000;
                 block->bits = (uint8_t*)malloc(0x8000 >> 3);
             } else {
                 block++;
                 block->offset = 0xc000;
-                block->data = &gbMemory[0xc000];
+                block->data = &CurrentGB().gbMemory[0xc000];
                 block->saved = (uint8_t*)malloc(0x2000);
                 block->size = 0x2000;
                 block->bits = (uint8_t*)malloc(0x2000 >> 3);
@@ -621,7 +621,7 @@ void CheatSearch::AddCheat(int idx) {
                                      .arg(static_cast<unsigned int>(addr & 0xff), 2, 16, QLatin1Char('0'))
                                      .arg(static_cast<unsigned int>(addr >> 8), 2, 16, QLatin1Char('0'))
                                      .toUpper();
-            gbAddGsCheat(code.toUtf8().constData(), desc8.constData());
+            CurrentGB().gbAddGsCheat(code.toUtf8().constData(), desc8.constData());
             val >>= 8;
             addr++;
         }

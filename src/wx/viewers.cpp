@@ -259,7 +259,7 @@ public:
     void Next(wxCommandEvent& ev)
     {
 	(void)ev; // unused params
-        gbEmulate(1);
+        CurrentGB().gbEmulate(1);
         GotoPC();
     }
     void Goto(wxCommandEvent& ev)
@@ -283,7 +283,7 @@ public:
     }
     void GotoPC()
     {
-        dis->SetSel(PC.W);
+        dis->SetSel(CurrentGB().PC.W);
         UpdateDis();
     }
     void RefreshCmd(wxCommandEvent& ev)
@@ -293,18 +293,18 @@ public:
     }
     void UpdateDis()
     {
-        Z->SetValue(AF.B.B0 & GB_Z_FLAG);
-        N->SetValue(AF.B.B0 & GB_N_FLAG);
-        H->SetValue(AF.B.B0 & GB_H_FLAG);
-        C->SetValue(AF.B.B0 & GB_C_FLAG);
+        Z->SetValue(CurrentGB().AF.B.B0 & GB_Z_FLAG);
+        N->SetValue(CurrentGB().AF.B.B0 & GB_N_FLAG);
+        H->SetValue(CurrentGB().AF.B.B0 & GB_H_FLAG);
+        C->SetValue(CurrentGB().AF.B.B0 & GB_C_FLAG);
 #define grv16(n, val)                    \
     do {                                 \
         wxString s;                      \
         s.Printf(wxT("%04X"), (int)val); \
         n##v->SetLabel(s);               \
     } while (0)
-#define rv16(n) grv16(n, n.W)
-#define srv16(n) grv16(n, n)
+#define rv16(n) grv16(n, CurrentGB().n.W)
+#define srv16(n) grv16(n, CurrentGB().n)
         rv16(AF);
         rv16(BC);
         rv16(DE);
@@ -313,7 +313,7 @@ public:
         rv16(PC);
         srv16(IFF);
         wxString s;
-        s.Printf(wxT("%02X"), register_LY);
+        s.Printf(wxT("%02X"), CurrentGB().register_LY);
         LYv->SetLabel(s);
     }
 
@@ -331,7 +331,7 @@ public:
 
         for (int i = 0; i < dis->nlines; i++) {
             dis->addrs.push_back(addr);
-            addr += gbDis(buf, sizeof(buf), addr);
+            addr += CurrentGB().gbDis(buf, sizeof(buf), addr);
             dis->strings.push_back(wxString(buf, wxConvLibc));
         }
 
@@ -652,13 +652,13 @@ END_EVENT_TABLE()
 #define CPUWriteMemoryQuick(addr, b) \
     WRITE32LE((uint32_t*)&::map[(addr) >> 24].address[(addr) & ::map[(addr) >> 24].mask], b)
 #define GBWriteByteQuick(addr, b) \
-    *((uint8_t*)&gbMemoryMap[(addr) >> 12][(addr)&0xfff]) = (b)
+    *((uint8_t*)&CurrentGB().gbMemoryMap[(addr) >> 12][(addr)&0xfff]) = (b)
 #define GBWriteHalfWordQuick(addr, b) \
-    WRITE16LE((uint16_t*)&gbMemoryMap[(addr) >> 12][(addr)&0xfff], b)
+    WRITE16LE((uint16_t*)&CurrentGB().gbMemoryMap[(addr) >> 12][(addr)&0xfff], b)
 #define GBWriteMemoryQuick(addr, b) \
-    WRITE32LE((uint32_t*)&gbMemoryMap[(addr) >> 12][(addr)&0xfff], b)
+    WRITE32LE((uint32_t*)&CurrentGB().gbMemoryMap[(addr) >> 12][(addr)&0xfff], b)
 #define GBReadMemoryQuick(addr) \
-    READ32LE((uint32_t*)&gbMemoryMap[(addr) >> 12][(addr)&0xfff])
+    READ32LE((uint32_t*)&CurrentGB().gbMemoryMap[(addr) >> 12][(addr)&0xfff])
 
 namespace Viewers {
 static wxString memsave_dir = wxEmptyString;
@@ -1049,7 +1049,7 @@ public:
 
         // this does the equivalent of the GBWriteMemoryQuick()
         while (len > 0) {
-            uint8_t* maddr = gbMemoryMap[addr >> 12];
+            uint8_t* maddr = CurrentGB().gbMemoryMap[addr >> 12];
             uint32_t off = addr & 0xfff;
             int wlen = (off + len) > 0xfff ? 0x1000 - off : len;
             wlen = f.Read(maddr + off, wlen);
@@ -1071,7 +1071,7 @@ public:
 
         // this does the equivalent of the GBReadMemoryQuick()
         while (len > 0) {
-            uint8_t* maddr = gbMemoryMap[addr >> 12];
+            uint8_t* maddr = CurrentGB().gbMemoryMap[addr >> 12];
             uint32_t off = addr & 0xfff;
             int wlen = (off + len) > 0xfff ? 0x1000 - off : len;
             wlen = f.Write(maddr + off, wlen);

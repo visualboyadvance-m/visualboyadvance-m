@@ -306,7 +306,7 @@ public:
         bottom->addWidget(NewRefreshButton(tr("Re&fresh")));
         QPushButton* next = new QPushButton(tr("&Next"), this);
         connect(next, &QPushButton::clicked, this, [this] {
-            gbEmulate(1);
+            CurrentGB().gbEmulate(1);
             GotoPC();
         });
         bottom->addWidget(next);
@@ -338,23 +338,23 @@ private:
     }
 
     void GotoPC() {
-        dis->SetSel(PC.W);
+        dis->SetSel(CurrentGB().PC.W);
         UpdateDis();
     }
 
     void UpdateDis() {
-        Z->setChecked(AF.B.B0 & GB_Z_FLAG);
-        N->setChecked(AF.B.B0 & GB_N_FLAG);
-        H->setChecked(AF.B.B0 & GB_H_FLAG);
-        C->setChecked(AF.B.B0 & GB_C_FLAG);
-        AFv->setText(Hex(AF.W, 4));
-        BCv->setText(Hex(BC.W, 4));
-        DEv->setText(Hex(DE.W, 4));
-        HLv->setText(Hex(HL.W, 4));
-        SPv->setText(Hex(SP.W, 4));
-        PCv->setText(Hex(PC.W, 4));
-        IFFv->setText(Hex(IFF, 4));
-        LYv->setText(Hex(register_LY, 2));
+        Z->setChecked(CurrentGB().AF.B.B0 & GB_Z_FLAG);
+        N->setChecked(CurrentGB().AF.B.B0 & GB_N_FLAG);
+        H->setChecked(CurrentGB().AF.B.B0 & GB_H_FLAG);
+        C->setChecked(CurrentGB().AF.B.B0 & GB_C_FLAG);
+        AFv->setText(Hex(CurrentGB().AF.W, 4));
+        BCv->setText(Hex(CurrentGB().BC.W, 4));
+        DEv->setText(Hex(CurrentGB().DE.W, 4));
+        HLv->setText(Hex(CurrentGB().HL.W, 4));
+        SPv->setText(Hex(CurrentGB().SP.W, 4));
+        PCv->setText(Hex(CurrentGB().PC.W, 4));
+        IFFv->setText(Hex(CurrentGB().IFF, 4));
+        LYv->setText(Hex(CurrentGB().register_LY, 2));
     }
 
     void RefillList() {
@@ -367,7 +367,7 @@ private:
 
         for (int i = 0; i < dis->nlines; i++) {
             dis->addrs.push_back(addr);
-            addr += gbDis(buf, sizeof(buf), addr);
+            addr += CurrentGB().gbDis(buf, sizeof(buf), addr);
             dis->strings.push_back(QString::fromLatin1(buf));
         }
 
@@ -575,13 +575,13 @@ Viewer* NewIOViewer(QWidget* parent) {
 #define CPUWriteMemoryQuick(addr, b) \
     WRITE32LE((uint32_t*)&::map[(addr) >> 24].address[(addr) & ::map[(addr) >> 24].mask], b)
 #define GBWriteByteQuick(addr, b) \
-    *((uint8_t*)&gbMemoryMap[(addr) >> 12][(addr)&0xfff]) = (b)
+    *((uint8_t*)&CurrentGB().gbMemoryMap[(addr) >> 12][(addr)&0xfff]) = (b)
 #define GBWriteHalfWordQuick(addr, b) \
-    WRITE16LE((uint16_t*)&gbMemoryMap[(addr) >> 12][(addr)&0xfff], b)
+    WRITE16LE((uint16_t*)&CurrentGB().gbMemoryMap[(addr) >> 12][(addr)&0xfff], b)
 #define GBWriteMemoryQuick(addr, b) \
-    WRITE32LE((uint32_t*)&gbMemoryMap[(addr) >> 12][(addr)&0xfff], b)
+    WRITE32LE((uint32_t*)&CurrentGB().gbMemoryMap[(addr) >> 12][(addr)&0xfff], b)
 #define GBReadMemoryQuick(addr) \
-    READ32LE((uint32_t*)&gbMemoryMap[(addr) >> 12][(addr)&0xfff])
+    READ32LE((uint32_t*)&CurrentGB().gbMemoryMap[(addr) >> 12][(addr)&0xfff])
 
 namespace viewers {
 
@@ -940,7 +940,7 @@ public:
 
         // this does the equivalent of the GBWriteMemoryQuick()
         while (len > 0) {
-            uint8_t* maddr = gbMemoryMap[addr >> 12];
+            uint8_t* maddr = CurrentGB().gbMemoryMap[addr >> 12];
             uint32_t off = addr & 0xfff;
             int wlen = (off + len) > 0xfff ? 0x1000 - off : len;
             wlen = f.read(reinterpret_cast<char*>(maddr + off), wlen);
@@ -960,7 +960,7 @@ public:
 
         // this does the equivalent of the GBReadMemoryQuick()
         while (len > 0) {
-            uint8_t* maddr = gbMemoryMap[addr >> 12];
+            uint8_t* maddr = CurrentGB().gbMemoryMap[addr >> 12];
             uint32_t off = addr & 0xfff;
             int wlen = (off + len) > 0xfff ? 0x1000 - off : len;
             wlen = f.write(reinterpret_cast<const char*>(maddr + off), wlen);

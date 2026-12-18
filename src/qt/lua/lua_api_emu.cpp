@@ -45,7 +45,6 @@ extern bool pause_next;
 // (outside the anonymous namespace below) rather than tucked next to
 // where it's called.
 extern void CPUReset();
-extern void gbReset();
 
 namespace vbam {
 namespace lua {
@@ -83,7 +82,7 @@ int l_pause(lua_State*)   { pause_next = true;  return 0; }
 int l_unpause(lua_State*) { pause_next = false; return 0; }
 
 int l_poweron(lua_State*) {
-    if (gbRom) ::gbReset();
+    if (gbRom) CurrentGB().gbReset();
     else       ::CPUReset();
     return 0;
 }

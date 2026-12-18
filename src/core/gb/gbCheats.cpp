@@ -10,10 +10,8 @@
 #include "core/gb/gb.h"
 #include "core/gb/gbGlobals.h"
 
-gbCheat gbCheatList[MAX_CHEATS];
-int gbCheatNumber = 0;
-int gbNextCheat = 0;
-bool gbCheatMap[0x10000];
+
+
 
 #define GBCHEAT_IS_HEX(a) (((a) >= 'A' && (a) <= 'F') || ((a) >= '0' && (a) <= '9'))
 #define GBCHEAT_HEX_VALUE(a) ((a) >= 'A' ? (a) - 'A' + 10 : (a) - '0')
@@ -25,7 +23,7 @@ bool gbCheatMap[0x10000];
 // format hands us a gbXxCheat, whose cheatDesc is 100 bytes, while gbCheat's is
 // 32. strcpy_s would catch that, but it is only available behind
 // __STDC_WANT_SECURE_LIB__ (MSVC), so every other platform needs this.
-static void gbCopyCheatText(char* dest, size_t dest_size, const char* src)
+void GB::gbCopyCheatText(char* dest, size_t dest_size, const char* src)
 {
     if (dest == nullptr || dest_size == 0)
         return;
@@ -41,7 +39,7 @@ static void gbCopyCheatText(char* dest, size_t dest_size, const char* src)
     dest[len] = '\0';
 }
 
-void gbCheatUpdateMap()
+void GB::gbCheatUpdateMap()
 {
     memset(gbCheatMap, 0, 0x10000);
 
@@ -53,7 +51,7 @@ void gbCheatUpdateMap()
 
 #ifndef __LIBRETRO__
 // Clamp a cheat record count read from a save state to what gbCheatList holds.
-static int gbClampCheatCount(int count)
+int GB::gbClampCheatCount(int count)
 {
     if (count < 0)
         return 0;
@@ -62,14 +60,14 @@ static int gbClampCheatCount(int count)
     return count;
 }
 
-void gbCheatsSaveGame(gzFile gzFile)
+void GB::gbCheatsSaveGame(gzFile gzFile)
 {
     utilWriteInt(gzFile, gbCheatNumber);
     if (gbCheatNumber > 0)
         utilGzWrite(gzFile, &gbCheatList[0], sizeof(gbCheat) * gbCheatNumber);
 }
 
-void gbCheatsReadGame(gzFile gzFile, int version)
+void GB::gbCheatsReadGame(gzFile gzFile, int version)
 {
     if (version <= 8) {
         int gbGgOn = utilReadInt(gzFile);
@@ -112,7 +110,7 @@ void gbCheatsReadGame(gzFile gzFile, int version)
     gbCheatUpdateMap();
 }
 
-void gbCheatsReadGameSkip(gzFile gzFile, int version)
+void GB::gbCheatsReadGameSkip(gzFile gzFile, int version)
 {
     if (version <= 8) {
         int gbGgOn = utilReadInt(gzFile);
@@ -140,7 +138,7 @@ void gbCheatsReadGameSkip(gzFile gzFile, int version)
 }
 #endif /* __LIBRETRO__ */
 
-void gbCheatsSaveCheatList(const char* file)
+void GB::gbCheatsSaveCheatList(const char* file)
 {
     if (gbCheatNumber == 0)
         return;
@@ -156,7 +154,7 @@ void gbCheatsSaveCheatList(const char* file)
     fclose(f);
 }
 
-bool gbCheatsLoadCheatList(const char* file)
+bool GB::gbCheatsLoadCheatList(const char* file)
 {
     gbCheatNumber = 0;
 
@@ -217,7 +215,7 @@ bool gbCheatsLoadCheatList(const char* file)
     return true;
 }
 
-bool gbVerifyGsCode(const char* code)
+bool GB::gbVerifyGsCode(const char* code)
 {
     size_t len = strlen(code);
 
@@ -239,7 +237,7 @@ bool gbVerifyGsCode(const char* code)
     return true;
 }
 
-bool gbAddGsCheat(const char* code, const char* desc)
+bool GB::gbAddGsCheat(const char* code, const char* desc)
 {
     if (gbCheatNumber > (MAX_CHEATS - 1)) {
         systemMessage(MSG_MAXIMUM_NUMBER_OF_CHEATS,
@@ -282,7 +280,7 @@ bool gbAddGsCheat(const char* code, const char* desc)
     return true;
 }
 
-bool gbVerifyGgCode(const char* code)
+bool GB::gbVerifyGgCode(const char* code)
 {
     size_t len = strlen(code);
 
@@ -346,7 +344,7 @@ bool gbVerifyGgCode(const char* code)
     return true;
 }
 
-bool gbAddGgCheat(const char* code, const char* desc)
+bool GB::gbAddGgCheat(const char* code, const char* desc)
 {
     if (gbCheatNumber > (MAX_CHEATS - 1)) {
         systemMessage(MSG_MAXIMUM_NUMBER_OF_CHEATS,
@@ -395,7 +393,7 @@ bool gbAddGgCheat(const char* code, const char* desc)
     return true;
 }
 
-void gbCheatRemove(int i)
+void GB::gbCheatRemove(int i)
 {
     if (i < 0 || i >= gbCheatNumber) {
         systemMessage(MSG_INVALID_CHEAT_TO_REMOVE,
@@ -412,13 +410,13 @@ void gbCheatRemove(int i)
     gbCheatUpdateMap();
 }
 
-void gbCheatRemoveAll()
+void GB::gbCheatRemoveAll()
 {
     gbCheatNumber = 0;
     gbCheatUpdateMap();
 }
 
-void gbCheatEnable(int i)
+void GB::gbCheatEnable(int i)
 {
     if (i >= 0 && i < gbCheatNumber) {
         if (!gbCheatList[i].enabled) {
@@ -428,7 +426,7 @@ void gbCheatEnable(int i)
     }
 }
 
-void gbCheatDisable(int i)
+void GB::gbCheatDisable(int i)
 {
     if (i >= 0 && i < gbCheatNumber) {
         if (gbCheatList[i].enabled) {
@@ -438,7 +436,7 @@ void gbCheatDisable(int i)
     }
 }
 
-bool gbCheatReadGSCodeFile(const char* fileName)
+bool GB::gbCheatReadGSCodeFile(const char* fileName)
 {
     FILE* file = utilOpenFile(fileName, "rb");
 
@@ -476,7 +474,7 @@ bool gbCheatReadGSCodeFile(const char* fileName)
 }
 
 // Used to emulated GG codes
-uint8_t gbCheatRead(uint16_t address)
+uint8_t GB::gbCheatRead(uint16_t address)
 {
     if (!coreOptions.cheatsEnabled)
         return gbMemoryMap[address >> 12][address & 0xFFF];
@@ -498,7 +496,7 @@ uint8_t gbCheatRead(uint16_t address)
 }
 
 // Used to emulate GS codes.
-void gbCheatWrite(bool reboot)
+void GB::gbCheatWrite(bool reboot)
 {
     if (coreOptions.cheatsEnabled) {
         uint16_t address = 0;

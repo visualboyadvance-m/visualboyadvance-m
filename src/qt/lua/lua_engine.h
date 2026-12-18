@@ -49,6 +49,8 @@
 #include <string>
 #include <vector>
 
+#include "qt/emulators.h"
+
 // On Windows, <windows.h> defines LoadString as a macro that expands to
 // LoadStringW or LoadStringA. Qt headers may transitively include
 // <windows.h>, so any TU that includes them before this one would

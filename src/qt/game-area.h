@@ -19,6 +19,7 @@
 
 #ifndef NO_FFMPEG
 #include "components/av_recording/av_recording.h"
+#include "qt/emulators.h"
 #endif
 
 class MainWindow;
@@ -89,7 +90,7 @@ public:
 
     // Delete() & set to NULL to force reinit
     DrawingPanelBase* panel = nullptr;
-    struct EmulatedSystem* emusys = nullptr;
+    Emulator* emusys = nullptr;
 
     // pause game or signal a long operation, similar to pausing
     void Pause();

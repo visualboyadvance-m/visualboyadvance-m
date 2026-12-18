@@ -602,7 +602,7 @@ EVT_HANDLER_MASK(ImportGamesharkCodeFile, "Import Game Shark code file...", CMDE
             // FIXME: this routine will not work on big-endian systems
             // if the underlying file format is little-endian
             // (fix in gb/gbCheats.cpp)
-            res = gbCheatReadGSCodeFile(UTF8(fn));
+            res = CurrentGB().gbCheatReadGSCodeFile(UTF8(fn));
         else {
             // need to select game first
             wxFFile f(fn, wxT("rb"));
@@ -722,7 +722,7 @@ EVT_HANDLER_MASK(ImportGamesharkActionReplaySnapshot,
         bool res;
 
         if (panel->game_type() == IMAGE_GB)
-            res = gbReadGSASnapshot(UTF8(fn));
+            res = CurrentGB().gbReadGSASnapshot(UTF8(fn));
         else {
             bool gsv = fn.size() >= 4 && wxString(fn.substr(fn.size() - 4)).IsSameAs(wxT(".gsv"), false);
 
@@ -2702,7 +2702,10 @@ static bool printer_suspended_by_link = false;
 // Reattaches the GB serial handler to whichever of the two owns it now.
 static void UpdateGbSerialFunction()
 {
-    gbSerialFunction = coreOptions.gbPrinterEnabled ? gbPrinterSend : gbStartLink;
+    if (coreOptions.gbPrinterEnabled)
+        CurrentGB().gbSerialFunction = [](uint8_t b) { return CurrentGB().gbPrinterSend(b); };
+    else
+        CurrentGB().gbSerialFunction = gbStartLink;
 }
 
 #endif  // NO_LINK
@@ -2711,15 +2714,15 @@ EVT_HANDLER_MASK(Printer, "Enable printer emulation", CMDEN_LINK_OFF)
 {
     GetMenuOptionInt("Printer", &coreOptions.gbPrinterEnabled, 1);
 #ifndef NO_LINK
-    gbSerialFunction = gbStartLink;
+    CurrentGB().gbSerialFunction = gbStartLink;
     // An explicit toggle is the user's preference, so it survives the next
     // link session rather than being overwritten when that session ends.
     printer_enabled_before_link = coreOptions.gbPrinterEnabled != 0;
 #else
-    gbSerialFunction = NULL;
+    CurrentGB().gbSerialFunction = nullptr;
 #endif
     if (coreOptions.gbPrinterEnabled)
-        gbSerialFunction = gbPrinterSend;
+        CurrentGB().gbSerialFunction = [](uint8_t b) { return CurrentGB().gbPrinterSend(b); };
 
     update_opts();
 }

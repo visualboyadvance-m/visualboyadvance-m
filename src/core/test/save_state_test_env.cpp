@@ -8,3 +8,20 @@
 #include "core/base/system.h"
 
 struct CoreOptions coreOptions;
+
+// The emulator objects (test_emulators.h), with the host fake_core.cpp sets.
+#include "core/gb/gb.h"
+#include "core/gba/gba.h"
+#include "core/test/test_emulators.h"
+
+GB& CurrentGB()
+{
+    static GB* gb = new GB();
+    return *gb;
+}
+
+GBA& CurrentGBA()
+{
+    static GBA* gba = new GBA();
+    return *gba;
+}

@@ -12,6 +12,7 @@
 #include "core/base/image_util.h"
 #include "core/base/sdl_motion.h"
 #include "core/gb/gbGlobals.h"
+#include "core/gba/gba.h"
 #include "core/gba/gbaGlobals.h"
 #include "core/gba/gbaSound.h"
 #include "wx/android-compat.h"
@@ -134,9 +135,9 @@ void WxHost::DrawScreen()
 
         // Compose the gui.* overlay into g_pix so every backend
         // (Quartz, GL, Metal, D3D, …) shows the same overlay.
-        const int width  = gbRom ? 160 : 240;
-        const int height = gbRom ? 144 : 160;
-        const int pitch  = (gbRom ? 161 : 241) * (systemColorDepth / 8);
+        const int width  = CurrentGB().gbRom ? 160 : 240;
+        const int height = CurrentGB().gbRom ? 144 : 160;
+        const int pitch  = (CurrentGB().gbRom ? 161 : 241) * (systemColorDepth / 8);
         vbam::wx::LuaInstance().RenderOverlay(
             g_pix, width, height, pitch,
             systemColorDepth, systemRedShift, systemGreenShift, systemBlueShift);
@@ -248,7 +249,7 @@ void systemStartGameRecording(const wxString& fname, MVFormatID format)
 {
     GameArea* panel = wxGetApp().frame->GetPanel();
 
-    if (!panel || panel->game_type() == IMAGE_UNKNOWN || !panel->emusys->emuWriteState) {
+    if (!panel || panel->game_type() == IMAGE_UNKNOWN) {
         wxLogError(_("No game in progress to record"));
         return;
     }
@@ -328,7 +329,7 @@ void systemStartGamePlayback(const wxString& fname, MVFormatID format)
 {
     GameArea* panel = wxGetApp().frame->GetPanel();
 
-    if (!panel || panel->game_type() == IMAGE_UNKNOWN || !panel->emusys->emuReadState) {
+    if (!panel || panel->game_type() == IMAGE_UNKNOWN) {
         wxLogError(_("No game in progress to record"));
         return;
     }
@@ -1666,4 +1667,17 @@ void WxHost::Log(const char* text)
 
         systemScreenMessage(msg);
     }
+}
+
+GB& CurrentGB()
+{
+    // Never freed: a game may still be running while the program exits.
+    static GB* gb = new GB(&g_host_instance);
+    return *gb;
+}
+
+GBA& CurrentGBA()
+{
+    static GBA* gba = new GBA(&g_host_instance);
+    return *gba;
 }

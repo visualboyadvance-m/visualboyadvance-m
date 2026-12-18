@@ -12,42 +12,86 @@ enum IMAGE_TYPE {
     IMAGE_GB = 1
 };
 
-struct EmulatedSystem {
-    // main emulation function
-    void (*emuMain)(int);
-    // reset emulator
-    void (*emuReset)();
-    // clean up memory
-    void (*emuCleanUp)();
-    // load battery file
-    bool (*emuReadBattery)(const char*);
-    // write battery file
-    bool (*emuWriteBattery)(const char*);
+class EmulatorHost;
+
+// One emulated console. The Game Boy and the Game Boy Advance cores are
+// subclasses (GB in core/gb/gb.h, GBA in core/gba/gba.h); everything a
+// console needs is in its object, so several can run at once, each in a
+// thread of its own if wanted. A frontend creates one for the game it
+// loads and calls it through this interface.
+class Emulator {
+public:
+    // The host is the frontend's: the emulator draws, plays sound and reads
+    // the buttons through it. Null means the one set with SetEmulatorHost().
+    explicit Emulator(EmulatorHost* host);
+    virtual ~Emulator();
+    Emulator(const Emulator&) = delete;
+    Emulator& operator=(const Emulator&) = delete;
+
+    EmulatorHost* host() const { return host_; }
+
+    // Runs the emulation for about `ticks` clock ticks; it returns early at
+    // the end of a frame.
+    virtual void emuMain(int ticks) = 0;
+    virtual void emuReset() = 0;
+    // Frees the game; the object can load another.
+    virtual void emuCleanUp() = 0;
+    virtual bool emuReadBattery(const char*) { return false; }
+    virtual bool emuWriteBattery(const char*) { return false; }
 #ifdef __LIBRETRO__
-    // load state
-    bool (*emuReadState)(const uint8_t*);
-    // load state
-    unsigned (*emuWriteState)(uint8_t*);
+    virtual bool emuReadState(const uint8_t*) = 0;
+    virtual unsigned emuWriteState(uint8_t*) = 0;
 #else
-    // load state
-    bool (*emuReadState)(const char*);
-    // save state
-    bool (*emuWriteState)(const char*);
+    virtual bool emuReadState(const char*) = 0;
+    virtual bool emuWriteState(const char*) = 0;
 #endif
-    // load memory state (rewind)
-    bool (*emuReadMemState)(char*, int);
-    // write memory state (rewind)
-    bool (*emuWriteMemState)(char*, int, long&);
-    // write PNG file
-    bool (*emuWritePNG)(const char*);
-    // write BMP file
-    bool (*emuWriteBMP)(const char*);
-    // emulator update CPSR (ARM only)
-    void (*emuUpdateCPSR)();
-    // emulator has debugger
-    bool emuHasDebugger;
-    // clock ticks to emulate
-    int emuCount;
+    // Save states in memory (rewind).
+    virtual bool emuReadMemState(char*, int) { return false; }
+    virtual bool emuWriteMemState(char*, int, long&) { return false; }
+    virtual bool emuWritePNG(const char*) { return false; }
+    virtual bool emuWriteBMP(const char*) { return false; }
+    // The ARM CPSR from its flags (Game Boy Advance only).
+    virtual void emuUpdateCPSR() {}
+
+    // Whether the debugger works with this console.
+    bool emuHasDebugger = false;
+    // Clock ticks to emulate per emuMain() call.
+    int emuCount = 0;
+
+protected:
+    // What the core calls; they forward to the host. They have the names of
+    // the free functions they replace, so the core's code calls them as it
+    // always has.
+    void log(const char*, ...);
+    void systemMessage(int, const char*, ...);
+    bool systemPauseOnFrame();
+    void systemGbPrint(uint8_t*, int, int, int, int, int);
+    void systemScreenCapture(int);
+    void systemDrawScreen();
+    void systemSendScreen();
+    bool systemReadJoypads();
+    uint32_t systemReadJoypad(int);
+    uint32_t systemGetClock();
+    void systemSetTitle(const char*);
+    std::unique_ptr<SoundDriver> systemSoundInit();
+    void systemOnWriteDataToSoundBuffer(const uint16_t* finalWave, int length);
+    void systemOnSoundShutdown();
+    void systemScreenMessage(const char*);
+    void systemUpdateMotionSensor();
+    int systemGetSensorX();
+    int systemGetSensorY();
+    int systemGetSensorZ();
+    uint8_t systemGetSensorDarkness();
+    void systemCartridgeRumble(bool);
+    void systemPossibleCartridgeRumble(bool);
+    void updateRumbleFrame();
+    bool systemCanChangeSoundQuality();
+    void systemShowSpeed(int);
+    void system10Frames();
+    void systemFrame();
+    void systemGbBorderOn();
+
+    EmulatorHost* host_;
 };
 
 // Upper bound on the emulator throttle, expressed as a percentage of normal

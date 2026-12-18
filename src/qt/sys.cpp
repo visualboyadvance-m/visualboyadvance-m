@@ -37,9 +37,11 @@
 #include "core/base/image_util.h"
 #include "core/base/sdl_motion.h"
 #include "core/gb/gbGlobals.h"
+#include "core/gba/gba.h"
 #include "core/gba/gbaGlobals.h"
 #include "core/gba/gbaSound.h"
 #include "qt/app.h"
+#include "qt/emulators.h"
 #include "qt/audio/audio.h"
 #include "qt/config/cmdtab.h"
 #include "qt/config/emulated-gamepad.h"
@@ -162,8 +164,8 @@ void QtHost::DrawScreen()
     // FCEUX-style per-frame Lua hooks (no-ops without VBAM_ENABLE_LUA): run the
     // script's frame step and registerbefore() callbacks, and compose the gui.*
     // overlay into g_pix so every renderer shows it.
-    vbam::lua::LuaOnFrameBegin(g_pix, gbRom ? 160 : 240, gbRom ? 144 : 160,
-                               (gbRom ? 161 : 241) * (systemColorDepth / 8), systemColorDepth,
+    vbam::lua::LuaOnFrameBegin(g_pix, CurrentGB().gbRom ? 160 : 240, CurrentGB().gbRom ? 144 : 160,
+                               (CurrentGB().gbRom ? 161 : 241) * (systemColorDepth / 8), systemColorDepth,
                                systemRedShift, systemGreenShift, systemBlueShift);
 
     if (ga && ga->panel) {
@@ -276,7 +278,7 @@ void systemStartGameRecording(const QString& fname, MVFormatID format)
 {
     GameArea* panel = CurrentPanel();
 
-    if (!panel || panel->game_type() == IMAGE_UNKNOWN || !panel->emusys->emuWriteState) {
+    if (!panel || panel->game_type() == IMAGE_UNKNOWN) {
         vbam::LogError(TR("No game in progress to record"));
         return;
     }
@@ -362,7 +364,7 @@ void systemStartGamePlayback(const QString& fname, MVFormatID format)
 {
     GameArea* panel = CurrentPanel();
 
-    if (!panel || panel->game_type() == IMAGE_UNKNOWN || !panel->emusys->emuReadState) {
+    if (!panel || panel->game_type() == IMAGE_UNKNOWN) {
         vbam::LogError(TR("No game in progress to record"));
         return;
     }
@@ -1575,4 +1577,17 @@ void QtHost::Log(const char* text)
 
     if (GuiAlive())
         systemScreenMessage(msg.trimmed());
+}
+
+GB& CurrentGB()
+{
+    // Never freed: a game may still be running while the program exits.
+    static GB* gb = new GB(&g_host_instance);
+    return *gb;
+}
+
+GBA& CurrentGBA()
+{
+    static GBA* gba = new GBA(&g_host_instance);
+    return *gba;
 }

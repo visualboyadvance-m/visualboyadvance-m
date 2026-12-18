@@ -97,7 +97,7 @@ int emulating = 0;
 static UInt16 volref;
 static UInt32 screenWidth, screenHeight;
 
-static EmulatedSystem* core;
+static Emulator* core;
 static IMAGE_TYPE romType = IMAGE_UNKNOWN;
 static int romSize;
 static char romFile[128];       // file name inside ROM_DIR
@@ -137,6 +137,9 @@ typedef struct {
 
 static const ini_t gbaover[512] = {
 #include "libretro/gba-over.inc"
+
+GB& CurrentGB();
+GBA& CurrentGBA();
 };
 
 static bool find_string(const uint8_t* buf, size_t size, const char* str) {
@@ -627,7 +630,7 @@ static bool loadRom(const char* name) {
         free(data);
         if (!romSize) return false;
 
-        core = &GBASystem;
+        core = &CurrentGBA();
         load_image_preferences();
         soundSetSampleRate(SAMPLERATE);
         CPUInit(NULL, false);  // HLE BIOS
@@ -640,7 +643,7 @@ static bool loadRom(const char* name) {
         if (!ok) return false;
 
         romSize = (int)fsize;
-        core = &GBSystem;
+        core = &CurrentGB();
         gbBorderOn = false;  // systemGbBorderOn() re-enables it if the game asks
         gbGetHardwareType();
         gbCPUInit(NULL, false);
@@ -1030,6 +1033,18 @@ namespace {
 PumpkinHost g_host_instance;
 const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
 }  // namespace
+
+GB& CurrentGB()
+{
+    static GB* gb = new GB(&g_host_instance);
+    return *gb;
+}
+
+GBA& CurrentGBA()
+{
+    static GBA* gba = new GBA(&g_host_instance);
+    return *gba;
+}
 
 
 // ---------------------------------------------------------------------------

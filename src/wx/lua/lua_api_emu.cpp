@@ -46,7 +46,6 @@ extern bool turbo;
 // (outside the anonymous namespace below) rather than tucked next to
 // where it's called.
 extern void CPUReset();
-extern void gbReset();
 
 namespace vbam {
 namespace wx {
@@ -82,7 +81,7 @@ int l_pause(lua_State*)   { pause_next = true;  return 0; }
 int l_unpause(lua_State*) { pause_next = false; return 0; }
 
 int l_poweron(lua_State*) {
-    if (gbRom) ::gbReset();
+    if (CurrentGB().gbRom) CurrentGB().gbReset();
     else       ::CPUReset();
     return 0;
 }
@@ -120,7 +119,7 @@ int l_romname(lua_State* L) {
 
 int l_getsystem(lua_State* L) {
     const char* sys = "GBA";
-    if (gbRom) sys = gbCgbMode ? "GBC" : (gbSgbMode ? "SGB" : "GB");
+    if (CurrentGB().gbRom) sys = CurrentGB().gbCgbMode ? "GBC" : (CurrentGB().gbSgbMode ? "SGB" : "GB");
     lua_pushstring(L, sys);
     return 1;
 }

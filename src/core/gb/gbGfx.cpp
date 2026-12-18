@@ -10,7 +10,12 @@
 #include "core/gb/gbGlobals.h"
 #include "core/gb/gbSGB.h"
 
-uint8_t gbInvertTab[256] = {
+
+
+
+
+// ---- state from gbGfx.cpp
+const uint8_t gbInvertTab[256] = {
     0x00, 0x80, 0x40, 0xc0, 0x20, 0xa0, 0x60, 0xe0,
     0x10, 0x90, 0x50, 0xd0, 0x30, 0xb0, 0x70, 0xf0,
     0x08, 0x88, 0x48, 0xc8, 0x28, 0xa8, 0x68, 0xe8,
@@ -45,11 +50,7 @@ uint8_t gbInvertTab[256] = {
     0x1f, 0x9f, 0x5f, 0xdf, 0x3f, 0xbf, 0x7f, 0xff
 };
 
-uint16_t gbLineMix[160];
-uint16_t gbWindowColor[160];
-extern int inUseRegister_WY;
-
-void gbRenderLine()
+void GB::gbRenderLine()
 {
     memset(gbLineMix, 0, sizeof(gbLineMix));
     uint8_t* bank0;
@@ -429,7 +430,7 @@ void gbRenderLine()
     }
 }
 
-void gbDrawSpriteTile(int tile, int x, int y, int t, int flags,
+void GB::gbDrawSpriteTile(int tile, int x, int y, int t, int flags,
     int size, int spriteNumber)
 {
     uint8_t* bank0;
@@ -560,17 +561,13 @@ void gbDrawSpriteTile(int tile, int x, int y, int t, int flags,
     }
 }
 
-void gbDrawSprites(bool draw)
+void GB::gbDrawSprites(bool draw)
 {
     int x = 0;
     int y = 0;
     int count = 0;
 
     int size = (register_LCDC & 4);
-
-    static unsigned long long gbSpritesWindowMask = 0;
-    static int gbSpritesTotalT = 0;
-    static int gbSpritesPrevTicks = 0;
 
     if (!draw) {
         memset(gbSpritesTicks, 0, sizeof(gbSpritesTicks));

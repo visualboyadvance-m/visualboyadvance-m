@@ -5,19 +5,7 @@
 
 #include "core/base/system.h"
 
-uint8_t gbPrinterStatus = 0;
-int gbPrinterState = 0;
-constexpr int kGbPrinterMaxPacketDataSize = 0x280;
-constexpr int kGbPrinterDataCapacity = kGbPrinterMaxPacketDataSize * 9;
-constexpr int kGbPrinterPacketCapacity = 0x400;
-uint8_t gbPrinterData[kGbPrinterDataCapacity];
-uint8_t gbPrinterPacket[kGbPrinterPacketCapacity];
-int gbPrinterCount = 0;
-int gbPrinterDataCount = 0;
-int gbPrinterDataSize = 0;
-uint8_t gbPrinterResult = 0;
-
-bool gbPrinterCheckCRC()
+bool GB::gbPrinterCheckCRC()
 {
     uint16_t crc = 0;
 
@@ -30,7 +18,7 @@ bool gbPrinterCheckCRC()
     return msgCrc == crc;
 }
 
-void gbPrinterReset()
+void GB::gbPrinterReset()
 {
     gbPrinterState = 0;
     gbPrinterDataSize = 0;
@@ -40,7 +28,7 @@ void gbPrinterReset()
     gbPrinterResult = 0;
 }
 
-void gbPrinterShowData()
+void GB::gbPrinterShowData()
 {
     systemGbPrint(gbPrinterData,
         gbPrinterDataCount,
@@ -91,7 +79,7 @@ void gbPrinterShowData()
   */
 }
 
-void gbPrinterReceiveData()
+void GB::gbPrinterReceiveData()
 {
     if (gbPrinterDataCount < 0 ||
         gbPrinterDataCount > kGbPrinterDataCapacity) {
@@ -135,7 +123,7 @@ void gbPrinterReceiveData()
     }
 }
 
-void gbPrinterCommand()
+void GB::gbPrinterCommand()
 {
     switch (gbPrinterPacket[2]) {
     case 0x01:
@@ -157,7 +145,7 @@ void gbPrinterCommand()
     }
 }
 
-uint8_t gbPrinterSend(uint8_t b)
+uint8_t GB::gbPrinterSend(uint8_t b)
 {
     switch (gbPrinterState) {
     case 0:

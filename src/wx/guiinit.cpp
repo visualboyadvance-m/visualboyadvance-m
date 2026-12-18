@@ -568,14 +568,14 @@ public:
     void Reload(int start)
     {
         if (isgb) {
-            for (int i = start; i < gbCheatNumber; i++) {
+            for (int i = start; i < CurrentGB().gbCheatNumber; i++) {
                 item0.SetId(i);
-                item0.SetText(wxString(gbCheatList[i].cheatCode, wxConvLibc));
+                item0.SetText(wxString(CurrentGB().gbCheatList[i].cheatCode, wxConvLibc));
                 list->InsertItem(item0);
                 item1.SetId(i);
-                item1.SetText(wxString(gbCheatList[i].cheatDesc, wxConvUTF8));
+                item1.SetText(wxString(CurrentGB().gbCheatList[i].cheatDesc, wxConvUTF8));
                 list->SetItem(item1);
-                list->Check(i, gbCheatList[i].enabled);
+                list->Check(i, CurrentGB().gbCheatList[i].enabled);
             }
         } else {
             for (int i = start; i < cheatsNumber; i++) {
@@ -612,7 +612,7 @@ public:
             bool cld;
 
             if (isgb)
-                cld = gbCheatsLoadCheatList(UTF8(cheatfn));
+                cld = CurrentGB().gbCheatsLoadCheatList(UTF8(cheatfn));
             else {
                 if (cheatfn.EndsWith(wxT(".clt"))) {
                     cld = cheatsLoadCheatList(UTF8(cheatfn));
@@ -667,7 +667,7 @@ public:
 
             // note that there is no way to test for succes of save
             if (isgb)
-                gbCheatsSaveCheatList(UTF8(cheatfn));
+                CurrentGB().gbCheatsSaveCheatList(UTF8(cheatfn));
             else
                 cheatsSaveCheatList(UTF8(cheatfn));
 
@@ -678,7 +678,7 @@ public:
         } break;
 
         case wxID_ADD: {
-            int ncheats = isgb ? gbCheatNumber : cheatsNumber;
+            int ncheats = isgb ? CurrentGB().gbCheatNumber : cheatsNumber;
             ce_codes = wxEmptyString;
             wxDialog* subdlg = GetXRCDialog("CheatEdit");
             dlg->SetWindowStyle(wxCAPTION | wxRESIZE_BORDER);
@@ -698,7 +698,7 @@ public:
                     list->DeleteItem(i);
 
                     if (isgb)
-                        gbCheatRemove(i);
+                        CurrentGB().gbCheatRemove(i);
                     else {
                         if (!asked) {
                             asked = true;
@@ -715,9 +715,9 @@ public:
 
         case wxID_CLEAR:
             if (isgb) {
-                if (gbCheatNumber) {
+                if (CurrentGB().gbCheatNumber) {
                     *dirty = true;
-                    gbCheatRemoveAll();
+                    CurrentGB().gbCheatRemoveAll();
                 }
             } else {
                 if (cheatsNumber) {
@@ -741,18 +741,18 @@ public:
             if (isgb) {
                 int i;
 
-                for (i = 0; i < gbCheatNumber; i++)
-                    if (!gbCheatList[i].enabled)
+                for (i = 0; i < CurrentGB().gbCheatNumber; i++)
+                    if (!CurrentGB().gbCheatList[i].enabled)
                         break;
 
-                if (i < gbCheatNumber)
-                    for (; i < gbCheatNumber; i++) {
-                        gbCheatEnable(i);
+                if (i < CurrentGB().gbCheatNumber)
+                    for (; i < CurrentGB().gbCheatNumber; i++) {
+                        CurrentGB().gbCheatEnable(i);
                         list->Check(i, true);
                     }
                 else
-                    for (i = 0; i < gbCheatNumber; i++) {
-                        gbCheatDisable(i);
+                    for (i = 0; i < CurrentGB().gbCheatNumber; i++) {
+                        CurrentGB().gbCheatDisable(i);
                         list->Check(i, false);
                     }
             } else {
@@ -783,8 +783,8 @@ public:
         int ch = ev.GetIndex();
 
         if (isgb) {
-            if (!gbCheatList[ch].enabled) {
-                gbCheatEnable(ev.GetIndex());
+            if (!CurrentGB().gbCheatList[ch].enabled) {
+                CurrentGB().gbCheatEnable(ev.GetIndex());
                 *dirty = true;
             }
         } else {
@@ -800,8 +800,8 @@ public:
         int ch = ev.GetIndex();
 
         if (isgb) {
-            if (gbCheatList[ch].enabled) {
-                gbCheatDisable(ev.GetIndex());
+            if (CurrentGB().gbCheatList[ch].enabled) {
+                CurrentGB().gbCheatDisable(ev.GetIndex());
                 *dirty = true;
             }
         } else {
@@ -821,9 +821,9 @@ public:
 
             if (isgb) {
                 if (!ce_type)
-                    gbAddGsCheat(tok.utf8_str(), ce_desc.utf8_str());
+                    CurrentGB().gbAddGsCheat(tok.utf8_str(), ce_desc.utf8_str());
                 else
-                    gbAddGgCheat(tok.utf8_str(), ce_desc.utf8_str());
+                    CurrentGB().gbAddGgCheat(tok.utf8_str(), ce_desc.utf8_str());
             } else {
                 // Flashcart CHT format
                 if (tok.Contains(wxT("="))) {
@@ -879,9 +879,9 @@ public:
         int otype;
 
         if (isgb) {
-            ochecked = gbCheatList[id].enabled;
-            ce_codes = ocode = wxString(gbCheatList[id].cheatCode, wxConvLibc);
-            ce_desc = odesc = wxString(gbCheatList[id].cheatDesc, wxConvUTF8);
+            ochecked = CurrentGB().gbCheatList[id].enabled;
+            ce_codes = ocode = wxString(CurrentGB().gbCheatList[id].cheatCode, wxConvLibc);
+            ce_desc = odesc = wxString(CurrentGB().gbCheatList[id].cheatDesc, wxConvUTF8);
 
             if (ce_codes.find(wxT('-')) == wxString::npos)
                 otype = ce_type = 0;
@@ -918,7 +918,7 @@ public:
             // edited codes to the rear on gb codes.
             // It might be safest to only support desc edits, and force the
             // user to re-enter codes to change them
-            int ncodes = isgb ? gbCheatNumber : cheatsNumber;
+            int ncodes = isgb ? CurrentGB().gbCheatNumber : cheatsNumber;
 
             if (ncodes > id + 1) {
                 wxString codes[MAX_CHEATS];
@@ -927,11 +927,11 @@ public:
                 bool v3[MAX_CHEATS];
 
                 for (int i = id + 1; i < ncodes; i++) {
-                    codes[i - id - 1] = wxString(isgb ? gbCheatList[i].cheatCode : cheatsList[i].codestring,
+                    codes[i - id - 1] = wxString(isgb ? CurrentGB().gbCheatList[i].cheatCode : cheatsList[i].codestring,
                         wxConvLibc);
-                    descs[i - id - 1] = wxString(isgb ? gbCheatList[i].cheatDesc : cheatsList[i].desc,
+                    descs[i - id - 1] = wxString(isgb ? CurrentGB().gbCheatList[i].cheatDesc : cheatsList[i].desc,
                         wxConvUTF8);
-                    checked[i - id - 1] = isgb ? gbCheatList[i].enabled : cheatsList[i].enabled;
+                    checked[i - id - 1] = isgb ? CurrentGB().gbCheatList[i].enabled : cheatsList[i].enabled;
                     v3[i - id - 1] = isgb ? false : cheatsList[i].code == 257;
                 }
 
@@ -939,7 +939,7 @@ public:
                     list->DeleteItem(i);
 
                     if (isgb)
-                        gbCheatRemove(i);
+                        CurrentGB().gbCheatRemove(i);
                     else
                         cheatsDelete(i, cheatsList[i].enabled);
                 }
@@ -948,7 +948,7 @@ public:
 
                 if (!ochecked) {
                     if (isgb)
-                        gbCheatDisable(id);
+                        CurrentGB().gbCheatDisable(id);
                     else
                         cheatsDisable(id);
                 }
@@ -979,7 +979,7 @@ public:
 
                     if (!checked[i - id - 1]) {
                         if (isgb)
-                            gbCheatDisable(i);
+                            CurrentGB().gbCheatDisable(i);
                         else
                             cheatsDisable(i);
                     }
@@ -988,7 +988,7 @@ public:
                 list->DeleteItem(id);
 
                 if (isgb)
-                    gbCheatRemove(id);
+                    CurrentGB().gbCheatRemove(id);
                 else
                     cheatsDelete(id, cheatsList[id].enabled);
 
@@ -996,7 +996,7 @@ public:
 
                 if (!ochecked) {
                     if (isgb)
-                        gbCheatDisable(id);
+                        CurrentGB().gbCheatDisable(id);
                     else
                         cheatsDisable(id);
                 }
@@ -1005,7 +1005,7 @@ public:
             Reload(id);
         } else if (ce_desc != odesc) {
             *dirty = true;
-            char* p = isgb ? gbCheatList[id].cheatDesc : cheatsList[id].desc;
+            char* p = isgb ? CurrentGB().gbCheatList[id].cheatDesc : cheatsList[id].desc;
 #if __STDC_WANT_SECURE_LIB__
             strncpy_s(p, sizeof(cheatsList[0].desc), ce_desc.utf8_str(), sizeof(cheatsList[0].desc));
 #else
@@ -1309,32 +1309,32 @@ public:
             if (isgb) {
                 block->offset = 0xa000;
 
-                if (gbRam)
-                    block->data = gbRam;
+                if (CurrentGB().gbRam)
+                    block->data = CurrentGB().gbRam;
                 else
-                    block->data = &gbMemory[0xa000];
+                    block->data = &CurrentGB().gbMemory[0xa000];
 
-                block->saved = (uint8_t*)malloc(g_gbCartData.ram_size());
-                block->size = g_gbCartData.ram_size();
-                block->bits = (uint8_t*)malloc(g_gbCartData.ram_size() >> 3);
+                block->saved = (uint8_t*)malloc(CurrentGB().g_gbCartData.ram_size());
+                block->size = CurrentGB().g_gbCartData.ram_size();
+                block->bits = (uint8_t*)malloc(CurrentGB().g_gbCartData.ram_size() >> 3);
 
-                if (gbCgbMode) {
+                if (CurrentGB().gbCgbMode) {
                     block++;
                     block->offset = 0xc000;
-                    block->data = &gbMemory[0xc000];
+                    block->data = &CurrentGB().gbMemory[0xc000];
                     block->saved = (uint8_t*)malloc(0x1000);
                     block->size = 0x1000;
                     block->bits = (uint8_t*)malloc(0x1000 >> 3);
                     block++;
                     block->offset = 0xd000;
-                    block->data = gbWram;
+                    block->data = CurrentGB().gbWram;
                     block->saved = (uint8_t*)malloc(0x8000);
                     block->size = 0x8000;
                     block->bits = (uint8_t*)malloc(0x8000 >> 3);
                 } else {
                     block++;
                     block->offset = 0xc000;
-                    block->data = &gbMemory[0xc000];
+                    block->data = &CurrentGB().gbMemory[0xc000];
                     block->saved = (uint8_t*)malloc(0x2000);
                     block->size = 0x2000;
                     block->bits = (uint8_t*)malloc(0x2000 >> 3);
@@ -1481,7 +1481,7 @@ public:
                               static_cast<unsigned int>(val & 0xff),
                               static_cast<unsigned int>(addr & 0xff),
                               static_cast<unsigned int>(addr >> 8));
-                gbAddGsCheat(addr_s.utf8_str(), ca_desc.utf8_str());
+                CurrentGB().gbAddGsCheat(addr_s.utf8_str(), ca_desc.utf8_str());
                 val >>= 8;
                 addr++;
             }

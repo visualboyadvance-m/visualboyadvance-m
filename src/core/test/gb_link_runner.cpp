@@ -178,6 +178,10 @@ static void sleep_us(unsigned us) { usleep(us); }
 #include "core/gba/linkButtons.h"
 
 #include "link_remote.h"
+#include "core/gba/gba.h"
+
+GB& CurrentGB();
+GBA& CurrentGBA();
 
 extern uint8_t* g_pix; // the GB/GBA framebuffer (gbaGlobals.cpp)
 
@@ -233,6 +237,18 @@ namespace {
 TestHost g_host_instance;
 const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
 }  // namespace
+
+GB& CurrentGB()
+{
+    static GB* gb = new GB(&g_host_instance);
+    return *gb;
+}
+
+GBA& CurrentGBA()
+{
+    static GBA* gba = new GBA(&g_host_instance);
+    return *gba;
+}
 
 void (*dbgOutput)(const char* s, uint32_t addr) = nullptr;
 void (*dbgSignal)(int sig, int number) = nullptr;
@@ -326,8 +342,8 @@ static void png_chunk(FILE* f, const char* type, const uint8_t* data, uint32_t l
 // pixels, one row and one column in (gb_suite_runner's fb_px).
 static uint32_t fb_px(int x, int y) {
     const uint32_t* fb = (const uint32_t*)g_pix;
-    return fb[(gbBorderLineSkip + 1) * (y + gbBorderRowSkip + 1)
-        + gbBorderColumnSkip + x];
+    return fb[(CurrentGB().gbBorderLineSkip + 1) * (y + CurrentGB().gbBorderRowSkip + 1)
+        + CurrentGB().gbBorderColumnSkip + x];
 }
 
 static void dump_png(const char* path) {
@@ -422,19 +438,19 @@ static uint8_t* gb_ram_ptr(uint32_t a, int len) {
         return b;
     }
     if (addr >= 0xff80 && addr + len <= 0xffff)
-        return gbMemory ? gbMemory + addr : nullptr;
+        return CurrentGB().gbMemory ? CurrentGB().gbMemory + addr : nullptr;
     if (addr >= 0xa000 && addr + len <= 0xc000) {
         const size_t at = (size_t)bank * 0x2000 + (addr - 0xa000);
-        return gbRam && at + len <= g_gbCartData.ram_size() ? gbRam + at : nullptr;
+        return CurrentGB().gbRam && at + len <= CurrentGB().g_gbCartData.ram_size() ? CurrentGB().gbRam + at : nullptr;
     }
     // WRAM bank 0 is in gbMemory, banks 1-7 in gbWram (gb.cpp's memory
     // map; the libretro core maps them differently, but does not use this).
     if (addr >= 0xc000 && addr + len <= 0xd000)
-        return gbMemory ? gbMemory + addr : nullptr;
+        return CurrentGB().gbMemory ? CurrentGB().gbMemory + addr : nullptr;
     if (addr >= 0xd000 && addr + len <= 0xe000) {
-        if (gbWram)
-            return gbWram + bank * 0x1000 + (addr - 0xd000);
-        return (bank == 1 && gbMemory) ? gbMemory + addr : nullptr;
+        if (CurrentGB().gbWram)
+            return CurrentGB().gbWram + bank * 0x1000 + (addr - 0xd000);
+        return (bank == 1 && CurrentGB().gbMemory) ? CurrentGB().gbMemory + addr : nullptr;
     }
     return nullptr;
 }
@@ -482,10 +498,10 @@ struct MemPattern {
     snprintf(out, sizeof(out), "%s/p%d_%06ld_watchdog.png", g_dump_dir,
         g_player, g_frame);
     dump_png(out);
-    if (gbMemory)
+    if (CurrentGB().gbMemory)
         fprintf(stderr, "[P%d f%06ld] WATCHDOG: SB=%02x SC=%02x IF=%02x IE=%02x\n",
-            g_player, g_frame, gbMemory[0xff01], gbMemory[0xff02],
-            gbMemory[0xff0f], gbMemory[0xffff]);
+            g_player, g_frame, CurrentGB().gbMemory[0xff01], CurrentGB().gbMemory[0xff02],
+            CurrentGB().gbMemory[0xff0f], CurrentGB().gbMemory[0xffff]);
     _exit(2);
 }
 
@@ -572,7 +588,7 @@ static void run_frames(long n) {
         }
         hold_for_resume();
         pace_frame();
-        GBSystem.emuMain(TICKS_PER_FRAME);
+        CurrentGB().emuMain(TICKS_PER_FRAME);
         ++g_frame;
         // What the frontends do after every frame of a Game Boy game.
         if (GetOpenLinkMode() != LINK_DISCONNECTED)
@@ -1223,24 +1239,24 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
         } else if (!strcmp(cmd, "memdump")) {
             // WRAM as banks 0-7 of 4K each (bank 0 is C000-CFFF), then
             // FF00-FFFF.
-            if (sscanf(p, "%*s %255s", arg1) == 1 && gbMemory) {
+            if (sscanf(p, "%*s %255s", arg1) == 1 && CurrentGB().gbMemory) {
                 char out[512];
                 snprintf(out, sizeof(out), "%s/p%d_%s.wram", a.dump, g_player,
                     arg1);
                 FILE* out_f = fopen(out, "wb");
                 if (out_f) {
-                    fwrite(gbMemory + 0xc000, 1, 0x1000, out_f);
-                    if (gbWram)
-                        fwrite(gbWram + 0x1000, 1, 0x7000, out_f);
+                    fwrite(CurrentGB().gbMemory + 0xc000, 1, 0x1000, out_f);
+                    if (CurrentGB().gbWram)
+                        fwrite(CurrentGB().gbWram + 0x1000, 1, 0x7000, out_f);
                     else
-                        fwrite(gbMemory + 0xd000, 1, 0x1000, out_f);
+                        fwrite(CurrentGB().gbMemory + 0xd000, 1, 0x1000, out_f);
                     fclose(out_f);
                 }
                 snprintf(out, sizeof(out), "%s/p%d_%s.hram", a.dump, g_player,
                     arg1);
                 out_f = fopen(out, "wb");
                 if (out_f) {
-                    fwrite(gbMemory + 0xff00, 1, 0x100, out_f);
+                    fwrite(CurrentGB().gbMemory + 0xff00, 1, 0x100, out_f);
                     fclose(out_f);
                 }
             }
@@ -1360,7 +1376,7 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
                 char out[512];
                 snprintf(out, sizeof(out), "%s/p%d_%s.sav", a.dump, g_player,
                     arg1);
-                if (GBSystem.emuWriteBattery(out))
+                if (CurrentGB().emuWriteBattery(out))
                     fprintf(stderr, "[P%d f%06ld] battery written to %s\n",
                         g_player, g_frame, out);
                 else
@@ -1371,13 +1387,13 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
                 char out[512];
                 snprintf(out, sizeof(out), "%s/p%d_%s.sgm", a.dump, g_player,
                     arg1);
-                if (!GBSystem.emuWriteState(out))
+                if (!CurrentGB().emuWriteState(out))
                     die("state write failed: %s", out);
                 fprintf(stderr, "[P%d f%06ld] state written to %s\n", g_player,
                     g_frame, out);
             }
         } else if (!strcmp(cmd, "stateload")) {
-            if (sscanf(p, "%*s %255s", arg1) == 1 && !GBSystem.emuReadState(arg1))
+            if (sscanf(p, "%*s %255s", arg1) == 1 && !CurrentGB().emuReadState(arg1))
                 die("state load failed: %s", arg1);
         } else if (!strcmp(cmd, "speed")) {
             double s = 0;
@@ -1476,19 +1492,19 @@ static void run_session(const Args& a, Barrier& b) {
     gbEmulatorType = 0; // automatic: a Game Boy Color for a CGB cartridge
     coreOptions.useBios = false;
     coreOptions.skipBios = true;
-    if (!gbLoadRomData(rom_buf.data(), (size_t)rom_bytes))
+    if (!CurrentGB().gbLoadRomData(rom_buf.data(), (size_t)rom_bytes))
         die("gbLoadRomData failed");
     soundInit();
-    gbReset();
+    CurrentGB().gbReset();
     const char* sav = a.sav[g_player];
     if (strcmp(sav, "none") != 0) {
-        if (!GBSystem.emuReadBattery(sav))
+        if (!CurrentGB().emuReadBattery(sav))
             die("battery load failed: %s", sav);
         // The cartridge clock (MBC3) runs on from the time the save was
         // written, by wall time: over years it would overflow its day
         // counter and the game would ask to set the clock. Start it from
         // now instead, at the time the save holds.
-        time(&gbDataMBC3.mapperLastTime);
+        time(&CurrentGB().gbDataMBC3.mapperLastTime);
         fprintf(stderr, "[P%d] loaded ROM + battery %s\n", g_player, sav);
     } else {
         fprintf(stderr, "[P%d] loaded ROM, no battery\n", g_player);
@@ -1503,7 +1519,7 @@ static void run_session(const Args& a, Barrier& b) {
     // gbLinkUpdate itself for the external clock).
     if (!a.no_link) {
         gbInitLink();
-        gbSerialFunction = gbStartLink;
+        CurrentGB().gbSerialFunction = gbStartLink;
     }
 
     if (a.capture)

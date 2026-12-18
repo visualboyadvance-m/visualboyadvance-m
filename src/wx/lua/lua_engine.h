@@ -46,6 +46,8 @@
 #include <string>
 #include <vector>
 
+#include "wx/emulators.h"
+
 // On Windows, <windows.h> defines LoadString as a macro that expands to
 // LoadStringW or LoadStringA. wx headers transitively include <windows.h>,
 // so any TU that includes a wx header before this one would otherwise

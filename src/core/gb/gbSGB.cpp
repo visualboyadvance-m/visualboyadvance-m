@@ -1,5 +1,8 @@
 #include "core/gb/gbSGB.h"
 
+#include <algorithm>
+#include <iterator>
+#include <vector>
 #include <cstdlib>
 #include <cstring>
 
@@ -10,51 +13,29 @@
 #include "core/gb/gbGlobals.h"
 
 extern uint8_t* g_pix;
-extern bool gbSgbBorderCaptured;
-extern bool gbSkipBiosNextReset;
+
 
 extern bool speedup;
-extern bool gbSgbResetFlag;
 
 #define GBSGB_NONE 0
 #define GBSGB_RESET 1
 #define GBSGB_PACKET_TRANSMIT 2
 
-uint8_t* gbSgbBorderChar = NULL;
-uint8_t* gbSgbBorder = NULL;
 
-int gbSgbCGBSupport = 0;
 
-// Set when gbSgbReadGame keeps the on-screen border rather than the state's.
-// The colours in gbPalette[64..127] have to be held back with the tiles.
-bool gbSgbKeptExistingBorder = false;
 
-// The colour to draw the border's transparent pixels in, taken when the border
-// arrives. Border tiles use palette index 0 for the areas the game shows
-// through, and drawing those from the live gbPalette[0] means the border is
-// tinted by whatever the game's background colour happens to be -- and follows
-// it as the game changes it, which in dual mode is constantly.
-uint16_t gbSgbBorderBgColor = 0;
-int gbSgbMask = 0;
-int gbSgbPacketState = GBSGB_NONE;
-int gbSgbBit = 0;
-int gbSgbPacketTimeout = 0;
-int GBSGB_PACKET_TIMEOUT = 66666;
-uint8_t gbSgbPacket[16 * 7];
-constexpr int kSgbMaxPackets = sizeof(gbSgbPacket) / 16;
-int gbSgbPacketNBits = 0;
-int gbSgbPacketByte = 0;
-int gbSgbPacketNumber = 0;
-int gbSgbMultiplayer = 0;
-int gbSgbFourPlayers = 0;
-uint8_t gbSgbNextController = 0x0f;
-uint8_t gbSgbReadingController = 0;
-uint16_t gbSgbSCPPalette[4 * 512];
-uint8_t gbSgbATF[20 * 18];
-uint8_t gbSgbATFList[45 * 20 * 18];
-uint8_t gbSgbScreenBuffer[4160];
 
-inline void gbSgbDraw24Bit(uint8_t* p, uint16_t v)
+
+
+
+constexpr int kSgbMaxPackets = sizeof(GB::gbSgbPacket) / 16;
+
+
+
+
+
+
+void GB::gbSgbDraw24Bit(uint8_t* p, uint16_t v)
 {
     // The low three bytes, lowest first, as the other 24-bit writers do; a
     // memcpy() of the first three would take the high ones on big-endian.
@@ -64,22 +45,22 @@ inline void gbSgbDraw24Bit(uint8_t* p, uint16_t v)
     p[2] = (uint8_t)((color >> 16) & 0xFF);
 }
 
-inline void gbSgbDraw32Bit(uint32_t* p, uint16_t v)
+void GB::gbSgbDraw32Bit(uint32_t* p, uint16_t v)
 {
     *p = systemColorMap32[v];
 }
 
-inline void gbSgbDraw16Bit(uint16_t* p, uint16_t v)
+void GB::gbSgbDraw16Bit(uint16_t* p, uint16_t v)
 {
     *p = systemColorMap16[v];
 }
 
-inline void gbSgbDraw8Bit(uint8_t* p, uint16_t v)
+void GB::gbSgbDraw8Bit(uint8_t* p, uint16_t v)
 {
     *p = systemColorMap8[v];
 }
 
-void gbSgbReset()
+void GB::gbSgbReset()
 {
     gbSgbPacketTimeout = 0;
     gbSgbCGBSupport = 0;
@@ -129,7 +110,7 @@ void gbSgbReset()
     }
 }
 
-void gbSgbInit()
+void GB::gbSgbInit()
 {
     gbSgbBorderChar = (uint8_t*)malloc(32 * 256);
     gbSgbBorder = (uint8_t*)malloc(2048);
@@ -137,7 +118,7 @@ void gbSgbInit()
     gbSgbReset();
 }
 
-void gbSgbShutdown()
+void GB::gbSgbShutdown()
 {
     if (gbSgbBorderChar != NULL) {
         free(gbSgbBorderChar);
@@ -150,7 +131,7 @@ void gbSgbShutdown()
     }
 }
 
-void gbSgbFillScreen(uint16_t color)
+void GB::gbSgbFillScreen(uint16_t color)
 {
     switch (systemColorDepth) {
     case 8: {
@@ -205,7 +186,7 @@ void gbSgbFillScreen(uint16_t color)
 
 #define getmem(x) gbMemoryMap[(x) >> 12][(x)&0xfff]
 
-void gbSgbRenderScreenToBuffer()
+void GB::gbSgbRenderScreenToBuffer()
 {
     uint16_t mapAddress = 0x9800;
 
@@ -241,7 +222,7 @@ void gbSgbRenderScreenToBuffer()
     }
 }
 
-void gbSgbDrawBorderTile(int x, int y, int tile, int attr)
+void GB::gbSgbDrawBorderTile(int x, int y, int tile, int attr)
 {
 #ifdef __LIBRETRO__
     uint16_t* dest = (uint16_t*)g_pix + (y * 256) + x;
@@ -349,7 +330,7 @@ void gbSgbDrawBorderTile(int x, int y, int tile, int attr)
     }
 }
 
-void gbSgbRenderBorder()
+void GB::gbSgbRenderBorder()
 {
     if (gbBorderVisible()) {
         uint8_t* fromAddress = gbSgbBorder;
@@ -365,7 +346,7 @@ void gbSgbRenderBorder()
     }
 }
 
-void gbSgbPicture()
+void GB::gbSgbPicture()
 {
     gbSgbRenderScreenToBuffer();
 
@@ -413,7 +394,7 @@ void gbSgbPicture()
         gbSgbCGBSupport = 0;
 }
 
-void gbSgbSetPalette(int a, int b, uint16_t* p)
+void GB::gbSgbSetPalette(int a, int b, uint16_t* p)
 {
     uint16_t bit00 = READ16LE(p++);
     int i;
@@ -431,7 +412,7 @@ void gbSgbSetPalette(int a, int b, uint16_t* p)
         gbSgbRenderBorder();
 }
 
-void gbSgbScpPalette()
+void GB::gbSgbScpPalette()
 {
     gbSgbRenderScreenToBuffer();
 
@@ -442,7 +423,7 @@ void gbSgbScpPalette()
     }
 }
 
-void gbSgbSetATF(int n)
+void GB::gbSgbSetATF(int n)
 {
     if (n < 0)
         n = 0;
@@ -457,7 +438,7 @@ void gbSgbSetATF(int n)
     }
 }
 
-void gbSgbSetPalette()
+void GB::gbSgbSetPalette()
 {
     uint16_t pal = READ16LE((((uint16_t*)&gbSgbPacket[1]))) & 511;
     memcpy(&gbPalette[0], &gbSgbSCPPalette[pal * 4], 4 * sizeof(uint16_t));
@@ -484,7 +465,7 @@ void gbSgbSetPalette()
     }
 }
 
-void gbSgbAttributeBlock()
+void GB::gbSgbAttributeBlock()
 {
     uint8_t* fromAddress = &gbSgbPacket[1];
 
@@ -528,7 +509,7 @@ void gbSgbAttributeBlock()
     }
 }
 
-void gbSgbSetColumnPalette(uint8_t col, uint8_t p)
+void GB::gbSgbSetColumnPalette(uint8_t col, uint8_t p)
 {
     //  if(col < 0)
     //    col = 0;
@@ -545,7 +526,7 @@ void gbSgbSetColumnPalette(uint8_t col, uint8_t p)
     }
 }
 
-void gbSgbSetRowPalette(uint8_t row, uint8_t p)
+void GB::gbSgbSetRowPalette(uint8_t row, uint8_t p)
 {
     //  if(row < 0)
     //    row = 0;
@@ -561,7 +542,7 @@ void gbSgbSetRowPalette(uint8_t row, uint8_t p)
     }
 }
 
-void gbSgbAttributeDivide()
+void GB::gbSgbAttributeDivide()
 {
     uint8_t control = gbSgbPacket[1];
     uint8_t coord = gbSgbPacket[2];
@@ -596,7 +577,7 @@ void gbSgbAttributeDivide()
     }
 }
 
-void gbSgbAttributeLine()
+void GB::gbSgbAttributeLine()
 {
     uint8_t* fromAddress = &gbSgbPacket[1];
 
@@ -622,7 +603,7 @@ void gbSgbAttributeLine()
     }
 }
 
-void gbSgbAttributeCharacter()
+void GB::gbSgbAttributeCharacter()
 {
     uint8_t startH = gbSgbPacket[1] & 0x1f;
     uint8_t startV = gbSgbPacket[2] & 0x1f;
@@ -680,7 +661,7 @@ void gbSgbAttributeCharacter()
     }
 }
 
-void gbSgbSetATFList()
+void GB::gbSgbSetATFList()
 {
     gbSgbRenderScreenToBuffer();
 
@@ -701,7 +682,7 @@ void gbSgbSetATFList()
     }
 }
 
-void gbSgbMaskEnable()
+void GB::gbSgbMaskEnable()
 {
     int gbSgbMaskFlag = gbSgbPacket[1] & 3;
 
@@ -724,7 +705,7 @@ void gbSgbMaskEnable()
     }
 }
 
-void gbSgbChrTransfer()
+void GB::gbSgbChrTransfer()
 {
     gbSgbRenderScreenToBuffer();
 
@@ -764,7 +745,7 @@ void gbSgbChrTransfer()
         gbSgbCGBSupport = 0;
 }
 
-void gbSgbMultiRequest()
+void GB::gbSgbMultiRequest()
 {
     if (gbSgbPacket[1] & 1) {
         gbSgbMultiplayer = 1;
@@ -780,7 +761,7 @@ void gbSgbMultiRequest()
     }
 }
 
-void gbSgbCommand()
+void GB::gbSgbCommand()
 {
     int command = gbSgbPacket[0] >> 3;
     //  int nPacket = gbSgbPacket[0] & 7;
@@ -842,7 +823,7 @@ void gbSgbCommand()
 // so clearing it discards every packet already accepted -- the whole command,
 // not the one that went wrong. ATTR_BLK arrives that way, which is how Pokemon
 // Red/Blue/Yellow set their in-game palettes.
-void gbSgbResetPacketState()
+void GB::gbSgbResetPacketState()
 {
     gbSgbPacketState = GBSGB_NONE;
     gbSgbPacketTimeout = 0;
@@ -853,14 +834,14 @@ void gbSgbResetPacketState()
 // receiver, where whatever was in progress cannot be resumed: the boot ROM
 // handover, where the SGB BIOS may leave a partial packet behind, and a
 // receiver that has run past the end of its buffer.
-void gbSgbResetPacketStateFull()
+void GB::gbSgbResetPacketStateFull()
 {
     gbSgbResetPacketState();
     gbSgbPacketByte = 0;
     gbSgbPacketNumber = 0;
 }
 
-void gbSgbDoBitTransfer(uint8_t value)
+void GB::gbSgbDoBitTransfer(uint8_t value)
 {
     value = value & 0x30;
     switch (gbSgbPacketState) {
@@ -964,35 +945,10 @@ void gbSgbDoBitTransfer(uint8_t value)
     }
 }
 
-variable_desc gbSgbSaveStruct[] = {
-    { &gbSgbMask, sizeof(int) },
-    { &gbSgbPacketState, sizeof(int) },
-    { &gbSgbBit, sizeof(int) },
-    { &gbSgbPacketNBits, sizeof(int) },
-    { &gbSgbPacketByte, sizeof(int) },
-    { &gbSgbPacketNumber, sizeof(int) },
-    { &gbSgbMultiplayer, sizeof(int) },
-    { &gbSgbNextController, sizeof(uint8_t) },
-    { &gbSgbReadingController, sizeof(uint8_t) },
-    { NULL, 0 }
-};
 
-variable_desc gbSgbSaveStructV3[] = {
-    { &gbSgbMask, sizeof(int) },
-    { &gbSgbPacketState, sizeof(int) },
-    { &gbSgbBit, sizeof(int) },
-    { &gbSgbPacketNBits, sizeof(int) },
-    { &gbSgbPacketByte, sizeof(int) },
-    { &gbSgbPacketNumber, sizeof(int) },
-    { &gbSgbMultiplayer, sizeof(int) },
-    { &gbSgbNextController, sizeof(uint8_t) },
-    { &gbSgbReadingController, sizeof(uint8_t) },
-    { &gbSgbFourPlayers, sizeof(int) },
-    { NULL, 0 }
-};
 
 #ifdef __LIBRETRO__
-void gbSgbSaveGame(uint8_t*& data)
+void GB::gbSgbSaveGame(uint8_t*& data)
 {
     utilWriteDataMem(data, gbSgbSaveStructV3);
 
@@ -1006,7 +962,7 @@ void gbSgbSaveGame(uint8_t*& data)
     utilWriteMem(data, gbSgbATFList, 45 * 20 * 18);
 }
 
-void gbSgbReadGame(const uint8_t*& data)
+void GB::gbSgbReadGame(const uint8_t*& data)
 {
 	utilReadDataMem(data, gbSgbSaveStructV3);
 
@@ -1021,7 +977,7 @@ void gbSgbReadGame(const uint8_t*& data)
 }
 
 #else // !__LIBRETRO__
-void gbSgbSaveGame(gzFile gzFile)
+void GB::gbSgbSaveGame(gzFile gzFile)
 {
     utilWriteData(gzFile, gbSgbSaveStructV3);
 
@@ -1043,7 +999,7 @@ void gbSgbSaveGame(gzFile gzFile)
     utilGzWrite(gzFile, &gbSgbCGBSupport, sizeof(gbSgbCGBSupport));
 }
 
-void gbSgbReadGame(gzFile gzFile, int version)
+void GB::gbSgbReadGame(gzFile gzFile, int version)
 {
     if (version >= 3)
         utilReadData(gzFile, gbSgbSaveStructV3);
@@ -1054,15 +1010,15 @@ void gbSgbReadGame(gzFile gzFile, int version)
 
     // A border on screen is kept even when the state predates it, so the
     // incoming one waits here and is adopted only if the state carries one.
-    static uint8_t incomingBorder[2048];
-    static uint8_t incomingBorderChar[32 * 256];
+    std::vector<uint8_t> incomingBorder(2048);
+    std::vector<uint8_t> incomingBorderChar(32 * 256);
     bool stateHasBorder = false;
 
     if (version >= 8) {
-        utilGzRead(gzFile, incomingBorder, 2048);
-        utilGzRead(gzFile, incomingBorderChar, 32 * 256);
+        utilGzRead(gzFile, incomingBorder.data(), 2048);
+        utilGzRead(gzFile, incomingBorderChar.data(), 32 * 256);
 
-        for (size_t i = 0; i < sizeof(incomingBorderChar); i++) {
+        for (size_t i = 0; i < incomingBorderChar.size(); i++) {
             if (incomingBorderChar[i] != 0) {
                 stateHasBorder = true;
                 break;
@@ -1093,8 +1049,8 @@ void gbSgbReadGame(gzFile gzFile, int version)
     gbSgbKeptExistingBorder = false;
 
     if (stateHasBorder) {
-        memcpy(gbSgbBorder, incomingBorder, sizeof(incomingBorder));
-        memcpy(gbSgbBorderChar, incomingBorderChar, sizeof(incomingBorderChar));
+        memcpy(gbSgbBorder, incomingBorder.data(), incomingBorder.size());
+        memcpy(gbSgbBorderChar, incomingBorderChar.data(), incomingBorderChar.size());
     } else if (gbBorderVisible()) {
         gbSgbKeptExistingBorder = true;
     }
@@ -1107,3 +1063,41 @@ void gbSgbReadGame(gzFile gzFile, int version)
     }
 }
 #endif // !__LIBRETRO__
+
+// The save state tables of gbSGB.cpp: where each field is, in this object.
+void GB::InitStateTables_gbSGB()
+{
+    {
+        const variable_desc table[] = {
+        { &gbSgbMask, sizeof(int) },
+        { &gbSgbPacketState, sizeof(int) },
+        { &gbSgbBit, sizeof(int) },
+        { &gbSgbPacketNBits, sizeof(int) },
+        { &gbSgbPacketByte, sizeof(int) },
+        { &gbSgbPacketNumber, sizeof(int) },
+        { &gbSgbMultiplayer, sizeof(int) },
+        { &gbSgbNextController, sizeof(uint8_t) },
+        { &gbSgbReadingController, sizeof(uint8_t) },
+        { NULL, 0 }
+        };
+        static_assert(sizeof(table) <= sizeof(gbSgbSaveStruct), "gbSgbSaveStruct is too small");
+        std::copy(std::begin(table), std::end(table), gbSgbSaveStruct);
+    }
+    {
+        const variable_desc table[] = {
+        { &gbSgbMask, sizeof(int) },
+        { &gbSgbPacketState, sizeof(int) },
+        { &gbSgbBit, sizeof(int) },
+        { &gbSgbPacketNBits, sizeof(int) },
+        { &gbSgbPacketByte, sizeof(int) },
+        { &gbSgbPacketNumber, sizeof(int) },
+        { &gbSgbMultiplayer, sizeof(int) },
+        { &gbSgbNextController, sizeof(uint8_t) },
+        { &gbSgbReadingController, sizeof(uint8_t) },
+        { &gbSgbFourPlayers, sizeof(int) },
+        { NULL, 0 }
+        };
+        static_assert(sizeof(table) <= sizeof(gbSgbSaveStructV3), "gbSgbSaveStructV3 is too small");
+        std::copy(std::begin(table), std::end(table), gbSgbSaveStructV3);
+    }
+}

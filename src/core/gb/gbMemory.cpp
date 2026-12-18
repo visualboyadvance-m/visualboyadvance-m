@@ -9,18 +9,8 @@
 #include "core/gb/gb.h"
 #include "core/gb/gbGlobals.h"
 
-uint8_t gbDaysinMonth[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
-extern int gbGBCColorType;
 
-mapperMBC1 gbDataMBC1 = {
-    0, // RAM enable
-    1, // ROM bank
-    0, // RAM bank
-    0, // memory model
-    0, // ROM high address
-    0, // RAM address
-    0 // Rom Bank 0 remapping
-};
+
 
 // Real MBC1 register model (verified by mooneye emulator-only/mbc1):
 //
@@ -40,7 +30,7 @@ mapperMBC1 gbDataMBC1 = {
 // gbDataMBC1 field mapping: mapperROMBank = BANK1, mapperROMHighAddress
 // = BANK2, mapperMemoryModel = MODE, mapperRomBank0Remapping = 3 for a
 // detected MBC1M multicart (value kept for save-state compatibility).
-static void memoryUpdateMBC1Mapping()
+void GB::memoryUpdateMBC1Mapping()
 {
     const bool multicart = (gbDataMBC1.mapperRomBank0Remapping == 3);
     const int upper_shift = multicart ? 4 : 5;
@@ -83,7 +73,7 @@ static void memoryUpdateMBC1Mapping()
 }
 
 // MBC1 ROM write registers
-void mapperMBC1ROM(uint16_t address, uint8_t value)
+void GB::mapperMBC1ROM(uint16_t address, uint8_t value)
 {
     switch (address & 0x6000) {
     case 0x0000: // RAM enable register
@@ -105,7 +95,7 @@ void mapperMBC1ROM(uint16_t address, uint8_t value)
 }
 
 // MBC1 RAM write
-void mapperMBC1RAM(uint16_t address, uint8_t value)
+void GB::mapperMBC1RAM(uint16_t address, uint8_t value)
 {
     if (gbDataMBC1.mapperRAMEnable) {
         if (g_gbCartData.HasRam()) {
@@ -116,7 +106,7 @@ void mapperMBC1RAM(uint16_t address, uint8_t value)
 }
 
 // MBC1 read RAM
-uint8_t mapperMBC1ReadRAM(uint16_t address)
+uint8_t GB::mapperMBC1ReadRAM(uint16_t address)
 {
 
     if (gbDataMBC1.mapperRAMEnable && g_gbCartData.HasRam())
@@ -125,7 +115,7 @@ uint8_t mapperMBC1ReadRAM(uint16_t address)
     return 0xff;
 }
 
-void memoryUpdateMapMBC1()
+void GB::memoryUpdateMapMBC1()
 {
     memoryUpdateMBC1Mapping();
 }
@@ -133,24 +123,20 @@ void memoryUpdateMapMBC1()
 // MBC1M multicart detection: 8 Mbit ROM with a second Nintendo logo in
 // bank $10 (each 2 Mbit sub-game carries its own header). Called from
 // gbReset() when the cartridge uses MBC1.
-bool gbIsMBC1Multicart()
+bool GB::gbIsMBC1Multicart()
 {
     if (gbRom == nullptr || g_gbCartData.rom_size() != 0x100000)
         return false;
     return memcmp(&gbRom[0x0104], &gbRom[0x40104], 0x30) == 0;
 }
 
-mapperMBC2 gbDataMBC2 = {
-    0, // RAM enable
-    1 // ROM bank
-};
 
 // MBC2 ROM write registers.
 // Per Pan Docs: writes anywhere in $0000-$3FFF dispatch on bit 8 of
 // the address (NOT the upper bits) — bit 8 == 0 enables/disables RAM,
 // bit 8 == 1 selects the ROM bank. Writes to $4000-$7FFF have no
 // MBC2 effect.
-void mapperMBC2ROM(uint16_t address, uint8_t value)
+void GB::mapperMBC2ROM(uint16_t address, uint8_t value)
 {
     if (address >= 0x4000)
         return;
@@ -184,7 +170,7 @@ void mapperMBC2ROM(uint16_t address, uint8_t value)
 // 512 bytes through $BFFF. Only the LOW 4 bits of the value matter;
 // the canonical byte is stored as `0xF0 | (value & 0x0F)` so reads
 // through `mapperMBC2ReadRAM` return $Fn directly.
-void mapperMBC2RAM(uint16_t address, uint8_t value)
+void GB::mapperMBC2RAM(uint16_t address, uint8_t value)
 {
     if (!gbDataMBC2.mapperRAMEnable)
         return;
@@ -205,7 +191,7 @@ void mapperMBC2RAM(uint16_t address, uint8_t value)
 // read path (`address <= 0xa000 + ram_mask`) caps at $A1FF for the
 // 512-byte ram_mask, so we need a custom hook to return the mirrored
 // value across the full $A000-$BFFF range.
-uint8_t mapperMBC2ReadRAM(uint16_t address)
+uint8_t GB::mapperMBC2ReadRAM(uint16_t address)
 {
     if (!gbDataMBC2.mapperRAMEnable)
         return 0xff;
@@ -215,7 +201,7 @@ uint8_t mapperMBC2ReadRAM(uint16_t address)
     return gbMemoryMap[0x0a][offset];
 }
 
-void memoryUpdateMapMBC2()
+void GB::memoryUpdateMapMBC2()
 {
     int tmpAddress = gbDataMBC2.mapperROMBank << 14;
 
@@ -227,27 +213,8 @@ void memoryUpdateMapMBC2()
     gbMemoryMap[0x07] = &gbRom[tmpAddress + 0x3000];
 }
 
-mapperMBC3 gbDataMBC3 = {
-    0, // RAM enable
-    1, // ROM bank
-    0, // RAM bank
-    0, // RAM address
-    0, // timer clock latch
-    0, // timer clock register
-    0, // timer seconds
-    0, // timer minutes
-    0, // timer hours
-    0, // timer days
-    0, // timer control
-    0, // timer latched seconds
-    0, // timer latched minutes
-    0, // timer latched hours
-    0, // timer latched days
-    0, // timer latched control
-    {(time_t)-1}  // last time
-};
 
-void memoryUpdateMBC3Clock()
+void GB::memoryUpdateMBC3Clock()
 {
     // Check halt bit (bit 6)
     if (gbDataMBC3.mapperControl & 0x40) {
@@ -309,7 +276,7 @@ void memoryUpdateMBC3Clock()
 }
 
 // MBC3 ROM write registers
-void mapperMBC3ROM(uint16_t address, uint8_t value)
+void GB::mapperMBC3ROM(uint16_t address, uint8_t value)
 {
     int tmpAddress = 0;
 
@@ -376,7 +343,7 @@ void mapperMBC3ROM(uint16_t address, uint8_t value)
 }
 
 // MBC3 RAM write
-void mapperMBC3RAM(uint16_t address, uint8_t value)
+void GB::mapperMBC3RAM(uint16_t address, uint8_t value)
 {
     if (gbDataMBC3.mapperRAMEnable) {
         if (gbDataMBC3.mapperRAMBank >= 0) {
@@ -425,7 +392,7 @@ void mapperMBC3RAM(uint16_t address, uint8_t value)
 }
 
 // MBC3 read RAM
-uint8_t mapperMBC3ReadRAM(uint16_t address)
+uint8_t GB::mapperMBC3ReadRAM(uint16_t address)
 {
 #ifdef DEBUG
     static int prevLControl = -1;
@@ -490,7 +457,7 @@ uint8_t mapperMBC3ReadRAM(uint16_t address)
     return 0xff;
 }
 
-void memoryUpdateMapMBC3()
+void GB::memoryUpdateMapMBC3()
 {
     int tmpAddress = gbDataMBC3.mapperROMBank << 14;
 
@@ -509,17 +476,9 @@ void memoryUpdateMapMBC3()
     }
 }
 
-mapperMBC5 gbDataMBC5 = {
-    0, // RAM enable
-    1, // ROM bank
-    0, // RAM bank
-    0, // ROM high address
-    0, // RAM address
-    0 // is rumble cartridge?
-};
 
 // MBC5 ROM write registers
-void mapperMBC5ROM(uint16_t address, uint8_t value)
+void GB::mapperMBC5ROM(uint16_t address, uint8_t value)
 {
     int tmpAddress = 0;
 
@@ -580,7 +539,7 @@ void mapperMBC5ROM(uint16_t address, uint8_t value)
 }
 
 // MBC5 RAM write
-void mapperMBC5RAM(uint16_t address, uint8_t value)
+void GB::mapperMBC5RAM(uint16_t address, uint8_t value)
 {
     if (gbDataMBC5.mapperRAMEnable) {
         if (g_gbCartData.HasRam()) {
@@ -591,7 +550,7 @@ void mapperMBC5RAM(uint16_t address, uint8_t value)
 }
 
 // MBC5 read RAM
-uint8_t mapperMBC5ReadRAM(uint16_t address)
+uint8_t GB::mapperMBC5ReadRAM(uint16_t address)
 {
 
     if (gbDataMBC5.mapperRAMEnable)
@@ -600,7 +559,7 @@ uint8_t mapperMBC5ReadRAM(uint16_t address)
     return 0xff;
 }
 
-void memoryUpdateMapMBC5()
+void GB::memoryUpdateMapMBC5()
 {
     int tmpAddress = (gbDataMBC5.mapperROMBank << 14) | (gbDataMBC5.mapperROMHighAddress << 22);
 
@@ -618,25 +577,9 @@ void memoryUpdateMapMBC5()
     }
 }
 
-mapperMBC7 gbDataMBC7 = {
-    0, // RAM enable
-    1, // ROM bank
-    0, // RAM bank
-    0, // RAM address
-    0, // chip select
-    0, // ??
-    0, // mapper state
-    0, // buffer for receiving serial data
-    0, // idle state
-    0, // count of bits received
-    0, // command received
-    0, // address received
-    0, // write enable
-    0, // value to return on ram
-};
 
 // MBC7 ROM write registers
-void mapperMBC7ROM(uint16_t address, uint8_t value)
+void GB::mapperMBC7ROM(uint16_t address, uint8_t value)
 {
     int tmpAddress = 0;
 
@@ -679,7 +622,7 @@ void mapperMBC7ROM(uint16_t address, uint8_t value)
 }
 
 // MBC7 read RAM
-uint8_t mapperMBC7ReadRAM(uint16_t address)
+uint8_t GB::mapperMBC7ReadRAM(uint16_t address)
 {
     switch (address & 0xa0f0) {
     case 0xa000:
@@ -707,7 +650,7 @@ uint8_t mapperMBC7ReadRAM(uint16_t address)
 }
 
 // MBC7 RAM write
-void mapperMBC7RAM(uint16_t address, uint8_t value)
+void GB::mapperMBC7RAM(uint16_t address, uint8_t value)
 {
     if (address == 0xa080) {
         // special processing needed
@@ -849,7 +792,7 @@ void mapperMBC7RAM(uint16_t address, uint8_t value)
     }
 }
 
-void memoryUpdateMapMBC7()
+void GB::memoryUpdateMapMBC7()
 {
     int tmpAddress = (gbDataMBC7.mapperROMBank << 14);
 
@@ -860,17 +803,9 @@ void memoryUpdateMapMBC7()
     gbMemoryMap[0x07] = &gbRom[tmpAddress + 0x3000];
 }
 
-mapperHuC1 gbDataHuC1 = {
-    0, // RAM enable
-    1, // ROM bank
-    0, // RAM bank
-    0, // memory model
-    0, // ROM high address
-    0 // RAM address
-};
 
 // HuC1 ROM write registers
-void mapperHuC1ROM(uint16_t address, uint8_t value)
+void GB::mapperHuC1ROM(uint16_t address, uint8_t value)
 {
     int tmpAddress = 0;
 
@@ -925,7 +860,7 @@ void mapperHuC1ROM(uint16_t address, uint8_t value)
 }
 
 // HuC1 RAM write
-void mapperHuC1RAM(uint16_t address, uint8_t value)
+void GB::mapperHuC1RAM(uint16_t address, uint8_t value)
 {
     if (gbDataHuC1.mapperRAMEnable) {
         if (g_gbCartData.HasRam()) {
@@ -935,7 +870,7 @@ void mapperHuC1RAM(uint16_t address, uint8_t value)
     }
 }
 
-void memoryUpdateMapHuC1()
+void GB::memoryUpdateMapHuC1()
 {
     int tmpAddress = gbDataHuC1.mapperROMBank << 14;
 
@@ -954,34 +889,9 @@ void memoryUpdateMapHuC1()
     }
 }
 
-mapperHuC3 gbDataHuC3 = {
-    0, // RAM enable
-    1, // ROM bank
-    0, // RAM bank
-    0, // RAM address
-    0, // Address
-    0, // RAM flag
-    0, // RAM read value
-    0, // Register 1
-    0, // Register 2
-    0, // Register 3
-    0, // Register 4
-    0, // Register 5
-    0, // Register 6
-    0, // Register 7
-    0  // Register 8
-};
 
-mapperHuC3RTC gbRTCHuC3 = {
-    {0}, // lastTime
-    0, // DateTime
-    0, // WritingTime
-    0, // ModeFlag
-    0, // ClockShift
-    { 0 }
-};
 
-void memoryUpdateHuC3Latch() {
+void GB::memoryUpdateHuC3Latch() {
 	uint64_t now = time(NULL);
     uint64_t diff = now - gbRTCHuC3.mapperLastTime;
     unsigned minute = (diff / 60) % 1440;
@@ -990,7 +900,7 @@ void memoryUpdateHuC3Latch() {
     gbRTCHuC3.mapperDateTime = (day << 12) | minute;
 }
 
-void memoryUpdateHuC3Clock() {
+void GB::memoryUpdateHuC3Clock() {
     uint64_t now = time(NULL);
     unsigned minute = (gbRTCHuC3.mapperWritingTime & 0xFFF) % 1440;
     unsigned day = (gbRTCHuC3.mapperWritingTime & 0xFFF000) >> 12;
@@ -999,7 +909,7 @@ void memoryUpdateHuC3Clock() {
 }
 
 // HuC3 ROM write registers
-void mapperHuC3ROM(uint16_t address, uint8_t value)
+void GB::mapperHuC3ROM(uint16_t address, uint8_t value)
 {
     int tmpAddress = 0;
 
@@ -1043,7 +953,7 @@ void mapperHuC3ROM(uint16_t address, uint8_t value)
 }
 
 // HuC3 read RAM
-uint8_t mapperHuC3ReadRAM(uint16_t address)
+uint8_t GB::mapperHuC3ReadRAM(uint16_t address)
 {
     if (gbDataHuC3.mapperRAMFlag > 0x0b && gbDataHuC3.mapperRAMFlag < 0x0e) {
         if (gbDataHuC3.mapperRAMFlag != 0x0c)
@@ -1054,7 +964,7 @@ uint8_t mapperHuC3ReadRAM(uint16_t address)
 }
 
 // HuC3 RAM write
-void mapperHuC3RAM(uint16_t address, uint8_t value)
+void GB::mapperHuC3RAM(uint16_t address, uint8_t value)
 {
     //int* p;
 
@@ -1153,7 +1063,7 @@ void mapperHuC3RAM(uint16_t address, uint8_t value)
     }
 }
 
-void memoryUpdateMapHuC3()
+void GB::memoryUpdateMapHuC3()
 {
     int tmpAddress = gbDataHuC3.mapperROMBank << 14;
 
@@ -1171,55 +1081,8 @@ void memoryUpdateMapHuC3()
     }
 }
 
-// TAMA5 (for Tamagotchi 3 (gb)).
-// Very basic (and ugly :p) support, only rom bank switching is actually working...
-mapperTAMA5 gbDataTAMA5 = {
-    1, // RAM enable
-    1, // ROM bank
-    0, // RAM bank
-    0, // RAM address
-    0, // RAM Byte select
-    0, // mapper command number
-    0, // mapper last command;
-    {
-        0, // commands 0x0
-        0, // commands 0x1
-        0, // commands 0x2
-        0, // commands 0x3
-        0, // commands 0x4
-        0, // commands 0x5
-        0, // commands 0x6
-        0, // commands 0x7
-        0, // commands 0x8
-        0, // commands 0x9
-        0, // commands 0xa
-        0, // commands 0xb
-        0, // commands 0xc
-        0, // commands 0xd
-        0, // commands 0xe
-        0 // commands 0xf
-    },
-    0, // register
-    0, // timer clock latch
-    0, // timer clock register
-    0, // timer seconds
-    0, // timer minutes
-    0, // timer hours
-    0, // timer days
-    0, // timer months
-    0, // timer years
-    0, // timer control
-    0, // timer latched seconds
-    0, // timer latched minutes
-    0, // timer latched hours
-    0, // timer latched days
-    0, // timer latched months
-    0, // timer latched years
-    0, // timer latched control
-    {(time_t)-1} // last time
-};
 
-void memoryUpdateTAMA5Clock()
+void GB::memoryUpdateTAMA5Clock()
 {
     if ((gbDataTAMA5.mapperYears & 3) == 0)
         gbDaysinMonth[1] = 29;
@@ -1275,7 +1138,7 @@ void memoryUpdateTAMA5Clock()
 }
 
 // TAMA5 RAM write
-void mapperTAMA5RAM(uint16_t address, uint8_t value)
+void GB::mapperTAMA5RAM(uint16_t address, uint8_t value)
 {
     if ((address & 0xffff) <= 0xa001) {
         switch (address & 1) {
@@ -1465,12 +1328,12 @@ void mapperTAMA5RAM(uint16_t address, uint8_t value)
 }
 
 // TAMA5 read RAM
-uint8_t mapperTAMA5ReadRAM(uint16_t address)
+uint8_t GB::mapperTAMA5ReadRAM(uint16_t address)
 {
     return gbMemoryMap[address >> 12][address & 0xfff];
 }
 
-void memoryUpdateMapTAMA5()
+void GB::memoryUpdateMapTAMA5()
 {
     int tmpAddress = (gbDataTAMA5.mapperROMBank << 14);
 
@@ -1488,19 +1351,9 @@ void memoryUpdateMapTAMA5()
     }
 }
 
-// MMM01 Used in Momotarou collection (however the rom is corrupted)
-mapperMMM01 gbDataMMM01 = {
-    0, // RAM enable
-    1, // ROM bank
-    0, // RAM bank
-    0, // memory model
-    0, // ROM high address
-    0, // RAM address
-    0 // Rom Bank 0 remapping
-};
 
 // MMM01 ROM write registers
-void mapperMMM01ROM(uint16_t address, uint8_t value)
+void GB::mapperMMM01ROM(uint16_t address, uint8_t value)
 {
     int tmpAddress = 0;
 
@@ -1570,7 +1423,7 @@ void mapperMMM01ROM(uint16_t address, uint8_t value)
 }
 
 // MMM01 RAM write
-void mapperMMM01RAM(uint16_t address, uint8_t value)
+void GB::mapperMMM01RAM(uint16_t address, uint8_t value)
 {
     if (gbDataMMM01.mapperRAMEnable) {
         if (g_gbCartData.HasRam()) {
@@ -1580,7 +1433,7 @@ void mapperMMM01RAM(uint16_t address, uint8_t value)
     }
 }
 
-void memoryUpdateMapMMM01()
+void GB::memoryUpdateMapMMM01()
 {
     // These values are restored verbatim from save states. Normalize the
     // register fields before using them in shifts or host pointer arithmetic,
@@ -1626,7 +1479,7 @@ void memoryUpdateMapMMM01()
 }
 
 // GameGenie ROM write registers
-void mapperGGROM(uint16_t address, uint8_t value)
+void GB::mapperGGROM(uint16_t address, uint8_t value)
 {
     switch (address & 0x6000) {
     case 0x0000: // RAM enable register
@@ -1642,10 +1495,9 @@ void mapperGGROM(uint16_t address, uint8_t value)
     }
 }
 
-// GS3 Used to emulate the GS V3.0 rom bank switching
-mapperGS3 gbDataGS3 = { 1 }; // ROM bank
+ // ROM bank
 
-void mapperGS3ROM(uint16_t address, uint8_t value)
+void GB::mapperGS3ROM(uint16_t address, uint8_t value)
 {
     int tmpAddress = 0;
 
@@ -1674,7 +1526,7 @@ void mapperGS3ROM(uint16_t address, uint8_t value)
     }
 }
 
-void memoryUpdateMapGS3()
+void GB::memoryUpdateMapGS3()
 {
     int tmpAddress = gbDataGS3.mapperROMBank << 13;
 

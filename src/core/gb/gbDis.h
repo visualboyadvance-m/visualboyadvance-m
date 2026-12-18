@@ -1,8 +1,9 @@
 #ifndef VBAM_CORE_GB_GBDIS_H_
 #define VBAM_CORE_GB_GBDIS_H_
 
-#include <cstdint>
+// The Game Boy core is the GB class.
+#include "core/gb/gb.h"
 
-int gbDis(char* buffer, int buflen, uint16_t address);
+#include <cstdint>
 
 #endif  // VBAM_CORE_GB_GBDIS_H_

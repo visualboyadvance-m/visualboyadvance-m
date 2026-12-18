@@ -70,6 +70,9 @@
 #include "core/gba/internal/linkButtonsInternal.h"
 #include "core/gba/linkUpnp.h"
 
+GB& CurrentGB();
+GBA& CurrentGBA();
+
 using namespace link_buttons;
 
 // ---- What the core asks of its frontend ------------------------------------
@@ -153,6 +156,18 @@ namespace {
 HelperHost g_host_instance;
 const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
 }  // namespace
+
+GB& CurrentGB()
+{
+    static GB* gb = new GB(&g_host_instance);
+    return *gb;
+}
+
+GBA& CurrentGBA()
+{
+    static GBA* gba = new GBA(&g_host_instance);
+    return *gba;
+}
 
 
 namespace {
@@ -248,16 +263,16 @@ bool LoadGame(const Args& a, std::string& error)
         systemGbPalette[3] = 0x0000;
         for (int i = 4; i < 24; i++)
             systemGbPalette[i] = systemGbPalette[i & 3];
-        if (!gbLoadRom(a.rom)) {
+        if (!CurrentGB().gbLoadRom(a.rom)) {
             error = std::string("cannot load ") + a.rom;
             return false;
         }
         if (a.patch)
-            gbApplyPatch(a.patch);
-        gbGetHardwareType();
-        gbCPUInit(nullptr, false);
+            CurrentGB().gbApplyPatch(a.patch);
+        CurrentGB().gbGetHardwareType();
+        CurrentGB().gbCPUInit(nullptr, false);
         soundInit();
-        gbReset();
+        CurrentGB().gbReset();
     } else if (type == IMAGE_GBA) {
         coreOptions.skipBios = true;
         const int size = CPULoadRom(a.rom);
@@ -291,9 +306,9 @@ void RunFrame()
     const int before = g_frames;
     if (g_gb) {
         for (int i = 0; i < 4 && g_frames == before; i++)
-            GBSystem.emuMain(70224);
+            CurrentGB().emuMain(70224);
     } else {
-        GBASystem.emuMain(280896);
+        CurrentGBA().emuMain(280896);
     }
     CheckLinkConnection();
 }
@@ -306,7 +321,7 @@ void CopyScreen(std::vector<uint16_t>& out)
         return;
     for (int y = 0; y < g_height; y++) {
         const uint16_t* src = g_gb
-            ? (const uint16_t*)g_pix + (gbBorderLineSkip + 2) * (y + gbBorderRowSkip + 1) + gbBorderColumnSkip
+            ? (const uint16_t*)g_pix + (CurrentGB().gbBorderLineSkip + 2) * (y + CurrentGB().gbBorderRowSkip + 1) + CurrentGB().gbBorderColumnSkip
             : (const uint16_t*)g_pix + 242 * (y + 1);
         memcpy(&out[(size_t)y * g_width], src, 2 * (size_t)g_width);
     }
@@ -317,17 +332,17 @@ const uint8_t* MemoryAt(uint32_t address, int length)
     if (g_gb) {
         const uint32_t bank = address >> 16, a = address & 0xffff;
         if (a >= 0xff80 && a + length <= 0xffff)
-            return gbMemory ? gbMemory + a : nullptr;
+            return CurrentGB().gbMemory ? CurrentGB().gbMemory + a : nullptr;
         if (a >= 0xa000 && a + length <= 0xc000) {
             const size_t at = (size_t)bank * 0x2000 + (a - 0xa000);
-            return gbRam && at + length <= g_gbCartData.ram_size() ? gbRam + at : nullptr;
+            return CurrentGB().gbRam && at + length <= CurrentGB().g_gbCartData.ram_size() ? CurrentGB().gbRam + at : nullptr;
         }
         if (a >= 0xc000 && a + length <= 0xd000)
-            return gbMemory ? gbMemory + a : nullptr;
+            return CurrentGB().gbMemory ? CurrentGB().gbMemory + a : nullptr;
         if (a >= 0xd000 && a + length <= 0xe000) {
-            if (gbWram)
-                return gbWram + bank * 0x1000 + (a - 0xd000);
-            return (bank == 1 && gbMemory) ? gbMemory + a : nullptr;
+            if (CurrentGB().gbWram)
+                return CurrentGB().gbWram + bank * 0x1000 + (a - 0xd000);
+            return (bank == 1 && CurrentGB().gbMemory) ? CurrentGB().gbMemory + a : nullptr;
         }
         return nullptr;
     }
@@ -569,7 +584,7 @@ int main(int argc, char** argv)
 
     if (sample_rate >= 8000 && sample_rate <= 192000) {
         if (g_gb)
-            gbSoundSetSampleRate((long)sample_rate);
+            CurrentGB().gbSoundSetSampleRate((long)sample_rate);
         else
             soundSetSampleRate((long)sample_rate);
     }
@@ -581,7 +596,7 @@ int main(int argc, char** argv)
     }
     if (g_gb) {
         gbInitLink();
-        gbSerialFunction = gbStartLink;
+        CurrentGB().gbSerialFunction = gbStartLink;
     }
     {
         const auto remote = socket.getRemoteAddress();

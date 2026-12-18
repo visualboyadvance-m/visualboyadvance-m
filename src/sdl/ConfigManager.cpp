@@ -62,6 +62,7 @@
 #include "core/gba/gbaSound.h"
 #include "sdl/filters.h"
 #include "sdl/iniparser.h"
+#include "core/gb/gb.h"
 
 namespace {
 
@@ -334,7 +335,7 @@ void LoadConfig()
 	gbEmulatorType = ReadPref("emulatorType", 0);
 	gbFrameSkip = ReadPref("gbFrameSkip", 0);
 	gbPaletteOption = ReadPref("gbPaletteOption", 0);
-	gbSoundSetDeclicking(ReadPref("gbSoundDeclicking", 1));
+	CurrentGB().gbSoundSetDeclicking(ReadPref("gbSoundDeclicking", 1));
 	gb_effects_config.echo = (float)ReadPref("gbSoundEffectsEcho", 20) / 100.0f;
 	gb_effects_config.enabled = ReadPref("gbSoundEffectsEnabled", 0);
 	gb_effects_config.stereo = (float)ReadPref("gbSoundEffectsStereo", 15) / 100.0f;

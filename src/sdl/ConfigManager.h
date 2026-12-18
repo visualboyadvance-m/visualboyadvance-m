@@ -5,6 +5,12 @@
 
 #include "core/base/system.h"
 
+// The emulator objects the game runs in, made on first use (SDL.cpp).
+class GB;
+class GBA;
+GB& CurrentGB();
+GBA& CurrentGBA();
+
 extern const char *biosFileNameGB;
 extern const char *biosFileNameGBA;
 extern const char *biosFileNameGBC;

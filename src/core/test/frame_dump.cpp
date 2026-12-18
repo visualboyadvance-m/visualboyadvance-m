@@ -52,6 +52,9 @@
 #include "core/gba/gbaSound.h"
 #include "components/filters_agb/filters_agb.h"
 
+GB& CurrentGB();
+GBA& CurrentGBA();
+
 static uint32_t g_joy_mask = 0;
 struct CoreOptions coreOptions;
 
@@ -101,6 +104,18 @@ namespace {
 TestHost g_host_instance;
 const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
 }  // namespace
+
+GB& CurrentGB()
+{
+    static GB* gb = new GB(&g_host_instance);
+    return *gb;
+}
+
+GBA& CurrentGBA()
+{
+    static GBA* gba = new GBA(&g_host_instance);
+    return *gba;
+}
 
 void (*dbgOutput)(const char* s, uint32_t addr);
 void (*dbgSignal)(int sig, int number);
@@ -163,12 +178,12 @@ static uint32_t pattern_keys(int frame) {
 static void emulate_frame() {
     g_joy_mask = pattern_keys(g_frame_no++);
     if (!g_is_gb) {
-        GBASystem.emuMain(kGbaTicksPerFrame);
+        CurrentGBA().emuMain(kGbaTicksPerFrame);
         return;
     }
     const int before = g_frames_done;
     for (int i = 0; i < 4 && g_frames_done == before; ++i)
-        GBSystem.emuMain(kGbTicksPerFrame);
+        CurrentGB().emuMain(kGbTicksPerFrame);
 }
 
 // ---- PNG output (1:1, so a dump can be compared pixel for pixel) -----------
@@ -253,7 +268,7 @@ static void usage() {
 static std::vector<char> write_state() {
     std::vector<char> buf(4 * 1024 * 1024);
     long size = 0;
-    const EmulatedSystem& sys = g_is_gb ? GBSystem : GBASystem;
+    Emulator& sys = g_is_gb ? static_cast<Emulator&>(CurrentGB()) : CurrentGBA();
     if (!sys.emuWriteMemState(buf.data(), (int)buf.size(), size)) {
         fprintf(stderr, "frame_dump: cannot write a state\n");
         exit(2);
@@ -280,7 +295,7 @@ static std::vector<char> write_state() {
 }
 
 static void read_state(std::vector<char>& packed) {
-    const EmulatedSystem& sys = g_is_gb ? GBSystem : GBASystem;
+    Emulator& sys = g_is_gb ? static_cast<Emulator&>(CurrentGB()) : CurrentGBA();
     if (!sys.emuReadMemState(packed.data(), (int)packed.size())) {
         fprintf(stderr, "frame_dump: cannot read a state back\n");
         exit(2);
@@ -305,7 +320,7 @@ static int run_state_check(int frames, int k) {
     while (checked < frames) {
         std::vector<char> saved(4 * 1024 * 1024);
         long size = 0;
-        const EmulatedSystem& sys = g_is_gb ? GBSystem : GBASystem;
+        Emulator& sys = g_is_gb ? static_cast<Emulator&>(CurrentGB()) : CurrentGBA();
         if (!sys.emuWriteMemState(saved.data(), (int)saved.size(), size)) {
             fprintf(stderr, "frame_dump: cannot write a state\n");
             return 2;
@@ -466,16 +481,16 @@ int main(int argc, char** argv) {
         systemGbPalette[3] = 0x0000;
         for (int i = 4; i < 24; ++i)
             systemGbPalette[i] = systemGbPalette[i & 3];
-        if (!gbLoadRom(rom_path)) {
+        if (!CurrentGB().gbLoadRom(rom_path)) {
             fprintf(stderr, "frame_dump: gbLoadRom failed\n");
             return 2;
         }
-        gbGetHardwareType();
-        gbCPUInit(nullptr, false);
+        CurrentGB().gbGetHardwareType();
+        CurrentGB().gbCPUInit(nullptr, false);
         soundInit();
-        gbReset();
+        CurrentGB().gbReset();
         emulating = 1;
-        fprintf(stderr, "frame_dump: Game Boy ROM, hardware type %d\n", gbHardware);
+        fprintf(stderr, "frame_dump: Game Boy ROM, hardware type %d\n", CurrentGB().gbHardware);
     } else {
         FILE* rf = fopen(rom_path, "rb");
         if (!rf) { fprintf(stderr, "frame_dump: cannot open %s\n", rom_path); return 2; }

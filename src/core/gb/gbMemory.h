@@ -153,58 +153,6 @@ struct mapperGS3 {
     int mapperROMBank;
 };
 
-extern mapperMBC1 gbDataMBC1;
-extern mapperMBC2 gbDataMBC2;
-extern mapperMBC3 gbDataMBC3;
-extern mapperMBC5 gbDataMBC5;
-extern mapperMBC7 gbDataMBC7;
-extern mapperHuC1 gbDataHuC1;
-extern mapperHuC3 gbDataHuC3;
-extern mapperHuC3RTC gbRTCHuC3;
-extern mapperTAMA5 gbDataTAMA5;
-extern mapperMMM01 gbDataMMM01;
-extern mapperGS3 gbDataGS3;
-
-void mapperMBC1ROM(uint16_t, uint8_t);
-void mapperMBC1RAM(uint16_t, uint8_t);
-uint8_t mapperMBC1ReadRAM(uint16_t);
-void mapperMBC2ROM(uint16_t, uint8_t);
-void mapperMBC2RAM(uint16_t, uint8_t);
-uint8_t mapperMBC2ReadRAM(uint16_t);
-void mapperMBC3ROM(uint16_t, uint8_t);
-void mapperMBC3RAM(uint16_t, uint8_t);
-uint8_t mapperMBC3ReadRAM(uint16_t);
-void mapperMBC5ROM(uint16_t, uint8_t);
-void mapperMBC5RAM(uint16_t, uint8_t);
-uint8_t mapperMBC5ReadRAM(uint16_t);
-void mapperMBC7ROM(uint16_t, uint8_t);
-void mapperMBC7RAM(uint16_t, uint8_t);
-uint8_t mapperMBC7ReadRAM(uint16_t);
-void mapperHuC1ROM(uint16_t, uint8_t);
-void mapperHuC1RAM(uint16_t, uint8_t);
-void mapperHuC3ROM(uint16_t, uint8_t);
-void mapperHuC3RAM(uint16_t, uint8_t);
-uint8_t mapperHuC3ReadRAM(uint16_t);
-void mapperTAMA5RAM(uint16_t, uint8_t);
-uint8_t mapperTAMA5ReadRAM(uint16_t);
-void memoryUpdateTAMA5Clock();
-void mapperMMM01ROM(uint16_t, uint8_t);
-void mapperMMM01RAM(uint16_t, uint8_t);
-void mapperGGROM(uint16_t, uint8_t);
-void mapperGS3ROM(uint16_t, uint8_t);
-
-extern void memoryUpdateMapMBC1();
-extern bool gbIsMBC1Multicart();
-extern void memoryUpdateMapMBC2();
-extern void memoryUpdateMapMBC3();
-extern void memoryUpdateMapMBC5();
-extern void memoryUpdateMapMBC7();
-extern void memoryUpdateMapHuC1();
-extern void memoryUpdateMapHuC3();
-extern void memoryUpdateMapTAMA5();
-extern void memoryUpdateMapMMM01();
-extern void memoryUpdateMapGS3();
-
 #define MBC3_RTC_DATA_SIZE  sizeof(int) * 10 + sizeof(uint64_t)
 
 #define TAMA5_RTC_DATA_SIZE sizeof(int) * 14 + sizeof(uint64_t)

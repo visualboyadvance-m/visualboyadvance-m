@@ -63,8 +63,9 @@ namespace link_buttons {
 std::string GameId()
 {
     // One game is loaded at a time, of either console.
-    if (gbRom)
-        return "GB " + std::string((const char*)gbRom + 0x134, 16);
+    GB* gb = gbCurrent();
+    if (gb && gb->gbRom)
+        return "GB " + std::string((const char*)gb->gbRom + 0x134, 16);
     if (g_rom)
         return "GBA " + std::string((const char*)g_rom + 0xa0, 16);
     return std::string();
@@ -72,8 +73,9 @@ std::string GameId()
 
 std::vector<uint8_t> GetBattery()
 {
-    if (gbRom)
-        return gbGetBattery();
+    GB* gb = gbCurrent();
+    if (gb && gb->gbRom)
+        return gb->gbGetBattery();
     if (!g_rom)
         return {};
     const int type = coreOptions.saveType;
@@ -96,8 +98,9 @@ std::vector<uint8_t> GetBattery()
 
 bool SetBattery(const std::vector<uint8_t>& battery, bool in_use)
 {
-    if (gbRom)
-        return gbSetBattery(battery);
+    GB* gb = gbCurrent();
+    if (gb && gb->gbRom)
+        return gb->gbSetBattery(battery);
     if (!g_rom)
         return false;
     // The size says what kind of memory it is, as it does for a battery file.
@@ -360,6 +363,9 @@ void ClientDraw(bool gb)
 {
     if (!g_pix || client.shown.empty())
         return;
+    GB* gbo = gbCurrent();
+    if (gb && !gbo)
+        return;
     const int screen_w = gb ? 160 : 240;
     const int screen_h = gb ? 144 : 160;
     const int w = client.width < screen_w ? client.width : screen_w;
@@ -374,7 +380,7 @@ void ClientDraw(bool gb)
         switch (systemColorDepth) {
         case 8: {
             uint8_t* dest = gb
-                ? g_pix + (gbBorderLineSkip + 4) * (line + gbBorderRowSkip + 1) + gbBorderColumnSkip
+                ? g_pix + (gbo->gbBorderLineSkip + 4) * (line + gbo->gbBorderRowSkip + 1) + gbo->gbBorderColumnSkip
                 : g_pix + 244 * (line + 1);
             dest += dst_x;
             for (int x = 0; x < w; x++)
@@ -382,7 +388,7 @@ void ClientDraw(bool gb)
         } break;
         case 16: {
             uint16_t* dest = gb
-                ? (uint16_t*)g_pix + (gbBorderLineSkip + 2) * (line + gbBorderRowSkip + 1) + gbBorderColumnSkip
+                ? (uint16_t*)g_pix + (gbo->gbBorderLineSkip + 2) * (line + gbo->gbBorderRowSkip + 1) + gbo->gbBorderColumnSkip
                 : (uint16_t*)g_pix + 242 * (line + 1);
             dest += dst_x;
             for (int x = 0; x < w; x++)
@@ -390,7 +396,7 @@ void ClientDraw(bool gb)
         } break;
         case 24: {
             uint8_t* dest = gb
-                ? g_pix + (gbBorderLineSkip * 3) * (line + gbBorderRowSkip + 1) + gbBorderColumnSkip * 3
+                ? g_pix + (gbo->gbBorderLineSkip * 3) * (line + gbo->gbBorderRowSkip + 1) + gbo->gbBorderColumnSkip * 3
                 : g_pix + (240 * 3) * (line + 1);
             dest += 3 * dst_x;
             for (int x = 0; x < w; x++) {
@@ -402,7 +408,7 @@ void ClientDraw(bool gb)
         } break;
         case 32: {
             uint32_t* dest = gb
-                ? (uint32_t*)g_pix + (gbBorderLineSkip + 1) * (line + gbBorderRowSkip + 1) + gbBorderColumnSkip
+                ? (uint32_t*)g_pix + (gbo->gbBorderLineSkip + 1) * (line + gbo->gbBorderRowSkip + 1) + gbo->gbBorderColumnSkip
                 : (uint32_t*)g_pix + 241 * (line + 1);
             dest += dst_x;
             for (int x = 0; x < w; x++)
@@ -892,10 +898,11 @@ void LinkButtonsClientRestartGame()
         return;
     // A reset forgets that there is a save to write.
     const int save_counter = systemSaveUpdateCounter;
-    if (gbRom)
-        GBSystem.emuReset();
+    GB* gb = gbCurrent();
+    if (gb && gb->gbRom)
+        gb->emuReset();
     else
-        GBASystem.emuReset();
+        CPUReset();
     systemSaveUpdateCounter = save_counter;
     systemScreenMessage(_("The game restarted with the save from the link."));
 }

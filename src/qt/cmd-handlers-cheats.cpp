@@ -142,7 +142,7 @@ MASKED_HANDLER(ImportGamesharkCodeFile, CMDEN_GB | CMDEN_GBA) {
     if (panel->game_type() == IMAGE_GB)
         // FIXME: this routine will not work on big-endian systems if the
         // underlying file format is little-endian (fix in gb/gbCheats.cpp)
-        res = gbCheatReadGSCodeFile(vbam::ToPath(fn).c_str());
+        res = CurrentGB().gbCheatReadGSCodeFile(vbam::ToPath(fn).c_str());
     else {
         // need to select game first
         QFile f(fn);
@@ -265,7 +265,7 @@ MASKED_HANDLER(ImportGamesharkActionReplaySnapshot, CMDEN_GB | CMDEN_GBA) {
         bool res;
 
         if (panel->game_type() == IMAGE_GB)
-            res = gbReadGSASnapshot(vbam::ToPath(fn).c_str());
+            res = CurrentGB().gbReadGSASnapshot(vbam::ToPath(fn).c_str());
         else {
             const bool gsv = fn.endsWith(".gsv", Qt::CaseInsensitive);
 

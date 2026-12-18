@@ -27,6 +27,7 @@
 #include "qt/game-area.h"
 #include "qt/log.h"
 #include "qt/main-window.h"
+#include "core/gb/gb.h"
 
 namespace dialogs {
 
@@ -149,10 +150,10 @@ void CheatList::Reload() {
 void CheatList::Reload(int start) {
     reloading_ = true;
     if (isgb_) {
-        list_->setRowCount(gbCheatNumber);
-        for (int i = start; i < gbCheatNumber; i++) {
-            AddRow(i, QString::fromLatin1(gbCheatList[i].cheatCode),
-                   QString::fromUtf8(gbCheatList[i].cheatDesc), gbCheatList[i].enabled);
+        list_->setRowCount(CurrentGB().gbCheatNumber);
+        for (int i = start; i < CurrentGB().gbCheatNumber; i++) {
+            AddRow(i, QString::fromLatin1(CurrentGB().gbCheatList[i].cheatCode),
+                   QString::fromUtf8(CurrentGB().gbCheatList[i].cheatDesc), CurrentGB().gbCheatList[i].enabled);
         }
     } else {
         list_->setRowCount(cheatsNumber);
@@ -234,9 +235,9 @@ void CheatList::AddCheat(bool isgb, int type, const QString& desc, const QString
 
         if (isgb) {
             if (!type)
-                gbAddGsCheat(tok.toUtf8().constData(), desc8.constData());
+                CurrentGB().gbAddGsCheat(tok.toUtf8().constData(), desc8.constData());
             else
-                gbAddGgCheat(tok.toUtf8().constData(), desc8.constData());
+                CurrentGB().gbAddGgCheat(tok.toUtf8().constData(), desc8.constData());
         } else {
             // Flashcart CHT format
             if (tok.contains('=')) {
@@ -291,7 +292,7 @@ void CheatList::OnOpen() {
     cheatfn_ = path;
 
     if (isgb_) {
-        gbCheatsLoadCheatList(vbam::ToPath(cheatfn_).c_str());
+        CurrentGB().gbCheatsLoadCheatList(vbam::ToPath(cheatfn_).c_str());
     } else {
         if (cheatfn_.endsWith(".clt", Qt::CaseInsensitive)) {
             if (cheatsLoadCheatList(vbam::ToPath(cheatfn_).c_str())) {
@@ -321,7 +322,7 @@ void CheatList::OnSave() {
 
     // note that there is no way to test for succes of save
     if (isgb_)
-        gbCheatsSaveCheatList(vbam::ToPath(cheatfn_).c_str());
+        CurrentGB().gbCheatsSaveCheatList(vbam::ToPath(cheatfn_).c_str());
     else
         cheatsSaveCheatList(vbam::ToPath(cheatfn_).c_str());
 
@@ -332,7 +333,7 @@ void CheatList::OnSave() {
 }
 
 void CheatList::OnAdd() {
-    const int ncheats = isgb_ ? gbCheatNumber : cheatsNumber;
+    const int ncheats = isgb_ ? CurrentGB().gbCheatNumber : cheatsNumber;
     CheatEdit* dlg = edit_dialog();
     dlg->SetIsGb(isgb_);
     dlg->SetDescription(QString());
@@ -359,7 +360,7 @@ void CheatList::OnRemove() {
         reloading_ = false;
 
         if (isgb_)
-            gbCheatRemove(i);
+            CurrentGB().gbCheatRemove(i);
         else {
             if (!asked) {
                 asked = true;
@@ -375,9 +376,9 @@ void CheatList::OnRemove() {
 
 void CheatList::OnClear() {
     if (isgb_) {
-        if (gbCheatNumber) {
+        if (CurrentGB().gbCheatNumber) {
             *dirty_ = true;
-            gbCheatRemoveAll();
+            CurrentGB().gbCheatRemoveAll();
         }
     } else {
         if (cheatsNumber) {
@@ -398,18 +399,18 @@ void CheatList::OnToggleAll() {
 
     if (isgb_) {
         int i;
-        for (i = 0; i < gbCheatNumber; i++)
-            if (!gbCheatList[i].enabled)
+        for (i = 0; i < CurrentGB().gbCheatNumber; i++)
+            if (!CurrentGB().gbCheatList[i].enabled)
                 break;
 
-        if (i < gbCheatNumber)
-            for (; i < gbCheatNumber; i++) {
-                gbCheatEnable(i);
+        if (i < CurrentGB().gbCheatNumber)
+            for (; i < CurrentGB().gbCheatNumber; i++) {
+                CurrentGB().gbCheatEnable(i);
                 list_->item(i, kColCode)->setCheckState(Qt::Checked);
             }
         else
-            for (i = 0; i < gbCheatNumber; i++) {
-                gbCheatDisable(i);
+            for (i = 0; i < CurrentGB().gbCheatNumber; i++) {
+                CurrentGB().gbCheatDisable(i);
                 list_->item(i, kColCode)->setCheckState(Qt::Unchecked);
             }
     } else {
@@ -441,13 +442,13 @@ void CheatList::OnItemChanged(QTableWidgetItem* item) {
     const bool checked = item->checkState() == Qt::Checked;
 
     if (isgb_) {
-        if (ch >= gbCheatNumber)
+        if (ch >= CurrentGB().gbCheatNumber)
             return;
-        if (checked && !gbCheatList[ch].enabled) {
-            gbCheatEnable(ch);
+        if (checked && !CurrentGB().gbCheatList[ch].enabled) {
+            CurrentGB().gbCheatEnable(ch);
             *dirty_ = true;
-        } else if (!checked && gbCheatList[ch].enabled) {
-            gbCheatDisable(ch);
+        } else if (!checked && CurrentGB().gbCheatList[ch].enabled) {
+            CurrentGB().gbCheatDisable(ch);
             *dirty_ = true;
         }
     } else {
@@ -475,11 +476,11 @@ void CheatList::EditCheat(int id) {
     int otype;
 
     if (isgb_) {
-        if (id >= gbCheatNumber)
+        if (id >= CurrentGB().gbCheatNumber)
             return;
-        ochecked = gbCheatList[id].enabled;
-        ocode = QString::fromLatin1(gbCheatList[id].cheatCode);
-        odesc = QString::fromUtf8(gbCheatList[id].cheatDesc);
+        ochecked = CurrentGB().gbCheatList[id].enabled;
+        ocode = QString::fromLatin1(CurrentGB().gbCheatList[id].cheatCode);
+        odesc = QString::fromUtf8(CurrentGB().gbCheatList[id].cheatDesc);
         otype = ocode.contains('-') ? 1 : 0;
     } else {
         if (id >= cheatsNumber)
@@ -513,7 +514,7 @@ void CheatList::EditCheat(int id) {
         // vba core certainly doesn't make this easy: there is no "change"
         // function, so the only way to retain the old order is to delete this
         // and all subsequent items, and then re-add them.
-        const int ncodes = isgb_ ? gbCheatNumber : cheatsNumber;
+        const int ncodes = isgb_ ? CurrentGB().gbCheatNumber : cheatsNumber;
 
         if (ncodes > id + 1) {
             std::vector<QString> codes(ncodes - id - 1);
@@ -522,11 +523,11 @@ void CheatList::EditCheat(int id) {
             std::vector<bool> v3(ncodes - id - 1);
 
             for (int i = id + 1; i < ncodes; i++) {
-                codes[i - id - 1] = QString::fromLatin1(isgb_ ? gbCheatList[i].cheatCode
+                codes[i - id - 1] = QString::fromLatin1(isgb_ ? CurrentGB().gbCheatList[i].cheatCode
                                                               : cheatsList[i].codestring);
                 descs[i - id - 1] =
-                    QString::fromUtf8(isgb_ ? gbCheatList[i].cheatDesc : cheatsList[i].desc);
-                checked[i - id - 1] = isgb_ ? gbCheatList[i].enabled : cheatsList[i].enabled;
+                    QString::fromUtf8(isgb_ ? CurrentGB().gbCheatList[i].cheatDesc : cheatsList[i].desc);
+                checked[i - id - 1] = isgb_ ? CurrentGB().gbCheatList[i].enabled : cheatsList[i].enabled;
                 v3[i - id - 1] = isgb_ ? false : cheatsList[i].code == 257;
             }
 
@@ -535,7 +536,7 @@ void CheatList::EditCheat(int id) {
                 list_->removeRow(i);
 
                 if (isgb_)
-                    gbCheatRemove(i);
+                    CurrentGB().gbCheatRemove(i);
                 else
                     cheatsDelete(i, cheatsList[i].enabled);
             }
@@ -545,7 +546,7 @@ void CheatList::EditCheat(int id) {
 
             if (!ochecked) {
                 if (isgb_)
-                    gbCheatDisable(id);
+                    CurrentGB().gbCheatDisable(id);
                 else
                     cheatsDisable(id);
             }
@@ -573,7 +574,7 @@ void CheatList::EditCheat(int id) {
 
                 if (!checked[i - id - 1]) {
                     if (isgb_)
-                        gbCheatDisable(i);
+                        CurrentGB().gbCheatDisable(i);
                     else
                         cheatsDisable(i);
                 }
@@ -584,7 +585,7 @@ void CheatList::EditCheat(int id) {
             reloading_ = false;
 
             if (isgb_)
-                gbCheatRemove(id);
+                CurrentGB().gbCheatRemove(id);
             else
                 cheatsDelete(id, cheatsList[id].enabled);
 
@@ -592,7 +593,7 @@ void CheatList::EditCheat(int id) {
 
             if (!ochecked) {
                 if (isgb_)
-                    gbCheatDisable(id);
+                    CurrentGB().gbCheatDisable(id);
                 else
                     cheatsDisable(id);
             }
@@ -603,12 +604,12 @@ void CheatList::EditCheat(int id) {
     } else if (ce_desc != odesc) {
         *dirty_ = true;
         if (isgb_)
-            SetDescField(gbCheatList[id].cheatDesc, sizeof(gbCheatList[0].cheatDesc), ce_desc);
+            SetDescField(CurrentGB().gbCheatList[id].cheatDesc, sizeof(CurrentGB().gbCheatList[0].cheatDesc), ce_desc);
         else
             SetDescField(cheatsList[id].desc, sizeof(cheatsList[0].desc), ce_desc);
 
         reloading_ = true;
-        list_->item(id, kColDesc)->setText(QString::fromUtf8(isgb_ ? gbCheatList[id].cheatDesc
+        list_->item(id, kColDesc)->setText(QString::fromUtf8(isgb_ ? CurrentGB().gbCheatList[id].cheatDesc
                                                                     : cheatsList[id].desc));
         reloading_ = false;
     }

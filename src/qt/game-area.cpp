@@ -127,9 +127,9 @@ QString GetCurrentSystemName(IMAGE_TYPE game_type) {
         return QStringLiteral("GameBoy Advance");
 
     if (game_type == IMAGE_GB) {
-        if (gbCgbMode)
+        if (CurrentGB().gbCgbMode)
             return QStringLiteral("GameBoy Color");
-        if (gbSgbMode)
+        if (CurrentGB().gbSgbMode)
             return QStringLiteral("Super GameBoy");
         return QStringLiteral("GameBoy");
     }
@@ -249,10 +249,10 @@ GameArea::GameArea(QWidget* parent) : QWidget(parent) {
         std::vector<config::OptionID>{config::OptionID::kGBPalette0, config::OptionID::kGBPalette1,
                                       config::OptionID::kGBPalette2,
                                       config::OptionID::kPrefGBPaletteOption},
-        [](config::Option*) { gbResetPalette(); });
+        [](config::Option*) { CurrentGB().gbResetPalette(); });
     gb_declick_observer_ = std::make_unique<config::OptionsObserver>(
         config::OptionID::kSoundGBDeclicking,
-        [](config::Option* option) { gbSoundSetDeclicking(option->GetBool()); });
+        [](config::Option* option) { CurrentGB().gbSoundSetDeclicking(option->GetBool()); });
     lcd_filters_observer_ = std::make_unique<config::OptionsObserver>(
         std::vector<config::OptionID>{
             config::OptionID::kGBLCDFilter, config::OptionID::kGBADarken,
@@ -423,19 +423,19 @@ void GameArea::LoadGame(const QString& load_path)
     loaded_patch_path = loadpatch ? pfn : QString();
 
     if (t == IMAGE_GB) {
-        if (!gbLoadRom(fn)) {
+        if (!CurrentGB().gbLoadRom(fn)) {
             QMessageBox::critical(parentWidget(), TR("Problem loading file"),
                                   TR("Unable to load Game Boy ROM %1").arg(name));
             return;
         }
 
         if (loadpatch) {
-            gbApplyPatch(vbam::ToPath(pfn).c_str());
+            CurrentGB().gbApplyPatch(vbam::ToPath(pfn).c_str());
         }
 
         // Apply overrides.
         QSettings* cfg = vbamApp().gb_overrides();
-        const QString title = QString::fromStdString(g_gbCartData.title());
+        const QString title = QString::fromStdString(CurrentGB().g_gbCartData.title());
         if (cfg && !title.isEmpty() && cfg->childGroups().contains(title)) {
             cfg->beginGroup(title);
             coreOptions.gbPrinterEnabled =
@@ -455,10 +455,10 @@ void GameArea::LoadGame(const QString& load_path)
             soundInit();
         }
         soundSetEnable(gopts.sound_en);
-        gbSoundSetSampleRate(GetSampleRate());
+        CurrentGB().gbSoundSetSampleRate(GetSampleRate());
         // this **MUST** be called **AFTER** setting sample rate because the core calls soundInit()
         soundSetThrottle(coreOptions.throttle);
-        gbGetHardwareType();
+        CurrentGB().gbGetHardwareType();
 
         // Disable bios loading when using colorizer hack.
         if (OPTION(kPrefUseBiosGB) && OPTION(kGBColorizerHack)) {
@@ -467,17 +467,17 @@ void GameArea::LoadGame(const QString& load_path)
         }
 
         // Set up the core for the colorizer hack.
-        setColorizerHack(OPTION(kGBColorizerHack));
+        CurrentGB().setColorizerHack(OPTION(kGBColorizerHack));
 
         // Load BIOS for the actual system being emulated
         // gbHardware: 1=GB, 2=GBC, 4=SGB/SGB2, 8=GBA
         bool use_bios = false;
         QString bios_file;
 
-        if (gbHardware == 2) {
+        if (CurrentGB().gbHardware == 2) {
             use_bios = OPTION(kPrefUseBiosGBC).Get();
             bios_file = OPTION(kGBGBCBiosFile).Get();
-        } else if (gbHardware == 1) {
+        } else if (CurrentGB().gbHardware == 1) {
             use_bios = OPTION(kPrefUseBiosGB).Get();
             bios_file = OPTION(kGBBiosFile).Get();
         }
@@ -486,26 +486,26 @@ void GameArea::LoadGame(const QString& load_path)
         // URIs; resolve them to a real local file the stdio loader can open.
         bios_file = VbamResolveAndroidContentUri(bios_file);
 
-        gbCPUInit(vbam::ToPath(bios_file).c_str(), use_bios);
+        CurrentGB().gbCPUInit(vbam::ToPath(bios_file).c_str(), use_bios);
 
         if (use_bios && !coreOptions.useBios) {
             vbam::LogError(TR("Could not load BIOS %1").arg(bios_file));
         }
 
-        gbReset();
+        CurrentGB().gbReset();
 
         if (OPTION(kPrefBorderOn)) {
-            basic_width = gbBorderLineSkip = SGBWidth;
+            basic_width = CurrentGB().gbBorderLineSkip = SGBWidth;
             basic_height = SGBHeight;
-            gbBorderColumnSkip = (SGBWidth - GBWidth) / 2;
-            gbBorderRowSkip = (SGBHeight - GBHeight) / 2;
+            CurrentGB().gbBorderColumnSkip = (SGBWidth - GBWidth) / 2;
+            CurrentGB().gbBorderRowSkip = (SGBHeight - GBHeight) / 2;
         } else {
-            basic_width = gbBorderLineSkip = GBWidth;
+            basic_width = CurrentGB().gbBorderLineSkip = GBWidth;
             basic_height = GBHeight;
-            gbBorderColumnSkip = gbBorderRowSkip = 0;
+            CurrentGB().gbBorderColumnSkip = CurrentGB().gbBorderRowSkip = 0;
         }
 
-        emusys = &GBSystem;
+        emusys = &CurrentGB();
     } else /* if(t == IMAGE_GBA) */
     {
         if (!(rom_size = CPULoadRom(fn))) {
@@ -604,7 +604,7 @@ void GameArea::LoadGame(const QString& load_path)
         CPUReset();
         basic_width = GBAWidth;
         basic_height = GBAHeight;
-        emusys = &GBASystem;
+        emusys = &CurrentGBA();
     }
 
     // Set sound volume. The --mute command-line switch forces silence for the
@@ -629,7 +629,7 @@ void GameArea::LoadGame(const QString& load_path)
     mf->cmd_enable |= loaded == IMAGE_GB ? CMDEN_GB : (CMDEN_GBA | CMDEN_NGDB_GBA);
     mf->enable_menus();
 #ifndef NO_LINK
-    gbSerialFunction = gbStartLink;
+    CurrentGB().gbSerialFunction = gbStartLink;
 
     // The effective link protocol depends on the ROM class (GB serial vs GBA
     // cable). If a local (IPC) link is attached in the wrong mode, re-attach in
@@ -665,14 +665,14 @@ void GameArea::LoadGame(const QString& load_path)
         }
     }
 #else
-    gbSerialFunction = nullptr;
+    CurrentGB().gbSerialFunction = nullptr;
 #endif
 
     SuspendScreenSaver();
 
     // probably only need to do this for GB carts
     if (coreOptions.gbPrinterEnabled)
-        gbSerialFunction = gbPrinterSend;
+        CurrentGB().gbSerialFunction = [](uint8_t b) { return CurrentGB().gbPrinterSend(b); };
 
     // probably only need to do this for GBA carts
     agbPrintEnable(OPTION(kPrefAgbPrint));
@@ -743,7 +743,7 @@ void GameArea::LoadGame(const QString& load_path)
     // do an immediate rewind save
     do_rewind = gopts.rewind_interval > 0;
     cheats_dirty = (did_autoload && !coreOptions.skipSaveGameCheats) ||
-                   (loaded == IMAGE_GB ? gbCheatNumber > 0 : cheatsNumber > 0);
+                   (loaded == IMAGE_GB ? CurrentGB().gbCheatNumber > 0 : cheatsNumber > 0);
 
     if (OPTION(kPrefAutoSaveLoadCheatList) && (!did_autoload || coreOptions.skipSaveGameCheats)) {
         const QString cfn = loaded_game + QStringLiteral(".clt");
@@ -752,7 +752,7 @@ void GameArea::LoadGame(const QString& load_path)
             bool cld;
 
             if (loaded == IMAGE_GB)
-                cld = gbCheatsLoadCheatList(vbam::ToPath(cfn).c_str());
+                cld = CurrentGB().gbCheatsLoadCheatList(vbam::ToPath(cfn).c_str());
             else
                 cld = cheatsLoadCheatList(vbam::ToPath(cfn).c_str());
 
@@ -861,10 +861,10 @@ void GameArea::UnloadGame(bool destruct)
         const QString cfn = loaded_game + QStringLiteral(".clt");
 
         if (loaded == IMAGE_GB) {
-            if (!gbCheatNumber)
+            if (!CurrentGB().gbCheatNumber)
                 QFile::remove(cfn);
             else
-                gbCheatsSaveCheatList(vbam::ToPath(cfn).c_str());
+                CurrentGB().gbCheatsSaveCheatList(vbam::ToPath(cfn).c_str());
         } else {
             if (!cheatsNumber)
                 QFile::remove(cfn);
@@ -897,8 +897,8 @@ void GameArea::UnloadGame(bool destruct)
 #endif  // VBAM_ENABLE_DEBUGGER
 
     if (loaded == IMAGE_GB) {
-        gbCleanUp();
-        gbCheatRemoveAll();
+        CurrentGB().gbCleanUp();
+        CurrentGB().gbCheatRemoveAll();
 
         // Reset overrides.
         coreOptions.gbPrinterEnabled = OPTION(kPrefGBPrinter);
@@ -1043,9 +1043,9 @@ void GameArea::AddBorder()
 
     basic_width = SGBWidth;
     basic_height = SGBHeight;
-    gbBorderLineSkip = SGBWidth;
-    gbBorderColumnSkip = (SGBWidth - GBWidth) / 2;
-    gbBorderRowSkip = (SGBHeight - GBHeight) / 2;
+    CurrentGB().gbBorderLineSkip = SGBWidth;
+    CurrentGB().gbBorderColumnSkip = (SGBWidth - GBWidth) / 2;
+    CurrentGB().gbBorderRowSkip = (SGBHeight - GBHeight) / 2;
     AdjustSize(false);
     if (vbamApp().frame)
         vbamApp().frame->adjustSize();
@@ -1059,8 +1059,8 @@ void GameArea::DelBorder()
 
     basic_width = GBWidth;
     basic_height = GBHeight;
-    gbBorderLineSkip = GBWidth;
-    gbBorderColumnSkip = gbBorderRowSkip = 0;
+    CurrentGB().gbBorderLineSkip = GBWidth;
+    CurrentGB().gbBorderColumnSkip = CurrentGB().gbBorderRowSkip = 0;
     AdjustSize(false);
     if (vbamApp().frame)
         vbamApp().frame->adjustSize();
@@ -1610,7 +1610,7 @@ void GameArea::OnIdle()
         ShowMenuBar();
     }
 
-    if (do_rewind && emusys && emusys->emuWriteMemState) {
+    if (do_rewind && emusys) {
         if (!rewind_mem) {
             rewind_mem = (char*)malloc(NUM_REWINDS * REWIND_SIZE);
             num_rewind_states = next_rewind_state = 0;
@@ -1942,10 +1942,10 @@ void GameArea::ShowMenuBar()
 }
 
 void GameArea::OnGBBorderChanged(config::Option* option) {
-    if (game_type() == IMAGE_GB && gbSgbMode) {
+    if (game_type() == IMAGE_GB && CurrentGB().gbSgbMode) {
         if (option->GetBool()) {
             AddBorder();
-            gbSgbRenderBorder();
+            CurrentGB().gbSgbRenderBorder();
         } else {
             DelBorder();
         }
@@ -1989,10 +1989,10 @@ void GameArea::UpdateLcdFilter() {
         gbafilter_set_params(DCCP, gba_darken, gba_variant);
         gbafilter_update_colors(OPTION(kGBALCDFilter));
     } else if (loaded == IMAGE_GB) {
-        if (gbHardware & 4) { // Emulated Hardware is SGB
+        if (CurrentGB().gbHardware & 4) { // Emulated Hardware is SGB
             // Prevent CGB LCD filter from applying
             gbcfilter_update_colors(false);
-        } else if (gbHardware & 8) { // Emulated Hardware is GBA
+        } else if (CurrentGB().gbHardware & 8) { // Emulated Hardware is GBA
             // Apply GBA LCD filter instead of the GBC LCD Filter
             gbafilter_set_params(DCCP, gba_darken, gba_variant);
             gbafilter_update_colors(OPTION(kGBLCDFilter));
@@ -2067,7 +2067,7 @@ void GameArea::OnAudioRateChanged() {
             break;
 
         case IMAGE_GB:
-            gbSoundSetSampleRate(GetSampleRate());
+            CurrentGB().gbSoundSetSampleRate(GetSampleRate());
             break;
 
         case IMAGE_GBA:

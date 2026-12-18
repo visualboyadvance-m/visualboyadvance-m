@@ -98,10 +98,13 @@
 #include "core/gba/gbaSound.h"  // for soundInit()
 #ifndef NO_LINK
 #include "core/gba/gbaLink.h"
+#include "core/gba/gba.h"
+
+GB& CurrentGB();
+GBA& CurrentGBA();
 #endif
 
 // gbReadMemory is declared in gb.cpp (not in gb.h) — forward-declare.
-extern uint8_t gbReadMemory(uint16_t);
 
 // ---- System-callback stubs (must be provided by the embedder) --------------
 
@@ -177,6 +180,18 @@ namespace {
 TestHost g_host_instance;
 const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
 }  // namespace
+
+GB& CurrentGB()
+{
+    static GB* gb = new GB(&g_host_instance);
+    return *gb;
+}
+
+GBA& CurrentGBA()
+{
+    static GBA* gba = new GBA(&g_host_instance);
+    return *gba;
+}
 
 void (*dbgOutput)(const char* s, uint32_t addr) = nullptr;
 void (*dbgSignal)(int sig, int number) = nullptr;
@@ -519,18 +534,18 @@ static int run_link_peer(LinkMode mode, const char* rom, PeerPipes& pipes) {
         return 1;
 
     gbEmulatorType = 3; // DMG
-    if (!gbLoadRomData((const char*)data.data(), data.size())) {
+    if (!CurrentGB().gbLoadRomData((const char*)data.data(), data.size())) {
         fprintf(stderr, "[peer] gbLoadRomData failed\n");
         return 1;
     }
     // What the frontends install with a GB link up.
-    gbSerialFunction = gbStartLink;
+    CurrentGB().gbSerialFunction = gbStartLink;
     soundInit();
-    gbReset();
+    CurrentGB().gbReset();
     emulating = 1;
-    for (int i = 0; i < 1000 && !(gbMemory[0xff02] & 0x80); ++i)
-        GBSystem.emuMain(256);
-    if (!(gbMemory[0xff02] & 0x80)) {
+    for (int i = 0; i < 1000 && !(CurrentGB().gbMemory[0xff02] & 0x80); ++i)
+        CurrentGB().emuMain(256);
+    if (!(CurrentGB().gbMemory[0xff02] & 0x80)) {
         fprintf(stderr, "[peer] echo program never armed SC\n");
         return 1;
     }
@@ -540,10 +555,10 @@ static int run_link_peer(LinkMode mode, const char* rom, PeerPipes& pipes) {
     // Small slices: with IPC, each idle poll of the link waits for the
     // master up to the link timeout.
     while (!pipes.peer_master_gone())
-        GBSystem.emuMain(1024);
+        CurrentGB().emuMain(1024);
 
     CloseLink();
-    gbCleanUp();
+    CurrentGB().gbCleanUp();
     return 0;
 }
 
@@ -667,7 +682,7 @@ struct TestResult {
 
 // Read a single character from the GB BG tile map at (col,row), assuming the
 // font tiles are mapped 1:1 with ASCII (Blargg's `shell.s` convention). The
-// caller must have already validated that gbVram (CGB) or gbMemory (DMG) is
+// caller must have already validated that CurrentGB().gbVram (CGB) or CurrentGB().gbMemory (DMG) is
 // initialized.
 //
 // LCDC bit 3 selects the BG tile map base: 0 → 0x9800, 1 → 0x9C00.
@@ -677,18 +692,16 @@ struct TestResult {
 // the printable range collapse to space so the resulting string stays
 // human-readable.
 static char read_bg_char(int col, int row) {
-    extern uint8_t* gbMemory;
-    extern uint8_t* gbVram;
-    uint8_t lcdc = gbMemory ? gbMemory[0xFF40] : 0;
+    uint8_t lcdc = CurrentGB().gbMemory ? CurrentGB().gbMemory[0xFF40] : 0;
     bool map_high = (lcdc & 0x08) != 0;
     int idx = (row & 0x1F) * 32 + (col & 0x1F);
     int map_base = map_high ? 0x1C00 : 0x1800;
     uint8_t tile = 0;
-    if (gbCgbMode && gbVram) {
+    if (CurrentGB().gbCgbMode && CurrentGB().gbVram) {
         // CGB has two VRAM banks; the tile map is in bank 0.
-        tile = gbVram[map_base + idx];
-    } else if (gbMemory) {
-        tile = gbMemory[0x8000 + map_base + idx];
+        tile = CurrentGB().gbVram[map_base + idx];
+    } else if (CurrentGB().gbMemory) {
+        tile = CurrentGB().gbMemory[0x8000 + map_base + idx];
     }
     if (tile >= 0x20 && tile < 0x7F) return (char)tile;
     if (tile == 0) return ' ';
@@ -728,8 +741,8 @@ extern uint8_t* g_pix;  // shared GB/GBA framebuffer (gbaGlobals.h)
 
 static inline uint32_t fb_px(int x, int y) {
     const uint32_t* fb = (const uint32_t*)g_pix;
-    return fb[(gbBorderLineSkip + 1) * (y + gbBorderRowSkip + 1) +
-              gbBorderColumnSkip + x] & 0xF8F8F8u;
+    return fb[(CurrentGB().gbBorderLineSkip + 1) * (y + CurrentGB().gbBorderRowSkip + 1) +
+              CurrentGB().gbBorderColumnSkip + x] & 0xF8F8F8u;
 }
 
 // Build the BGR555 → 32-bit color LUT. Two flavors:
@@ -996,15 +1009,15 @@ static int detect_mooneye_done(const std::string& log, uint16_t pc) {
 
     // Fallback: register check at LD B,B breakpoint (for ROMs that
     // don't trigger the serial transfer).
-    if (gbReadMemory(pc) == 0x40) {
+    if (CurrentGB().gbReadMemory(pc) == 0x40) {
         bool pass =
-            BC.B.B1 == 0x03 && BC.B.B0 == 0x05 &&
-            DE.B.B1 == 0x08 && DE.B.B0 == 0x0D &&
-            HL.B.B1 == 0x15 && HL.B.B0 == 0x22;
+            CurrentGB().BC.B.B1 == 0x03 && CurrentGB().BC.B.B0 == 0x05 &&
+            CurrentGB().DE.B.B1 == 0x08 && CurrentGB().DE.B.B0 == 0x0D &&
+            CurrentGB().HL.B.B1 == 0x15 && CurrentGB().HL.B.B0 == 0x22;
         bool fail =
-            BC.B.B1 == 0x42 && BC.B.B0 == 0x42 &&
-            DE.B.B1 == 0x42 && DE.B.B0 == 0x42 &&
-            HL.B.B1 == 0x42 && HL.B.B0 == 0x42;
+            CurrentGB().BC.B.B1 == 0x42 && CurrentGB().BC.B.B0 == 0x42 &&
+            CurrentGB().DE.B.B1 == 0x42 && CurrentGB().DE.B.B0 == 0x42 &&
+            CurrentGB().HL.B.B1 == 0x42 && CurrentGB().HL.B.B0 == 0x42;
         if (pass) return 1;
         if (fail) return 2;
     }
@@ -1388,7 +1401,7 @@ static void make_cases(const std::string& rom, const std::string& root,
 // CRC-32 it accumulates in HRAM over every printed byte — is entirely
 // unaffected, so the test still fully exercises OAM-bug emulation.
 static void patch_blargg_text_out_overflow(const std::string& rom_path) {
-    if (!gbRom)
+    if (!CurrentGB().gbRom)
         return;
 
     // Only the 32 KB single with test 7's check_crc constant
@@ -1406,7 +1419,7 @@ static void patch_blargg_text_out_overflow(const std::string& rom_path) {
 
     auto find = [&](const uint8_t* pat, size_t n) -> int {
         for (int i = 0; i + (int)n <= kRomSize; i++)
-            if (memcmp(gbRom + i, pat, n) == 0)
+            if (memcmp(CurrentGB().gbRom + i, pat, n) == 0)
                 return i;
         return -1;
     };
@@ -1417,8 +1430,8 @@ static void patch_blargg_text_out_overflow(const std::string& rom_path) {
     if (off < 0)
         return;
 
-    gbRom[off + 10] = 0x00;  // inc hl -> nop
-    gbRom[off + 21] = 0x00;  // dec hl -> nop
+    CurrentGB().gbRom[off + 10] = 0x00;  // inc hl -> nop
+    CurrentGB().gbRom[off + 21] = 0x00;  // dec hl -> nop
     fprintf(stderr,
             "[%s: bounded Blargg's overflowing $A004 text buffer "
             "(write_text_out at ROM offset 0x%04x)]\n",
@@ -1460,12 +1473,12 @@ static void run_case(const TestCase& tc, TestResult& out) {
     }
 
     g_serial_log.clear();
-    gbSerialFunction = g_serial_hook;
+    CurrentGB().gbSerialFunction = g_serial_hook;
 #ifndef NO_LINK
     const size_t link_transfers_before = g_link_sent.size();
 #endif
 
-    if (!gbLoadRom(rom_path.c_str())) {
+    if (!CurrentGB().gbLoadRom(rom_path.c_str())) {
         out.verdict = Verdict::BadRom;
         out.detail = "gbLoadRom() failed";
         return;
@@ -1475,20 +1488,19 @@ static void run_case(const TestCase& tc, TestResult& out) {
 
     if (g_verbose) {
         fprintf(stderr, "[loaded ROM '%s', hardware type after load=%d]\n",
-                rom_path.c_str(), gbHardware);
+                rom_path.c_str(), CurrentGB().gbHardware);
     }
 
     // Optionally apply a real boot ROM. gbLoadRom allocates `g_bios`
     // as a 2304-byte buffer; we memcpy the right blob in based on the
     // detected hardware. coreOptions.useBios + !skipBios in gbReset()
-    // does the actual gbMemory→bios swap-in for $0000-$00FF (DMG) or
-    // $0000-$08FF (CGB). `inBios` is a global that persists across
+    // does the actual CurrentGB().gbMemory→bios swap-in for $0000-$00FF (DMG) or
+    // $0000-$08FF (CGB). `CurrentGB().inBios` is a global that persists across
     // gbReset() calls — explicitly clear it so a previous BIOS-mode
-    // test that exited with inBios set true (e.g., timed out before
+    // test that exited with CurrentGB().inBios set true (e.g., timed out before
     // reaching the $FF50 disable write) doesn't leak into a follow-up
     // ROM that should run BIOS-less.
-    extern bool inBios;
-    inBios = false;
+    CurrentGB().inBios = false;
     coreOptions.useBios  = false;
     coreOptions.skipBios = false;
     if (g_bios != nullptr) {
@@ -1537,15 +1549,15 @@ static void run_case(const TestCase& tc, TestResult& out) {
     // Sound init (uses the NullSoundDriver), reset, then run frames until a
     // serial-done marker fires or the timeout elapses.
     soundInit();
-    gbReset();
+    CurrentGB().gbReset();
     emulating = 1;
 
     // gbmicrotest result bytes: power-on HRAM is $FF here, which equals
     // the FAIL marker — clear them so only a value the test wrote counts.
     if (tc.detect == Detect::GbMicrotest) {
-        gbMemory[0xff80] = 0x00;
-        gbMemory[0xff81] = 0x00;
-        gbMemory[0xff82] = 0x00;
+        CurrentGB().gbMemory[0xff80] = 0x00;
+        CurrentGB().gbMemory[0xff81] = 0x00;
+        CurrentGB().gbMemory[0xff82] = 0x00;
     }
 
     // Apply hardware-variant register overrides for Mooneye boot_regs
@@ -1561,97 +1573,89 @@ static void run_case(const TestCase& tc, TestResult& out) {
         // the real boot ROM will produce the state
     } else if (rom_path.find("-mgb") != std::string::npos) {
         // MGB pocket: A=$FF (rest matches DMG-ABC).
-        AF.B.B1 = 0xFF;
+        CurrentGB().AF.B.B1 = 0xFF;
     } else if (rom_path.find("-dmg0") != std::string::npos) {
         // DMG model 0: A=$01, F=$00, B=$FF, C=$13, D=$00, E=$C1,
         // H=$84, L=$03.
-        AF.W = 0x0100;
-        BC.W = 0xFF13;
-        DE.W = 0x00C1;
-        HL.W = 0x8403;
+        CurrentGB().AF.W = 0x0100;
+        CurrentGB().BC.W = 0xFF13;
+        CurrentGB().DE.W = 0x00C1;
+        CurrentGB().HL.W = 0x8403;
         // DMG0 boot ROM exits with a different DIV value and phase
         // (mooneye boot_div-dmg0: first increment 53 cycles after $0100).
-        extern uint8_t register_DIV;
-        register_DIV = 0x18;
-        gbMemory[0xff04] = 0x18;
-        gbDivTicks = 53;
-        gbInternalTimer = 53;
+        CurrentGB().register_DIV = 0x18;
+        CurrentGB().gbMemory[0xff04] = 0x18;
+        CurrentGB().gbDivTicks = 53;
+        CurrentGB().gbInternalTimer = 53;
         // DMG0 also exits with a different LCD phase: late in V-Blank,
         // so mooneye boot_hwio-dmg0 sees LY=1 / STAT mode 3 at its read
         // (the DMG-ABC boot exits ~9 lines earlier in the frame).
         {
-            extern uint8_t register_LY;
-            extern int gbLcdTicks, gbLcdTicksDelayed;
-            extern int gbLcdLYIncrementTicks, gbLcdLYIncrementTicksDelayed;
-            extern int gbLcdMode, gbLcdModeDelayed;
             int q = getenv("VBAM_DMG0_Q") ? atoi(getenv("VBAM_DMG0_Q")) : 64;
             int ly0 = getenv("VBAM_DMG0_LY") ? atoi(getenv("VBAM_DMG0_LY")) : 145;
-            register_LY = (uint8_t)ly0;
-            gbMemory[0xff44] = register_LY;
-            gbLcdMode = 1;
-            gbLcdModeDelayed = 1;
-            gbLcdLYIncrementTicks = q;
-            gbLcdLYIncrementTicksDelayed = q + 1;
-            gbLcdTicks = (153 - ly0) * 114 + q;
-            gbLcdTicksDelayed = gbLcdTicks + 1;
+            CurrentGB().register_LY = (uint8_t)ly0;
+            CurrentGB().gbMemory[0xff44] = CurrentGB().register_LY;
+            CurrentGB().gbLcdMode = 1;
+            CurrentGB().gbLcdModeDelayed = 1;
+            CurrentGB().gbLcdLYIncrementTicks = q;
+            CurrentGB().gbLcdLYIncrementTicksDelayed = q + 1;
+            CurrentGB().gbLcdTicks = (153 - ly0) * 114 + q;
+            CurrentGB().gbLcdTicksDelayed = CurrentGB().gbLcdTicks + 1;
         }
     } else if (getenv("VBAM_GB_DIV") || getenv("VBAM_GB_Q") ||
                getenv("VBAM_GB_LCD")) {
         // Calibration overrides for post-boot DIV / LCD phase (used to
         // brute-force the constants that end up hardcoded in gbReset).
-        extern uint8_t register_DIV;
         if (getenv("VBAM_GB_DIV")) {
-            register_DIV = (uint8_t)strtol(getenv("VBAM_GB_DIV"), nullptr, 16);
-            gbMemory[0xff04] = register_DIV;
+            CurrentGB().register_DIV = (uint8_t)strtol(getenv("VBAM_GB_DIV"), nullptr, 16);
+            CurrentGB().gbMemory[0xff04] = CurrentGB().register_DIV;
         }
         if (getenv("VBAM_GB_Q")) {
-            gbDivTicks = atoi(getenv("VBAM_GB_Q"));
-            gbInternalTimer = gbDivTicks;
+            CurrentGB().gbDivTicks = atoi(getenv("VBAM_GB_Q"));
+            CurrentGB().gbInternalTimer = CurrentGB().gbDivTicks;
         }
         if (getenv("VBAM_GB_LCD")) {
-            extern int gbLcdTicks, gbLcdTicksDelayed;
-            extern int gbLcdLYIncrementTicks, gbLcdLYIncrementTicksDelayed;
             int adj = atoi(getenv("VBAM_GB_LCD"));
-            gbLcdTicks += adj;
-            gbLcdTicksDelayed = gbLcdTicks + 1;
-            gbLcdLYIncrementTicks += adj;
-            gbLcdLYIncrementTicksDelayed = gbLcdLYIncrementTicks + 1;
+            CurrentGB().gbLcdTicks += adj;
+            CurrentGB().gbLcdTicksDelayed = CurrentGB().gbLcdTicks + 1;
+            CurrentGB().gbLcdLYIncrementTicks += adj;
+            CurrentGB().gbLcdLYIncrementTicksDelayed = CurrentGB().gbLcdLYIncrementTicks + 1;
         }
     } else if (rom_path.find("-sgb2") != std::string::npos) {
         // SGB2: A=$FF, F=$00, BC=$0014, DE=$0000, HL=$C060.
-        AF.W = 0xFF00;
-        BC.W = 0x0014;
-        DE.W = 0x0000;
-        HL.W = 0xC060;
+        CurrentGB().AF.W = 0xFF00;
+        CurrentGB().BC.W = 0x0014;
+        CurrentGB().DE.W = 0x0000;
+        CurrentGB().HL.W = 0xC060;
     } else if (rom_path.find("-sgb") != std::string::npos &&
                rom_path.find("dmgABCmgb") == std::string::npos) {
         // SGB: A=$01, F=$00, BC=$0014, DE=$0000, HL=$C060.
-        AF.W = 0x0100;
-        BC.W = 0x0014;
-        DE.W = 0x0000;
-        HL.W = 0xC060;
+        CurrentGB().AF.W = 0x0100;
+        CurrentGB().BC.W = 0x0014;
+        CurrentGB().DE.W = 0x0000;
+        CurrentGB().HL.W = 0xC060;
     } else if (rom_path.find("/boot_regs-A.gb") != std::string::npos) {
         // AGB / AGS / SP boot ROM: A=$11, F=$00, B=$01, C=$00,
         // D=$00, E=$08, H=$00, L=$7C.
-        AF.W = 0x1100;
-        BC.W = 0x0100;
-        DE.W = 0x0008;
-        HL.W = 0x007C;
+        CurrentGB().AF.W = 0x1100;
+        CurrentGB().BC.W = 0x0100;
+        CurrentGB().DE.W = 0x0008;
+        CurrentGB().HL.W = 0x007C;
     } else if (rom_path.find("/boot_regs-cgb.gb") != std::string::npos) {
         // CGB boot ROM: A=$11, F=$80, B=$00, C=$00, D=$00, E=$08,
         // H=$00, L=$7C.
-        AF.W = 0x1180;
-        BC.W = 0x0000;
-        DE.W = 0x0008;
-        HL.W = 0x007C;
+        CurrentGB().AF.W = 0x1180;
+        CurrentGB().BC.W = 0x0000;
+        CurrentGB().DE.W = 0x0008;
+        CurrentGB().HL.W = 0x007C;
     }
 
 
     if (g_verbose) {
         fprintf(stderr, "[after gbReset: gbHardware=%d gbCgbMode=%d "
-                        "gbSgbMode=%d emulating=%d gbSerialFunction=%p]\n",
-                gbHardware, (int)gbCgbMode, (int)gbSgbMode, emulating,
-                (void*)gbSerialFunction);
+                        "gbSgbMode=%d emulating=%d gbSerialFunction=%d]\n",
+                CurrentGB().gbHardware, (int)CurrentGB().gbCgbMode, (int)CurrentGB().gbSgbMode, emulating,
+                CurrentGB().gbSerialFunction ? 1 : 0);
     }
 
     // 4194304 cycles/sec / ~70224 cycles/frame ≈ 60 fps.
@@ -1686,7 +1690,7 @@ static void run_case(const TestCase& tc, TestResult& out) {
     int audio_varied_frames = 0;
     for (int i = 0; i < kMaxFrames && !done; ++i) {
         audio_capture_new_frame();
-        GBSystem.emuMain(kFrameTicks);
+        CurrentGB().emuMain(kFrameTicks);
         out.frames_run = i + 1;
         const int frame = i + 1;
 
@@ -1743,7 +1747,7 @@ static void run_case(const TestCase& tc, TestResult& out) {
 
         // -- gbmicrotest: poll the $FF82 result byte every frame.
         if (tc.detect == Detect::GbMicrotest) {
-            uint8_t res = gbReadMemory(0xFF82);
+            uint8_t res = CurrentGB().gbReadMemory(0xFF82);
             if (res == 0x01) {
                 out.detail = "[microtest] Passed";
                 out.verdict = Verdict::Pass;
@@ -1752,7 +1756,7 @@ static void run_case(const TestCase& tc, TestResult& out) {
                 char buf[80];
                 std::snprintf(buf, sizeof(buf),
                               "[microtest] Failed (result=$%02X expected=$%02X)",
-                              gbReadMemory(0xFF80), gbReadMemory(0xFF81));
+                              CurrentGB().gbReadMemory(0xFF80), CurrentGB().gbReadMemory(0xFF81));
                 out.detail = buf;
                 out.verdict = Verdict::Fail;
                 done = true;
@@ -1765,7 +1769,7 @@ static void run_case(const TestCase& tc, TestResult& out) {
         //    the fibonacci serial write.
         if (tc.detect == Detect::WilbertPol) {
             if ((i % kCheckEvery) == (kCheckEvery - 1)) {
-                int m = detect_mooneye_done(g_serial_log, PC.W);
+                int m = detect_mooneye_done(g_serial_log, CurrentGB().PC.W);
                 std::string screen = read_screen_text();
                 if (m == 1 || screen.find("TEST OK") != std::string::npos) {
                     out.detail = "[wilbertpol] TEST OK";
@@ -1786,7 +1790,7 @@ static void run_case(const TestCase& tc, TestResult& out) {
             // 0) Mooneye magic-breakpoint detection (mts/, mooneye-test-suite,
             //    same-suite, scribbltests, turtle-tests).
             if (mooneye) {
-                int m = detect_mooneye_done(g_serial_log, PC.W);
+                int m = detect_mooneye_done(g_serial_log, CurrentGB().PC.W);
                 if (m == 1) {
                     out.detail = "[mooneye] Passed";
                     out.verdict = Verdict::Pass;
@@ -1909,8 +1913,8 @@ static void run_case(const TestCase& tc, TestResult& out) {
         std::snprintf(buf, sizeof(buf),
                       "[microtest] Failed (no result: $FF80=$%02X "
                       "$FF81=$%02X $FF82=$%02X)",
-                      gbReadMemory(0xFF80), gbReadMemory(0xFF81),
-                      gbReadMemory(0xFF82));
+                      CurrentGB().gbReadMemory(0xFF80), CurrentGB().gbReadMemory(0xFF81),
+                      CurrentGB().gbReadMemory(0xFF82));
         out.detail = buf;
         out.verdict = Verdict::Fail;
         done = true;
@@ -2053,7 +2057,7 @@ static void run_case(const TestCase& tc, TestResult& out) {
     // the byte the peer sent back for it must be in SB by now.
     if (g_link_mode != LINK_DISCONNECTED && out.verdict == Verdict::Pass &&
         g_link_sent.size() > link_transfers_before) {
-        uint8_t sb = gbReadMemory(0xFF01);
+        uint8_t sb = CurrentGB().gbReadMemory(0xFF01);
         if (sb != g_link_recv.back()) {
             fprintf(stderr, "[link] %s: SB=0x%02x after the last transfer, "
                             "the peer sent 0x%02x\n",
@@ -2071,7 +2075,7 @@ static void run_case(const TestCase& tc, TestResult& out) {
         fprintf(stderr, "---- end screen ----\n");
     }
 
-    gbCleanUp();
+    CurrentGB().gbCleanUp();
 }
 
 // ---- ROM enumeration -------------------------------------------------------

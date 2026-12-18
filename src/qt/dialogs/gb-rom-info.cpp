@@ -10,6 +10,7 @@
 #include "core/base/sizes.h"
 #include "core/gb/gb.h"
 #include "core/gb/gbCartData.h"
+#include "qt/emulators.h"
 #include "qt/dialogs/game-maker.h"
 
 namespace dialogs {
@@ -32,7 +33,7 @@ QString Tr(const char* s) {
 // loaded GB/GBC cartridge.
 QString GetCartType() {
     QString mapper_type;
-    switch (g_gbCartData.mapper_type()) {
+    switch (CurrentGB().g_gbCartData.mapper_type()) {
         case gbCartData::MapperType::kNone:
             mapper_type = Tr("No mapper");
             break;
@@ -80,41 +81,41 @@ QString GetCartType() {
             break;
     }
 
-    const QString has_ram = g_gbCartData.HasRam() ? Tr(" + RAM") : QString();
-    const QString has_rtc = g_gbCartData.has_rtc() ? Tr(" + RTC") : QString();
-    const QString has_battery = g_gbCartData.has_battery() ? Tr(" + Battery") : QString();
-    const QString has_rumble = g_gbCartData.has_rumble() ? Tr(" + Rumble") : QString();
-    const QString has_motion = g_gbCartData.has_sensor() ? Tr(" + Motion Sensor") : QString();
+    const QString has_ram = CurrentGB().g_gbCartData.HasRam() ? Tr(" + RAM") : QString();
+    const QString has_rtc = CurrentGB().g_gbCartData.has_rtc() ? Tr(" + RTC") : QString();
+    const QString has_battery = CurrentGB().g_gbCartData.has_battery() ? Tr(" + Battery") : QString();
+    const QString has_rumble = CurrentGB().g_gbCartData.has_rumble() ? Tr(" + Rumble") : QString();
+    const QString has_motion = CurrentGB().g_gbCartData.has_sensor() ? Tr(" + Motion Sensor") : QString();
 
     return QStringLiteral("%1 (%2%3%4%5%6%7)")
-        .arg(Hex2(g_gbCartData.mapper_flag()), mapper_type, has_ram, has_rtc, has_battery,
+        .arg(Hex2(CurrentGB().g_gbCartData.mapper_flag()), mapper_type, has_ram, has_rtc, has_battery,
              has_rumble, has_motion);
 }
 
 QString GetCartSGBFlag() {
-    if (g_gbCartData.sgb_support()) {
-        return Tr("%1 (Supported)").arg(Hex2(g_gbCartData.sgb_flag()));
+    if (CurrentGB().g_gbCartData.sgb_support()) {
+        return Tr("%1 (Supported)").arg(Hex2(CurrentGB().g_gbCartData.sgb_flag()));
     } else {
-        return Tr("%1 (Not supported)").arg(Hex2(g_gbCartData.sgb_flag()));
+        return Tr("%1 (Not supported)").arg(Hex2(CurrentGB().g_gbCartData.sgb_flag()));
     }
 }
 
 QString GetCartCGBFlag() {
-    switch (g_gbCartData.cgb_support()) {
+    switch (CurrentGB().g_gbCartData.cgb_support()) {
         case gbCartData::CGBSupport::kNone:
-            return Tr("%1 (Not supported)").arg(Hex2(g_gbCartData.cgb_flag()));
+            return Tr("%1 (Not supported)").arg(Hex2(CurrentGB().g_gbCartData.cgb_flag()));
         case gbCartData::CGBSupport::kSupported:
-            return Tr("%1 (Supported)").arg(Hex2(g_gbCartData.cgb_flag()));
+            return Tr("%1 (Supported)").arg(Hex2(CurrentGB().g_gbCartData.cgb_flag()));
         case gbCartData::CGBSupport::kRequired:
-            return Tr("%1 (Required)").arg(Hex2(g_gbCartData.cgb_flag()));
+            return Tr("%1 (Required)").arg(Hex2(CurrentGB().g_gbCartData.cgb_flag()));
     }
 
     VBAM_NOTREACHED_RETURN(QString());
 }
 
 QString GetCartRomSize() {
-    const QString flag = Hex2(g_gbCartData.rom_flag());
-    switch (g_gbCartData.rom_size()) {
+    const QString flag = Hex2(CurrentGB().g_gbCartData.rom_flag());
+    switch (CurrentGB().g_gbCartData.rom_size()) {
         case k32KiB:
             return Tr("%1 (32 KiB)").arg(flag);
         case k64KiB:
@@ -137,8 +138,8 @@ QString GetCartRomSize() {
 }
 
 QString GetCartRamSize() {
-    const QString flag = Hex2(g_gbCartData.ram_flag());
-    switch (g_gbCartData.ram_size()) {
+    const QString flag = Hex2(CurrentGB().g_gbCartData.ram_flag());
+    switch (CurrentGB().g_gbCartData.ram_size()) {
         case 0:
             return Tr("%1 (None)").arg(flag);
         case k256B:
@@ -161,8 +162,8 @@ QString GetCartRamSize() {
 }
 
 QString GetCartDestinationCode() {
-    const QString flag = Hex2(g_gbCartData.destination_code_flag());
-    switch (g_gbCartData.destination_code()) {
+    const QString flag = Hex2(CurrentGB().g_gbCartData.destination_code_flag());
+    switch (CurrentGB().g_gbCartData.destination_code()) {
         case gbCartData::DestinationCode::kJapanese:
             return Tr("%1 (Japan)").arg(flag);
         case gbCartData::DestinationCode::kWorldwide:
@@ -217,23 +218,23 @@ GbRomInfo::GbRomInfo(QWidget* parent) : BaseDialog(parent, "GBROMInfo") {
 }
 
 void GbRomInfo::Populate() {
-    title_->setText(QString::fromStdString(g_gbCartData.title()));
-    maker_code_->setText(QString::fromStdString(g_gbCartData.maker_code()));
-    maker_name_->setText(GetGameMakerName(g_gbCartData.maker_code()));
+    title_->setText(QString::fromStdString(CurrentGB().g_gbCartData.title()));
+    maker_code_->setText(QString::fromStdString(CurrentGB().g_gbCartData.maker_code()));
+    maker_name_->setText(GetGameMakerName(CurrentGB().g_gbCartData.maker_code()));
     cartridge_type_->setText(GetCartType());
     sgb_code_->setText(GetCartSGBFlag());
     cgb_code_->setText(GetCartCGBFlag());
     rom_size_->setText(GetCartRomSize());
     ram_size_->setText(GetCartRamSize());
     dest_code_->setText(GetCartDestinationCode());
-    lic_code_->setText(Hex2(g_gbCartData.old_licensee_code()));
-    version_->setText(Hex2(g_gbCartData.version_flag()));
+    lic_code_->setText(Hex2(CurrentGB().g_gbCartData.old_licensee_code()));
+    version_->setText(Hex2(CurrentGB().g_gbCartData.version_flag()));
     header_checksum_->setText(tr("%1 (Actual: %2)")
-                                  .arg(Hex2(g_gbCartData.header_checksum()),
-                                       Hex2(g_gbCartData.actual_header_checksum())));
+                                  .arg(Hex2(CurrentGB().g_gbCartData.header_checksum()),
+                                       Hex2(CurrentGB().g_gbCartData.actual_header_checksum())));
     cartridge_checksum_->setText(tr("%1 (Actual: %2)")
-                                     .arg(Hex4(g_gbCartData.global_checksum()),
-                                          Hex4(g_gbCartData.actual_global_checksum())));
+                                     .arg(Hex4(CurrentGB().g_gbCartData.global_checksum()),
+                                          Hex4(CurrentGB().g_gbCartData.actual_global_checksum())));
     adjustSize();
 }
 

@@ -99,3 +99,54 @@ void systemShowSpeed(int percent) { g_host->ShowSpeed(percent); }
 void system10Frames() { g_host->TenFrames(); }
 void systemFrame() { g_host->Frame(); }
 void systemGbBorderOn() { g_host->GbBorderOn(); }
+
+Emulator::Emulator(EmulatorHost* host) : host_(host ? host : g_host) {}
+
+Emulator::~Emulator() = default;
+
+void Emulator::log(const char* fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+    const std::string text = FormatV(fmt, args);
+    va_end(args);
+    host_->Log(text.c_str());
+}
+
+void Emulator::systemMessage(int id, const char* fmt, ...) {
+    va_list args;
+    va_start(args, fmt);
+    const std::string text = FormatV(fmt, args);
+    va_end(args);
+    host_->Message(id, text.c_str());
+}
+
+bool Emulator::systemPauseOnFrame() { return host_->PauseOnFrame(); }
+void Emulator::systemGbPrint(uint8_t* data, int len, int pages, int feed, int pal, int cont) {
+    host_->GbPrint(data, len, pages, feed, pal, cont);
+}
+void Emulator::systemScreenCapture(int number) { host_->ScreenCapture(number); }
+void Emulator::systemDrawScreen() { host_->DrawScreen(); }
+void Emulator::systemSendScreen() { host_->SendScreen(); }
+bool Emulator::systemReadJoypads() { return host_->ReadJoypads(); }
+uint32_t Emulator::systemReadJoypad(int which) { return host_->ReadJoypad(which); }
+uint32_t Emulator::systemGetClock() { return host_->GetClock(); }
+void Emulator::systemSetTitle(const char* title) { host_->SetTitle(title); }
+std::unique_ptr<SoundDriver> Emulator::systemSoundInit() { return host_->SoundInit(); }
+void Emulator::systemOnWriteDataToSoundBuffer(const uint16_t* finalWave, int length) {
+    host_->OnWriteDataToSoundBuffer(finalWave, length);
+}
+void Emulator::systemOnSoundShutdown() { host_->OnSoundShutdown(); }
+void Emulator::systemScreenMessage(const char* text) { host_->ScreenMessage(text); }
+void Emulator::systemUpdateMotionSensor() { host_->UpdateMotionSensor(); }
+int Emulator::systemGetSensorX() { return host_->GetSensorX(); }
+int Emulator::systemGetSensorY() { return host_->GetSensorY(); }
+int Emulator::systemGetSensorZ() { return host_->GetSensorZ(); }
+uint8_t Emulator::systemGetSensorDarkness() { return host_->GetSensorDarkness(); }
+void Emulator::systemCartridgeRumble(bool on) { host_->CartridgeRumble(on); }
+void Emulator::systemPossibleCartridgeRumble(bool on) { host_->PossibleCartridgeRumble(on); }
+void Emulator::updateRumbleFrame() { host_->UpdateRumbleFrame(); }
+bool Emulator::systemCanChangeSoundQuality() { return host_->CanChangeSoundQuality(); }
+void Emulator::systemShowSpeed(int percent) { host_->ShowSpeed(percent); }
+void Emulator::system10Frames() { host_->TenFrames(); }
+void Emulator::systemFrame() { host_->Frame(); }
+void Emulator::systemGbBorderOn() { host_->GbBorderOn(); }

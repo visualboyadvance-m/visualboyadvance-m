@@ -2197,9 +2197,9 @@ static wxString GetSystemName(GameArea* panel) {
 
     // For Game Boy ROMs, check for GBC and SGB modes
     if (game_type == IMAGE_GB) {
-        if (gbCgbMode)
+        if (CurrentGB().gbCgbMode)
             return wxT("GameBoy Color");
-        if (gbSgbMode)
+        if (CurrentGB().gbSgbMode)
             return wxT("Super GameBoy");
         return wxT("GameBoy");
     }
