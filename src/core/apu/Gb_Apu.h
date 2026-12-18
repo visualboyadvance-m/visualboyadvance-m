@@ -74,6 +74,12 @@ class Gb_Apu
         // emulation accuracy, since the clicks are authentic.
         void reduce_clicks(bool reduce = true);
 
+        // True if the output passes through the AGB's mixer, which samples the
+        // PSG at a fixed rate. reset() sets it for agb_wave; a GB game running
+        // on AGB hardware needs it set after reset(). Mode alone isn't enough:
+        // reduce_clicks() runs DMG and CGB games in AGB mode as well.
+        void agb_mixer(bool enable) { noise.agb_mixer = enable; }
+
         // Sets treble equalization.
         void treble_eq(blip_eq_t const &);
 

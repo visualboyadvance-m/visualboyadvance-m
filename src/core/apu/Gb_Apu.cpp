@@ -135,6 +135,7 @@ void Gb_Apu::reduce_clicks( bool reduce )
 
 void Gb_Apu::reset( mode_t mode, bool agb_wave )
 {
+	noise.agb_mixer = agb_wave;
 	// Hardware mode
 	if ( agb_wave )
 		mode = mode_agb; // using AGB wave features implies AGB hardware

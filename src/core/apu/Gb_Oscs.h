@@ -142,6 +142,8 @@ class Gb_Noise : public Gb_Env
 {
         public:
         int divider; // noise has more complex frequency divider setup
+        int mix_delay; // clocks from the end of the last run to the next AGB mixer sample
+        bool agb_mixer; // output goes through the AGB mixer (AGB hardware only, not just AGB mode)
 
         void run(blip_time_t, blip_time_t);
         void write_register(int frame_phase, int reg, int old_data, int data);
@@ -149,6 +151,7 @@ class Gb_Noise : public Gb_Env
         void reset()
         {
                 divider = 0;
+                mix_delay = 0;
                 Gb_Env::reset();
                 delay = 4 * clk_mul; // TODO: remove?
         }

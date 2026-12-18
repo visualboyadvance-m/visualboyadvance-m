@@ -121,6 +121,7 @@ static void reset_apu()
     if (gbHardware & 8 || declicking)
         mode = Gb_Apu::mode_agb;
     gb_apu->reset(mode);
+    gb_apu->agb_mixer((gbHardware & 8) != 0);
     gb_apu->reduce_clicks(declicking);
 
     if (stereo_buffer)
