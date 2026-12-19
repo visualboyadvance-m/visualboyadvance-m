@@ -52,7 +52,7 @@ void GB::gbSgbDraw32Bit(uint32_t* p, uint16_t v)
 
 void GB::gbSgbDraw16Bit(uint16_t* p, uint16_t v)
 {
-    *p = systemColorMap16[v];
+    *p = emuColorMap16()[v];
 }
 
 void GB::gbSgbDraw8Bit(uint8_t* p, uint16_t v)
@@ -133,7 +133,7 @@ void GB::gbSgbShutdown()
 
 void GB::gbSgbFillScreen(uint16_t color)
 {
-    switch (systemColorDepth) {
+    switch (emuColorDepth()) {
     case 8: {
         for (int y = 0; y < 144; y++) {
 #ifdef __LIBRETRO__
@@ -291,7 +291,7 @@ void GB::gbSgbDrawBorderTile(int x, int y, int tile, int attr)
                     cc = gbSgbBorderBgColor;
                 }
 
-                switch (systemColorDepth) {
+                switch (emuColorDepth()) {
                 case 8:
 #ifdef __LIBRETRO__
                     gbSgbDraw8Bit(dest8b + yyy * 256 + xxx, cc);

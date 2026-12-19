@@ -97,6 +97,14 @@ void GB::gbSoundTick(int st)
 
         flush_samples(*this, stereo_buffer);
 
+        // An emulator of its own sample rate (Emulator::emuSampleRate) has
+        // its buffers remade when it is set; the process's changes through
+        // gbSoundSetSampleRate().
+        if (emuSampleRate && stereo_buffer->sample_rate() != emuSampleRate) {
+            gb_remake_stereo_buffer();
+            return;
+        }
+
         // Update effects config if it was changed
         if (memcmp(&gb_effects_config_current, &gb_effects_config,
                 sizeof gb_effects_config)
@@ -138,7 +146,7 @@ void GB::gb_remake_stereo_buffer()
     stereo_buffer = 0;
 
     stereo_buffer = new Simple_Effects_Buffer; // TODO: handle out of memory
-    if (stereo_buffer->set_sample_rate(soundSampleRate)) {
+    if (stereo_buffer->set_sample_rate(emuSoundSampleRate())) {
     } // TODO: handle out of memory
     stereo_buffer->clock_rate(gb_apu->clock_rate);
 

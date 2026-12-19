@@ -4732,7 +4732,7 @@ int GB::gbGetNextEvent(int _clockTicks)
 
 void GB::gbDrawLine()
 {
-    switch (systemColorDepth) {
+    switch (emuColorDepth()) {
     case 8: {
 #ifdef __LIBRETRO__
         uint8_t* dest = (uint8_t*)g_pix + gbBorderLineSkip * (register_LY + gbBorderRowSkip)
@@ -4769,6 +4769,7 @@ void GB::gbDrawLine()
 #endif
     } break;
     case 16: {
+        const uint16_t* const map16 = emuColorMap16();
 #ifdef __LIBRETRO__
         uint16_t* dest = (uint16_t*)g_pix + gbBorderLineSkip * (register_LY + gbBorderRowSkip)
             + gbBorderColumnSkip;
@@ -4777,25 +4778,25 @@ void GB::gbDrawLine()
             + gbBorderColumnSkip;
 #endif
         for (size_t x = 0; x < kGBWidth;) {
-            *dest++ = systemColorMap16[gbLineMix[x++]];
-            *dest++ = systemColorMap16[gbLineMix[x++]];
-            *dest++ = systemColorMap16[gbLineMix[x++]];
-            *dest++ = systemColorMap16[gbLineMix[x++]];
+            *dest++ = map16[gbLineMix[x++]];
+            *dest++ = map16[gbLineMix[x++]];
+            *dest++ = map16[gbLineMix[x++]];
+            *dest++ = map16[gbLineMix[x++]];
 
-            *dest++ = systemColorMap16[gbLineMix[x++]];
-            *dest++ = systemColorMap16[gbLineMix[x++]];
-            *dest++ = systemColorMap16[gbLineMix[x++]];
-            *dest++ = systemColorMap16[gbLineMix[x++]];
+            *dest++ = map16[gbLineMix[x++]];
+            *dest++ = map16[gbLineMix[x++]];
+            *dest++ = map16[gbLineMix[x++]];
+            *dest++ = map16[gbLineMix[x++]];
 
-            *dest++ = systemColorMap16[gbLineMix[x++]];
-            *dest++ = systemColorMap16[gbLineMix[x++]];
-            *dest++ = systemColorMap16[gbLineMix[x++]];
-            *dest++ = systemColorMap16[gbLineMix[x++]];
+            *dest++ = map16[gbLineMix[x++]];
+            *dest++ = map16[gbLineMix[x++]];
+            *dest++ = map16[gbLineMix[x++]];
+            *dest++ = map16[gbLineMix[x++]];
 
-            *dest++ = systemColorMap16[gbLineMix[x++]];
-            *dest++ = systemColorMap16[gbLineMix[x++]];
-            *dest++ = systemColorMap16[gbLineMix[x++]];
-            *dest++ = systemColorMap16[gbLineMix[x++]];
+            *dest++ = map16[gbLineMix[x++]];
+            *dest++ = map16[gbLineMix[x++]];
+            *dest++ = map16[gbLineMix[x++]];
+            *dest++ = map16[gbLineMix[x++]];
         }
         if (gbBorderVisible())
             dest += gbBorderColumnSkip;
@@ -5390,7 +5391,7 @@ void GB::gbEmulate(int ticksToStop)
                 }
 
                 if ((gbLcdTicksDelayed <= 0) && (gbLCDChangeHappened)) {
-                    int framesToSkip = systemFrameSkip;
+                    int framesToSkip = emuFrameSkip();
 
                     bool turbo_button_pressed        = (gbJoymask[0] >> 10) & 1;
 #ifndef __LIBRETRO__
@@ -5654,8 +5655,8 @@ void GB::gbEmulate(int ticksToStop)
                             gbLineBuffer[i] = 0;
                         }
                         gbDrawLine();
-                    } else if ((register_LY == kGBHeight) && (!systemFrameSkip)) {
-                        int framesToSkip = systemFrameSkip;
+                    } else if ((register_LY == kGBHeight) && (!emuFrameSkip())) {
+                        int framesToSkip = emuFrameSkip();
                         //if (coreOptions.speedup)
                         //    framesToSkip = 9; // try 6 FPS during speedup
                         if ((gbFrameSkipCount >= framesToSkip) || (gbWhiteScreen == 1)) {
@@ -6498,7 +6499,9 @@ GB* gbCurrent()
 
 GB::GB(EmulatorHost* host) : Emulator(host)
 {
-    g_current_gb = this;
+    // As gbaCurrent()'s: the first made that still exists.
+    if (!g_current_gb)
+        g_current_gb = this;
     emuHasDebugger = false;
 #ifdef FINAL_VERSION
     emuCount = 72000;

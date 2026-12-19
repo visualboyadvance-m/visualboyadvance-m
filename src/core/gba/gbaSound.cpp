@@ -519,7 +519,7 @@ void flush_samples(Emulator& emu, Multi_Buffer* buffer)
     // that don't use the length parameter of the write method.
     // TODO: Update the Win32 audio drivers (DS, OAL, XA2), and flush all the
     // samples at once to help reducing the audio delay on all platforms.
-    int soundBufferLen = (soundSampleRate / 60) * 4;
+    int soundBufferLen = (emu.emuSoundSampleRate() / 60) * 4;
     // Each caller's own: two emulators may flush at once.
     uint16_t soundFinalWave[2048];
     VBAM_CHECK(soundBufferLen <= (int)sizeof soundFinalWave);
@@ -533,8 +533,14 @@ void flush_samples(Emulator& emu, Multi_Buffer* buffer)
     // Keep filling and writing soundFinalWave until it can't be fully filled
     while (buffer->samples_avail() >= out_buf_size) {
         buffer->read_samples((blip_sample_t*)soundFinalWave, out_buf_size);
-        // Without a driver, or for an emulator not heard, they are dropped.
-        if (!soundDriver || !emu.emuIsMain)
+        // An emulator not heard gives them to its host only (button press
+        // mode's player 2 sends them to the other player).
+        if (!emu.emuIsMain) {
+            emu.host()->OnWriteDataToSoundBuffer(soundFinalWave, soundBufferLen);
+            continue;
+        }
+        // Without a driver, they are dropped.
+        if (!soundDriver)
             continue;
         if (soundPaused)
             soundResume();
@@ -577,7 +583,7 @@ void GBA::psoundTickfn()
 
         // Settings changed since the last frame. A new sample rate means
         // a new stereo buffer, which takes the rest along.
-        if (soundSampleRate_ != soundSampleRate) {
+        if (soundSampleRate_ != emuSoundSampleRate()) {
             remake_stereo_buffer();
         } else {
             if (soundFiltering_ != soundFiltering)
@@ -721,6 +727,11 @@ void soundSetThrottle(unsigned short _throttle)
 long soundGetSampleRate()
 {
     return soundSampleRate;
+}
+
+long Emulator::emuSoundSampleRate() const
+{
+    return emuSampleRate ? emuSampleRate : soundSampleRate;
 }
 
 void soundSetSampleRate(long sampleRate)
@@ -915,7 +926,7 @@ void GBA::remake_stereo_buffer()
         pcm[i].gba = this;
         pcm[i].pcm.gba = this;
     }
-    soundSampleRate_ = soundSampleRate;
+    soundSampleRate_ = emuSoundSampleRate();
 
     // Clears pointers kept to old stereo_buffer
     pcm[0].pcm.init();
@@ -934,7 +945,7 @@ void GBA::remake_stereo_buffer()
     stereo_buffer = 0;
 
     stereo_buffer = new Stereo_Buffer; // TODO: handle out of memory
-    stereo_buffer->set_sample_rate(soundSampleRate); // TODO: handle out of memory
+    stereo_buffer->set_sample_rate(soundSampleRate_); // TODO: handle out of memory
     stereo_buffer->clock_rate(gb_apu->clock_rate);
 
     // Reapply APU register values from g_ioMem

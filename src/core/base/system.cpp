@@ -6,6 +6,7 @@
 #include <string>
 
 #include "core/base/message.h"
+#include "core/base/thread_local.h"
 
 namespace {
 
@@ -23,6 +24,18 @@ public:
 
 EmulatorHost g_default_host;
 EmulatorHost* g_host = &g_default_host;
+
+// An EmulatorHostScope's host, on its thread.
+EmulatorHost*& ThreadHost() {
+    VBAM_THREAD_LOCAL EmulatorHost* host = nullptr;
+    return host;
+}
+
+// Where the free functions go.
+EmulatorHost* Host() {
+    EmulatorHost* host = ThreadHost();
+    return host ? host : g_host;
+}
 
 std::string FormatV(const char* fmt, va_list args) {
     va_list copy;
@@ -54,12 +67,30 @@ EmulatorHost* GetEmulatorHost() {
     return g_host;
 }
 
+EmulatorHostScope::EmulatorHostScope(EmulatorHost* host) : previous_(ThreadHost()) {
+    ThreadHost() = host;
+}
+
+EmulatorHostScope::~EmulatorHostScope() {
+    ThreadHost() = previous_;
+}
+
+const uint16_t* systemIdentityColorMap16() {
+    static const uint16_t* const map = [] {
+        uint16_t* m = new uint16_t[0x10000];
+        for (int i = 0; i < 0x10000; i++)
+            m[i] = (uint16_t)i;
+        return m;
+    }();
+    return map;
+}
+
 void log(const char* fmt, ...) {
     va_list args;
     va_start(args, fmt);
     const std::string text = FormatV(fmt, args);
     va_end(args);
-    g_host->Log(text.c_str());
+    Host()->Log(text.c_str());
 }
 
 void systemMessage(int id, const char* fmt, ...) {
@@ -67,39 +98,39 @@ void systemMessage(int id, const char* fmt, ...) {
     va_start(args, fmt);
     const std::string text = FormatV(fmt, args);
     va_end(args);
-    g_host->Message(id, text.c_str());
+    Host()->Message(id, text.c_str());
 }
 
-bool systemPauseOnFrame() { return g_host->PauseOnFrame(); }
+bool systemPauseOnFrame() { return Host()->PauseOnFrame(); }
 void systemGbPrint(uint8_t* data, int len, int pages, int feed, int pal, int cont) {
-    g_host->GbPrint(data, len, pages, feed, pal, cont);
+    Host()->GbPrint(data, len, pages, feed, pal, cont);
 }
-void systemScreenCapture(int number) { g_host->ScreenCapture(number); }
-void systemDrawScreen() { g_host->DrawScreen(); }
-void systemSendScreen() { g_host->SendScreen(); }
-bool systemReadJoypads() { return g_host->ReadJoypads(); }
-uint32_t systemReadJoypad(int which) { return g_host->ReadJoypad(which); }
-uint32_t systemGetClock() { return g_host->GetClock(); }
-void systemSetTitle(const char* title) { g_host->SetTitle(title); }
-std::unique_ptr<SoundDriver> systemSoundInit() { return g_host->SoundInit(); }
+void systemScreenCapture(int number) { Host()->ScreenCapture(number); }
+void systemDrawScreen() { Host()->DrawScreen(); }
+void systemSendScreen() { Host()->SendScreen(); }
+bool systemReadJoypads() { return Host()->ReadJoypads(); }
+uint32_t systemReadJoypad(int which) { return Host()->ReadJoypad(which); }
+uint32_t systemGetClock() { return Host()->GetClock(); }
+void systemSetTitle(const char* title) { Host()->SetTitle(title); }
+std::unique_ptr<SoundDriver> systemSoundInit() { return Host()->SoundInit(); }
 void systemOnWriteDataToSoundBuffer(const uint16_t* finalWave, int length) {
-    g_host->OnWriteDataToSoundBuffer(finalWave, length);
+    Host()->OnWriteDataToSoundBuffer(finalWave, length);
 }
-void systemOnSoundShutdown() { g_host->OnSoundShutdown(); }
-void systemScreenMessage(const char* text) { g_host->ScreenMessage(text); }
-void systemUpdateMotionSensor() { g_host->UpdateMotionSensor(); }
-int systemGetSensorX() { return g_host->GetSensorX(); }
-int systemGetSensorY() { return g_host->GetSensorY(); }
-int systemGetSensorZ() { return g_host->GetSensorZ(); }
-uint8_t systemGetSensorDarkness() { return g_host->GetSensorDarkness(); }
-void systemCartridgeRumble(bool on) { g_host->CartridgeRumble(on); }
-void systemPossibleCartridgeRumble(bool on) { g_host->PossibleCartridgeRumble(on); }
-void updateRumbleFrame() { g_host->UpdateRumbleFrame(); }
-bool systemCanChangeSoundQuality() { return g_host->CanChangeSoundQuality(); }
-void systemShowSpeed(int percent) { g_host->ShowSpeed(percent); }
-void system10Frames() { g_host->TenFrames(); }
-void systemFrame() { g_host->Frame(); }
-void systemGbBorderOn() { g_host->GbBorderOn(); }
+void systemOnSoundShutdown() { Host()->OnSoundShutdown(); }
+void systemScreenMessage(const char* text) { Host()->ScreenMessage(text); }
+void systemUpdateMotionSensor() { Host()->UpdateMotionSensor(); }
+int systemGetSensorX() { return Host()->GetSensorX(); }
+int systemGetSensorY() { return Host()->GetSensorY(); }
+int systemGetSensorZ() { return Host()->GetSensorZ(); }
+uint8_t systemGetSensorDarkness() { return Host()->GetSensorDarkness(); }
+void systemCartridgeRumble(bool on) { Host()->CartridgeRumble(on); }
+void systemPossibleCartridgeRumble(bool on) { Host()->PossibleCartridgeRumble(on); }
+void updateRumbleFrame() { Host()->UpdateRumbleFrame(); }
+bool systemCanChangeSoundQuality() { return Host()->CanChangeSoundQuality(); }
+void systemShowSpeed(int percent) { Host()->ShowSpeed(percent); }
+void system10Frames() { Host()->TenFrames(); }
+void systemFrame() { Host()->Frame(); }
+void systemGbBorderOn() { Host()->GbBorderOn(); }
 
 Emulator::Emulator(EmulatorHost* host) : host_(host ? host : g_host) {}
 

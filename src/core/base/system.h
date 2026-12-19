@@ -87,6 +87,19 @@ public:
     // for one that runs beside it, such as one in a thread of its own,
     // whose samples are dropped.
     bool emuIsMain = true;
+    // The picture raw: 16 bits a pixel in the layout of the frontend's
+    // 16-bit picture, with the game's own colours (BGR555) whatever the
+    // frontend's depth and colour maps, and no frame skipped. For an
+    // emulator whose picture goes elsewhere (button press mode's player 2,
+    // whose frames go to the other player over the network).
+    bool emuRawPicture = false;
+    // The sample rate of its sound; 0 is the process's (soundGetSampleRate()).
+    long emuSampleRate = 0;
+    // What the core draws and plays with, from the above.
+    int emuColorDepth() const;
+    const uint16_t* emuColorMap16() const;
+    int emuFrameSkip() const;
+    long emuSoundSampleRate() const;
     // Frames until the frontend writes the battery save: the core sets it
     // to SYSTEM_SAVE_UPDATED when the game writes its battery memory.
     int systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
@@ -237,6 +250,21 @@ public:
 void SetEmulatorHost(EmulatorHost* host);
 EmulatorHost* GetEmulatorHost();
 
+// Gives the calling thread a host of its own while it lasts: the free
+// functions below, which code that is not an emulator's calls (the link,
+// for one), go to it rather than to the process's. For a thread running an
+// emulator the frontend does not show (button press mode's player 2).
+class EmulatorHostScope {
+public:
+    explicit EmulatorHostScope(EmulatorHost* host);
+    ~EmulatorHostScope();
+    EmulatorHostScope(const EmulatorHostScope&) = delete;
+    EmulatorHostScope& operator=(const EmulatorHostScope&) = delete;
+
+private:
+    EmulatorHost* previous_;
+};
+
 // What the core calls; they forward to the host.
 void log(const char*, ...);
 void systemMessage(int, const char*, ...);
@@ -277,6 +305,24 @@ extern int systemColorDepth;
 extern int systemVerbose;
 extern int systemFrameSkip;
 extern int systemSpeed;
+
+// The 16-bit colour map that leaves each colour as it is.
+const uint16_t* systemIdentityColorMap16();
+
+inline int Emulator::emuColorDepth() const
+{
+    return emuRawPicture ? 16 : systemColorDepth;
+}
+
+inline const uint16_t* Emulator::emuColorMap16() const
+{
+    return emuRawPicture ? systemIdentityColorMap16() : systemColorMap16;
+}
+
+inline int Emulator::emuFrameSkip() const
+{
+    return emuRawPicture ? 0 : systemFrameSkip;
+}
 
 #define MAX_CHEATS 16384
 

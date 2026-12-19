@@ -2797,8 +2797,8 @@ public:
     CompileUnit * elfCurrentUnit = NULL;
 };
 
-// The GBA constructed last, for code that is not yet part of the object
-// (the link, the debugger, the cheat search, ELF loading).
+// The first GBA constructed that still exists (the frontend's), for code
+// that is not yet part of the object (button press mode's client).
 GBA* gbaCurrent();
 
 // That GBA's I/O registers; null when there is no GBA or it has no game,

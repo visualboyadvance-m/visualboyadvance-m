@@ -5526,7 +5526,7 @@ void GBA::CPULoop(int ticks)
                         videoCaptureLineStart();
                     }
                 } else {
-                    int framesToSkip = systemFrameSkip;
+                    int framesToSkip = emuFrameSkip();
 
                     bool turbo_button_pressed        = (joy >> 10) & 1;
 #ifndef __LIBRETRO__
@@ -5691,7 +5691,7 @@ void GBA::CPULoop(int ticks)
                             }
                             // Defensive checks: skip rendering if g_pix is NULL or VCOUNT is out of range
                             // This can happen during panel transitions or if state is corrupted
-                            if (g_pix && VCOUNT < 160) switch (systemColorDepth) {
+                            if (g_pix && VCOUNT < 160) switch (emuColorDepth()) {
                             case 8: {
 #ifdef __LIBRETRO__
                                 uint8_t* dest = (uint8_t*)g_pix + 240 * VCOUNT;
@@ -5725,31 +5725,32 @@ void GBA::CPULoop(int ticks)
 #endif
                             } break;
                             case 16: {
+                                const uint16_t* const map16 = emuColorMap16();
 #ifdef __LIBRETRO__
                                 uint16_t* dest = (uint16_t*)g_pix + 240 * VCOUNT;
 #else
                                 uint16_t* dest = (uint16_t*)g_pix + 242 * (VCOUNT + 1);
 #endif
                                 for (int x = 0; x < 240;) {
-                                    *dest++ = systemColorMap16[g_lineMix[x++] & 0xFFFF];
-                                    *dest++ = systemColorMap16[g_lineMix[x++] & 0xFFFF];
-                                    *dest++ = systemColorMap16[g_lineMix[x++] & 0xFFFF];
-                                    *dest++ = systemColorMap16[g_lineMix[x++] & 0xFFFF];
+                                    *dest++ = map16[g_lineMix[x++] & 0xFFFF];
+                                    *dest++ = map16[g_lineMix[x++] & 0xFFFF];
+                                    *dest++ = map16[g_lineMix[x++] & 0xFFFF];
+                                    *dest++ = map16[g_lineMix[x++] & 0xFFFF];
 
-                                    *dest++ = systemColorMap16[g_lineMix[x++] & 0xFFFF];
-                                    *dest++ = systemColorMap16[g_lineMix[x++] & 0xFFFF];
-                                    *dest++ = systemColorMap16[g_lineMix[x++] & 0xFFFF];
-                                    *dest++ = systemColorMap16[g_lineMix[x++] & 0xFFFF];
+                                    *dest++ = map16[g_lineMix[x++] & 0xFFFF];
+                                    *dest++ = map16[g_lineMix[x++] & 0xFFFF];
+                                    *dest++ = map16[g_lineMix[x++] & 0xFFFF];
+                                    *dest++ = map16[g_lineMix[x++] & 0xFFFF];
 
-                                    *dest++ = systemColorMap16[g_lineMix[x++] & 0xFFFF];
-                                    *dest++ = systemColorMap16[g_lineMix[x++] & 0xFFFF];
-                                    *dest++ = systemColorMap16[g_lineMix[x++] & 0xFFFF];
-                                    *dest++ = systemColorMap16[g_lineMix[x++] & 0xFFFF];
+                                    *dest++ = map16[g_lineMix[x++] & 0xFFFF];
+                                    *dest++ = map16[g_lineMix[x++] & 0xFFFF];
+                                    *dest++ = map16[g_lineMix[x++] & 0xFFFF];
+                                    *dest++ = map16[g_lineMix[x++] & 0xFFFF];
 
-                                    *dest++ = systemColorMap16[g_lineMix[x++] & 0xFFFF];
-                                    *dest++ = systemColorMap16[g_lineMix[x++] & 0xFFFF];
-                                    *dest++ = systemColorMap16[g_lineMix[x++] & 0xFFFF];
-                                    *dest++ = systemColorMap16[g_lineMix[x++] & 0xFFFF];
+                                    *dest++ = map16[g_lineMix[x++] & 0xFFFF];
+                                    *dest++ = map16[g_lineMix[x++] & 0xFFFF];
+                                    *dest++ = map16[g_lineMix[x++] & 0xFFFF];
+                                    *dest++ = map16[g_lineMix[x++] & 0xFFFF];
                                 }
 // for filters that read past the screen
 #ifndef __LIBRETRO__
@@ -6265,7 +6266,10 @@ GBA* gbaCurrent()
 
 GBA::GBA(EmulatorHost* host) : Emulator(host)
 {
-    g_current_gba = this;
+    // The frontend's, made before any other: one made beside it (button
+    // press mode's player 2) is not current.
+    if (!g_current_gba)
+        g_current_gba = this;
     for (int i = 0; i < 2; i++) {
         pcm[i].gba = this;
         pcm[i].pcm.gba = this;

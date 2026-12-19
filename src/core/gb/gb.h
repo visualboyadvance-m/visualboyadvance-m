@@ -925,8 +925,8 @@ public:
     variable_desc gb_state[22];
 };
 
-// The GB object created last, for the link code, which does not yet keep
-// one per object. Null when there is none.
+// The first GB object created that still exists (the frontend's), for
+// button press mode's client. Null when there is none.
 GB* gbCurrent();
 
 inline bool GB::gbBorderVisible() { return gbBorderOn || gbBorderShown; }
