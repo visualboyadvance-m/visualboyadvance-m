@@ -1579,6 +1579,8 @@ int main(int argc, char** argv) {
         CHECK(test, "--remote-listen and --remote-connect need --test");
         CHECK(strcmp(test, "bind_conflict") != 0,
             "bind_conflict tests this host's own ports: run it on one host");
+        CHECK(strcmp(test, "banner") != 0,
+            "banner plays the servers itself and has no second player: run it on one host");
         remote.Open(std::string("link_socket_runner ") + test + " net="
             + (g_net.active() ? g_net.Spec() : "none"));
     }
