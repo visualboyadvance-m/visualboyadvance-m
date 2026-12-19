@@ -8,8 +8,8 @@ with the link's transfers on the network, or every game on the server
 with the other players' buttons, pictures and sound on the network
 ("Button press mode"). It describes what `src/core/gba/gbaLink.cpp`,
 `src/core/gba/internal/gbaLinkStream.cpp`,
-`src/core/gba/linkButtons.cpp` and `src/linkhost/vbam-link-host.cpp` do,
-closely enough to write a peer that links with them. The version
+and `src/core/gba/linkButtons.cpp` do, closely enough to write a peer
+that links with them. The version
 described is 3 (`link_banner::kVersion`, in
 `src/core/gba/internal/linkBanner.h`).
 
@@ -632,12 +632,11 @@ and from then on the last client that said so.
 In the "link" mode every transfer the games make crosses the network,
 and a game that makes many, each waiting on the one before, slows down
 with the round trip. In button press mode the server runs both games:
-its own, and the other player's in a helper process,
-`vbam-link-host`, linked to it over the same-machine link, as two
-emulators on one computer are. The link's transfers never leave the
-server. The other player's emulator runs no game: it sends its buttons
-to the helper and shows the picture and plays the sound the helper
-sends back. The game then runs at full speed whatever the network does;
+its own, and the other player's in a thread of its own, linked to it
+over the same-machine link, as two emulators on one computer are. The
+link's transfers never leave the server. The other player's emulator
+runs no game: it sends its buttons to the server and shows the picture
+and plays the sound the server sends back. The game then runs at full speed whatever the network does;
 the other player's buttons take effect a round trip late instead.
 
 The mode is the server's choice (`SetLinkButtonsHost()`,
@@ -651,38 +650,30 @@ emulator to run; the game is not played there, but it is where player
 2's battery save comes from and goes back to, so it should be the one
 the server runs for player 2 (see "The battery save").
 
-### The server and its helper
+### The server and its player 2
 
 The server's emulator does what `InitLink()` with the network link
 would, differently: it opens the same-machine link of the same port
 (`LINK_CABLE_IPC`, `LINK_RFU_IPC` or `LINK_GAMEBOY_IPC`) as player 1, in
-a namespace of its own (`lb` and its process id), and starts the helper:
+a namespace of its own (`lb` and its process id), and starts player 2 in
+a thread. The thread has an emulator and a link of its own
+(`NewButtonsPlayerLink()` and `LinkScope`, `src/core/gba/gbaLink.h`),
+and its emulator draws the game's own colours (`Emulator::emuRawPicture`)
+and gives its sound, at the client's rate (`Emulator::emuSampleRate`), to
+the thread rather than to the sound driver.
 
-    vbam-link-host --link cable|rfu|gb --rom GAME [--patch PATCH]
-                   [--bios BIOS] --port PORT --bind ADDRESS
-                   --namespace NAME [--no-upnp]
-
-The helper loads the other player's game, listens on the link port, and
+Player 2 loads the other player's game, listens on the link port, and
 asks the router to forward it as the server would. It takes one
 connection, through the handshake below, which brings the battery save;
 then it joins the same-machine link as player 2 and starts the game. It
 keeps no save of its own.
 
-The helper reports on its standard output, a line at a time:
-
-| Line                | Meaning                                       |
-|---------------------|-----------------------------------------------|
-| `listening PORT`    | it waits for the other player                 |
-| `connected ADDRESS` | the player is in, and the game runs           |
-| `error MESSAGE`     | it could not start; it exits                  |
-| `closed MESSAGE`    | the session is over; it exits                 |
-
-`ConnectLinkUpdate()` reads them until the player is in;
-`CheckLinkConnection()` reads them after that, and closes the link when
-the session is over. The server's emulator ends the session by closing
-the helper's standard input; the helper sends the player the save, if
-the game wrote it and it has not been sent since, and exits. On Windows the
-helper is in a job object that ends it with the server's emulator.
+`ConnectLinkUpdate()` waits for the player to be in: it says the port
+player 2 listens on until then, and fails if player 2 could not start.
+`CheckLinkConnection()` closes the link when the session is over.
+`CloseLink()` closes player 1's same-machine link, then ends the
+session: player 2 sends the player the save, if the game wrote it and
+it has not been sent since, says goodbye, and its thread ends.
 
 ### Handshake
 
@@ -716,10 +707,10 @@ does not resume.
 
 Player 2's battery save is the client's: it is what the cartridge of the
 game loaded there holds. The client sends it in the hello, and the
-helper puts it in its game before the first frame. When the game has
-written it, and then left it alone for 30 frames, the helper sends it
+server puts it in player 2's game before the first frame. When the game has
+written it, and then left it alone for 30 frames, the server sends it
 back, and the client puts it in its own game's cartridge and battery
-file. The helper also sends it when the session ends, if a write has not
+file. The server also sends it when the session ends, if a write has not
 been sent yet; a client that leaves waits up to 3 s for that. If the
 connection is lost, what the game wrote since the last one sent is lost.
 
@@ -727,7 +718,7 @@ Once the link is closed, the client restarts its game if a save came
 back: the game's memory is from before the session, and saving from it
 would undo what happened there.
 
-The helper sends nothing back unless the ready packet's `save` was 1. A
+The server sends nothing back unless the ready packet's `save` was 1. A
 client that loads another game during the session leaves.
 
 On the wire a save is
@@ -769,9 +760,9 @@ The server sends:
 | 3    | goodbye    | string why                              |
 | 4    | save       | save: the battery save, as the game wrote it |
 
-Without lockstep the helper runs the game at the console's own rate,
-59.73 frames a second, with the buttons last received, and sends a
-frame after each. With lockstep it runs one frame for each step and
+Without lockstep the server runs player 2's game at the console's own
+rate, 59.73 frames a second, with the buttons last received, and sends
+a frame after each. With lockstep it runs one frame for each step and
 sends it. A peek reads the game's work RAM, internal RAM and I/O
 registers, and the save memory (Game Boy Advance: 0x02000000-0x0203ffff,
 0x03000000-0x03007fff, 0x04000000-0x040003ff, and SRAM or flash from
@@ -786,7 +777,7 @@ row by row from the top left, each the console's own 16-bit colour
 (zero before the first frame) and compressed with zlib's `compress2()`
 at level 1. The client maps the colours through its own colour
 settings. The sound is that frame's samples, 16-bit stereo,
-little-endian, at the client's rate. The helper drops a frame, picture
+little-endian, at the client's rate. The server drops a frame, picture
 and sound, while more than 512 KiB it sent are not yet taken by the
 connection, rather than fall further behind.
 

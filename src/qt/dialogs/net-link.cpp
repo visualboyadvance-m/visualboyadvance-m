@@ -7,8 +7,6 @@
 #include <QComboBox>
 #include <QGuiApplication>
 #include <QDialogButtonBox>
-#include <QCoreApplication>
-#include <QDir>
 #include <QElapsedTimer>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -86,7 +84,7 @@ NetLink::NetLink(QWidget* parent) : BaseDialog(parent, "NetLink") {
     form->addRow(tr("Port:"), server_port_);
 
     // Link protocol: each player's game on their own computer. Button press:
-    // both on the server, the other player's in the vbam-link-host helper.
+    // both on the server, the other player's in a thread of its own.
     link_mode_box_ = new QWidget(this);
     auto* link_mode = new QHBoxLayout(link_mode_box_);
     link_mode->setContentsMargins(0, 0, 0, 0);
@@ -212,14 +210,6 @@ void NetLink::UpdateButtonsControls() {
 }
 
 bool NetLink::MakeButtonsHost(LinkButtonsHostConfig& host) {
-    const QString helper = QDir(QCoreApplication::applicationDirPath())
-                               .filePath(QString::fromUtf8(kLinkButtonsHelperName));
-    if (!QFileInfo::exists(helper)) {
-        QMessageBox::critical(this, tr("Button press mode"),
-                              tr("Button press mode needs %1, which is missing.").arg(helper));
-        return false;
-    }
-
     GameArea* panel = vbamApp().frame->GetPanel();
     QString rom = buttons_rom_->text().trimmed();
     QString patch;
@@ -234,7 +224,6 @@ bool NetLink::MakeButtonsHost(LinkButtonsHostConfig& host) {
         return false;
     }
 
-    host.helper = vbam::ToPath(helper);
     host.rom = vbam::ToPath(rom);
     if (!patch.isEmpty())
         host.patch = vbam::ToPath(patch);
@@ -404,7 +393,7 @@ bool NetLink::OnAccept() {
     if (mf->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET)
         n_players_ = 2;
 
-    // Button press mode: the server and its helper, two players.
+    // Button press mode: the server and its player 2, two players.
     const bool buttons = ButtonsModeSelected();
     if (server_) {
         OPTION(kGBALinkButtons) = buttons;

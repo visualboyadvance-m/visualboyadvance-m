@@ -693,8 +693,8 @@ sf::Clock timeout_message_clock;
 char reconnect_last_message[128];
 char socket_error_buf[256];
 
-// The player 2 of a button press server (linkButtons.cpp): its link leaves
-// the button press session to the player 1's.
+// The link of a button press server's player 2 (linkButtons.cpp), which
+// leaves the button press session to player 1's link.
 bool buttons_host = false;
 
 Link()
@@ -1070,7 +1070,7 @@ link_sem_t* linkmem_lock = LINK_SEM_FAILED;
 // historical ones. Longest macOS-visible name is "/VBA link event <sfx>N" =
 // 17 + 10 chars, under the 31-char macOS shm/sem name limit.
 // SetLinkNamespace's, when set: a button press server's IPC link with its
-// helper keeps to a namespace of its own (linkButtons.cpp).
+// player 2 keeps to a namespace of its own (linkButtons.cpp).
 std::string link_namespace_set;
 bool link_namespace_is_set = false;
 
@@ -2137,9 +2137,9 @@ ConnectionState InitLink(LinkMode mode)
         return LINK_ERROR;
     }
 
-    // A button press server: both games run here, linked over IPC, and the
-    // helper takes the network player (linkButtons.cpp).
-    if (lanlink.server && LinkButtonsServerEnabled()
+    // A button press server: both games run here, linked over IPC, and
+    // player 2's thread takes the network player (linkButtons.cpp).
+    if (!buttons_host && lanlink.server && LinkButtonsServerEnabled()
         && LinkButtonsIpcMode(mode) != LINK_DISCONNECTED) {
         if (lanlink.numslaves != 1) {
             systemMessage(0, N_("Button press mode links two players."));
@@ -2283,7 +2283,8 @@ ConnectionState ConnectLinkUpdate(char* const message, size_t size)
 {
     message[0] = '\0';
 
-    if (linkDriver && gba_connection_state == LINK_NEEDS_UPDATE && LinkButtonsServerPending()) {
+    if (!buttons_host && linkDriver && gba_connection_state == LINK_NEEDS_UPDATE
+        && LinkButtonsServerPending()) {
         gba_connection_state = LinkButtonsServerUpdate(message, size);
         return gba_connection_state;
     }
@@ -2462,6 +2463,11 @@ static constexpr int kLinkResumeWaitMs = 10000;
 void CheckLinkConnection()
 {
     // Button press mode: the connection is the server's to watch.
+    if (buttons_host) {
+        // Player 2's: the session and its messages are player 1's link's.
+        ProcessDeferredLinkClose();
+        return;
+    }
     if (LinkButtonsClientActive()) {
         if (!LinkButtonsClientPoll())
             CloseLink();
@@ -2514,20 +2520,19 @@ void CloseLink(void)
 
     link_reconnecting = false;
 
-    LinkButtonsClientEnd();
+    if (!buttons_host)
+        LinkButtonsClientEnd();
 
-    if (!linkDriver || !linkDriver->close) {
+    if (linkDriver && linkDriver->close) {
+        (this->*linkDriver->close)();
+        linkDriver = NULL;
+    }
+    // After the IPC link player 2 is on is closed, so that player 2 sees
+    // this player leave rather than stop answering.
+    if (!buttons_host) {
         LinkButtonsServerStop();
         LinkButtonsClientRestartGame();
-        return; // Nothing to do
     }
-
-    (this->*linkDriver->close)();
-    linkDriver = NULL;
-    // After the IPC link the helper was on is closed, so that the helper
-    // sees this player leave rather than stop answering.
-    LinkButtonsServerStop();
-    LinkButtonsClientRestartGame();
 
     return;
 }
@@ -8641,6 +8646,13 @@ Link& CurrentLink()
 Link* NewLink()
 {
     return new Link();
+}
+
+Link* NewButtonsPlayerLink()
+{
+    Link* link = new Link();
+    link->buttons_host = true;
+    return link;
 }
 
 void DeleteLink(Link* link)

@@ -74,7 +74,6 @@
 #include "wx/dialogs/joypad-config.h"
 #include "wx/dialogs/sound-config.h"
 #include "wx/dialogs/speedup-config.h"
-#include "wx/macsandbox.h"
 #include "wx/opts.h"
 #include "wx/widgets/checkedlistctrl.h"
 #include "wx/widgets/option-validator.h"
@@ -198,17 +197,10 @@ public:
         dlg->CallAfter([this] { UpdateButtonsControls(); });
     }
 
-    // What the server's helper runs in button press mode, from the dialog;
+    // What the server's player 2 runs in button press mode, from the dialog;
     // false, after saying why, when it cannot.
     bool MakeButtonsHost(LinkButtonsHostConfig& host)
     {
-        wxFileName helper(wxStandardPaths::Get().GetExecutablePath());
-        helper.SetFullName(wxString::FromUTF8(kLinkButtonsHelperName));
-        if (!helper.FileExists()) {
-            wxLogError(_("Button press mode needs %s, which is missing."), helper.GetFullPath());
-            return false;
-        }
-
         GameArea* panel = wxGetApp().frame->GetPanel();
         wxString rom = XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->GetPath();
         wxString patch;
@@ -223,24 +215,6 @@ public:
             return false;
         }
 
-        if (macsandbox::Active()) {
-            // The helper inherits the sandbox, but not this process's access
-            // to files the user picked: it gets copies of the ROM and its
-            // patch in the container's temporary directory.
-            for (wxString* file : {&rom, &patch}) {
-                if (file->empty())
-                    continue;
-                const wxFileName copy(wxFileName::GetTempDir(),
-                    wxT("vbam-link-host-") + wxFileName(*file).GetFullName());
-                if (!wxCopyFile(*file, copy.GetFullPath())) {
-                    wxLogError(_("Could not copy %s to %s."), *file, copy.GetFullPath());
-                    return false;
-                }
-                *file = copy.GetFullPath();
-            }
-        }
-
-        host.helper = std::string(helper.GetFullPath().utf8_str());
         host.rom = std::string(rom.utf8_str());
         host.patch = std::string(patch.utf8_str());
         if (OPTION(kPrefUseBiosGBA) && !gopts.gba_bios.empty()
@@ -458,7 +432,7 @@ public:
         if (mf->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET)
             n_players = 2;
 
-        // Button press mode: the server and its helper, two players.
+        // Button press mode: the server and its player 2, two players.
         const bool buttons = ButtonsModeSelected();
         if (server) {
             OPTION(kGBALinkButtons) = buttons;

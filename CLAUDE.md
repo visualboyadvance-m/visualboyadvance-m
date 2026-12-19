@@ -42,15 +42,16 @@ make -j$(nproc)
 - `ENABLE_QT`: Build the Qt 6 port (default: OFF; needs Qt6 Core/Gui/Widgets/OpenGL/OpenGLWidgets/Network/PrintSupport)
 - `ENABLE_DEBUGGER`: Enable the debugger (default: ON; OFF on Android, Retro68)
 - `ENABLE_LINK`: Enable GBA linking functionality (default: ON; OFF on Android).
-  Also builds `vbam-link-host` (`src/linkhost`, not on Android/Retro68): in
-  the network link's button press mode (`core/gba/linkButtons.h`, the link
-  dialogs' Mode choice, INI `GBA/LinkButtons*`) the server runs player 2's
-  game in it (by default the ROM loaded on the server), linked over IPC, and
-  the client sends its battery save and buttons, shows the frames and gets
-  the save back (`doc/link-protocol.md`). The GUIs look for it beside their
-  executable (`Contents/MacOS` in the bundles, signed with
-  `src/linkhost/vbam-link-host.entitlements` to inherit the sandbox; in the
-  Windows zip, which the in-place updater also takes it from)
+  The link's state is per link (`class Link` in `gbaLink.cpp`); the
+  `gbaLink.h` functions act on the calling thread's (`LinkScope`, else the
+  process's). In the network link's button press mode
+  (`core/gba/linkButtons.h`, the link dialogs' Mode choice, INI
+  `GBA/LinkButtons*`) the server runs player 2's game (by default the ROM
+  loaded on the server) in a thread with its own emulator and link, linked
+  over IPC (`Emulator::emuRawPicture`/`emuSampleRate`, `EmulatorHostScope`),
+  and the client sends its battery save and buttons, shows the frames and
+  gets the save back (`doc/link-protocol.md`); not on Retro68. The Windows
+  in-place updater deletes the `vbam-link-host.exe` older versions used
 - `ENABLE_UPNP`: UPnP for the network link on the vendored miniupnpc
   (`third_party/miniupnpc`; default: ON with `ENABLE_LINK`, OFF on Retro68;
   `VBAM_ENABLE_UPNP`): `src/core/gba/linkUpnp.*` forwards the server's TCP

@@ -22,8 +22,8 @@
 // banner and the packet began with the numbers, which a client of either
 // kind reads as a bad answer.
 //
-// The link server (gbaLink.cpp) and the button press host (vbam-link-host)
-// both send it.
+// The link server (gbaLink.cpp) and a button press server's player 2
+// (linkButtons.cpp) both send it.
 namespace link_banner {
 
 inline constexpr char kName[] = "VBA-M link";

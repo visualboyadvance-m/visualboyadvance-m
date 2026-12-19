@@ -44,7 +44,7 @@ private:
     // two players; the client follows the server's banner.
     bool ButtonsModeSelected() const;
     void UpdateButtonsControls();
-    // What the helper runs, from the dialog; false, after saying why, when it
+    // What player 2 runs, from the dialog; false, after saying why, when it
     // cannot run.
     bool MakeButtonsHost(LinkButtonsHostConfig& host);
     void PopulateLocalAddresses();

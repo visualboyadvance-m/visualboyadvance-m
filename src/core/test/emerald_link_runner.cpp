@@ -28,16 +28,15 @@
 //                       [--player-obj 0xADDR] [--player-avatar 0xADDR]
 //                       [--link-objs 0xADDR] [--capture <prefix>]
 //                       [--latency-ms <ms>] [--net <profile>]
-//                       [--min-fps <fps>] [--link-host <path>] [--pace <x>]
+//                       [--min-fps <fps>] [--pace <x>]
 //   emerald_link_runner --mode ipc|socket --replay <prefix>
 //                       [--session-transfers <n>] [--latency-ms <ms>]
 //                       [--net <profile>]
 //                       [--speed <x>] [--timeout <ms>] [--trace]
 //
 // --mode buttons links in button press mode (linkButtons.h): player 0 is
-// the server and runs player 1's game as well, in vbam-link-host
-// (--link-host, default beside this executable, which is where the build
-// puts it), and player 1's process steps that game a frame at a time over
+// the server and runs player 1's game as well, in a thread of its own, and
+// player 1's process steps that game a frame at a time over
 // the connection, reads its memory for the script and dumps the picture it
 // receives. Its battery is a copy of --sav1 in the --dump directory.
 //
@@ -243,10 +242,10 @@ static uint32_t g_joy_mask = 0;
 static int g_player = 0;      // 0 = parent/master/server, 1 = child/slave
 static long g_frame = 0;
 static const char* g_dump_dir = ".";
-// --mode buttons, player 1: the game runs in the server's helper
+// --mode buttons, player 1: the game runs on the server, in a thread of its own
 // (linkButtons.h); this process only steps it and reads its memory.
 static bool g_buttons_client = false;
-// --mode buttons, player 0: the server, with player 1's game in the helper.
+// --mode buttons, player 0: the server, with player 1's game in a thread.
 static bool g_buttons_server = false;
 
 struct CoreOptions coreOptions;
@@ -1093,7 +1092,6 @@ struct Args {
     const char* capture = nullptr; // record the link session (see below)
     const char* replay = nullptr;  // play a recorded one back, without a ROM
     NetProfile net;       // socket mode: the path (--latency-ms, --net)
-    std::string link_host; // buttons mode: the helper (vbam-link-host)
     const char* host_patch = nullptr; // --mode buttons: applied to player 1's game
     long session_transfers = 0;    // replay: transfers kept per session
 };
@@ -1113,9 +1111,9 @@ static void pump_connect(const char* what) {
     }
 }
 
-// Button press mode, player 0: wait until the helper listens, so that the
-// client (or the latency proxy, which takes its connection at once and drops
-// it when the helper is not there yet) finds it.
+// Button press mode, player 0: wait until player 1's thread listens, so
+// that the client (or the latency proxy, which takes its connection at once
+// and drops it when the thread is not there yet) finds it.
 static void wait_buttons_listening() {
     char msg[256] = { 0 };
     const double deadline = now_seconds() + 30.0;
@@ -2137,10 +2135,9 @@ static void link_bringup(const Args& a, Barrier& b) {
         // No link driver at all — for isolating link-vs-core behavior.
     } else if (!strcmp(a.mode, "buttons")) {
         // Button press mode: player 0 is the server, and runs player 1's
-        // game too, in the helper; player 1 steps that game and reads it.
+        // game too, in a thread; player 1 steps that game and reads it.
         if (g_player == 0) {
             LinkButtonsHostConfig host;
-            host.helper = a.link_host;
             host.rom = a.rom;
             if (a.host_patch)
                 host.patch = a.host_patch;
@@ -2328,7 +2325,6 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--link-objs"))
             g_link_objs = (uint32_t)strtoul(next(), nullptr, 0);
         else if (!strcmp(argv[i], "--capture")) a.capture = next();
-        else if (!strcmp(argv[i], "--link-host")) a.link_host = next();
         else if (!strcmp(argv[i], "--host-patch")) a.host_patch = next();
         // --speed that a later --speed does not override (the tests add it
         // for --mode buttons ahead of their own --speed).
@@ -2377,13 +2373,6 @@ int main(int argc, char** argv) {
     if (!strcmp(a.mode, "buttons") && (a.replay || a.capture)) {
         fprintf(stderr, "--mode buttons plays the game: no --replay or --capture\n");
         return 1;
-    }
-    if (!strcmp(a.mode, "buttons") && a.link_host.empty()) {
-        // Beside this executable, where the build puts both.
-        std::string self = argv[0];
-        const size_t slash = self.find_last_of("/\\");
-        a.link_host = (slash == std::string::npos ? std::string(".") : self.substr(0, slash))
-            + "/" + kLinkButtonsHelperName;
     }
     g_dump_dir = a.dump;
 

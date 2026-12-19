@@ -92,52 +92,23 @@ bool Move(const std::wstring& from, const std::wstring& to) {
     return ::MoveFileExW(from.c_str(), to.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
 }
 
-// The button press link's helper, beside the executable: replaced from the
-// zip too when it has one, so that it stays the executable's version. Not
-// having it, or failing to replace it, is no reason to stop the update: the
-// link works in its other mode without it.
+// The button press link's helper, which versions before player 2 ran in the
+// emulator kept beside the executable: no longer used, and taken away by the
+// update (renamed if it cannot be deleted, and deleted at the next start).
 constexpr wchar_t kLinkHelperName[] = L"vbam-link-host.exe";
 
 std::wstring Sibling(const std::wstring& exe, const wchar_t* name) {
     return (wxFileName(exe).GetPathWithSep() + name).ToStdWstring();
 }
 
-wxString FindEntry(const wxString& zip, const wxString& fullName) {
-    wxFFileInputStream in(zip);
-    if (!in.IsOk())
-        return wxString();
-    wxZipInputStream zin(in);
-    std::unique_ptr<wxZipEntry> entry;
-    while (entry.reset(zin.GetNextEntry()), entry) {
-        if (entry->IsDir())
-            continue;
-        const wxFileName fn(entry->GetName(wxPATH_WIN), wxPATH_WIN);
-        if (fn.GetFullName().CmpNoCase(fullName) == 0)
-            return entry->GetInternalName();
-    }
-    return wxString();
-}
-
-void UpdateLinkHelper(const wxString& zip, const std::wstring& exe) {
-    const wxString entry = FindEntry(zip, kLinkHelperName);
-    if (entry.empty())
-        return;
+void RemoveLinkHelper(const std::wstring& exe) {
     const std::wstring helper = Sibling(exe, kLinkHelperName);
-    const std::wstring newHelper = helper + L".new";
+    if (::GetFileAttributesW(helper.c_str()) == INVALID_FILE_ATTRIBUTES)
+        return;
     const std::wstring oldHelper = helper + L".old";
-    if (!ExtractEntry(zip, entry, newHelper))
-        return;
     ::DeleteFileW(oldHelper.c_str());
-    // A helper still running can be renamed, not overwritten.
-    if (::GetFileAttributesW(helper.c_str()) != INVALID_FILE_ATTRIBUTES
-        && !Move(helper, oldHelper)) {
-        ::DeleteFileW(newHelper.c_str());
-        return;
-    }
-    if (!Move(newHelper, helper)) {
-        Move(oldHelper, helper);
-        ::DeleteFileW(newHelper.c_str());
-    }
+    if (!::DeleteFileW(helper.c_str()))
+        Move(helper, oldHelper);
 }
 
 bool Start(const std::wstring& exe) {
@@ -205,7 +176,7 @@ int InPlaceUpdateRunInstaller(const wchar_t* file) {
         return 0;
     }
     // Only once the new executable runs: a failed update keeps both old.
-    UpdateLinkHelper(zip, exe);
+    RemoveLinkHelper(exe);
     return 1;
 }
 

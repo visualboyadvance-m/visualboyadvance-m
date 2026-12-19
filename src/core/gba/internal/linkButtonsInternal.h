@@ -16,9 +16,11 @@ namespace sf {
 class Packet;
 class TcpSocket;
 }  // namespace sf
+class GB;
+class GBA;
 
-// Button press mode between gbaLink.cpp, linkButtons.cpp and the helper
-// (vbam-link-host); the wire format is in doc/link-protocol.md.
+// Button press mode between gbaLink.cpp and linkButtons.cpp; the wire format
+// is in doc/link-protocol.md.
 namespace link_buttons {
 
 // The client's hello, after the link hello's fields: the sample rate it
@@ -88,16 +90,20 @@ inline constexpr uint16_t kMaxPeek = 4096;
 inline constexpr uint32_t kMaxSave = 1024 * 1024;
 
 // The loaded game, by its console and its ROM header's title (and code):
-// empty with none.
+// empty with none. Of the frontend's emulators, or of the ones given (one
+// of them null).
 std::string GameId();
+std::string GameId(GB* gb, GBA* gba);
 
 // The loaded game's battery save, as its battery file holds it: empty for a
 // game without one.
 std::vector<uint8_t> GetBattery();
+std::vector<uint8_t> GetBattery(GB* gb, GBA* gba);
 // false, and nothing changed, if it is not a save for the loaded game. With
 // in_use, the save is one the game has been using, which the cores' battery
 // writer needs to know to write EEPROM.
 bool SetBattery(const std::vector<uint8_t>& battery, bool in_use);
+bool SetBattery(GB* gb, GBA* gba, const std::vector<uint8_t>& battery, bool in_use);
 
 // A save in a packet: its size (uint32), its compressed size (uint32), and
 // its bytes, deflated (zlib).
@@ -116,16 +122,21 @@ void LinkButtonsClientRestartGame();
 // Per frame: false once the server is gone (with a message on the screen).
 bool LinkButtonsClientPoll();
 
-// The server (linkButtons.cpp): InitLink starts the IPC link in the
-// network mode's place, then the helper.
+// The server (linkButtons.cpp): InitLink starts the same-machine link in the
+// network mode's place, then player 2's thread.
 bool LinkButtonsServerEnabled();
 LinkMode LinkButtonsIpcMode(LinkMode network_mode);
 ConnectionState LinkButtonsServerStart(LinkMode network_mode);
 bool LinkButtonsServerPending();
 ConnectionState LinkButtonsServerUpdate(char* message, size_t size);
-// Per frame: false once the helper is gone (with a message on the screen).
+// Per frame: false once player 2's session is over (with a message on the
+// screen).
 bool LinkButtonsServerPoll();
 void LinkButtonsServerStop();
+
+// gbaLink.cpp: a link for player 2's thread (LinkScope), which leaves the
+// session to player 1's link.
+Link* NewButtonsPlayerLink();
 
 // gbaLink.cpp: the IPC objects' namespace; nullptr goes back to the
 // environment's (VBAM_LINK_NAMESPACE). Only between sessions.

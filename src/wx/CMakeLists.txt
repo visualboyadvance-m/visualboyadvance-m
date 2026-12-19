@@ -2383,12 +2383,6 @@ endif()
 # binary -- 199,765,188 bytes rather than 79,368,704 in the XP nightly.
 if(WIN32)
     vbam_strip_release_binary(visualboyadvance-m.exe)
-    if(TARGET vbam-link-host)
-        vbam_strip_release_binary(vbam-link-host.exe)
-        # The release zip carries the button press link's helper beside the
-        # executable.
-        set(_vbam_link_host_exe vbam-link-host.exe)
-    endif()
 endif()
 
 if(UPSTREAM_RELEASE AND WIN32)
@@ -2418,15 +2412,6 @@ if(UPSTREAM_RELEASE AND WIN32)
                 COMMAND ${OSSLSIGNCODE_PROGRAM} sign -pkcs12 ${cert} -pass "${cert_password}" -t http://timestamp.digicert.com -n visualboyadvance-m -i https://github.com/visualboyadvance-m/visualboyadvance-m -in visualboyadvance-m-unsigned.exe -out visualboyadvance-m.exe
                 WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
                 )
-            if(_vbam_link_host_exe)
-                add_custom_command(
-                    TARGET visualboyadvance-m
-                    POST_BUILD
-                    COMMAND ${CMAKE_COMMAND} -E rename vbam-link-host.exe vbam-link-host-unsigned.exe
-                    COMMAND ${OSSLSIGNCODE_PROGRAM} sign -pkcs12 ${cert} -pass "${cert_password}" -t http://timestamp.digicert.com -n vbam-link-host -i https://github.com/visualboyadvance-m/visualboyadvance-m -in vbam-link-host-unsigned.exe -out vbam-link-host.exe
-                    WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
-                    )
-            endif()
         elseif(SIGNTOOL_PROGRAM)
             add_custom_command(
                 TARGET visualboyadvance-m
@@ -2435,14 +2420,6 @@ if(UPSTREAM_RELEASE AND WIN32)
                 COMMAND ${SIGNTOOL_PROGRAM} sign /f ${cert} /fd certHash /td certHash /p "${cert_password}" /tr http://timestamp.digicert.com /du https://github.com/visualboyadvance-m/visualboyadvance-m /a visualboyadvance-m.exe
                 WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
                 )
-            if(_vbam_link_host_exe)
-                add_custom_command(
-                    TARGET visualboyadvance-m
-                    POST_BUILD
-                    COMMAND ${SIGNTOOL_PROGRAM} sign /f ${cert} /fd certHash /td certHash /p "${cert_password}" /tr http://timestamp.digicert.com /du https://github.com/visualboyadvance-m/visualboyadvance-m /a vbam-link-host.exe
-                    WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
-                    )
-            endif()
         endif()
     endif()
 
@@ -2461,7 +2438,7 @@ if(UPSTREAM_RELEASE AND WIN32)
     add_custom_command(
         TARGET visualboyadvance-m
         POST_BUILD
-        COMMAND ${ZIP_PROGRAM} -9 ${exezip} visualboyadvance-m.exe ${_vbam_link_host_exe} ${pdb_file}
+        COMMAND ${ZIP_PROGRAM} -9 ${exezip} visualboyadvance-m.exe ${pdb_file}
         WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
     )
 
@@ -2540,19 +2517,6 @@ endif()
 
 # Between bundle assembly and codesigning: stripping invalidates a signature,
 # and POST_BUILD commands run in the order they are added.
-# The button press link's helper (src/linkhost) goes beside the app's
-# executable, where the link dialog looks for it; codesign_app signs it.
-if(APPLE AND TARGET vbam-link-host)
-    add_dependencies(visualboyadvance-m vbam-link-host)
-    add_custom_command(TARGET visualboyadvance-m POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:vbam-link-host>
-            ${CMAKE_BINARY_DIR}/visualboyadvance-m.app/Contents/MacOS/
-        VERBATIM)
-    vbam_strip_release_binary(visualboyadvance-m.app/Contents/MacOS/vbam-link-host)
-elseif(TARGET vbam-link-host)
-    add_dependencies(visualboyadvance-m vbam-link-host)
-endif()
-
 if(APPLE)
     vbam_strip_release_binary(visualboyadvance-m.app/Contents/MacOS/visualboyadvance-m)
 endif()
@@ -2575,7 +2539,6 @@ if(APPLE AND (UPSTREAM_RELEASE OR ENABLE_MAC_SANDBOX))
 
     if(ENABLE_MAC_SANDBOX)
         list(APPEND VBAM_CODESIGN_FLAGS --entitlements ${CMAKE_CURRENT_SOURCE_DIR}/visualboyadvance-m.entitlements)
-        list(APPEND VBAM_CODESIGN_FLAGS --helper-entitlements ${CMAKE_SOURCE_DIR}/src/linkhost/vbam-link-host.entitlements)
     endif()
 
     add_custom_command(

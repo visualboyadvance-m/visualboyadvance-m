@@ -2,18 +2,13 @@
 #
 # Sign a macOS .app bundle inside-out and attach entitlements to the app.
 #
-#   codesign_app [--hardened] [--entitlements FILE]
-#                [--helper-entitlements FILE] IDENTITY APP
+#   codesign_app [--hardened] [--entitlements FILE] IDENTITY APP
 #
 # IDENTITY is a codesign identity ("-" for an ad-hoc signature, or e.g.
 # "Developer ID Application"). With --hardened the hardened runtime and a
 # secure timestamp are requested on every signature (a notarization
 # requirement; ad-hoc signatures cannot be timestamped, so it is ignored
 # for "-").
-#
-# Executables in Contents/MacOS other than the app's own (the link helper,
-# vbam-link-host) are signed with --helper-entitlements, when given: a
-# sandboxed app's helper carries the sandbox and inherit entitlements.
 #
 # Why not `codesign --deep`: --deep applies the SAME flags -- including
 # --entitlements -- to every nested code item, so the App Sandbox
@@ -27,12 +22,10 @@ set -e
 
 hardened=
 entitlements=
-helper_entitlements=
 while [ $# -gt 0 ]; do
     case "$1" in
         --hardened)     hardened=1; shift ;;
         --entitlements) entitlements="$2"; shift 2 ;;
-        --helper-entitlements) helper_entitlements="$2"; shift 2 ;;
         --)             shift; break ;;
         -)              break ;;  # the ad-hoc identity
         -*)             echo "codesign_app: unknown option $1" >&2; exit 2 ;;
@@ -41,7 +34,7 @@ while [ $# -gt 0 ]; do
 done
 
 if [ $# -ne 2 ]; then
-    echo "usage: codesign_app [--hardened] [--entitlements FILE] [--helper-entitlements FILE] IDENTITY APP" >&2
+    echo "usage: codesign_app [--hardened] [--entitlements FILE] IDENTITY APP" >&2
     exit 2
 fi
 
@@ -110,13 +103,8 @@ for item in "$app"/Contents/MacOS/*; do
     [ "$(basename "$item")" = "$main_exe" ] && continue
     is_macho_executable "$item" || continue
     echo "codesign_app: signing helper $item"
-    if [ -n "$helper_entitlements" ]; then
-        # shellcheck disable=SC2086
-        codesign $common --sign "$identity" --entitlements "$helper_entitlements" "$item"
-    else
-        # shellcheck disable=SC2086
-        codesign $common --sign "$identity" "$item"
-    fi
+    # shellcheck disable=SC2086
+    codesign $common --sign "$identity" "$item"
 done
 
 echo "codesign_app: signing $app"
