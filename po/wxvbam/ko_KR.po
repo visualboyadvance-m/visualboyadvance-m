@@ -13,7 +13,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: VBA-M\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 22:00+0000\n"
+"POT-Creation-Date: 2026-12-19 00:00+0000\n"
 "PO-Revision-Date: 2011-12-03 19:42+0000\n"
 "Last-Translator: JS OH, 2026\n"
 "Language-Team: Korean (Korea) (http://app.transifex.com/bgk/vba-m/language/ko_KR/)\n"
@@ -23,25 +23,25 @@ msgstr ""
 "Language: ko_KR\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: audio/audio.cpp:74 audio/audio.cpp:80 audio/internal/coreaudio.cpp:375
-#: audio/internal/coreaudio.cpp:654 audio/internal/macos-io-cycle.cpp:55
-#: audio/internal/sdl.cpp:236 audio/internal/sdl.cpp:430
-#: audio/internal/sdl.cpp:441 audio/internal/sdl.cpp:461
-#: audio/internal/faudio.cpp:506 audio/internal/xaudio2_7.cpp:556
-#: audio/internal/xaudio2_9.cpp:483
+#: audio/audio.cpp:74 audio/audio.cpp:80 audio/internal/coreaudio.cpp:377
+#: audio/internal/coreaudio.cpp:656 audio/internal/macos-io-cycle.cpp:55
+#: audio/internal/sdl.cpp:238 audio/internal/sdl.cpp:432
+#: audio/internal/sdl.cpp:443 audio/internal/sdl.cpp:463
+#: audio/internal/faudio.cpp:508 audio/internal/xaudio2_7.cpp:558
+#: audio/internal/xaudio2_9.cpp:485
 msgid "Default device"
 msgstr "기본 장치"
 
-#: audio/internal/coreaudio.cpp:381
+#: audio/internal/coreaudio.cpp:383
 msgid "Could not get CoreAudio device"
 msgstr "CoreAudio 장치를 가져올 수 없습니다."
 
-#: audio/internal/coreaudio.cpp:449
+#: audio/internal/coreaudio.cpp:451
 #, c-format
 msgid "Failed to allocate CoreAudio buffer %d: error %d"
 msgstr "CoreAudio 버퍼를 할당하는 데 실패했습니다."
 
-#: audio/internal/coreaudio.cpp:467
+#: audio/internal/coreaudio.cpp:469
 #, c-format
 msgid "Failed to start CoreAudio queue: error %d"
 msgstr "CoreAudio 대기열(큐)을 시작하는 데 실패했습니다: 오류 발생"
@@ -219,7 +219,7 @@ msgid "Error saving snapshot file %s"
 msgstr "스넵샷%s저장 중 에러"
 
 #: cmdevents.cpp:834 cmdevents.cpp:932 cmdevents.cpp:1005 cmdevents.cpp:1077
-#: gfxviewers.cpp:1699 gfxviewers.cpp:1866 viewers.cpp:612 viewers.cpp:837
+#: gfxviewers.cpp:1699 gfxviewers.cpp:1866 viewers.cpp:612 viewers.cpp:846
 #: viewsupt.cpp:1321
 msgid "Select output file"
 msgstr "출력파일 선택"
@@ -228,7 +228,7 @@ msgstr "출력파일 선택"
 msgid "PNG images|*.png|BMP images|*.bmp"
 msgstr "PNG 이미지|*.png|BMP 이미지|*.bmp"
 
-#: cmdevents.cpp:876 sys.cpp:724
+#: cmdevents.cpp:876 sys.cpp:722
 #, c-format
 msgid "Wrote snapshot %s"
 msgstr "%s 스냅샷이 기록됨"
@@ -366,28 +366,28 @@ msgstr "이 프로그램은 자유 소프트웨어이므로 재배포 및/또는
 msgid "Close"
 msgstr "닫기"
 
-#: cmdevents.cpp:2832
+#: cmdevents.cpp:2835
 msgid "Cannot use Game Boy BIOS when Colorizer Hack is enabled."
 msgstr "컬러라이저 해킹이 활성화된 경우 게임보이 바이오스를 사용할 수 없습니다."
 
-#: cmdevents.cpp:2926
+#: cmdevents.cpp:2929
 msgid "Stop &Link"
 msgstr ""
 
-#: cmdevents.cpp:2926 xrc/MainMenu.xrc:272
+#: cmdevents.cpp:2929 xrc/MainMenu.xrc:272
 msgid "Start &Link..."
 msgstr ""
 
-#: cmdevents.cpp:2961
+#: cmdevents.cpp:2964
 #, c-format
 msgid "Started local link as player %d"
 msgstr ""
 
-#: cmdevents.cpp:2979
+#: cmdevents.cpp:2982
 msgid "Link stopped: restart it to apply the new settings"
 msgstr ""
 
-#: cmdevents.cpp:3011 panel.cpp:1142
+#: cmdevents.cpp:3014 panel.cpp:1142
 msgid "Link stopped"
 msgstr ""
 
@@ -764,7 +764,7 @@ msgstr "사용자 1"
 msgid "User 2"
 msgstr "사용자 2"
 
-#: dialogs/game-maker.cpp:234 dialogs/gb-rom-info.cpp:64
+#: dialogs/game-maker.cpp:234 dialogs/gb-rom-info.cpp:65
 msgid "Unknown"
 msgstr "알 수 없음"
 
@@ -772,141 +772,141 @@ msgstr "알 수 없음"
 msgid "Invalid"
 msgstr "유효하지 않음"
 
-#: dialogs/gb-rom-info.cpp:22
+#: dialogs/gb-rom-info.cpp:23
 msgid "No mapper"
 msgstr "매퍼 없음"
 
-#: dialogs/gb-rom-info.cpp:43
+#: dialogs/gb-rom-info.cpp:44
 msgid "Pocket Camera"
 msgstr "포켓 카메라"
 
-#: dialogs/gb-rom-info.cpp:68
+#: dialogs/gb-rom-info.cpp:69
 msgid " + RAM"
 msgstr " + 램"
 
-#: dialogs/gb-rom-info.cpp:69
+#: dialogs/gb-rom-info.cpp:70
 msgid " + RTC"
 msgstr " + RTC"
 
-#: dialogs/gb-rom-info.cpp:70
+#: dialogs/gb-rom-info.cpp:71
 msgid " + Battery"
 msgstr " + 배터리"
 
-#: dialogs/gb-rom-info.cpp:71
+#: dialogs/gb-rom-info.cpp:72
 msgid " + Rumble"
 msgstr " + 진동"
 
-#: dialogs/gb-rom-info.cpp:72
+#: dialogs/gb-rom-info.cpp:73
 msgid " + Motion Sensor"
 msgstr " + 모션 센서"
 
-#: dialogs/gb-rom-info.cpp:74
+#: dialogs/gb-rom-info.cpp:75
 #, c-format
 msgid "%02X (%s%s%s%s%s%s)"
 msgstr "%02X (%s%s%s%s%s%s)"
 
-#: dialogs/gb-rom-info.cpp:81 dialogs/gb-rom-info.cpp:93
+#: dialogs/gb-rom-info.cpp:82 dialogs/gb-rom-info.cpp:94
 #, c-format
 msgid "%02X (Supported)"
 msgstr "%02X (지원)"
 
-#: dialogs/gb-rom-info.cpp:83 dialogs/gb-rom-info.cpp:91
+#: dialogs/gb-rom-info.cpp:84 dialogs/gb-rom-info.cpp:92
 #, c-format
 msgid "%02X (Not supported)"
 msgstr "%02X (지원 안 함)"
 
-#: dialogs/gb-rom-info.cpp:95
+#: dialogs/gb-rom-info.cpp:96
 #, c-format
 msgid "%02X (Required)"
 msgstr "%02X (요구됨)"
 
-#: dialogs/gb-rom-info.cpp:105 dialogs/gb-rom-info.cpp:139
+#: dialogs/gb-rom-info.cpp:106 dialogs/gb-rom-info.cpp:140
 #, c-format
 msgid "%02X (32 KiB)"
 msgstr "%02X (32 KiB)"
 
-#: dialogs/gb-rom-info.cpp:107 dialogs/gb-rom-info.cpp:143
+#: dialogs/gb-rom-info.cpp:108 dialogs/gb-rom-info.cpp:144
 #, c-format
 msgid "%02X (64 KiB)"
 msgstr "%02X (64 KiB)"
 
-#: dialogs/gb-rom-info.cpp:109 dialogs/gb-rom-info.cpp:141
+#: dialogs/gb-rom-info.cpp:110 dialogs/gb-rom-info.cpp:142
 #, c-format
 msgid "%02X (128 KiB)"
 msgstr "%02X (128 KiB)"
 
-#: dialogs/gb-rom-info.cpp:111
+#: dialogs/gb-rom-info.cpp:112
 #, c-format
 msgid "%02X (256 KiB)"
 msgstr "%02X (256 KiB)"
 
-#: dialogs/gb-rom-info.cpp:113
+#: dialogs/gb-rom-info.cpp:114
 #, c-format
 msgid "%02X (512 KiB)"
 msgstr "%02X (512 KiB)"
 
-#: dialogs/gb-rom-info.cpp:115
+#: dialogs/gb-rom-info.cpp:116
 #, c-format
 msgid "%02X (1 MiB)"
 msgstr "%02X (1 MiB)"
 
-#: dialogs/gb-rom-info.cpp:117
+#: dialogs/gb-rom-info.cpp:118
 #, c-format
 msgid "%02X (2 MiB)"
 msgstr "%02X (2 MiB)"
 
-#: dialogs/gb-rom-info.cpp:119
+#: dialogs/gb-rom-info.cpp:120
 #, c-format
 msgid "%02X (4 MiB)"
 msgstr "%02X (4 MiB)"
 
-#: dialogs/gb-rom-info.cpp:121 dialogs/gb-rom-info.cpp:145
-#: dialogs/gb-rom-info.cpp:157
+#: dialogs/gb-rom-info.cpp:122 dialogs/gb-rom-info.cpp:146
+#: dialogs/gb-rom-info.cpp:158
 #, c-format
 msgid "%02X (Unknown)"
 msgstr "%02X (알 수 없음)"
 
-#: dialogs/gb-rom-info.cpp:129
+#: dialogs/gb-rom-info.cpp:130
 #, c-format
 msgid "%02X (None)"
 msgstr "%02X (없음)"
 
-#: dialogs/gb-rom-info.cpp:131
+#: dialogs/gb-rom-info.cpp:132
 #, c-format
 msgid "%02X (256 B)"
 msgstr "%02X (256 B)"
 
-#: dialogs/gb-rom-info.cpp:133
+#: dialogs/gb-rom-info.cpp:134
 #, c-format
 msgid "%02X (512 B)"
 msgstr "%02X (512 B)"
 
-#: dialogs/gb-rom-info.cpp:135
+#: dialogs/gb-rom-info.cpp:136
 #, c-format
 msgid "%02X (2 KiB)"
 msgstr "%02X (2 KiB)"
 
-#: dialogs/gb-rom-info.cpp:137
+#: dialogs/gb-rom-info.cpp:138
 #, c-format
 msgid "%02X (8 KiB)"
 msgstr "%02X (8 KiB)"
 
-#: dialogs/gb-rom-info.cpp:153
+#: dialogs/gb-rom-info.cpp:154
 #, c-format
 msgid "%02X (Japan)"
 msgstr "%02X (일본)"
 
-#: dialogs/gb-rom-info.cpp:155
+#: dialogs/gb-rom-info.cpp:156
 #, c-format
 msgid "%02X (World)"
 msgstr "%02X (세계)"
 
-#: dialogs/gb-rom-info.cpp:198
+#: dialogs/gb-rom-info.cpp:199
 #, c-format
 msgid "%02X (Actual: %02X)"
 msgstr "%02X (실제: %02X)"
 
-#: dialogs/gb-rom-info.cpp:201
+#: dialogs/gb-rom-info.cpp:202
 #, c-format
 msgid "%04X (Actual: %04X)"
 msgstr "%04X (실제: %04X)"
@@ -1306,783 +1306,783 @@ msgstr "모드를 %d x %d - %d @ %d로 변경하지 못했음"
 msgid "Not a valid Game Boy Advance cartridge"
 msgstr "유효한 게임보이 어드밴스 카트리지가 아님"
 
-#: panel.cpp:2651
+#: panel.cpp:2650
 msgid "No memory for rewinding"
 msgstr "되감기할 메모리가 없습니다."
 
-#: panel.cpp:2661
+#: panel.cpp:2660
 msgid "Error writing rewind state"
 msgstr "오류 - 되감기 상태 작성을 할 수 없습니다."
 
-#: panel.cpp:2879
+#: panel.cpp:2878
 msgid "Open GBA..."
 msgstr ""
 
-#: panel.cpp:2880
+#: panel.cpp:2879
 msgid "Open Game Boy..."
 msgstr ""
 
-#: panel.cpp:2881
+#: panel.cpp:2880
 msgid "Open Game Boy Color..."
 msgstr ""
 
-#: panel.cpp:2883
+#: panel.cpp:2882
 msgid "Pause"
 msgstr ""
 
-#: panel.cpp:2884
+#: panel.cpp:2883
 msgid "Reset"
 msgstr ""
 
-#: panel.cpp:2885
+#: panel.cpp:2884
 msgid "Save state"
 msgstr ""
 
-#: panel.cpp:2886
+#: panel.cpp:2885
 msgid "Load state"
 msgstr ""
 
-#: panel.cpp:2888
+#: panel.cpp:2887
 msgid "Full screen"
 msgstr ""
 
-#: panel.cpp:2893
+#: panel.cpp:2892
 msgid "Hide menu bar"
 msgstr ""
 
-#: panel.cpp:2908
+#: panel.cpp:2907
 msgid "Settings..."
 msgstr ""
 
-#: panel.cpp:2910
+#: panel.cpp:2909
 msgid "Quit"
 msgstr ""
 
-#: panel.cpp:3073
+#: panel.cpp:3072
 msgid "DLSS NR is not available in this build; turning it off."
 msgstr ""
 
-#: panel.cpp:4712
+#: panel.cpp:4710
 msgid "DLSS NR: loading model..."
 msgstr ""
 
-#: panel.cpp:4734
+#: panel.cpp:4732
 #, c-format
 msgid "DLSS NR filter failed: %s"
 msgstr ""
 
-#: panel.cpp:4735
+#: panel.cpp:4733
 msgid "DLSS NR unavailable, filter disabled"
 msgstr ""
 
-#: panel.cpp:4745
+#: panel.cpp:4743
 msgid "DLSS NR ready"
 msgstr ""
 
-#: panel.cpp:5102
+#: panel.cpp:5099
 msgid "Failed to set wayland display"
 msgstr "Wayland 디스플레이 설정에 실패함"
 
-#: panel.cpp:5144
+#: panel.cpp:5141
 msgid "Failed to create Android video surface"
 msgstr ""
 
-#: panel.cpp:5169
+#: panel.cpp:5166
 msgid "Failed to initialize SDL video subsystem"
 msgstr "SDL 비디오 하위 시스템 초기화 실패함"
 
-#: panel.cpp:5181
+#: panel.cpp:5178
 msgid "Failed to initialize SDL video"
 msgstr "SDL 비디오 초기화 실패함"
 
-#: panel.cpp:5196
+#: panel.cpp:5193
 msgid "Failed to set wayland surface"
 msgstr "Wayland 표면 설정 실패함"
 
-#: panel.cpp:5244
+#: panel.cpp:5241
 msgid "Failed to set parent window"
 msgstr "부모 창 설정 실패함"
 
-#: panel.cpp:5258
+#: panel.cpp:5255
 msgid "Failed to set OpenGL properties"
 msgstr "OpenGL 속성 설정 설패함"
 
-#: panel.cpp:5280 panel.cpp:5473
+#: panel.cpp:5277 panel.cpp:5470
 msgid "Failed to create SDL window"
 msgstr "SDL 창 생성 실패함"
 
-#: panel.cpp:5391 panel.cpp:5502
+#: panel.cpp:5388 panel.cpp:5499
 msgid "Renderer creating failed, using default renderer"
 msgstr "렌더러 생성에 실패하여 기본 렌더러를 사용합니다."
 
-#: panel.cpp:5392
+#: panel.cpp:5389
 #, c-format
 msgid "SDL Error: %s"
 msgstr "SDL 오류: "
 
-#: panel.cpp:5399 panel.cpp:5508
+#: panel.cpp:5396 panel.cpp:5505
 msgid "Failed to create SDL renderer"
 msgstr "SDL 렌더러 생성 실패함"
 
-#: panel.cpp:5458
+#: panel.cpp:5455
 msgid "Failed to set vsync for SDL renderer"
 msgstr ""
 
-#: panel.cpp:5462 panel.cpp:5497
+#: panel.cpp:5459 panel.cpp:5494
 #, c-format
 msgid "SDL renderer: %s"
 msgstr "SDL 렌더러:"
 
-#: panel.cpp:5482
+#: panel.cpp:5479
 msgid "SDL renderer: default"
 msgstr "SDL 렌더러: 기본"
 
-#: panel.cpp:7408
+#: panel.cpp:7405
 msgid "Enabling EGL VSync."
 msgstr "EGL 수직동기화 활성화"
 
-#: panel.cpp:7410
+#: panel.cpp:7407
 msgid "Disabling EGL VSync."
 msgstr "EGL 수직동기화 비활성화"
 
-#: panel.cpp:7418
+#: panel.cpp:7415
 msgid "Enabling GLX VSync."
 msgstr "GLX 수직동기화 활성화"
 
-#: panel.cpp:7420
+#: panel.cpp:7417
 msgid "Disabling GLX VSync."
 msgstr "GLX 수직동기화 비활성화"
 
-#: panel.cpp:7438
+#: panel.cpp:7435
 msgid "Failed to set glXSwapIntervalEXT"
 msgstr "glXSwapIntervalEXT 설정 실패"
 
-#: panel.cpp:7447
+#: panel.cpp:7444
 msgid "Failed to set glXSwapIntervalSGI"
 msgstr "glXSwapIntervalSGI 설정 실패"
 
-#: panel.cpp:7456
+#: panel.cpp:7453
 msgid "Failed to set glXSwapIntervalMESA"
 msgstr "glXSwapIntervalMESA 설정 실패"
 
-#: panel.cpp:7465
+#: panel.cpp:7462
 msgid "No support for wglGetExtensionsStringEXT"
 msgstr "wglGetExtensionsStringEXT은 지원하지 않습니다."
 
-#: panel.cpp:7468
+#: panel.cpp:7465
 msgid "No support for WGL_EXT_swap_control"
 msgstr "WGL_EXT_swap_control은 지원하지 않습니다."
 
-#: panel.cpp:7477
+#: panel.cpp:7474
 msgid "Failed to set wglSwapIntervalEXT"
 msgstr "wglSwapIntervalEXT 설정 실패"
 
-#: panel.cpp:7483
+#: panel.cpp:7480
 msgid "No VSYNC available on this platform"
 msgstr "이 플랫폼에서는 VSYNC를 사용할 수 없습니다."
 
-#: panel.cpp:7572
+#: panel.cpp:7569
 msgid "HDR: failed to create BT.2020 PQ surface; falling back to SDR."
 msgstr ""
 
-#: panel.cpp:7880
+#: panel.cpp:7877
 msgid "Failed to load D3D12 or D3DCompiler DLLs"
 msgstr ""
 
-#: panel.cpp:7906
+#: panel.cpp:7903
 msgid "Failed to get D3D12 function pointers"
 msgstr ""
 
-#: panel.cpp:7911
+#: panel.cpp:7908
 #, c-format
 msgid "Failed to create DXGI factory: 0x%08X"
 msgstr ""
 
-#: panel.cpp:7925
+#: panel.cpp:7922
 msgid "No hardware adapter found, falling back to WARP"
 msgstr ""
 
-#: panel.cpp:7932
+#: panel.cpp:7929
 #, c-format
 msgid "Failed to create D3D12 device: 0x%08X"
 msgstr ""
 
-#: panel.cpp:7933
+#: panel.cpp:7930
 #, c-format
 msgid "D3D12 device created (%s)"
 msgstr ""
 
-#: panel.cpp:7940
+#: panel.cpp:7937
 #, c-format
 msgid "Failed to create command queue: 0x%08X"
 msgstr ""
 
-#: panel.cpp:7966
+#: panel.cpp:7963
 #, c-format
 msgid "Failed to create swap chain: 0x%08X"
 msgstr ""
 
-#: panel.cpp:7972
+#: panel.cpp:7969
 #, c-format
 msgid "Failed to get IDXGISwapChain3: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8003
+#: panel.cpp:8000
 msgid ""
 "HDR: display/swapchain does not support BT.2020 PQ; output will be SDR."
 msgstr ""
 
-#: panel.cpp:8013
+#: panel.cpp:8010
 #, c-format
 msgid "Failed to create RTV heap: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8022
+#: panel.cpp:8019
 #, c-format
 msgid "Failed to create SRV heap: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8030
+#: panel.cpp:8027
 #, c-format
 msgid "Failed to get back buffer %u: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8039
+#: panel.cpp:8036
 #, c-format
 msgid "Failed to create command allocator: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8045
+#: panel.cpp:8042
 #, c-format
 msgid "Failed to create command list: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8084
+#: panel.cpp:8081
 #, c-format
 msgid "Failed to serialize root signature: %s"
 msgstr ""
 
-#: panel.cpp:8091
+#: panel.cpp:8088
 #, c-format
 msgid "Failed to create root signature: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8105
+#: panel.cpp:8102
 #, c-format
 msgid "VS compile failed: %s"
 msgstr ""
 
-#: panel.cpp:8113
+#: panel.cpp:8110
 #, c-format
 msgid "PS compile failed: %s"
 msgstr ""
 
-#: panel.cpp:8142
+#: panel.cpp:8139
 #, c-format
 msgid "Failed to create PSO: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8237
+#: panel.cpp:8234
 #, c-format
 msgid "Failed to create vertex buffer: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8247
+#: panel.cpp:8244
 #, c-format
 msgid "Failed to create fence: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8250
+#: panel.cpp:8247
 msgid "Failed to create fence event"
 msgstr ""
 
-#: panel.cpp:8252
+#: panel.cpp:8249
 msgid "D3D12 pipeline fully initialized"
 msgstr ""
 
-#: panel.cpp:8295
+#: panel.cpp:8292
 #, c-format
 msgid "DX12DrawingPanel initialized: %dx%d (scale: %f)"
 msgstr ""
 
-#: panel.cpp:8317
+#: panel.cpp:8314
 #, c-format
 msgid "ResizeBuffers failed: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8328
+#: panel.cpp:8325
 #, c-format
 msgid "Swap chain resized to %dx%d"
 msgstr ""
 
-#: panel.cpp:8697 panel.cpp:8778
+#: panel.cpp:8694 panel.cpp:8775
 msgid "Texture upload failed"
 msgstr ""
 
-#: panel.cpp:8941
+#: panel.cpp:8938
 msgid ""
 "D3D11: failed to create device; Simple renderer will use the software (wx) "
 "path."
 msgstr ""
 
-#: panel.cpp:8993
+#: panel.cpp:8990
 #, c-format
 msgid "D3D11: failed to create swap chain: 0x%08X"
 msgstr ""
 
-#: panel.cpp:9059
+#: panel.cpp:9056
 msgid ""
 "D3D11: d3dcompiler_47.dll not found; Simple renderer will use the software "
 "(wx) path."
 msgstr ""
 
-#: panel.cpp:9111
+#: panel.cpp:9108
 msgid ""
 "D3D11: blit shader setup failed; Simple renderer will use the software (wx) "
 "path."
 msgstr ""
 
-#: panel.cpp:9437
+#: panel.cpp:9434
 msgid "Using Direct3D 9Ex (dynamically loaded)"
 msgstr ""
 
-#: panel.cpp:9441
+#: panel.cpp:9438
 msgid "Failed to load d3d9.dll"
 msgstr "d3d9.dll 파일을 불러오는 데 실패했습니다."
 
-#: panel.cpp:9450
+#: panel.cpp:9447
 msgid "Failed to create Direct3D 9 interface"
 msgstr "Direct3D 9 인터페이스 생성에 실패했습니다."
 
-#: panel.cpp:9453
+#: panel.cpp:9450
 msgid "Using Direct3D 9"
 msgstr "Direct3D 9를 사용합니다."
 
-#: panel.cpp:9460
+#: panel.cpp:9457
 #, c-format
 msgid "Failed to get adapter display mode: 0x%08X"
 msgstr "어댑터 디스플레이 모드를 가져오는 데 실패했습니다: 0x"
 
-#: panel.cpp:9484
+#: panel.cpp:9481
 msgid "FlipEx not supported, falling back to Discard swap effect"
 msgstr "FlipEx가 지원되지 않아 Discard 스왑 효과로 전환합니다."
 
-#: panel.cpp:9500
+#: panel.cpp:9497
 msgid "Hardware vertex processing not available, falling back to software"
 msgstr "하드웨어 버텍스 처리를 사용할 수 없어 소프트웨어 방식으로 전환합니다."
 
-#: panel.cpp:9524
+#: panel.cpp:9521
 #, c-format
 msgid "Failed to create Direct3D device: 0x%08X"
 msgstr ""
 
-#: panel.cpp:9529
+#: panel.cpp:9526
 #, c-format
 msgid "Direct3D 9%s device created successfully (SwapEffect: %s)"
 msgstr ""
 
-#: panel.cpp:9565
+#: panel.cpp:9562
 #, c-format
 msgid "DXDrawingPanel initialized: %dx%d (scale: %f)"
 msgstr ""
 
-#: panel.cpp:9587
+#: panel.cpp:9584
 #, c-format
 msgid "Failed to get adapter display mode for reset: 0x%08X"
 msgstr ""
 
-#: panel.cpp:9619
+#: panel.cpp:9616
 #, c-format
 msgid "Attempting Direct3D device reset (SwapEffect: %s)"
 msgstr ""
 
-#: panel.cpp:9626
+#: panel.cpp:9623
 msgid "Reset with FlipEx failed, retrying with Discard swap effect"
 msgstr ""
 
-#: panel.cpp:9638
+#: panel.cpp:9635
 #, c-format
 msgid "Failed to reset Direct3D device: 0x%08X"
 msgstr ""
 
-#: panel.cpp:9643
+#: panel.cpp:9640
 #, c-format
 msgid "Direct3D device reset successfully (Final SwapEffect: %s)"
 msgstr ""
 
-#: panel.cpp:9711
+#: panel.cpp:9708
 #, c-format
 msgid "Failed to create texture: 0x%08X"
 msgstr ""
 
-#: panel.cpp:9723
+#: panel.cpp:9720
 #, c-format
 msgid "Failed to lock texture: 0x%08X"
 msgstr ""
 
-#: panel.cpp:9915
+#: panel.cpp:9912
 msgid "Memory allocation error"
 msgstr "메모리 할당 오류"
 
-#: panel.cpp:9918
+#: panel.cpp:9915
 msgid "Error initializing codec"
 msgstr "코덱 초기화 오류"
 
-#: panel.cpp:9921 panel.cpp:9986 panel.cpp:10034
+#: panel.cpp:9918 panel.cpp:9983 panel.cpp:10031
 msgid "Error writing to output file"
 msgstr "출력 파일에 쓰는 중 오류"
 
-#: panel.cpp:9924
+#: panel.cpp:9921
 msgid "Can't guess output format from file name"
 msgstr "파일 이름으로 출력 형식을 추측할 수 없음"
 
-#: panel.cpp:9929
+#: panel.cpp:9926
 msgid "Programming error; aborting!"
 msgstr "프로그래밍 오류; 중단합니다!"
 
-#: panel.cpp:9947 panel.cpp:9998
+#: panel.cpp:9944 panel.cpp:9995
 #, c-format
 msgid "Unable to begin recording to %s (%s)"
 msgstr "%s (%s)부터 녹화를 시작할 수 없습니다."
 
-#: panel.cpp:10042
+#: panel.cpp:10039
 #, c-format
 msgid "Error in audio / video recording (%s); aborting"
 msgstr "오디오 / 비디오 녹음 중 오류 (%s); 중단 중"
 
-#: panel.cpp:10048
+#: panel.cpp:10045
 #, c-format
 msgid "Error in audio recording (%s); aborting"
 msgstr "(%s) 에서 오디오 녹음 오류; 종료합니다."
 
-#: panel.cpp:10058
+#: panel.cpp:10055
 #, c-format
 msgid "Error in video recording (%s); aborting"
 msgstr "(%s) 에서 비디오 녹화 오류; 종료합니다."
 
-#: panel.cpp:10434
+#: panel.cpp:10431
 msgid "Renderer failed to initialize; trying the next available renderer."
 msgstr ""
 
-#: panel.cpp:10442
+#: panel.cpp:10439
 msgid "No renderer could be initialized."
 msgstr ""
 
-#: panel.cpp:10543
+#: panel.cpp:10540
 msgid ""
 "No renderer could present 10-bit deep color; using 8-bit for this session."
 msgstr ""
 
-#: panel.cpp:10643
+#: panel.cpp:10640
 msgid "Metal is unavailable, defaulting to OpenGL"
 msgstr ""
 
-#: panel.cpp:10661
+#: panel.cpp:10658
 msgid "OpenGL is unavailable on Wayland without EGL, using Vulkan"
 msgstr ""
 
-#: panel.cpp:10689
+#: panel.cpp:10686
 msgid "Vulkan is unavailable, defaulting to OpenGL"
 msgstr ""
 
-#: panel.cpp:11015
+#: panel.cpp:11012
 #, c-format
 msgid "Volume: %d %%"
 msgstr "볼륨: %d %%"
 
-#: panel.cpp:12358
+#: panel.cpp:12355
 msgid "Vulkan device created successfully"
 msgstr ""
 
-#: panel.cpp:12529
+#: panel.cpp:12526
 msgid ""
 "Neither VK_KHR_wayland_surface nor VK_KHR_xlib_surface is available — cannot"
 " create Vulkan surface on this system"
 msgstr ""
 
-#: panel.cpp:12574
+#: panel.cpp:12571
 #, c-format
 msgid "Failed to create Vulkan instance: %d"
 msgstr ""
 
-#: panel.cpp:12577
+#: panel.cpp:12574
 msgid "Vulkan instance created"
 msgstr ""
 
-#: panel.cpp:12596
+#: panel.cpp:12593
 #, c-format
 msgid "Failed to create Vulkan Win32 surface: %d"
 msgstr ""
 
-#: panel.cpp:12619
+#: panel.cpp:12616
 msgid "Failed to obtain NSView handle for Vulkan surface"
 msgstr ""
 
-#: panel.cpp:12630
+#: panel.cpp:12627
 #, c-format
 msgid "Failed to create Vulkan Metal surface: %d"
 msgstr ""
 
-#: panel.cpp:12655
+#: panel.cpp:12652
 msgid "Failed to obtain QWidget handle for Vulkan surface"
 msgstr ""
 
-#: panel.cpp:12665
+#: panel.cpp:12662
 msgid "Failed to obtain ANativeWindow for the panel"
 msgstr ""
 
-#: panel.cpp:12675
+#: panel.cpp:12672
 #, c-format
 msgid "Failed to create Vulkan Android surface: %d"
 msgstr ""
 
-#: panel.cpp:12692
+#: panel.cpp:12689
 #, c-format
 msgid "Failed to create Vulkan Xlib surface: %d"
 msgstr ""
 
-#: panel.cpp:12748
+#: panel.cpp:12745
 msgid ""
 "Wayland: wl_compositor/wl_subcompositor unavailable; cannot create Vulkan "
 "subsurface"
 msgstr ""
 
-#: panel.cpp:12757
+#: panel.cpp:12754
 msgid "Wayland: failed to create Vulkan subsurface"
 msgstr ""
 
-#: panel.cpp:12803
+#: panel.cpp:12800
 #, c-format
 msgid "Failed to create Vulkan Wayland surface: %d"
 msgstr ""
 
-#: panel.cpp:12842
+#: panel.cpp:12839
 msgid "Failed to obtain Wayland display/surface handles"
 msgstr ""
 
-#: panel.cpp:12860
+#: panel.cpp:12857
 msgid "No supported Vulkan surface extension available"
 msgstr ""
 
-#: panel.cpp:12871
+#: panel.cpp:12868
 msgid "No Vulkan physical devices found"
 msgstr ""
 
-#: panel.cpp:12930
+#: panel.cpp:12927
 #, c-format
 msgid "Selected Vulkan device: %s"
 msgstr ""
 
-#: panel.cpp:12934
+#: panel.cpp:12931
 msgid "No suitable Vulkan physical device found"
 msgstr ""
 
-#: panel.cpp:13142
+#: panel.cpp:13139
 #, c-format
 msgid "Failed to create Vulkan logical device: %d"
 msgstr ""
 
-#: panel.cpp:13397
+#: panel.cpp:13394
 #, c-format
 msgid "Failed to create Vulkan swapchain: %d"
 msgstr ""
 
-#: panel.cpp:13444
+#: panel.cpp:13441
 #, c-format
 msgid "Swapchain created: %ux%u, %u images, vsync=%s, pre-transform=0x%x"
 msgstr ""
 
-#: panel.cpp:13549
+#: panel.cpp:13546
 #, c-format
 msgid "Failed to create swapchain image view %zu: %d"
 msgstr ""
 
-#: panel.cpp:13595
+#: panel.cpp:13592
 #, c-format
 msgid "Failed to create render pass: %d"
 msgstr ""
 
-#: panel.cpp:13617
+#: panel.cpp:13614
 #, c-format
 msgid "Failed to create framebuffer %zu: %d"
 msgstr ""
 
-#: panel.cpp:13640
+#: panel.cpp:13637
 #, c-format
 msgid "Failed to create descriptor set layout: %d"
 msgstr ""
 
-#: panel.cpp:13663
+#: panel.cpp:13660
 msgid "Failed to create shader modules"
 msgstr ""
 
-#: panel.cpp:13740
+#: panel.cpp:13737
 #, c-format
 msgid "Failed to create pipeline layout: %d"
 msgstr ""
 
-#: panel.cpp:13777
+#: panel.cpp:13774
 msgid "Failed to create overlay pipeline"
 msgstr ""
 
-#: panel.cpp:13787
+#: panel.cpp:13784
 #, c-format
 msgid "Failed to create graphics pipeline: %d"
 msgstr ""
 
-#: panel.cpp:13803
+#: panel.cpp:13800
 #, c-format
 msgid "Failed to create command pool: %d"
 msgstr ""
 
-#: panel.cpp:13821
+#: panel.cpp:13818
 #, c-format
 msgid "Failed to allocate command buffers: %d"
 msgstr ""
 
-#: panel.cpp:13841
+#: panel.cpp:13838
 #, c-format
 msgid "Failed to create sync objects for frame %d"
 msgstr ""
 
-#: panel.cpp:13865
+#: panel.cpp:13862
 #, c-format
 msgid "Failed to create descriptor pool: %d"
 msgstr ""
 
-#: panel.cpp:13877
+#: panel.cpp:13874
 #, c-format
 msgid "Failed to allocate descriptor set: %d"
 msgstr ""
 
-#: panel.cpp:13885
+#: panel.cpp:13882
 #, c-format
 msgid "Failed to allocate overlay descriptor set: %d"
 msgstr ""
 
-#: panel.cpp:13927
+#: panel.cpp:13924
 #, c-format
 msgid "Failed to create texture image: %d"
 msgstr ""
 
-#: panel.cpp:13941
+#: panel.cpp:13938
 msgid "Failed to allocate texture memory"
 msgstr ""
 
-#: panel.cpp:13957
+#: panel.cpp:13954
 #, c-format
 msgid "Failed to create texture image view: %d"
 msgstr ""
 
-#: panel.cpp:13975
+#: panel.cpp:13972
 #, c-format
 msgid "Failed to create texture sampler: %d"
 msgstr ""
 
-#: panel.cpp:14015
+#: panel.cpp:14012
 msgid "Failed to create staging buffer"
 msgstr ""
 
-#: panel.cpp:14030
+#: panel.cpp:14027
 msgid "Failed to allocate staging memory"
 msgstr ""
 
-#: panel.cpp:14367
+#: panel.cpp:14364
 msgid "Failed to create overlay image"
 msgstr ""
 
-#: panel.cpp:14381
+#: panel.cpp:14378
 msgid "Failed to allocate overlay image memory"
 msgstr ""
 
-#: panel.cpp:14396
+#: panel.cpp:14393
 msgid "Failed to create overlay image view"
 msgstr ""
 
-#: panel.cpp:14413
+#: panel.cpp:14410
 msgid "Failed to create overlay sampler"
 msgstr ""
 
-#: panel.cpp:14457
+#: panel.cpp:14454
 msgid "Failed to create overlay staging buffer"
 msgstr ""
 
-#: panel.cpp:14471
+#: panel.cpp:14468
 msgid "Failed to allocate overlay staging memory"
 msgstr ""
 
-#: panel.cpp:14551
+#: panel.cpp:14548
 #, c-format
 msgid "VKDrawingPanel initialized: %ux%u (scale: %f)"
 msgstr ""
 
-#: panel.cpp:14647
+#: panel.cpp:14644
 #, c-format
 msgid "Failed to acquire swapchain image: %d"
 msgstr ""
 
-#: panel.cpp:15059
+#: panel.cpp:15056
 #, c-format
 msgid "Failed to present swapchain image: %d"
 msgstr ""
 
-#: sys.cpp:258 sys.cpp:338
+#: sys.cpp:263 sys.cpp:343
 msgid "No game in progress to record"
 msgstr "진행 중인 게임이 없어 기록할 수 없습니다."
 
-#: sys.cpp:283
+#: sys.cpp:288
 #, c-format
 msgid "Cannot open output file %s"
 msgstr "출력파일 %s을 열 수 없습니다."
 
-#: sys.cpp:291 sys.cpp:313 sys.cpp:321 sys.cpp:545
+#: sys.cpp:296 sys.cpp:318 sys.cpp:326 sys.cpp:544
 msgid "Error writing game recording"
 msgstr "게임 녹화를 기록할 수 없습니다."
 
-#: sys.cpp:343
+#: sys.cpp:348
 msgid "Cannot play game recording while recording"
 msgstr "녹화중에는 게임 녹화를 재생할 수 없습니다."
 
-#: sys.cpp:361
+#: sys.cpp:366
 #, c-format
 msgid "Cannot open recording file %s"
 msgstr "녹화 파일 %s 을 열 수 없습니다."
 
-#: sys.cpp:370 sys.cpp:380
+#: sys.cpp:375 sys.cpp:385
 msgid "Error reading game recording"
 msgstr "게임 녹화를 읽을 수 없습니다."
 
-#: sys.cpp:560 sys.cpp:579
+#: sys.cpp:559 sys.cpp:578
 msgid "Playback ended"
 msgstr "재생 종료."
 
-#: sys.cpp:603
+#: sys.cpp:602
 #, c-format
 msgid "%d %% (%d, %d fps)"
 msgstr "%d %% (%d, %d fps)"
 
-#: sys.cpp:1084 xrc/GBPrinter.xrc:65
+#: sys.cpp:1082 xrc/GBPrinter.xrc:65
 msgid "&Discard"
 msgstr "버리기(&D)"
 
-#: sys.cpp:1118
+#: sys.cpp:1116
 msgid "Image files (*.bmp;*.jpg;*.png)|*.bmp;*.jpg;*.png|"
 msgstr "이미지 파일 (*.bmp;*.jpg;*.png)|*.bmp;*.jpg;*.png|"
 
-#: sys.cpp:1127
+#: sys.cpp:1125
 msgid "Save printer image to"
 msgstr "프린터 이미지 저장 : "
 
-#: sys.cpp:1144 sys.cpp:1330
+#: sys.cpp:1142 sys.cpp:1328
 #, c-format
 msgid "Wrote printer output to %s"
 msgstr "프린터 출력을 %s에 작성했습니다."
 
-#: sys.cpp:1149 sys.cpp:1221
+#: sys.cpp:1147 sys.cpp:1219
 msgid "&Close"
 msgstr "닫기(&C)"
 
-#: sys.cpp:1216
+#: sys.cpp:1214
 msgid "Printed"
 msgstr "출력됨"
 
@@ -2105,11 +2105,11 @@ msgstr ""
 msgid "Text files (*.txt;*.log)|*.txt;*.log|"
 msgstr "텍스트 파일 (*.txt;*.log)|*.txt;*.log|"
 
-#: viewers.cpp:756 viewers.cpp:835
+#: viewers.cpp:765 viewers.cpp:844
 msgid "Memory dumps (*.dmp;*.bin)|*.dmp;*.bin|"
 msgstr "메모리 덤프 (*.dmp;*.bin)|*.dmp;*.bin|"
 
-#: viewers.cpp:758
+#: viewers.cpp:767
 msgid "Select memory dump file"
 msgstr "메모리 덤프 파일을 선택"
 
@@ -3214,64 +3214,64 @@ msgstr ""
 msgid "Key"
 msgstr "키"
 
-#: audio/internal/dsound.cpp:107 audio/internal/dsound.cpp:122
+#: audio/internal/dsound.cpp:109 audio/internal/dsound.cpp:124
 #, c-format
 msgid "Cannot create Direct Sound %08x"
 msgstr "다이렉트 사운드 %08x 생성할 수 없음"
 
-#: audio/internal/dsound.cpp:128
+#: audio/internal/dsound.cpp:130
 #, c-format
 msgid "Cannot SetCooperativeLevel %08x"
 msgstr "메소드 오류 - Cannot SetCooperativeLevel %08x"
 
-#: audio/internal/dsound.cpp:143
+#: audio/internal/dsound.cpp:145
 #, c-format
 msgid "Cannot CreateSoundBuffer %08x"
 msgstr "메소드 오류 - Cannot CreateSoundBuffer %08x"
 
-#: audio/internal/dsound.cpp:162
+#: audio/internal/dsound.cpp:164
 #, c-format
 msgid "CreateSoundBuffer(primary) failed %08x"
 msgstr "%08x CreateSoundBuffer(주 메소드) 실패"
 
-#: audio/internal/dsound.cpp:180
+#: audio/internal/dsound.cpp:182
 #, c-format
 msgid "CreateSoundBuffer(secondary) failed %08x"
 msgstr "%08x CreateSoundBuffer(2차 메소드) 실패"
 
-#: audio/internal/dsound.cpp:185
+#: audio/internal/dsound.cpp:187
 #, c-format
 msgid "dsbSecondary->SetCurrentPosition failed %08x"
 msgstr "dsbSecondary->SetCurrentPosition 실패 %08x"
 
-#: audio/internal/dsound.cpp:209
+#: audio/internal/dsound.cpp:211
 #, c-format
 msgid "Cannot Play primary %08x"
 msgstr "주 %08x 재생 실패"
 
-#: audio/internal/dsound.cpp:220
+#: audio/internal/dsound.cpp:222
 #, c-format
 msgid "Cannot Play secondary %08x"
 msgstr ""
 
-#: audio/internal/dsound.cpp:362
+#: audio/internal/dsound.cpp:364
 #, c-format
 msgid "dsbSecondary->Lock() failed: %08x"
 msgstr "dsbSecondary->Lock() 실패: %08x"
 
-#: audio/internal/faudio.cpp:54 audio/internal/faudio.cpp:497
+#: audio/internal/faudio.cpp:56 audio/internal/faudio.cpp:499
 msgid "FAudio: Enumerating devices failed!"
 msgstr "FAudio: 장치 열거에 실패했습니다!"
 
-#: audio/internal/faudio.cpp:231 audio/internal/faudio.cpp:490
+#: audio/internal/faudio.cpp:233 audio/internal/faudio.cpp:492
 msgid "The FAudio interface failed to initialize!"
 msgstr "FAudio 인터페이스 초기화에 실패했습니다!"
 
-#: audio/internal/faudio.cpp:262
+#: audio/internal/faudio.cpp:264
 msgid "FAudio: Creating mastering voice failed!"
 msgstr "FAudio: 마스터링 음성 작성에 실패했습니다!"
 
-#: audio/internal/faudio.cpp:271
+#: audio/internal/faudio.cpp:273
 msgid "FAudio: Creating source voice failed!"
 msgstr "FAudio: 소스 음성 작성에 실패했습니다!"
 
@@ -3298,295 +3298,295 @@ msgstr ""
 msgid "XAudio2: Failed to enumerate devices for XAudio2 2.7"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:117 audio/internal/xaudio2_7.cpp:551
+#: audio/internal/xaudio2_7.cpp:119 audio/internal/xaudio2_7.cpp:553
 msgid "XAudio2: Enumerating devices failed!"
 msgstr "XAudio2: 장치 열거에 실패했습니다!"
 
-#: audio/internal/xaudio2_7.cpp:133
+#: audio/internal/xaudio2_7.cpp:135
 msgid "XAudio2: Device not found, using default"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:146
+#: audio/internal/xaudio2_7.cpp:148
 msgid "XAudio2: Could not get device details for upmix"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:160 audio/internal/xaudio2_9.cpp:136
+#: audio/internal/xaudio2_7.cpp:162 audio/internal/xaudio2_9.cpp:138
 msgid "XAudio2: Failed to allocate upmix matrix"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:221 audio/internal/xaudio2_9.cpp:197
+#: audio/internal/xaudio2_7.cpp:223 audio/internal/xaudio2_9.cpp:199
 #, c-format
 msgid "XAudio2: Unsupported channel count for upmix: %d"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:228 audio/internal/xaudio2_9.cpp:204
+#: audio/internal/xaudio2_7.cpp:230 audio/internal/xaudio2_9.cpp:206
 msgid "XAudio2: Failed to set output matrix for upmix"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:241
+#: audio/internal/xaudio2_7.cpp:243
 msgid "XAudio2: Null XAudio2 instance passed to driver!"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:310 audio/internal/xaudio2_9.cpp:272
+#: audio/internal/xaudio2_7.cpp:312 audio/internal/xaudio2_9.cpp:274
 msgid "XAudio2 instance not available!"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:319
+#: audio/internal/xaudio2_7.cpp:321
 msgid "XAudio2 instance appears to be invalid"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:328 audio/internal/xaudio2_9.cpp:281
+#: audio/internal/xaudio2_7.cpp:330 audio/internal/xaudio2_9.cpp:283
 msgid "XAudio2: Failed to allocate audio buffers!"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:351 audio/internal/xaudio2_9.cpp:306
+#: audio/internal/xaudio2_7.cpp:353 audio/internal/xaudio2_9.cpp:308
 #, c-format
 msgid "XAudio2: Creating mastering voice failed! HRESULT: 0x%08X"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:360 audio/internal/xaudio2_9.cpp:315
+#: audio/internal/xaudio2_7.cpp:362 audio/internal/xaudio2_9.cpp:317
 #, c-format
 msgid "XAudio2: Creating source voice failed! HRESULT: 0x%08X"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:374 audio/internal/xaudio2_9.cpp:329
+#: audio/internal/xaudio2_7.cpp:376 audio/internal/xaudio2_9.cpp:331
 #, c-format
 msgid "XAudio2: Starting source voice failed! HRESULT: 0x%08X"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:402 audio/internal/xaudio2_9.cpp:355
+#: audio/internal/xaudio2_7.cpp:404 audio/internal/xaudio2_9.cpp:357
 msgid "XAudio2: Failed to reinitialize audio after device change"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:416 audio/internal/xaudio2_9.cpp:369
+#: audio/internal/xaudio2_7.cpp:418 audio/internal/xaudio2_9.cpp:371
 msgid "XAudio2: Too many buffers queued, resetting"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:474 audio/internal/xaudio2_9.cpp:426
+#: audio/internal/xaudio2_7.cpp:476 audio/internal/xaudio2_9.cpp:428
 #, c-format
 msgid "XAudio2: SubmitSourceBuffer failed! HRESULT: 0x%08X"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:497 audio/internal/xaudio2_9.cpp:449
+#: audio/internal/xaudio2_7.cpp:499 audio/internal/xaudio2_9.cpp:451
 msgid "XAudio2: Failed to resume playback!"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:525
+#: audio/internal/xaudio2_7.cpp:527
 msgid "XAudio2: Cannot create driver with null XAudio2 instance"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:533
+#: audio/internal/xaudio2_7.cpp:535
 msgid "XAudio2: XAudio2 instance appears to be invalid"
 msgstr ""
 
-#: audio/internal/xaudio2_7.cpp:566
+#: audio/internal/xaudio2_7.cpp:568
 msgid "XAudio2: Exception during device enumeration"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2106
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2136
 msgid "Error, link already connected"
 msgstr "오류, 링크가 이미 연결됨"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2115
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2145
 msgid "Button press mode links two players."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2137
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2167
 msgid "Unable to find link driver"
 msgstr "링크 드라이버를 찾을 수 없음"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2261
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2293
 msgid "Link connection does not need updates."
 msgstr "링크 연결에 업데이트가 필요하지 않습니다."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2740
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3960
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5112
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6999
-#, c-format
-msgid "Player %d disconnected."
-msgstr "플레이어 %d의 연결이 끊어졌습니다."
-
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2896
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2838
 msgid "Player 2 disconnected."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2899
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3222
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3277
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3957
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5224
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2841
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3781
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4839
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8266
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8321
 msgid "Server disconnected."
 msgstr "서버 연결이 끊어졌습니다."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3403
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3227
 msgid "the GBA link cable"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3405
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3229
 msgid "the Wireless Adapter"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3407
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3231
 msgid "the Game Boy link cable"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3409
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3233
 msgid "an unknown link"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3429
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3253
 msgid ""
 "The link server runs an older version of VBA-M, which links differently. "
 "Both players need the same version."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3436
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3260
 #, c-format
 msgid ""
 "The link server (VBA-M %s) speaks version %u of the link protocol and this "
 "VBA-M (%s) version %u. Both players need the same version."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3443
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3797
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3267
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3621
 msgid "Invalid link server response."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3447
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3271
 #, c-format
 msgid "The link server links in a mode this VBA-M does not know (%s)."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3452
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3276
 #, c-format
 msgid ""
 "The link server uses %s and this VBA-M %s. Choose the same link type on "
 "both."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3529
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3353
 #, c-format
 msgid "Could not initiate connection to %s port %d: %s"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3559
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3383
 #, c-format
 msgid ""
 "Could not resolve link server bind address \"%s\".\n"
 "Use \"*\" to listen on all interfaces."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3572
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3396
 #, c-format
 msgid ""
 "Bind address \"%s\" is not a local address; listening on all interfaces "
 "instead."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3585
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3409
 #, c-format
 msgid ""
 "Port %d is already in use by another program (or another emulator instance acting as server).\n"
 "Close it or change the link port."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3588
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3412
 #, c-format
 msgid "Failed to start link server on port %d: %s"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3688
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3512
 msgid "Connecting to server..."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3719
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3543
 #, c-format
 msgid "Player %d connected"
 msgstr "플레이어 %d 연결됨"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3768
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3592
 msgid "All players connected"
 msgstr "모든 플레이어 연결됨"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3784
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3822
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3608
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3646
 msgid "Network error."
 msgstr "네트워크 오류입니다."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3826
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3650
 #, c-format
 msgid "Connected as #%d, Waiting for %d players to join"
 msgstr "#%d으로 연결됨, %d 플레이어 참여 대기 중"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3847
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3671
 msgid "All players joined."
 msgstr "모든 플레이어가 참여했습니다."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4422
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4750
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3784
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6564
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8219
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8457
+#, c-format
+msgid "Player %d disconnected."
+msgstr "플레이어 %d의 연결이 끊어졌습니다."
+
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4244
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4572
 msgid "Link lost; waiting for the players to reconnect..."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4424
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4751
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4246
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4573
 msgid "Link lost; reconnecting to the server..."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4460
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4754
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4282
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4576
 msgid "All players reconnected."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4461
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4755
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4283
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4577
 msgid "Reconnected to the server."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5270
-msgid "Server timed out."
-msgstr "서버 시간이 초과되었습니다."
-
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6330
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5895
 msgid ""
 "The same-machine (IPC) link is not available on this system. Use a network "
 "link instead."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6341
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6358
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6410
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5906
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5923
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5975
 msgid "Error creating file mapping"
 msgstr "파일 매핑 생성 오류"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6353
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5918
 msgid "Error mapping file"
 msgstr "매핑 파일 오류"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6474
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6039
 msgid "5 or more GBAs not supported."
 msgstr "5개 이상의 GBA는 지원되지 않습니다."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6504
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6069
 msgid "The GB link supports only 2 players."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6530
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6551
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6095
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6116
 msgid "Error opening event"
 msgstr "이벤트 열기 오류"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6724
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6289
 msgid "Lost link; reinitialize to reconnect"
 msgstr "링크가 끊어짐; 다시 연결하려면 다시 초기화"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6738
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6303
 msgid "Lost link; reconnected"
 msgstr "링크가 끊어짐; 다시 연결됨"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:7064
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6629
 msgid "Unknown slave timed out; resetting comm"
 msgstr "알 수 없는 슬레이브 시간 초과; 통신 재설정"
+
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8590
+msgid "Server timed out."
+msgstr "서버 시간이 초과되었습니다."
 
 #: xrc/AccelConfig.xrc:4
 msgid "Key Shortcuts"
