@@ -406,9 +406,23 @@ and store them with this command:
 xcrun notarytool store-credentials AC_PASSWORD \
                --apple-id you@domain.com \
                --team-id <DeveloperTeamID> \
-               --password <secret_app_specific_2FA_password>
+               --password <secret_app_specific_2FA_password> \
+               --keychain ~/Library/Keychains/login.keychain-db
 ```
-. Once all of this is set up, run:
+. The `--keychain` option stores the credentials in your login keychain file.
+Without it, `notarytool` stores them in the data protection keychain, which is
+available only in a GUI login session, so a build run over SSH, from cron or
+from a launchd daemon fails to notarize with `No Keychain password item found
+for profile: AC_PASSWORD`. The build finds the credentials in the login
+keychain file without any extra options.
+
+A build run from a launchd daemon also needs the `SessionCreate` key set to
+`true` in the daemon's plist. Without it the daemon gets the system keychain
+search list, which does not include your login keychain, and codesigning fails
+with `The specified item could not be found in the keychain` even after the
+keychain is unlocked.
+
+Once all of this is set up, run:
 
 ```bash
 tools/osx/builder
