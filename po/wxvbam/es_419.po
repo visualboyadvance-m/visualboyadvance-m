@@ -27,7 +27,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: VBA-M\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 00:00+0000\n"
+"POT-Creation-Date: 2026-12-19 01:00+0000\n"
 "PO-Revision-Date: 2011-12-03 19:42+0000\n"
 "Last-Translator: Uriel Sánchez, 2026\n"
 "Language-Team: Spanish (Latin America) (http://app.transifex.com/bgk/vba-m/language/es_419/)\n"
@@ -750,7 +750,7 @@ msgstr "(None)"
 msgid "System"
 msgstr "System"
 
-#: dialogs/game-boy-config.cpp:375 guiinit.cpp:2829
+#: dialogs/game-boy-config.cpp:375 guiinit.cpp:2803
 msgid "Boot ROM"
 msgstr "Boot ROM"
 
@@ -987,44 +987,34 @@ msgid ""
 "Table (*.act)|*.act"
 msgstr "Windows Palette (*.pal)|*.pal|PaintShop Palette (*.pal)|*.pal|Adobe Color Table (*.act)|*.act"
 
-#: guiinit.cpp:121
+#: guiinit.cpp:120
 msgid "Start!"
 msgstr "Start!"
 
-#: guiinit.cpp:140
+#: guiinit.cpp:139
 msgid "Connect"
 msgstr "Conectar"
 
-#: guiinit.cpp:208
-#, c-format
-msgid "Button press mode needs %s, which is missing."
-msgstr ""
-
-#: guiinit.cpp:222
+#: guiinit.cpp:214
 msgid "Button press mode: load a game, or choose player 2's ROM."
 msgstr ""
 
-#: guiinit.cpp:236
-#, c-format
-msgid "Could not copy %s to %s."
-msgstr ""
-
-#: guiinit.cpp:299
+#: guiinit.cpp:273
 msgid "Looking up..."
 msgstr ""
 
-#: guiinit.cpp:392
+#: guiinit.cpp:366
 msgid "Unavailable"
 msgstr ""
 
-#: guiinit.cpp:402
+#: guiinit.cpp:376
 #, c-format
 msgid ""
 "Your router's internet address, %s, is carrier-grade NAT: players on the "
 "internet cannot connect to this computer, even with the port forwarded."
 msgstr ""
 
-#: guiinit.cpp:405
+#: guiinit.cpp:379
 #, c-format
 msgid ""
 "Your router's internet address, %s, is private (it is behind another "
@@ -1032,143 +1022,143 @@ msgid ""
 "the port too."
 msgstr ""
 
-#: guiinit.cpp:447 guiinit.cpp:488
+#: guiinit.cpp:421 guiinit.cpp:462
 msgid "You must enter a valid host name"
 msgstr "Debe introducir un nombre de host válido"
 
-#: guiinit.cpp:448 guiinit.cpp:489
+#: guiinit.cpp:422 guiinit.cpp:463
 msgid "Host name invalid"
 msgstr "Nombre de host inválido"
 
-#: guiinit.cpp:491
+#: guiinit.cpp:465
 msgid "Waiting for clients..."
 msgstr "Waiting for clients..."
 
-#: guiinit.cpp:492
+#: guiinit.cpp:466
 #, c-format
 msgid "Server IP address is: %s\n"
 msgstr "Server IP address is: %s\n"
 
-#: guiinit.cpp:494
+#: guiinit.cpp:468
 msgid "Waiting for connection..."
 msgstr "Waiting for connection..."
 
-#: guiinit.cpp:495
+#: guiinit.cpp:469
 #, c-format
 msgid "Connecting to %s\n"
 msgstr "Connecting to %s\n"
 
-#: guiinit.cpp:532
+#: guiinit.cpp:506
 #, c-format
 msgid "Link connection failed: %s"
 msgstr ""
 
-#: guiinit.cpp:599 guiinit.cpp:655
+#: guiinit.cpp:573 guiinit.cpp:629
 msgid "Select cheat file"
 msgstr "Select cheat file"
 
-#: guiinit.cpp:600
+#: guiinit.cpp:574
 msgid "VBA cheat lists (*.clt)|*.clt|CHT cheat lists (*.cht)|*.cht"
 msgstr "VBA cheat lists (*.clt)|*.clt|CHT cheat lists (*.cht)|*.cht"
 
-#: guiinit.cpp:622 panel.cpp:1266
+#: guiinit.cpp:596 panel.cpp:1266
 msgid "Loaded cheats"
 msgstr "Loaded cheats"
 
-#: guiinit.cpp:656
+#: guiinit.cpp:630
 msgid "VBA cheat lists (*.clt)|*.clt"
 msgstr "VBA cheat lists (*.clt)|*.clt"
 
-#: guiinit.cpp:677
+#: guiinit.cpp:651
 msgid "Saved cheats"
 msgstr "Saved cheats"
 
-#: guiinit.cpp:705 guiinit.cpp:724
+#: guiinit.cpp:679 guiinit.cpp:698
 msgid "Restore old values?"
 msgstr "Restore old values?"
 
-#: guiinit.cpp:706 guiinit.cpp:725
+#: guiinit.cpp:680 guiinit.cpp:699
 msgid "Removing cheats"
 msgstr "Removing cheats"
 
-#: guiinit.cpp:1121
+#: guiinit.cpp:1095
 msgid "Generic Code"
 msgstr "Generic Code"
 
-#: guiinit.cpp:1204 guiinit.cpp:1456
+#: guiinit.cpp:1178 guiinit.cpp:1430
 msgid "Number cannot be empty"
 msgstr "Number cannot be empty"
 
-#: guiinit.cpp:1254
+#: guiinit.cpp:1228
 msgid "Search produced no results"
 msgstr "Search produced no results"
 
-#: guiinit.cpp:1417
+#: guiinit.cpp:1391
 msgid "8-bit "
 msgstr "8-bit "
 
-#: guiinit.cpp:1421
+#: guiinit.cpp:1395
 msgid "16-bit "
 msgstr "16-bit "
 
-#: guiinit.cpp:1425
+#: guiinit.cpp:1399
 msgid "32-bit "
 msgstr "32-bit "
 
-#: guiinit.cpp:1431
+#: guiinit.cpp:1405
 msgid "Signed decimal"
 msgstr "decimal con signo"
 
-#: guiinit.cpp:1435
+#: guiinit.cpp:1409
 msgid "Unsigned decimal"
 msgstr "decimal sin signo"
 
-#: guiinit.cpp:1439
+#: guiinit.cpp:1413
 msgid "Unsigned hexadecimal"
 msgstr "hexadecimal sin signo"
 
-#: guiinit.cpp:2027
+#: guiinit.cpp:2001
 msgid "Main icon not found"
 msgstr "Main icon not found"
 
-#: guiinit.cpp:2065
+#: guiinit.cpp:2039
 msgid "Main display panel not found"
 msgstr "Main display panel not found"
 
-#: guiinit.cpp:2348
+#: guiinit.cpp:2322
 #, c-format
 msgid "Invalid menu item %s; removing"
 msgstr "Invalid menu item %s; removing"
 
-#: guiinit.cpp:2395
+#: guiinit.cpp:2369
 msgid "JoyBus host invalid; disabling"
 msgstr "JoyBus host invalid; disabling"
 
-#: guiinit.cpp:2641
+#: guiinit.cpp:2615
 msgid "Code"
 msgstr "Code"
 
-#: guiinit.cpp:2647
+#: guiinit.cpp:2621
 msgid "Description"
 msgstr "Description"
 
-#: guiinit.cpp:2700 xrc/CheatAdd.xrc:31
+#: guiinit.cpp:2674 xrc/CheatAdd.xrc:31
 msgid "Address"
 msgstr "Address"
 
-#: guiinit.cpp:2701
+#: guiinit.cpp:2675
 msgid "Old Value"
 msgstr "Old Value"
 
-#: guiinit.cpp:2702
+#: guiinit.cpp:2676
 msgid "New Value"
 msgstr "New Value"
 
-#: guiinit.cpp:2804
+#: guiinit.cpp:2778
 msgid "Save type"
 msgstr "Save type"
 
-#: guiinit.cpp:2843
+#: guiinit.cpp:2817
 msgid "Game Overrides"
 msgstr "Game Overrides"
 
@@ -3409,196 +3399,196 @@ msgstr ""
 msgid "Unable to find link driver"
 msgstr "Unable to find link driver"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2293
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2294
 msgid "Link connection does not need updates."
 msgstr "Link connection does not need updates."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2838
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2843
 msgid "Player 2 disconnected."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2841
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3781
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4839
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8266
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8321
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2846
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3786
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4844
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8271
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8326
 msgid "Server disconnected."
 msgstr "Server disconnected."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3227
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3232
 msgid "the GBA link cable"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3229
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3234
 msgid "the Wireless Adapter"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3231
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3236
 msgid "the Game Boy link cable"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3233
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3238
 msgid "an unknown link"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3253
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3258
 msgid ""
 "The link server runs an older version of VBA-M, which links differently. "
 "Both players need the same version."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3260
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3265
 #, c-format
 msgid ""
 "The link server (VBA-M %s) speaks version %u of the link protocol and this "
 "VBA-M (%s) version %u. Both players need the same version."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3267
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3621
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3272
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3626
 msgid "Invalid link server response."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3271
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3276
 #, c-format
 msgid "The link server links in a mode this VBA-M does not know (%s)."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3276
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3281
 #, c-format
 msgid ""
 "The link server uses %s and this VBA-M %s. Choose the same link type on "
 "both."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3353
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3358
 #, c-format
 msgid "Could not initiate connection to %s port %d: %s"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3383
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3388
 #, c-format
 msgid ""
 "Could not resolve link server bind address \"%s\".\n"
 "Use \"*\" to listen on all interfaces."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3396
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3401
 #, c-format
 msgid ""
 "Bind address \"%s\" is not a local address; listening on all interfaces "
 "instead."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3409
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3414
 #, c-format
 msgid ""
 "Port %d is already in use by another program (or another emulator instance acting as server).\n"
 "Close it or change the link port."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3412
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3417
 #, c-format
 msgid "Failed to start link server on port %d: %s"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3512
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3517
 msgid "Connecting to server..."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3543
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3548
 #, c-format
 msgid "Player %d connected"
 msgstr "Player %d connected"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3592
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3597
 msgid "All players connected"
 msgstr "All players connected"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3608
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3646
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3613
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3651
 msgid "Network error."
 msgstr "Network error."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3650
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3655
 #, c-format
 msgid "Connected as #%d, Waiting for %d players to join"
 msgstr "Connected as #%d, Waiting for %d players to join"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3671
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3676
 msgid "All players joined."
 msgstr "All players joined."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3784
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6564
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8219
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8457
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3789
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6569
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8224
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8462
 #, c-format
 msgid "Player %d disconnected."
 msgstr "Player %d disconnected."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4244
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4572
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4249
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4577
 msgid "Link lost; waiting for the players to reconnect..."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4246
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4573
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4251
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4578
 msgid "Link lost; reconnecting to the server..."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4282
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4576
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4287
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4581
 msgid "All players reconnected."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4283
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4577
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4288
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4582
 msgid "Reconnected to the server."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5895
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5900
 msgid ""
 "The same-machine (IPC) link is not available on this system. Use a network "
 "link instead."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5906
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5923
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5975
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5911
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5928
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5980
 msgid "Error creating file mapping"
 msgstr "Error creating file mapping"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5918
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5923
 msgid "Error mapping file"
 msgstr "Error mapping file"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6039
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6044
 msgid "5 or more GBAs not supported."
 msgstr "5 or more GBAs not supported."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6069
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6074
 msgid "The GB link supports only 2 players."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6095
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6116
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6100
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6121
 msgid "Error opening event"
 msgstr "Error opening event"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6289
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6294
 msgid "Lost link; reinitialize to reconnect"
 msgstr "Lost link; reinitialize to reconnect"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6303
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6308
 msgid "Lost link; reconnected"
 msgstr "Lost link; reconnected"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6629
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6634
 msgid "Unknown slave timed out; resetting comm"
 msgstr "Unknown slave timed out; resetting comm"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8590
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8595
 msgid "Server timed out."
 msgstr "Server timed out."
 
