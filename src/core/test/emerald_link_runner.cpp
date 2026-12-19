@@ -2381,8 +2381,8 @@ int main(int argc, char** argv) {
     RemoteSetUpLinkAddress();
     if (RemotePeer::Get().active()) {
         RemotePeer& remote = RemotePeer::Get();
-        if (strcmp(a.mode, "socket") != 0) {
-            fprintf(stderr, "only --mode socket crosses hosts\n");
+        if (strcmp(a.mode, "socket") != 0 && strcmp(a.mode, "buttons") != 0) {
+            fprintf(stderr, "only --mode socket and --mode buttons cross hosts\n");
             return 1;
         }
         // What both must agree on: the session, by file name (the paths
@@ -2396,8 +2396,8 @@ int main(int argc, char** argv) {
                     b = c + 1;
             return b;
         };
-        remote.Open(std::string("emerald_link_runner link=") + a.link
-            + " replay=" + base(a.replay) + " scripts=" + base(a.script[0])
+        remote.Open(std::string("emerald_link_runner mode=") + a.mode
+            + " link=" + a.link + " replay=" + base(a.replay) + " scripts=" + base(a.script[0])
             + "," + base(a.script[1]) + " net="
             + (a.net.active() ? a.net.Spec() : std::string("none")));
         g_player = remote.player();

@@ -24,8 +24,9 @@
 // player a test starts as it starts it, so the connecting host runs those
 // in turn; the game runners' second player is the whole session as player 1.
 //
-// Only the socket links can cross hosts: the IPC ones are one host's shared
-// memory.
+// Only the socket links, and the game runners' button press mode (whose
+// server runs both games on the listening host), can cross hosts: the IPC
+// ones are one host's shared memory.
 //
 // Example (Pokémon Emerald's battle over the wireless adapter, between a
 // Mac at 192.168.1.20 and a PC):
