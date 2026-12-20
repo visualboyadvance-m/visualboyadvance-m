@@ -118,6 +118,13 @@ public:
     // a frame run again, which then shows, plays and signals nothing.
     FrameTape* emuTape = nullptr;
     bool emuReplaying() const;
+    // A frame the rollback link runs to catch up with the other player:
+    // it reads the host as any frame does, but shows, plays and tells the
+    // host nothing, so it takes no time of the host's (its pacing, by the
+    // clock or by the sound, would only make it up).
+    bool emuSilent = false;
+    // A frame run again or to catch up: the host sees and hears nothing.
+    bool emuQuiet() const { return emuSilent || emuReplaying(); }
     // Frames the core has finished (each systemFrame()), counting the ones
     // run again, which the host does not hear of.
     int64_t emuFrames = 0;

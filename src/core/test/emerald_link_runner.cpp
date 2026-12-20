@@ -2374,11 +2374,11 @@ static void run_session(const Args& a, Barrier& b) {
     if (GetLinkRollbackStats(&rb))
         fprintf(stderr,
             "[P%d] rollback: %lld frames, went back %lld times (%lld frames run again, "
-            "at most %lld at once), %lld waits (%lld ms), %lld frames let go, "
+            "at most %lld at once), %lld waits (%lld ms), %lld frames run to catch up, "
             "%lld transfers, %lld guessed wrong, round trip %.0f ms, window %d\n",
             g_player, (long long)rb.frames, (long long)rb.rollbacks,
             (long long)rb.frames_replayed, (long long)rb.max_depth, (long long)rb.waits,
-            (long long)rb.wait_ms, (long long)rb.skips, (long long)rb.transfers,
+            (long long)rb.wait_ms, (long long)rb.catch_ups, (long long)rb.transfers,
             (long long)rb.wrong_guesses, rb.rtt_ms, rb.window);
     if (!g_fps.Report(g_player))
         die("the game fell short of %.0f frames a second", g_fps.Minimum());

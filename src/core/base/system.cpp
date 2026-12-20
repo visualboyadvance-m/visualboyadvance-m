@@ -164,17 +164,17 @@ void Emulator::systemGbPrint(uint8_t* data, int len, int pages, int feed, int pa
 bool Emulator::emuReplaying() const { return emuTape && emuTape->replaying(); }
 
 // A frame run again (the rollback link) shows nothing, and reads what it
-// read the first time.
+// read the first time; one run to catch up (emuSilent) shows nothing.
 void Emulator::systemScreenCapture(int number) {
-    if (!emuReplaying())
+    if (!emuQuiet())
         host_->ScreenCapture(number);
 }
 void Emulator::systemDrawScreen() {
-    if (!emuReplaying())
+    if (!emuQuiet())
         host_->DrawScreen();
 }
 void Emulator::systemSendScreen() {
-    if (!emuReplaying())
+    if (!emuQuiet())
         host_->SendScreen();
 }
 bool Emulator::systemReadJoypads() {
@@ -200,7 +200,7 @@ time_t Emulator::systemTime() {
 void Emulator::systemSetTitle(const char* title) { host_->SetTitle(title); }
 std::unique_ptr<SoundDriver> Emulator::systemSoundInit() { return host_->SoundInit(); }
 void Emulator::systemOnWriteDataToSoundBuffer(const uint16_t* finalWave, int length) {
-    if (!emuReplaying())
+    if (!emuQuiet())
         host_->OnWriteDataToSoundBuffer(finalWave, length);
 }
 void Emulator::systemOnSoundShutdown() { host_->OnSoundShutdown(); }
@@ -220,16 +220,16 @@ void Emulator::systemPossibleCartridgeRumble(bool on) { host_->PossibleCartridge
 void Emulator::updateRumbleFrame() { host_->UpdateRumbleFrame(); }
 bool Emulator::systemCanChangeSoundQuality() { return host_->CanChangeSoundQuality(); }
 void Emulator::systemShowSpeed(int percent) {
-    if (!emuReplaying())
+    if (!emuQuiet())
         host_->ShowSpeed(percent);
 }
 void Emulator::system10Frames() {
-    if (!emuReplaying())
+    if (!emuQuiet())
         host_->TenFrames();
 }
 void Emulator::systemFrame() {
     ++emuFrames;
-    if (!emuReplaying())
+    if (!emuQuiet())
         host_->Frame();
 }
 void Emulator::systemGbBorderOn() { host_->GbBorderOn(); }

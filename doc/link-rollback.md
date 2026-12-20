@@ -164,21 +164,36 @@ the time. A wrong guess rolls the master back to the transfer's end.
 A side stops to wait when its present is more than the window ahead of
 the history both sides agree on: (round trip x 2 + 60 ms) in frames,
 from 10 to 56 (the history keeps 64). The heartbeats give the round trip
-and how far apart the two clocks are; the side ahead lets a frame go
-(at most one in 8) until they are within 1.5 frames.
+and how far apart the two clocks are; a side more than 1.5 frames behind
+the other's last word (plus half the round trip) runs a frame more, one
+in 8 (in 2 when 6 behind), silently: it shows and plays nothing
+(`Emulator::emuSilent`), so it takes no time a frontend's pacing, by the
+clock or by the sound, would make up, as it does a frame the side ahead
+lets go. Only a side whose frame calls come 10 ms or more apart on
+average does: one run flat out has no time to spare.
 
 Measured, with `emerald_link_runner --mode rollback --speed 1`
 (`VBAM_ROLLBACK_TRACE=1` traces it, `2` lists the transfers as they
-become final, the same on both sides, `3` prints a status every 2 s):
+become final, the same on both sides, `3` prints a status every 2 s and
+why each wait, `4` each wrong guess):
 
 - Emerald battle, one host, 40 ms each way (round trip 96 ms): passes;
   6 minutes, 19,000 frames, 70 s of it waiting (19%), 3,720 of 58,793
   transfers guessed wrong; the lowest 5 s about 12 frames a second.
+  The master spent most of its waits 15 frames ahead of the slave: the
+  test's pacing made up the frames it let go. With the catch-up frames
+  the trade at 40 ms waits 25 s in 342 (7%), the lowest 5 s 21-26 frames
+  a second, and of the master's waits 92% are for replies to the
+  history before a wrong guess.
 - Emerald trade, this host and a Mac over a simulated Mumbai link
   (dummynet and netem: 100-120 ms each way, 20 ms of jitter, 1% loss;
   round trip 225-290 ms, up to 1 s): passes in 7 minutes, 98 s of it
   waiting; over the link protocol the same trade does not finish in 30.
 
-The waits are in the games' data exchanges, where every word is new: no
-guess is right there, and each wrong one costs a round trip. That is
-stage 3's work.
+The waits are in the games' data exchanges: each wrong guess costs a
+round trip. On the final history Pokémon's slave sends the master's
+word in the same transfer 99.67% of the time; the misses come where the
+master starts a command (`cafe`, `0011`, `961e`) and the slave still
+sends `0000`, in runs of 1 to 7, and a branch run on a wrong guess makes
+more of them (861 of a trade's 2,110 were a transfer guessed wrong
+before). That is stage 3's work.

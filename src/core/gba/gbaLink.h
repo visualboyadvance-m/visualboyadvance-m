@@ -125,7 +125,7 @@ struct LinkRollbackStats {
     int64_t max_depth = 0;       // the most frames gone back at once
     int64_t waits = 0;           // frame calls that waited on the other side
     int64_t wait_ms = 0;         // and how long, in all
-    int64_t skips = 0;           // frames let go to keep the clocks together
+    int64_t catch_ups = 0;       // frames run more (silently) to keep up with the other side
     int64_t transfers = 0;       // transfers the master started
     int64_t wrong_guesses = 0;   // the slave's words the master guessed wrong
     double rtt_ms = 0;           // the round trip, as measured

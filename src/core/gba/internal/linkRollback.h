@@ -71,6 +71,7 @@ private:
         int64_t sent_start = 0;
         uint16_t sent_word = 0;
         uint8_t sent_speed = 0;
+        bool reguessed = false; // guessed wrong before (VBAM_ROLLBACK_TRACE=4)
     };
     // A transfer as the slave was told of it.
     struct SlaveTransfer {
@@ -117,6 +118,10 @@ private:
     int64_t Confirmed() const;
     // Frames this side may run past it.
     int Window() const;
+    // VBAM_ROLLBACK_TRACE=3: why it waits.
+    void TraceWait() const;
+    // Runs the next frame (silent: one to catch up, unseen and unheard).
+    bool RunFrame(GBA& gba, int ticks, bool silent, const std::function<void(int)>& run_frame);
     void Prune();
 
     void Put(const uint8_t* msg, size_t size);
@@ -155,6 +160,9 @@ private:
     uint32_t status_at_ = 0;
     // The frame from which the clocks may let a frame go again.
     int64_t next_skip_ = 0;
+    // The wall clock at the last frame call, and the calls' average spacing.
+    uint32_t last_call_ms_ = 0;
+    double call_ms_ = 0;
 
     std::vector<uint8_t> out_;
     const char* why_ = "";

@@ -26,6 +26,11 @@ constexpr int64_t kTransferTicks[4] = { 72527, 18132, 12088, 6044 };
 // Waiting on the other side, a frame call gives up after this long and runs
 // no frame, so that the frontend stays responsive.
 constexpr int kWaitMs = 17;
+// How far behind the other side (estimated, in frames) a side runs a frame
+// more to catch up: past the estimate's own error, which is about a frame.
+constexpr double kCatchUpFrames = 1.5;
+// Frame calls this far apart on average (ms) are a host's pacing.
+constexpr double kPacedCallMs = 10.0;
 constexpr int64_t kNever = INT64_MAX;
 
 // VBAM_ROLLBACK_TRACE=1: what the rollback link does, to stderr; 2: only
@@ -441,6 +446,11 @@ bool LinkRollback::Handle(const uint8_t* msg)
         // An answer to the history as it ran, and not the word guessed.
         if (t.used && chain == t.chain && word != t.used_word) {
             stats_.wrong_guesses++;
+            if (TraceLevel() == 4)
+                fprintf(stderr, "wrong #%u at %+.1f: master %04x guessed %04x slave %04x%s\n", n,
+                    (double)(t.start - st_.now) / kFrameTicks, t.word, t.used_word, word,
+                    t.reguessed ? " (again)" : "");
+            t.reguessed = true;
             GoBack(t.end);
         }
         return true;
@@ -499,6 +509,24 @@ int64_t LinkRollback::Confirmed() const
             return std::min(t.end, st_.now);
     }
     return st_.now;
+}
+
+void LinkRollback::TraceWait() const
+{
+    const int64_t final = Confirmed();
+    fprintf(stderr, "wait P%d: frame %lld lag %.1f window %d rtt %.0f | peer now %+.1f final %+.1f",
+        player_, (long long)frame_, (double)(st_.now - final) / kFrameTicks, Window(), rtt_ms_,
+        (double)(peer_now_ - st_.now) / kFrameTicks, (double)(peer_final_ - st_.now) / kFrameTicks);
+    if (player_ == 0) {
+        for (const auto& [n, t] : mx_) {
+            if (!t.started || !t.used || (t.replied && t.reply_chain == t.chain && t.reply_word == t.used_word))
+                continue;
+            fprintf(stderr, " | #%u at %+.1f: %s", n, (double)(t.start - st_.now) / kFrameTicks,
+                !t.replied ? "no reply" : t.reply_chain != t.chain ? "reply to another history" : "guessed wrong");
+            break;
+        }
+    }
+    fprintf(stderr, "\n");
 }
 
 int LinkRollback::Window() const
@@ -604,10 +632,10 @@ bool LinkRollback::Frame(GBA& gba, int ticks, const std::function<void(int)>& ru
         status_at_ = WallMs();
         fprintf(stderr,
             "rollback P%d: frame %lld now %lld final %lld | peer now %lld final %lld | "
-            "waits %lld skips %lld back %lld | rtt %.0f window %d ahead %.1f\n",
+            "waits %lld caught up %lld back %lld | rtt %.0f window %d ahead %.1f\n",
             player_, (long long)frame_, (long long)st_.now, (long long)Confirmed(),
             (long long)peer_now_, (long long)peer_final_, (long long)stats_.waits,
-            (long long)stats_.skips, (long long)stats_.rollbacks, rtt_ms_, Window(), stats_.ahead);
+            (long long)stats_.catch_ups, (long long)stats_.rollbacks, rtt_ms_, Window(), stats_.ahead);
     }
     if (!history_) {
         history_ = std::make_unique<RollbackHistory>(gba, kHistoryFrames,
@@ -627,6 +655,8 @@ bool LinkRollback::Frame(GBA& gba, int ticks, const std::function<void(int)>& ru
         if (!waiting) {
             waiting = true;
             stats_.waits++;
+            if (TraceLevel() == 3)
+                TraceWait();
             SendHorizon();
             if (!Flush())
                 return false;
@@ -648,25 +678,48 @@ bool LinkRollback::Frame(GBA& gba, int ticks, const std::function<void(int)>& ru
     if (waiting)
         stats_.wait_ms += waited.getElapsedTime().asMilliseconds();
 
-    // Keep the clocks together: a side well ahead of the other, latency
-    // allowed for, lets a frame go now and then (as GGPO does), or the
-    // other keeps going back.
-    if (peer_wall_rx_ && rtt_ms_ > 0) {
-        const double since = (double)(WallMs() - peer_wall_rx_);
-        const double peer = (double)peer_now_ + (rtt_ms_ / 2 + since) * kTicksPerMs;
+    // Keep the clocks together: a side well behind the other, latency
+    // allowed for, runs a frame more now and then, silently (as a frame
+    // skip), or the other keeps waiting for it. The side ahead cannot let
+    // a frame go instead: a frontend's pacing, by the clock or by the
+    // sound, makes up for a frame that took no time.
+    // Only a side its host paces has the time for a frame more: one run as
+    // fast as it goes (the tests, a fast-forward) would only fall further
+    // behind doing it.
+    const uint32_t called = WallMs();
+    if (last_call_ms_)
+        call_ms_ += ((double)(called - last_call_ms_) - call_ms_) * 0.05;
+    last_call_ms_ = called;
+    bool catch_up = false;
+    // The other side's time as it last said, plus the way here: not run on
+    // by the clock since, which would take it for running at the
+    // console's rate (two unthrottled sides are not).
+    if (peer_wall_rx_ && rtt_ms_ > 0 && call_ms_ >= kPacedCallMs) {
+        const double peer = (double)peer_now_ + rtt_ms_ / 2 * kTicksPerMs;
         const double ahead = ((double)st_.now - peer) / kFrameTicks;
         stats_.ahead = ahead;
-        if (ahead > 1.5 && frame_ >= next_skip_) {
-            next_skip_ = frame_ + 8;
-            stats_.skips++;
-            return true;
+        if (ahead < -kCatchUpFrames && frame_ >= next_skip_) {
+            // Far behind, faster.
+            next_skip_ = frame_ + (ahead < -4 * kCatchUpFrames ? 2 : 8);
+            catch_up = true;
         }
     }
+    if (catch_up) {
+        stats_.catch_ups++;
+        if (!RunFrame(gba, ticks, true, run_frame))
+            return false;
+    }
+    return RunFrame(gba, ticks, false, run_frame);
+}
 
+bool LinkRollback::RunFrame(GBA& gba, int ticks, bool silent, const std::function<void(int)>& run_frame)
+{
     frames_[frame_] = { st_.now, ticks };
     if (!history_->BeginFrame(frame_))
         return End("The link cannot keep this game's state.");
+    gba.emuSilent = silent;
     run_frame(ticks);
+    gba.emuSilent = false;
     frame_++;
     stats_.frames++;
     stats_.rtt_ms = rtt_ms_;
