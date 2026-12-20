@@ -1827,19 +1827,19 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
                 diff = "the peer compared " + std::to_string(theirs.size() - name_len)
                     + " bytes, this side " + std::to_string(n);
             } else {
-                long first = -1, count = 0;
+                long first_diff = -1, count = 0;
                 for (long i = 0; i < n; ++i)
                     if (mine[name_len + i] != theirs[name_len + i]) {
-                        if (first < 0)
-                            first = i;
+                        if (first_diff < 0)
+                            first_diff = i;
                         ++count;
                     }
                 if (count) {
                     char buf[160];
                     snprintf(buf, sizeof(buf),
                         "%ld of %ld bytes differ, first at +0x%lx: %02x here, "
-                        "%02x on the peer", count, n, first,
-                        mine[name_len + first], theirs[name_len + first]);
+                        "%02x on the peer", count, n, first_diff,
+                        mine[name_len + first_diff], theirs[name_len + first_diff]);
                     diff = buf;
                 }
             }
