@@ -573,8 +573,48 @@ static void hold_for_resume() {
     }
 }
 
+// Across hosts (link_remote.h) the two players' frame counts, for the
+// scripts' frame limits (WaitBudget); defined after Barrier.
+static void report_frames();
+static long peer_frames();
+static bool remote_frames();
+static void keep_with_peer();
+
+// The scripts' frame limits say how long a wait for the game may take, in
+// frames both players have run: on one host the two run about in step,
+// across hosts not (in button press mode player 1's game is stepped once
+// a round trip while player 0's runs at the pace), and the player that ran
+// ahead failed a wait for something the other was still on its way to.
+// So across hosts each reports its frame count every frame, and a wait
+// runs until both have run its limit, or this one ten times it (a peer
+// that has stopped running frames). As emerald_link_runner's.
+class WaitBudget {
+  public:
+    explicit WaitBudget(long max_frames)
+        : max_(max_frames), own0_(g_frame), peer0_(peer_frames())
+    {
+        if (peer0_ < 0 && remote_frames())
+            peer0_ = 0; // the peer has not reported yet
+    }
+
+    // True while the wait may run another frame.
+    bool left() const {
+        const long own = g_frame - own0_;
+        if (own < max_)
+            return true;
+        if (peer0_ < 0 || own >= 10 * max_)
+            return false;
+        return peer_frames() - peer0_ < max_;
+    }
+
+  private:
+    long max_, own0_, peer0_;
+};
+
 static void run_frames(long n) {
     for (long i = 0; i < n; ++i) {
+        report_frames();
+        keep_with_peer();
         if (g_buttons_client) {
             pace_frame();
             if (!LinkButtonsClientStep(CurrentGB(), g_joy_mask))
@@ -699,7 +739,7 @@ static void walk(const char* dir, long n) {
 }
 
 static void waitmap(int group, int num, long max_frames) {
-    for (long i = 0; i < max_frames; ++i) {
+    for (WaitBudget budget(max_frames); budget.left();) {
         PlayerPos p = read_player();
         if (p.group == group && p.num == num) {
             run_frames(30); // the fade-in
@@ -717,7 +757,8 @@ static void waitmap(int group, int num, long max_frames) {
 
 static void mashmap(const char* button, int group, int num, long max_frames) {
     const uint32_t key = parse_keys(button);
-    for (long i = 0; i < max_frames; ++i) {
+    WaitBudget budget(max_frames);
+    for (long i = 0; budget.left(); ++i) {
         PlayerPos p = read_player();
         if (p.group == group && p.num == num) {
             g_joy_mask = 0;
@@ -817,6 +858,8 @@ class Barrier {
                 ++syncs_;
             else if (in_[i] == 'P')
                 peer_progress_ = v;
+            else if (in_[i] == 'F')
+                peer_frames_ = (long)v;
             else
                 die("barrier: bad message 0x%02x", in_[i]);
         }
@@ -830,6 +873,12 @@ class Barrier {
         if (peer_progress_ < at_least && closed_)
             die("barrier peer vanished");
         return peer_progress_;
+    }
+
+    // The peer's frame count, as it last reported it ('F'), or -1.
+    long peer_frames() {
+        poll();
+        return peer_frames_;
     }
 
     // Rendezvous. The Game Boy link moves only when a game clocks a byte,
@@ -947,8 +996,49 @@ class Barrier {
     bool closed_ = false;
     long syncs_ = 0;
     uint32_t peer_progress_ = 0;
+    long peer_frames_ = -1;
     std::vector<uint8_t> in_;
 };
+
+// The frame counts for WaitBudget (see above).
+static Barrier* g_frames_barrier = nullptr;
+
+static void report_frames() {
+    if (!g_frames_barrier)
+        return;
+    g_frames_barrier->send('F', (uint32_t)g_frame);
+    (void)g_frames_barrier->peer_frames();
+}
+
+static long peer_frames() {
+    return g_frames_barrier ? g_frames_barrier->peer_frames() : -1;
+}
+
+static bool remote_frames() {
+    return g_frames_barrier != nullptr;
+}
+
+// Across hosts, keep within kPeerAhead frames of the peer's count while
+// the peer runs, as emerald_link_runner does (see its keep_with_peer()).
+static void keep_with_peer() {
+    static constexpr long kPeerAhead = 120;
+    static long last_peer = -1;
+    static double moved_at = 0;
+    for (;;) {
+        const long peer = peer_frames();
+        if (peer < 0 || g_frame <= peer + kPeerAhead)
+            return;
+        if (peer != last_peer) {
+            last_peer = peer;
+            moved_at = now_seconds();
+        }
+        if (now_seconds() - moved_at >= 0.25) {
+            moved_at = now_seconds();
+            return;
+        }
+        sleep_us(1000);
+    }
+}
 
 // ---- Main --------------------------------------------------------------------
 
@@ -1276,7 +1366,7 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
                 die("%s: bad address or byte list", cmd);
             const uint32_t key = mash ? parse_keys(arg1) : 0;
             long i = 0;
-            for (; i < maxf && !pat.matches(); ++i) {
+            for (WaitBudget budget(maxf); budget.left() && !pat.matches(); ++i) {
                 if (mash)
                     g_joy_mask = (i % 30) < 5 ? key : 0;
                 run_frames(1);
@@ -1520,7 +1610,11 @@ static void run_session(const Args& a, Barrier& b) {
     if (a.capture)
         capture_start(a.capture);
 
+    // Across hosts the waits count both players' frames (WaitBudget).
+    if (RemotePeer::Get().active())
+        g_frames_barrier = &b;
     run_script_file(a, b, a.script[g_player], 0);
+    g_frames_barrier = nullptr;
     if (!g_fps.Report(g_player))
         die("the game fell short of %.0f frames a second", g_fps.Minimum());
     fprintf(stderr, "[P%d f%06ld] script finished\n", g_player, g_frame);

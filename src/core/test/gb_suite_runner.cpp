@@ -29,6 +29,10 @@
 //   --link ipc / socket: run with a Game Boy link up to a second emulator
 //     process running an echo program, and check every byte's round trip
 //     (see "Game Boy link mode" below). Builds with ENABLE_LINK only.
+//     With --link socket, --remote-listen ADDR[:PORT] on one host and
+//     --remote-connect HOST[:PORT] on another, with otherwise the same
+//     arguments, run the echo program on the connecting host instead
+//     (link_remote.h).
 // Default ROM path: /Users/andyvand/Downloads/gb-test-roms-master
 //                   (recursive — every .gb / .gbc file is run).
 //
@@ -99,6 +103,7 @@
 #include "core/gba/gba.h"
 #ifndef NO_LINK
 #include "core/gba/gbaLink.h"
+#include "link_remote.h"
 #endif
 
 GB& CurrentGB();
@@ -280,7 +285,10 @@ static uint8_t (*g_serial_hook)(uint8_t) = serial_capture;
 // --link-peer on Windows. Two pipes connect them: the master writes one
 // byte once its end of the link is up ("go") and closes its end when the
 // run is over, which tells the peer to quit; the peer writes one byte once
-// it is connected and its first transfer is armed ("ready").
+// it is connected and its first transfer is armed ("ready"). Across hosts
+// (--remote-listen / --remote-connect, link_remote.h) the peer is the run
+// on the connecting host, the master the one on the listening host, and
+// the connection between them carries the same bytes.
 
 static const uint8_t kPeerInitialSb = 0x5A;
 static LinkMode g_link_mode = LINK_DISCONNECTED;
@@ -343,12 +351,14 @@ static double now_seconds() {
 static bool link_init(LinkMode mode, bool master) {
     SetLinkTimeout(master ? 5000 : 1000);
     IP_LINK_BIND_ADDRESS = "127.0.0.1";
+    // Across hosts, the listening host's address and the remote port.
+    RemoteSetUpLinkAddress();
     if (mode == LINK_GAMEBOY_SOCKET) {
         if (master) {
             EnableLinkServer(true, 1);
         } else {
             EnableLinkServer(false, 0);
-            if (!SetLinkServerHost("127.0.0.1"))
+            if (!SetLinkServerHost(RemoteServerHost()))
                 return false;
         }
         ConnectionState st = InitLink(mode);
@@ -382,9 +392,22 @@ static bool link_pump_connect(const char* who) {
     }
 }
 
-// The two pipes between master and peer (see above).
+// The two pipes between master and peer (see above), or the connection to
+// the other host.
 class PeerPipes {
   public:
+    // Across hosts: one byte each way over the connection, and the master
+    // is gone once it closes it.
+    static bool remote() { return RemotePeer::Get().active(); }
+    static bool remote_put() {
+        const uint8_t b = 1;
+        return RemotePeer::Get().WriteAll(&b, 1);
+    }
+    static bool remote_get() { return RemotePeer::Get().ReadByte() >= 0; }
+    static bool remote_gone() {
+        uint8_t b;
+        return RemotePeer::Get().ReadAvailable(&b, 1) != 0;
+    }
 #if defined(_WIN32)
     bool create() {
         SECURITY_ATTRIBUTES sa = { sizeof(sa), nullptr, TRUE };
@@ -414,18 +437,24 @@ class PeerPipes {
         CloseHandle(p2m_[1]);
         m2p_[0] = p2m_[1] = nullptr;
     }
-    bool master_send() { return put(m2p_[1]); }
-    bool master_recv() { return get(p2m_[0]); }
+    bool master_send() { return remote() ? remote_put() : put(m2p_[1]); }
+    bool master_recv() { return remote() ? remote_get() : get(p2m_[0]); }
     void master_close() {
+        if (remote()) {
+            RemotePeer::Get().Close();
+            return;
+        }
         if (m2p_[1]) {
             CloseHandle(m2p_[1]);
             m2p_[1] = nullptr;
         }
     }
-    bool peer_send() { return put(p2m_[1]); }
-    bool peer_recv() { return get(m2p_[0]); }
+    bool peer_send() { return remote() ? remote_put() : put(p2m_[1]); }
+    bool peer_recv() { return remote() ? remote_get() : get(m2p_[0]); }
     // True once the master has closed its end (or died).
     bool peer_master_gone() {
+        if (remote())
+            return remote_gone();
         DWORD avail = 0;
         if (!PeekNamedPipe(m2p_[0], nullptr, 0, nullptr, &avail, nullptr))
             return true;
@@ -456,17 +485,23 @@ class PeerPipes {
         close(m2p_[1]);
         close(p2m_[0]);
     }
-    bool master_send() { return put(m2p_[1]); }
-    bool master_recv() { return get(p2m_[0]); }
+    bool master_send() { return remote() ? remote_put() : put(m2p_[1]); }
+    bool master_recv() { return remote() ? remote_get() : get(p2m_[0]); }
     void master_close() {
+        if (remote()) {
+            RemotePeer::Get().Close();
+            return;
+        }
         if (m2p_[1] >= 0) {
             close(m2p_[1]);
             m2p_[1] = -1;
         }
     }
-    bool peer_send() { return put(p2m_[1]); }
-    bool peer_recv() { return get(m2p_[0]); }
+    bool peer_send() { return remote() ? remote_put() : put(p2m_[1]); }
+    bool peer_recv() { return remote() ? remote_get() : get(m2p_[0]); }
     bool peer_master_gone() {
+        if (remote())
+            return remote_gone();
         struct pollfd pf;
         pf.fd = m2p_[0];
         pf.events = POLLIN;
@@ -582,47 +617,56 @@ static bool start_link(LinkMode mode, const char* peer_rom, PeerPipes& pipes,
     snprintf(buf, sizeof(buf), "%u", (unsigned)IP_LINK_PORT);
     putenv_str("VBAM_LINK_TEST_PORT", buf);
 
-    if (!pipes.create()) {
+    if (PeerPipes::remote()) {
+        // The peer is the other host's run; RemoteSetUpLinkAddress() (in
+        // link_init()) sets the port.
+#if !defined(_WIN32)
+        signal(SIGPIPE, SIG_IGN);
+#endif
+        RemotePeer::Get().Open("gb_suite_runner link=socket");
+    } else if (!pipes.create()) {
         fprintf(stderr, "[link] cannot create pipes\n");
         return false;
     }
+    if (!PeerPipes::remote()) {
 #if defined(_WIN32)
-    char exe[MAX_PATH];
-    DWORD len = GetModuleFileNameA(nullptr, exe, sizeof(exe));
-    if (len == 0 || len >= sizeof(exe))
-        return false;
-    std::string cmd = std::string("\"") + exe + "\" --link-peer " +
-                      (mode == LINK_GAMEBOY_IPC ? "ipc" : "socket") +
-                      " --peer-rom \"" + peer_rom + "\" --pipes " +
-                      pipes.peer_ends();
-    STARTUPINFOA si;
-    memset(&si, 0, sizeof(si));
-    si.cb = sizeof(si);
-    PROCESS_INFORMATION pi;
-    if (!CreateProcessA(nullptr, &cmd[0], nullptr, nullptr, TRUE, 0, nullptr,
-                        nullptr, &si, &pi)) {
-        fprintf(stderr, "[link] CreateProcess failed: %lu\n", GetLastError());
-        return false;
-    }
-    CloseHandle(pi.hThread);
-    pipes.close_peer_ends();
-    peer.process = pi.hProcess;
+        char exe[MAX_PATH];
+        DWORD len = GetModuleFileNameA(nullptr, exe, sizeof(exe));
+        if (len == 0 || len >= sizeof(exe))
+            return false;
+        std::string cmd = std::string("\"") + exe + "\" --link-peer " +
+                          (mode == LINK_GAMEBOY_IPC ? "ipc" : "socket") +
+                          " --peer-rom \"" + peer_rom + "\" --pipes " +
+                          pipes.peer_ends();
+        STARTUPINFOA si;
+        memset(&si, 0, sizeof(si));
+        si.cb = sizeof(si);
+        PROCESS_INFORMATION pi;
+        if (!CreateProcessA(nullptr, &cmd[0], nullptr, nullptr, TRUE, 0, nullptr,
+                            nullptr, &si, &pi)) {
+            fprintf(stderr, "[link] CreateProcess failed: %lu\n", GetLastError());
+            return false;
+        }
+        CloseHandle(pi.hThread);
+        pipes.close_peer_ends();
+        peer.process = pi.hProcess;
 #else
-    // A peer that dies mid-send must surface as a socket error.
-    signal(SIGPIPE, SIG_IGN);
-    fflush(nullptr);
-    pid_t pid = fork();
-    if (pid < 0) {
-        perror("fork");
-        return false;
-    }
-    if (pid == 0) {
-        pipes.become_peer();
-        _exit(run_link_peer(mode, peer_rom, pipes));
-    }
-    pipes.become_master();
-    peer.pid = pid;
+        // A peer that dies mid-send must surface as a socket error.
+        signal(SIGPIPE, SIG_IGN);
+        fflush(nullptr);
+        pid_t pid = fork();
+        if (pid < 0) {
+            perror("fork");
+            return false;
+        }
+        if (pid == 0) {
+            pipes.become_peer();
+            _exit(run_link_peer(mode, peer_rom, pipes));
+        }
+        pipes.become_master();
+        peer.pid = pid;
 #endif
+    }
 
     if (!link_init(mode, true) || !pipes.master_send())
         return false;
@@ -642,7 +686,8 @@ static bool start_link(LinkMode mode, const char* peer_rom, PeerPipes& pipes,
 // Master: stop the peer and take the link down. False if the peer failed.
 static bool finish_link(PeerPipes& pipes, PeerProcess& peer) {
     pipes.master_close();
-    bool ok = false;
+    // Across hosts the peer's result is the other host's to report.
+    bool ok = PeerPipes::remote();
 #if defined(_WIN32)
     if (peer.process) {
         DWORD code = 1;
@@ -2165,6 +2210,8 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         const char* a = argv[i];
 #ifndef NO_LINK
+        if (RemotePeer::Get().ParseArg(argc, argv, &i))
+            continue;
         if (std::strcmp(a, "--link") == 0 && i + 1 < argc) {
             link_arg = argv[++i];
             continue;
@@ -2314,6 +2361,21 @@ int main(int argc, char** argv) {
         systemGbPalette[i] = systemGbPalette[i & 3];
 
 #ifndef NO_LINK
+    if (RemotePeer::Get().active() && link_mode != LINK_GAMEBOY_SOCKET) {
+        fprintf(stderr, "gb_suite_runner: only --link socket crosses hosts\n");
+        return 1;
+    }
+    if (RemotePeer::Get().active() && !RemotePeer::Get().listening()) {
+        // This host runs the echo program, the other the ROMs.
+#if !defined(_WIN32)
+        signal(SIGPIPE, SIG_IGN);
+#endif
+        RemotePeer::Get().Open("gb_suite_runner link=socket");
+        PeerPipes pipes;
+        const int rc = run_link_peer(link_mode, roms[0].c_str(), pipes);
+        fprintf(stderr, "gb_suite_runner: echo peer %s\n", rc ? "failed" : "done");
+        return rc;
+    }
     PeerPipes link_pipes;
     PeerProcess link_peer;
     if (link_mode != LINK_DISCONNECTED &&

@@ -208,6 +208,14 @@ set_tests_properties(emulator.threads PROPERTIES TIMEOUT 600)
 # test ROMs. Captures pass/fail via the GB serial port (SB/SC).
 add_executable(gb_suite_runner gb_suite_runner.cpp)
 target_link_libraries(gb_suite_runner PRIVATE vbam-core)
+if(ENABLE_LINK)
+    # Across hosts (link_remote.h): the latency proxy's thread and the
+    # barrier's socket.
+    target_link_libraries(gb_suite_runner PRIVATE Threads::Threads)
+    if(WIN32 AND NOT MINGW)
+        target_link_libraries(gb_suite_runner PRIVATE ws2_32)
+    endif()
+endif()
 
 # stb_image.h's tRNS handler writes img_n bytes into a tc[3], which the guard
 # two lines above it -- `if (!(s->img_n & 1)) return`, leaving img_n 1 or 3 --
