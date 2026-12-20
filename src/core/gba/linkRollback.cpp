@@ -29,8 +29,9 @@ constexpr int kWaitMs = 17;
 // How far behind the other side (estimated, in frames) a side runs a frame
 // more to catch up: past the estimate's own error, which is about a frame.
 constexpr double kCatchUpFrames = 1.5;
-// Frame calls this far apart on average (ms) are a host's pacing.
-constexpr double kPacedCallMs = 10.0;
+// A host that waits this long on average (ms) between frame calls paces
+// them.
+constexpr double kPacedIdleMs = 5.0;
 constexpr int64_t kNever = INT64_MAX;
 
 // VBAM_ROLLBACK_TRACE=1: what the rollback link does, to stderr; 2: only
@@ -638,6 +639,16 @@ void LinkRollback::Prune()
 
 bool LinkRollback::Frame(GBA& gba, int ticks, const std::function<void(int)>& run_frame)
 {
+    const uint32_t called = WallMs();
+    if (returned_ms_)
+        idle_ms_ += ((double)(called - returned_ms_) - idle_ms_) * 0.05;
+    const bool ok = FrameBody(gba, ticks, run_frame);
+    returned_ms_ = WallMs();
+    return ok;
+}
+
+bool LinkRollback::FrameBody(GBA& gba, int ticks, const std::function<void(int)>& run_frame)
+{
     if (ended_)
         return false;
     if (TraceLevel() == 3 && WallMs() - status_at_ >= 2000) {
@@ -697,16 +708,14 @@ bool LinkRollback::Frame(GBA& gba, int ticks, const std::function<void(int)>& ru
     // sound, makes up for a frame that took no time.
     // Only a side its host paces has the time for a frame more: one run as
     // fast as it goes (the tests, a fast-forward) would only fall further
-    // behind doing it.
-    const uint32_t called = WallMs();
-    if (last_call_ms_)
-        call_ms_ += ((double)(called - last_call_ms_) - call_ms_) * 0.05;
-    last_call_ms_ = called;
+    // behind doing it. The host's pacing is the time it takes between a
+    // frame call's return and the next call (the calls' own spacing
+    // counts this side's waits too).
     bool catch_up = false;
     // The other side's time as it last said, plus the way here: not run on
     // by the clock since, which would take it for running at the
     // console's rate (two unthrottled sides are not).
-    if (peer_wall_rx_ && rtt_ms_ > 0 && call_ms_ >= kPacedCallMs) {
+    if (peer_wall_rx_ && rtt_ms_ > 0 && idle_ms_ >= kPacedIdleMs) {
         const double peer = (double)peer_now_ + rtt_ms_ / 2 * kTicksPerMs;
         const double ahead = ((double)st_.now - peer) / kFrameTicks;
         stats_.ahead = ahead;
