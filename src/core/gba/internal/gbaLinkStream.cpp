@@ -2,8 +2,13 @@
 // come after winsock2.h (MinGW warns, and the build treats it as an error).
 #if defined(_WIN32)
 #include <winsock2.h>
+#include <mstcpip.h>
 #else
 #include <sys/socket.h>
+#if __has_include(<netinet/tcp.h>) && !defined(macintosh)
+#include <netinet/in.h>
+#include <netinet/tcp.h>
+#endif
 #endif
 
 #include "core/gba/internal/gbaLinkStream.h"
@@ -17,6 +22,60 @@ constexpr size_t kReadChunk = 4096;
 // The longest SFML packet taken: anything longer is not one of ours (a
 // stream out of step), and waiting for it would wait forever.
 constexpr uint32_t kMaxPacketBytes = 1024 * 1024;
+
+// TCP keepalive on the session's connections: the system probes one that
+// has been quiet kKeepIdleSeconds, every kKeepIntervalSeconds, and gives it
+// up after kKeepProbes go unanswered. A connection can die without a word
+// reaching this end -- the reset that closed it lost on the way, a NAT
+// that forgot it, a path that changed -- and a side with nothing to send
+// (a slave waiting for its master's next transfer) then waited on it for
+// good while the other waited for it to come back. The link cannot time
+// out silence itself: a master that stops emulating (a dialog, a minimized
+// window) sends nothing, and its slaves must wait for it. The system
+// answers the probes all the same, and a peer that is gone answers them
+// with a reset, so the stream finds the drop and resumes.
+constexpr int kKeepIdleSeconds = 4;
+constexpr int kKeepIntervalSeconds = 1;
+constexpr int kKeepProbes = 4;
+
+void KeepAlive(sf::TcpSocket& sock)
+{
+    const sf::SocketHandle fd = sock.getNativeHandle();
+#if defined(_WIN32)
+    if (fd == INVALID_SOCKET)
+        return;
+    // Windows sends 10 probes (Vista on), at this interval.
+    tcp_keepalive ka = {};
+    ka.onoff = 1;
+    ka.keepalivetime = kKeepIdleSeconds * 1000;
+    ka.keepaliveinterval = kKeepIntervalSeconds * 1000;
+    DWORD returned = 0;
+    WSAIoctl(fd, SIO_KEEPALIVE_VALS, &ka, sizeof(ka), nullptr, 0, &returned, nullptr, nullptr);
+#elif defined(SO_KEEPALIVE)
+    if (fd < 0)
+        return;
+    int on = 1;
+    setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, (const char*)&on, sizeof(on));
+#if defined(TCP_KEEPIDLE)
+    int idle = kKeepIdleSeconds;
+    setsockopt(fd, IPPROTO_TCP, TCP_KEEPIDLE, (const char*)&idle, sizeof(idle));
+#elif defined(TCP_KEEPALIVE) // macOS
+    int idle = kKeepIdleSeconds;
+    setsockopt(fd, IPPROTO_TCP, TCP_KEEPALIVE, (const char*)&idle, sizeof(idle));
+#endif
+#if defined(TCP_KEEPINTVL)
+    int interval = kKeepIntervalSeconds;
+    setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, (const char*)&interval, sizeof(interval));
+#endif
+#if defined(TCP_KEEPCNT)
+    int probes = kKeepProbes;
+    setsockopt(fd, IPPROTO_TCP, TCP_KEEPCNT, (const char*)&probes, sizeof(probes));
+#endif
+#else
+    (void)fd;
+#endif
+    (void)kKeepProbes;
+}
 
 }  // namespace
 
@@ -35,6 +94,7 @@ void LinkStream::Begin(bool resumable)
     rx_off_ = 0;
     rx_total_ = 0;
     sock_.setBlocking(false);
+    KeepAlive(sock_);
 }
 
 void LinkStream::Close(int linger_ms)
@@ -310,6 +370,7 @@ bool LinkStream::Resume(sf::TcpSocket&& sock, uint64_t peer_rx_total)
         return false;
     sock_ = std::move(sock);
     sock_.setBlocking(false);
+    KeepAlive(sock_);
     suspended_ = false;
     tx_written_ = peer_rx_total;
     Flush();
