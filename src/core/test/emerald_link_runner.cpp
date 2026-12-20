@@ -854,32 +854,62 @@ static void settle() {
             last = p;
             continue;
         }
-        if (GetLinkRollbackStats(&rb) && (double)rb.frames - rb.unconfirmed >= stopped + 24)
-            break;
+        if (GetLinkRollbackStats(&rb) && (double)rb.frames - rb.unconfirmed >= stopped + 24) {
+            if (i >= 300)
+                fprintf(stderr, "[P%d f%06ld] settled after %d frames at (%d,%d)\n", g_player, g_frame, i + 1,
+                    p.x, p.y);
+            g_joy_mask = keys;
+            return;
+        }
     }
+    GetLinkRollbackStats(&rb);
+    fprintf(stderr, "[P%d f%06ld] settle gave up at (%d,%d): %.0f frames, %.1f unconfirmed, stopped at %.0f\n",
+        g_player, g_frame, last.x, last.y, (double)rb.frames, (double)rb.unconfirmed, stopped);
     g_joy_mask = keys;
 }
 
 static void walk_rollback(const char* dir, uint32_t key, int dx, int dy, long n) {
     const PlayerPos start = read_player();
     const int tx = start.x + dx * (int)n, ty = start.y + dy * (int)n;
+    // Frames the key stays down once the step shows. Where the game moves
+    // the players through the link (the cable club), when a step starts
+    // depends on the other side's words, and the history they confirm may
+    // want the key down longer than the guessed one did: a step that did
+    // not stick has the next try hold it longer, an overshoot shorter.
+    static int hold = 0;
+    PlayerPos before = start;
     for (int tries = 0;; tries++) {
         settle();
         const PlayerPos p = read_player();
         if (p.group != start.group || p.num != start.num)
             die("walk %s %ld: left map (%d,%d)", dir, n, start.group, start.num);
+        if (tries > 0) {
+            const int want = std::abs(before.x - tx) + std::abs(before.y - ty);
+            const int left = std::abs(p.x - tx) + std::abs(p.y - ty);
+            const bool overshot = (dx && (p.x - tx) * dx > 0) || (dy && (p.y - ty) * dy > 0);
+            if (overshot)
+                hold /= 2;
+            else if (left >= want)
+                hold = std::min(hold + 6, 48);
+        }
+        before = p;
         if (p.x == tx && p.y == ty)
             break;
         if (tries > 40)
             die("walk %s %ld: stuck at (%d,%d) on the way to (%d,%d)", dir, n, p.x, p.y, tx, ty);
+        if (tries > 0)
+            fprintf(stderr, "[P%d f%06ld] walk %s %ld: at (%d,%d), try %d, holding %d\n", g_player, g_frame,
+                dir, n, p.x, p.y, tries + 1, hold);
         // A step toward the target (back, after an overshoot).
         const int sx = (tx > p.x) - (tx < p.x), sy = (ty > p.y) - (ty < p.y);
         g_joy_mask = sx > 0 ? (1u << 4) : sx < 0 ? (1u << 5) : sy < 0 ? (1u << 6) : (1u << 7);
         for (int i = 0; i < 64; i++) {
             run_frames(1);
             const PlayerPos q = read_player();
-            if (q.x != p.x || q.y != p.y)
+            if (q.x != p.x || q.y != p.y) {
+                run_frames(hold);
                 break;
+            }
         }
         g_joy_mask = 0;
     }
