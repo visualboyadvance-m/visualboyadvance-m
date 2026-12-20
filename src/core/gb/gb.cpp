@@ -371,7 +371,7 @@ static const uint8_t ZeroTable[256] = {
 
 
 void GB::ResetMBC3RTC() {
-    time(&gbDataMBC3.mapperLastTime);
+    gbDataMBC3.mapperLastTime = systemTime();
     struct tm lt_storage;
     VbamLocalTime(gbDataMBC3.mapperLastTime, lt_storage);
     const struct tm* lt = &lt_storage;
@@ -394,7 +394,7 @@ void GB::ResetMBC3RTC() {
 void GB::ResetTama5RTC() {
     uint8_t daysInMonth[12] = {31, 28, 31, 30, 31, 30,
                                31, 31, 30, 31, 30, 31};
-    time(&gbDataTAMA5.mapperLastTime);
+    gbDataTAMA5.mapperLastTime = systemTime();
     struct tm lt_storage;
     VbamLocalTime(gbDataTAMA5.mapperLastTime, lt_storage);
     const struct tm* lt = &lt_storage;
@@ -427,7 +427,7 @@ void GB::ResetTama5RTC() {
 }
 
 void GB::ResetHuc3RTC() {
-    time(&gbRTCHuC3.mapperLastTime);
+    gbRTCHuC3.mapperLastTime = systemTime();
 }
 
 bool GB::WriteBatteryFile(const char* file_name) {
@@ -4554,6 +4554,23 @@ bool GB::gbReadSaveState(gzFile gzFile)
     gbApplyTimingState(timing);
 
     return true;
+}
+
+bool GB::emuSnapshot(std::vector<uint8_t>& out)
+{
+    out.clear();
+    gzFile file = utilRawMemOpenWrite(out);
+    const bool ok = gbWriteSaveState(file);
+    utilGzClose(file);
+    return ok;
+}
+
+bool GB::emuRestore(const std::vector<uint8_t>& snapshot)
+{
+    gzFile file = utilRawMemOpenRead(snapshot.data(), snapshot.size());
+    const bool ok = gbReadSaveState(file);
+    utilGzClose(file);
+    return ok;
 }
 
 bool GB::gbReadMemSaveState(char* memory, int available)

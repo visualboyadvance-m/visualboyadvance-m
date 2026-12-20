@@ -4,7 +4,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <ctime>
 #include <memory>
+#include <vector>
 
 #include "core/base/script_hooks.h"
 #include "core/base/sound_driver.h"
@@ -19,6 +21,7 @@ enum IMAGE_TYPE {
 };
 
 class EmulatorHost;
+class FrameTape;
 
 // One emulated console. The Game Boy and the Game Boy Advance cores are
 // subclasses (GB in core/gb/gb.h, GBA in core/gba/gba.h); everything a
@@ -65,6 +68,13 @@ public:
     // Save states in memory (rewind).
     virtual bool emuReadMemState(char*, int) { return false; }
     virtual bool emuWriteMemState(char*, int, long&) { return false; }
+#ifndef __LIBRETRO__
+    // A snapshot: the save state, uncompressed, replacing `out`'s contents,
+    // and one put back. For the rollback link, which takes one every frame
+    // (doc/link-rollback.md).
+    virtual bool emuSnapshot(std::vector<uint8_t>&) { return false; }
+    virtual bool emuRestore(const std::vector<uint8_t>&) { return false; }
+#endif
     virtual bool emuWritePNG(const char*) { return false; }
     virtual bool emuWriteBMP(const char*) { return false; }
     // The ARM CPSR from its flags (Game Boy Advance only).
@@ -103,6 +113,14 @@ public:
     // Frames until the frontend writes the battery save: the core sets it
     // to SYSTEM_SAVE_UPDATED when the game writes its battery memory.
     int systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED;
+    // The rollback link's record of what each frame reads from the host
+    // (core/base/rollback.h): set, the reads are recorded, or given back to
+    // a frame run again, which then shows, plays and signals nothing.
+    FrameTape* emuTape = nullptr;
+    bool emuReplaying() const;
+    // Frames the core has finished (each systemFrame()), counting the ones
+    // run again, which the host does not hear of.
+    int64_t emuFrames = 0;
     // A frontend's script hooks on its memory accesses (script_hooks.h): the
     // core calls them, when their flag is on, on this emulator's reads,
     // writes and instruction fetches.
@@ -127,6 +145,8 @@ protected:
     bool systemReadJoypads();
     uint32_t systemReadJoypad(int);
     uint32_t systemGetClock();
+    // The wall clock, as time() (a cartridge's real-time clock reads it).
+    time_t systemTime();
     void systemSetTitle(const char*);
     std::unique_ptr<SoundDriver> systemSoundInit();
     void systemOnWriteDataToSoundBuffer(const uint16_t* finalWave, int length);

@@ -86,7 +86,7 @@ uint8_t GBA::toBCD(uint8_t value)
 void GBA::SetGBATime()
 {
     time_t long_time;
-    time(&long_time); /* Get time as long integer. */
+    long_time = systemTime(); // the wall clock, as the rollback link records it
     VbamLocalTime(long_time, gba_time);
 }
 

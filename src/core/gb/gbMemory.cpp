@@ -220,7 +220,7 @@ void GB::memoryUpdateMBC3Clock()
     if (gbDataMBC3.mapperControl & 0x40) {
         return;
     }
-    time_t now = time(NULL);
+    time_t now = systemTime();
 
     // Halt (0=Active, 1=Stop Timer)
     if (gbDataMBC3.mapperControl & 0x40) {
@@ -890,7 +890,7 @@ void GB::memoryUpdateMapHuC1()
 
 
 void GB::memoryUpdateHuC3Latch() {
-	uint64_t now = time(NULL);
+	uint64_t now = (uint64_t)systemTime();
     uint64_t diff = now - gbRTCHuC3.mapperLastTime;
     unsigned minute = (diff / 60) % 1440;
     unsigned day = (diff / 86400) & 0xFFF;
@@ -899,7 +899,7 @@ void GB::memoryUpdateHuC3Latch() {
 }
 
 void GB::memoryUpdateHuC3Clock() {
-    uint64_t now = time(NULL);
+    uint64_t now = (uint64_t)systemTime();
     unsigned minute = (gbRTCHuC3.mapperWritingTime & 0xFFF) % 1440;
     unsigned day = (gbRTCHuC3.mapperWritingTime & 0xFFF000) >> 12;
 
@@ -1087,7 +1087,7 @@ void GB::memoryUpdateTAMA5Clock()
     else
         gbDaysinMonth[1] = 28;
 
-    time_t now = time(NULL);
+    time_t now = systemTime();
     time_t diff = now - gbDataTAMA5.mapperLastTime;
     if (diff > 0) {
         // update the clock according to the last update time
@@ -1262,7 +1262,7 @@ void GB::mapperTAMA5RAM(uint16_t address, uint8_t value)
                         gbTAMA5ram[0x84] = DaysH * 16 + DaysL; // incorrect ? (not used by the game) ?
                         gbTAMA5ram[0x94] = MonthsH * 16 + MonthsL; // incorrect ? (not used by the game) ?
 
-                        time(&gbDataTAMA5.mapperLastTime);
+                        gbDataTAMA5.mapperLastTime = systemTime();
 
                         gbMemoryMap[0xa][0] = 1;
                     } else if (gbDataTAMA5.mapperRamByteSelect == 0x28) // Timer stuff again

@@ -6309,6 +6309,23 @@ bool GBA::emuWriteMemState(char* data, int available, long& reserved)
 {
     return CPUWriteMemState(data, available, reserved);
 }
+
+bool GBA::emuSnapshot(std::vector<uint8_t>& out)
+{
+    out.clear();
+    gzFile file = utilRawMemOpenWrite(out);
+    const bool ok = CPUWriteState(file);
+    utilGzClose(file);
+    return ok;
+}
+
+bool GBA::emuRestore(const std::vector<uint8_t>& snapshot)
+{
+    gzFile file = utilRawMemOpenRead(snapshot.data(), snapshot.size());
+    const bool ok = CPUReadState(file);
+    utilGzClose(file);
+    return ok;
+}
 bool GBA::emuWritePNG(const char* file) { return CPUWritePNGFile(file); }
 bool GBA::emuWriteBMP(const char* file) { return CPUWriteBMPFile(file); }
 #endif

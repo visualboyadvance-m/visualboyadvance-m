@@ -218,6 +218,83 @@ gzFile utilMemGzOpen(char* memory, int available, const char* mode) {
     return memgzopen(memory, available, mode);
 }
 
+namespace {
+
+// A state in plain memory (utilRawMemOpenWrite(), utilRawMemOpenRead()):
+// what the gzFile handle points to. zlib never sees it; the utilGz* calls
+// go to the functions below.
+struct RawMem {
+    std::vector<uint8_t>* out = nullptr;
+    const uint8_t* in = nullptr;
+    size_t size = 0;
+    size_t pos = 0;
+};
+
+int ZEXPORT rawmemwrite(gzFile file, const voidp buffer, unsigned int len) {
+    RawMem* m = (RawMem*)file;
+    if (!m->out)
+        return 0;
+    const uint8_t* p = (const uint8_t*)buffer;
+    m->out->insert(m->out->end(), p, p + len);
+    m->pos += len;
+    return (int)len;
+}
+
+int ZEXPORT rawmemread(gzFile file, voidp buffer, unsigned int len) {
+    RawMem* m = (RawMem*)file;
+    const size_t left = m->pos < m->size ? m->size - m->pos : 0;
+    const size_t n = len < left ? len : left;
+    if (n)
+        memcpy(buffer, m->in + m->pos, n);
+    m->pos += n;
+    return (int)n;
+}
+
+int ZEXPORT rawmemclose(gzFile file) {
+    delete (RawMem*)file;
+    return Z_OK;
+}
+
+z_off_t ZEXPORT rawmemseek(gzFile file, z_off_t offset, int whence) {
+    RawMem* m = (RawMem*)file;
+    size_t to = m->pos;
+    if (whence == SEEK_SET)
+        to = (size_t)offset;
+    else if (whence == SEEK_CUR)
+        to = m->pos + (size_t)offset;
+    else
+        return -1;
+    // Reading only: a write seeks nowhere.
+    if (m->out || to > m->size)
+        return -1;
+    m->pos = to;
+    return (z_off_t)to;
+}
+
+void UseRawMem() {
+    utilGzWriteFunc = rawmemwrite;
+    utilGzReadFunc = rawmemread;
+    utilGzCloseFunc = rawmemclose;
+    utilGzSeekFunc = rawmemseek;
+}
+
+}  // namespace
+
+gzFile utilRawMemOpenWrite(std::vector<uint8_t>& out) {
+    UseRawMem();
+    RawMem* m = new RawMem;
+    m->out = &out;
+    return (gzFile)m;
+}
+
+gzFile utilRawMemOpenRead(const uint8_t* data, size_t size) {
+    UseRawMem();
+    RawMem* m = new RawMem;
+    m->in = data;
+    m->size = size;
+    return (gzFile)m;
+}
+
 int utilGzWrite(gzFile file, const voidp buffer, unsigned int len) {
     return utilGzWriteFunc(file, buffer, len);
 }

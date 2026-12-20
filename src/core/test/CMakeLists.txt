@@ -128,6 +128,12 @@ endif()
 # depends on. gba.savestate.replay runs it on the vendored suite.gba with
 # pressed keys, gb.savestate.replay.* on vendored mooneye ROMs that exercise
 # the PPU, timer, OAM DMA and serial timing, loading a state every frame.
+# The states are the raw snapshots the rollback link takes.
+#
+# --rollback-check K does the same through the rollback link's history
+# (core/base/rollback.h): back K frames every K frames, the frames run again
+# with their recorded buttons and clocks while the host answers others, and
+# nothing may be drawn or played (gba.rollback.replay, gb.rollback.replay).
 add_executable(frame_dump frame_dump.cpp)
 target_link_libraries(frame_dump PRIVATE vbam-core vbam-components-filters-agb)
 if(APPLE)
@@ -148,6 +154,17 @@ add_test(NAME gba.savestate.replay
 # every 3 frames at about 3 frames a second.
 set_tests_properties(gba.savestate.replay PROPERTIES
     LABELS "savestate" TIMEOUT 600)
+add_test(NAME gba.rollback.replay
+         COMMAND ${_frame_dump} "${CMAKE_CURRENT_SOURCE_DIR}/suite.gba"
+             --skip 0 --frames 300 --rollback-check 4 --input-seed 3 --out -)
+set_tests_properties(gba.rollback.replay PROPERTIES
+    LABELS "savestate" TIMEOUT 600)
+add_test(NAME gb.rollback.replay
+         COMMAND ${_frame_dump}
+             "${CMAKE_CURRENT_SOURCE_DIR}/mooneye/acceptance/ppu/intr_2_mode0_timing_sprites.gb"
+             --skip 0 --frames 300 --rollback-check 2 --out -)
+set_tests_properties(gb.rollback.replay PROPERTIES
+    LABELS "savestate" TIMEOUT 300)
 foreach(_rom ppu/intr_2_mode0_timing_sprites ppu/lcdon_timing-GS
         ppu/stat_irq_blocking timer/tima_reload timer/rapid_toggle
         oam_dma/sources-GS serial/boot_sclk_align-dmgABCmgb)

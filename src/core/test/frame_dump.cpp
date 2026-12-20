@@ -13,7 +13,7 @@
 // Usage: frame_dump <rom> [--frames N] [--skip N] [--out FILE]
 //                   [--png DIR] [--lcd [--dccp N] [--darken F] [--variant N]]
 //                   [--bios FILE [--no-skip-bios]] [--save-type N]
-//                   [--state-check K [--input-seed N]]
+//                   [--state-check K | --rollback-check K [--input-seed N]]
 //
 // --state-check K checks that a save state holds the whole emulator: from
 // the frame --skip leaves it at, over --frames frames, it saves a state to
@@ -25,9 +25,16 @@
 // both runs get the same input and the game does something. A difference
 // fails with the frame and what differed: the first differing byte of the
 // state, or the rows of the picture (with FRAME_DUMP_CHECK_RAW=FILE set,
-// both pictures are written there, raw RGBA, the first run's first).
+// both pictures are written there, raw RGBA, the first run's first). The
+// states are the raw snapshots the rollback link takes (emuSnapshot()).
+//
+// --rollback-check K runs the rollback link's history on its own
+// (core/base/rollback.h, run_rollback_check() below): back K frames every
+// K frames, run again with the frames' own recorded buttons and clocks and
+// nothing shown or played, and the game must be where it was.
 
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -39,6 +46,7 @@
 #include <zlib.h>
 
 #include "components/filters_agb/filters_agb.h"
+#include "core/base/rollback.h"
 #include "headless_emu.h"
 
 using headless::g_is_gb;
@@ -136,6 +144,7 @@ static void usage() {
         "                  [--png DIR] [--lcd] [--dccp N] [--darken F]\n"
         "                  [--variant N] [--bios FILE] [--no-skip-bios]\n"
         "                  [--save-type N]\n"
+        "                  [--state-check K | --rollback-check K [--input-seed N]]\n"
         "\n"
         "  --frames N      number of frames to write (default 600)\n"
         "  --skip N        emulate and discard N frames first (default 0)\n"
@@ -152,50 +161,119 @@ static void usage() {
         "  --state-check K check that a state loaded after K frames replays\n"
         "                  them the same (see the top of frame_dump.cpp);\n"
         "                  --input-seed N picks the buttons it presses\n"
+        "  --rollback-check K  the same through the rollback link's history:\n"
+        "                  back K frames every K, the frames' buttons and\n"
+        "                  clocks given again and their output muted\n"
         "--lcd, --bios, --no-skip-bios and --save-type are GBA only; a Game\n"
         "Boy ROM runs without a boot ROM.\n");
 }
 
-// One state the size of the emulator's, written by the core.
-static std::vector<char> write_state() {
-    std::vector<char> buf(4 * 1024 * 1024);
-    long size = 0;
-    Emulator& sys = headless::Current();
-    if (!sys.emuWriteMemState(buf.data(), (int)buf.size(), size)) {
-        fprintf(stderr, "frame_dump: cannot write a state\n");
-        exit(2);
-    }
-    // The state is "VBA ", its length, then a gzip stream: compare what it
-    // holds, not how zlib packed it.
-    std::vector<char> raw(16 * 1024 * 1024);
-    z_stream z;
-    std::memset(&z, 0, sizeof(z));
-    if (inflateInit2(&z, 16 + MAX_WBITS) != Z_OK)
-        return buf;
-    z.next_in = (Bytef*)buf.data() + 8;
-    z.avail_in = (uInt)(size - 8);
-    z.next_out = (Bytef*)raw.data();
-    z.avail_out = (uInt)raw.size();
-    const int rc = inflate(&z, Z_FINISH);
-    raw.resize(z.total_out);
-    inflateEnd(&z);
-    if (rc != Z_STREAM_END && rc != Z_BUF_ERROR) {
-        buf.resize((size_t)size);
-        return buf;
-    }
-    return raw;
+// What a rollback takes and gives back: the raw snapshot (emuSnapshot()),
+// the save state uncompressed. Their cost, for the report.
+static double g_snapshot_us = 0, g_restore_us = 0;
+static long g_snapshots = 0, g_restores = 0;
+
+static double now_us() {
+    return std::chrono::duration<double, std::micro>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
-static void read_state(std::vector<char>& packed) {
-    Emulator& sys = headless::Current();
-    if (!sys.emuReadMemState(packed.data(), (int)packed.size())) {
-        fprintf(stderr, "frame_dump: cannot read a state back\n");
+static std::vector<uint8_t> write_state() {
+    std::vector<uint8_t> buf;
+    const double t0 = now_us();
+    if (!headless::Current().emuSnapshot(buf)) {
+        fprintf(stderr, "frame_dump: cannot take a snapshot\n");
         exit(2);
     }
+    g_snapshot_us += now_us() - t0;
+    ++g_snapshots;
+    return buf;
+}
+
+static void read_state(const std::vector<uint8_t>& snapshot) {
+    const double t0 = now_us();
+    if (!headless::Current().emuRestore(snapshot)) {
+        fprintf(stderr, "frame_dump: cannot restore a snapshot\n");
+        exit(2);
+    }
+    g_restore_us += now_us() - t0;
+    ++g_restores;
 }
 
 static uint64_t hash_bytes(const void* p, size_t n) {
     return headless::HashBytes(p, n);
+}
+
+// One frame, the buttons whatever the host answers (a frame run again
+// reads its recorded ones instead), ended by the core's own count: a frame
+// run again does not reach the host's.
+static void run_frame_raw() {
+    Emulator& sys = headless::Current();
+    const int64_t before = sys.emuFrames;
+    for (int i = 0; i < 4 && sys.emuFrames == before; ++i)
+        sys.emuMain(headless::g_is_gb ? headless::kGbTicksPerFrame : headless::kGbaTicksPerFrame);
+}
+
+// --rollback-check K: the rollback link's history (core/base/rollback.h)
+// on its own. Every frame starts with a snapshot and its reads recorded;
+// every K frames it goes back K frames and runs them again, and the game
+// must then be where it was: the same state, the same picture. While it
+// does, the host answers with other buttons than the frames had, which a
+// frame run again must not read, and nothing may reach the host.
+static int run_rollback_check(int frames, int k) {
+    coreOptions.skipSaveGameBattery = 0;
+    Emulator& sys = headless::Current();
+    RollbackHistory history(sys, (size_t)k + 1);
+    std::vector<uint8_t> frame(kFrameBytes);
+    int64_t n = 0;
+    double replay_us = 0;
+    for (int i = 0; i < frames; ++i) {
+        if (!history.BeginFrame(n)) {
+            fprintf(stderr, "frame_dump: cannot take a snapshot\n");
+            return 2;
+        }
+        headless::g_joy_mask = headless::PatternKeys(g_frame_no++, g_input_seed);
+        run_frame_raw();
+        n++;
+        if (n % k != 0)
+            continue;
+        copy_framebuffer(frame.data());
+        const uint64_t pix = hash_bytes(frame.data(), kFrameBytes);
+        const std::vector<uint8_t> st = write_state();
+        // Buttons the frames did not have.
+        headless::g_joy_mask = headless::PatternKeys(g_frame_no + 7919, g_input_seed + 1);
+        const long draws = headless::g_draws, sound = headless::g_sound_bytes;
+        const double t0 = now_us();
+        if (!history.Rollback(n - k, run_frame_raw)) {
+            fprintf(stderr, "frame_dump: cannot go back to frame %lld\n", (long long)(n - k));
+            return 2;
+        }
+        replay_us += now_us() - t0;
+        copy_framebuffer(frame.data());
+        const std::vector<uint8_t> again = write_state();
+        const bool pix_same = hash_bytes(frame.data(), kFrameBytes) == pix;
+        const bool st_same = again == st;
+        if (!pix_same || !st_same || headless::g_draws != draws || headless::g_sound_bytes != sound) {
+            size_t diff = 0;
+            while (diff < st.size() && diff < again.size() && st[diff] == again[diff])
+                diff++;
+            fprintf(stderr,
+                "frame_dump: rollback check failed at frame %lld, after going back %d frames:%s%s%s%s\n",
+                (long long)n, k, pix_same ? "" : " the picture differs;",
+                st_same ? "" : " the state differs",
+                headless::g_draws != draws ? "; a frame run again drew a picture" : "",
+                headless::g_sound_bytes != sound ? "; a frame run again played sound" : "");
+            if (!st_same)
+                fprintf(stderr, "  first differing byte %zu of %zu\n", diff, st.size());
+            return 1;
+        }
+    }
+    fprintf(stderr,
+        "frame_dump: rollback check passed: %d frames, back %d frames every %d (%lld run again, "
+        "%.0f us a frame run again, snapshot included)\n",
+        frames, k, k, (long long)history.frames_replayed(),
+        history.frames_replayed() ? replay_us / history.frames_replayed() : 0.0);
+    return 0;
 }
 
 static int run_state_check(int frames, int k) {
@@ -206,17 +284,10 @@ static int run_state_check(int frames, int k) {
     std::vector<uint8_t> frame(kFrameBytes);
     int checked = 0;
     while (checked < frames) {
-        std::vector<char> saved(4 * 1024 * 1024);
-        long size = 0;
-        Emulator& sys = headless::Current();
-        if (!sys.emuWriteMemState(saved.data(), (int)saved.size(), size)) {
-            fprintf(stderr, "frame_dump: cannot write a state\n");
-            return 2;
-        }
-        saved.resize((size_t)size + 8);
+        const std::vector<uint8_t> saved = write_state();
         const int start = g_frame_no;
         std::vector<uint64_t> pix_a, st_a;
-        std::vector<std::vector<char>> states_a;
+        std::vector<std::vector<uint8_t>> states_a;
         std::vector<std::vector<uint8_t>> frames_a;
         for (int i = 0; i < k; ++i) {
             emulate_frame();
@@ -230,9 +301,9 @@ static int run_state_check(int frames, int k) {
         for (int i = 0; i < k; ++i) {
             emulate_frame();
             copy_framebuffer(frame.data());
-            const std::vector<char> st = write_state();
+            const std::vector<uint8_t> st = write_state();
             const bool pix_same = hash_bytes(frame.data(), kFrameBytes) == pix_a[i];
-            const std::vector<char>& a = states_a[i];
+            const std::vector<uint8_t>& a = states_a[i];
             size_t diff = 0;
             const bool st_same = a.size() == st.size()
                 && (diff = std::mismatch(a.begin(), a.end(), st.begin()).first - a.begin()) == a.size();
@@ -280,7 +351,7 @@ static int run_state_check(int frames, int k) {
                     const size_t from = diff >= 16 ? diff - 16 : 0;
                     const size_t to = std::min(a.size(), diff + 48);
                     for (int run = 0; run < 2; ++run) {
-                        const std::vector<char>& v = run ? st : a;
+                        const std::vector<uint8_t>& v = run ? st : a;
                         fprintf(stderr, "  %s at %zu:", run ? "second" : "first ", from);
                         for (size_t j = from; j < to; ++j)
                             fprintf(stderr, "%s%02x", j == diff ? " [" : " ", (uint8_t)v[j]);
@@ -295,6 +366,9 @@ static int run_state_check(int frames, int k) {
     }
     fprintf(stderr, "frame_dump: state check passed: %d frames, a state every %d\n",
         checked, k);
+    if (g_snapshots && g_restores)
+        fprintf(stderr, "frame_dump: a snapshot took %.0f us, a restore %.0f us, on average\n",
+            g_snapshot_us / g_snapshots, g_restore_us / g_restores);
     return 0;
 }
 
@@ -308,6 +382,7 @@ int main(int argc, char** argv) {
     float darken = 0.37f;
     int skip_bios = 1, save_type = GBA_SAVE_AUTO;
     int state_check = 0;
+    int rollback_check = 0;
 
     for (int i = 1; i < argc; ++i) {
         const char* a = argv[i];
@@ -323,6 +398,7 @@ int main(int argc, char** argv) {
         else if (!std::strcmp(a, "--darken") && i + 1 < argc) darken = (float)std::atof(argv[++i]);
         else if (!std::strcmp(a, "--variant") && i + 1 < argc) variant = std::atoi(argv[++i]);
         else if (!std::strcmp(a, "--state-check") && i + 1 < argc) state_check = std::atoi(argv[++i]);
+        else if (!std::strcmp(a, "--rollback-check") && i + 1 < argc) rollback_check = std::atoi(argv[++i]);
         else if (!std::strcmp(a, "--input-seed") && i + 1 < argc) g_input_seed = std::atoi(argv[++i]);
         else if (!std::strcmp(a, "--help") || !std::strcmp(a, "-h")) { usage(); return 0; }
         else if (a[0] == '-') {
@@ -373,13 +449,15 @@ int main(int argc, char** argv) {
                 dccp, darken, variant);
     }
 
-    if (state_check <= 0)
+    if (state_check <= 0 && rollback_check <= 0)
         g_input_seed = -1; // no buttons: the frames as the game runs alone
     for (int i = 0; i < skip; ++i)
         emulate_frame();
 
     if (state_check > 0)
         return run_state_check(frames, state_check);
+    if (rollback_check > 0)
+        return run_rollback_check(frames, rollback_check);
 
     const bool want_raw = std::strcmp(out_path, "-") != 0;
     FILE* of = nullptr;

@@ -33,6 +33,7 @@ target_sources(vbam-core-base
     internal/memgzio.h
     null_sound_driver.cpp
     patch.cpp
+    rollback.cpp
     system.cpp
     version.cpp
 
@@ -46,6 +47,7 @@ target_sources(vbam-core-base
     patch.h
     port.h
     ringbuffer.h
+    rollback.h
     script_hooks.h
     sizes.h
     sound_driver.h

@@ -6,6 +6,7 @@
 #include <string>
 
 #include "core/base/message.h"
+#include "core/base/rollback.h"
 #include "core/base/thread_local.h"
 
 namespace {
@@ -160,19 +161,53 @@ bool Emulator::systemPauseOnFrame() { return host_->PauseOnFrame(); }
 void Emulator::systemGbPrint(uint8_t* data, int len, int pages, int feed, int pal, int cont) {
     host_->GbPrint(data, len, pages, feed, pal, cont);
 }
-void Emulator::systemScreenCapture(int number) { host_->ScreenCapture(number); }
-void Emulator::systemDrawScreen() { host_->DrawScreen(); }
-void Emulator::systemSendScreen() { host_->SendScreen(); }
-bool Emulator::systemReadJoypads() { return host_->ReadJoypads(); }
-uint32_t Emulator::systemReadJoypad(int which) { return host_->ReadJoypad(which); }
-uint32_t Emulator::systemGetClock() { return host_->GetClock(); }
+bool Emulator::emuReplaying() const { return emuTape && emuTape->replaying(); }
+
+// A frame run again (the rollback link) shows nothing, and reads what it
+// read the first time.
+void Emulator::systemScreenCapture(int number) {
+    if (!emuReplaying())
+        host_->ScreenCapture(number);
+}
+void Emulator::systemDrawScreen() {
+    if (!emuReplaying())
+        host_->DrawScreen();
+}
+void Emulator::systemSendScreen() {
+    if (!emuReplaying())
+        host_->SendScreen();
+}
+bool Emulator::systemReadJoypads() {
+    if (!emuTape)
+        return host_->ReadJoypads();
+    return emuTape->Take(FrameTape::kJoypads, emuReplaying() ? 1 : host_->ReadJoypads()) != 0;
+}
+uint32_t Emulator::systemReadJoypad(int which) {
+    if (!emuTape)
+        return host_->ReadJoypad(which);
+    return (uint32_t)emuTape->Take(FrameTape::kJoypad, emuReplaying() ? 0 : host_->ReadJoypad(which));
+}
+uint32_t Emulator::systemGetClock() {
+    if (!emuTape)
+        return host_->GetClock();
+    return (uint32_t)emuTape->Take(FrameTape::kClock, emuReplaying() ? 0 : host_->GetClock());
+}
+time_t Emulator::systemTime() {
+    if (!emuTape)
+        return time(nullptr);
+    return (time_t)emuTape->Take(FrameTape::kTime, emuReplaying() ? 0 : (int64_t)time(nullptr));
+}
 void Emulator::systemSetTitle(const char* title) { host_->SetTitle(title); }
 std::unique_ptr<SoundDriver> Emulator::systemSoundInit() { return host_->SoundInit(); }
 void Emulator::systemOnWriteDataToSoundBuffer(const uint16_t* finalWave, int length) {
-    host_->OnWriteDataToSoundBuffer(finalWave, length);
+    if (!emuReplaying())
+        host_->OnWriteDataToSoundBuffer(finalWave, length);
 }
 void Emulator::systemOnSoundShutdown() { host_->OnSoundShutdown(); }
-void Emulator::systemScreenMessage(const char* text) { host_->ScreenMessage(text); }
+void Emulator::systemScreenMessage(const char* text) {
+    if (!emuReplaying())
+        host_->ScreenMessage(text);
+}
 void Emulator::dbgOutput(const char* s, uint32_t addr) { host_->DebugOutput(s, addr); }
 void Emulator::dbgSignal(int sig, int number) { host_->DebugSignal(sig, number); }
 void Emulator::systemUpdateMotionSensor() { host_->UpdateMotionSensor(); }
@@ -184,7 +219,17 @@ void Emulator::systemCartridgeRumble(bool on) { host_->CartridgeRumble(on); }
 void Emulator::systemPossibleCartridgeRumble(bool on) { host_->PossibleCartridgeRumble(on); }
 void Emulator::updateRumbleFrame() { host_->UpdateRumbleFrame(); }
 bool Emulator::systemCanChangeSoundQuality() { return host_->CanChangeSoundQuality(); }
-void Emulator::systemShowSpeed(int percent) { host_->ShowSpeed(percent); }
-void Emulator::system10Frames() { host_->TenFrames(); }
-void Emulator::systemFrame() { host_->Frame(); }
+void Emulator::systemShowSpeed(int percent) {
+    if (!emuReplaying())
+        host_->ShowSpeed(percent);
+}
+void Emulator::system10Frames() {
+    if (!emuReplaying())
+        host_->TenFrames();
+}
+void Emulator::systemFrame() {
+    ++emuFrames;
+    if (!emuReplaying())
+        host_->Frame();
+}
 void Emulator::systemGbBorderOn() { host_->GbBorderOn(); }

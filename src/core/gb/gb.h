@@ -102,6 +102,8 @@ public:
     bool emuWriteMemState(char* data, int available, long& reserved) override {
         return gbWriteMemSaveState(data, available, reserved);
     }
+    bool emuSnapshot(std::vector<uint8_t>& out) override;
+    bool emuRestore(const std::vector<uint8_t>& snapshot) override;
     bool emuWritePNG(const char* file) override { return gbWritePNGFile(file); }
     bool emuWriteBMP(const char* file) override { return gbWriteBMPFile(file); }
 #endif

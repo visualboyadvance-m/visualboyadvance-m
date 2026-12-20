@@ -51,6 +51,9 @@ namespace headless {
 static uint32_t g_joy_mask = 0;
 // Frames the core has finished (systemFrame()).
 static int g_frames_done = 0;
+// What reached the host: pictures (DrawScreen()) and sound, in bytes.
+static long g_draws = 0;
+static long g_sound_bytes = 0;
 // Where the sound goes: called with interleaved 16-bit stereo samples
 // (left first) and their count, as the core flushes them. Null drops them.
 static void (*g_on_samples)(const int16_t* samples, int count) = nullptr;
@@ -65,6 +68,7 @@ class CaptureSoundDriver : public SoundDriver {
     void resume() override {}
     void write(uint16_t* finalWave, int length) override {
         // length is in bytes.
+        g_sound_bytes += length;
         if (g_on_samples)
             g_on_samples((const int16_t*)finalWave, length / 2);
     }
@@ -78,6 +82,7 @@ class Host : public EmulatorHost {
         return std::make_unique<CaptureSoundDriver>();
     }
     void Frame() override { ++g_frames_done; }
+    void DrawScreen() override { ++g_draws; }
 };
 
 static Host g_host;

@@ -533,6 +533,9 @@ void flush_samples(Emulator& emu, Multi_Buffer* buffer)
     // Keep filling and writing soundFinalWave until it can't be fully filled
     while (buffer->samples_avail() >= out_buf_size) {
         buffer->read_samples((blip_sample_t*)soundFinalWave, out_buf_size);
+        // A frame run again (the rollback link) was heard the first time.
+        if (emu.emuReplaying())
+            continue;
         // An emulator not heard gives them to its host only (button press
         // mode's player 2 sends them to the other player).
         if (!emu.emuIsMain) {

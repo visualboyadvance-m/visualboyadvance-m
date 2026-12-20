@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdint>
 #include <cstring>
+#include <vector>
 
 #if defined(__LIBRETRO__)
 #include <cstdint>
@@ -51,6 +52,11 @@ void utilStripDoubleExtension(const char *, char *, size_t);
 gzFile utilAutoGzOpen(const char *file, const char *mode);
 gzFile utilGzOpen(const char *file, const char *mode);
 gzFile utilMemGzOpen(char *memory, int available, const char *mode);
+// The same calls on plain memory, without compression: a state written to
+// `out` (appended), or read from data[0, size). For snapshots taken every
+// frame (the rollback link), where gzip costs milliseconds.
+gzFile utilRawMemOpenWrite(std::vector<uint8_t> &out);
+gzFile utilRawMemOpenRead(const uint8_t *data, size_t size);
 int utilGzWrite(gzFile file, const voidp buffer, unsigned int len);
 int utilGzRead(gzFile file, voidp buffer, unsigned int len);
 int utilGzClose(gzFile file);

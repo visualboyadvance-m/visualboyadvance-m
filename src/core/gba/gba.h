@@ -442,6 +442,8 @@ public:
     bool emuWriteState(const char* file) override;
     bool emuReadMemState(char* data, int size) override;
     bool emuWriteMemState(char* data, int available, long& reserved) override;
+    bool emuSnapshot(std::vector<uint8_t>& out) override;
+    bool emuRestore(const std::vector<uint8_t>& snapshot) override;
     bool emuWritePNG(const char* file) override;
     bool emuWriteBMP(const char* file) override;
 #endif
