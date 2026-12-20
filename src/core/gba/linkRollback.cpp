@@ -1,0 +1,681 @@
+#include "core/gba/internal/linkRollback.h"
+
+#include <algorithm>
+#include <climits>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+#include <SFML/System/Sleep.hpp>
+
+#include "core/base/port.h"
+#include "core/gba/gba.h"
+#include "core/gba/internal/gbaLinkStream.h"
+
+namespace {
+
+constexpr int64_t kFrameTicks = 280896;
+constexpr double kTicksPerMs = 16777.216;
+// Frames of snapshots kept: more than the longest window.
+constexpr size_t kHistoryFrames = 64;
+constexpr int kMinWindow = 10, kMaxWindow = 56;
+// A transfer's length at each of the four speeds, two players (gbaLink.cpp's
+// trtimeend[0]).
+constexpr int64_t kTransferTicks[4] = { 72527, 18132, 12088, 6044 };
+// Waiting on the other side, a frame call gives up after this long and runs
+// no frame, so that the frontend stays responsive.
+constexpr int kWaitMs = 17;
+constexpr int64_t kNever = INT64_MAX;
+
+// VBAM_ROLLBACK_TRACE=1: what the rollback link does, to stderr; 2: only
+// the transfers as they become final, which must be the same on both sides.
+int TraceLevel()
+{
+    static const int level = getenv("VBAM_ROLLBACK_TRACE") ? atoi(getenv("VBAM_ROLLBACK_TRACE")) : 0;
+    return level;
+}
+bool Tracing()
+{
+    return TraceLevel() == 1;
+}
+#define RB_TRACE(...)                                  \
+    do {                                               \
+        if (Tracing())                                 \
+            fprintf(stderr, "rollback: " __VA_ARGS__); \
+    } while (0)
+
+// The messages: a type byte, then fixed fields, little-endian.
+enum : uint8_t {
+    kMsgTransfer = 'T', // master: u32 index, i64 start, u16 word, u8 speed
+    kMsgTruncate = 'X', // master: u32 index: transfers from it on are void
+    kMsgReply = 'R',    // slave: u32 index, u16 word, u64 history hash
+    kMsgHorizon = 'H',  // i64 now, i64 final, u32 wall, u32 echo, u32 held
+    kMsgGoodbye = 'G',
+};
+
+size_t MessageSize(uint8_t type)
+{
+    switch (type) {
+    case kMsgTransfer:
+        return 16;
+    case kMsgTruncate:
+        return 5;
+    case kMsgReply:
+        return 15;
+    case kMsgHorizon:
+        return 29;
+    case kMsgGoodbye:
+        return 1;
+    }
+    return 0;
+}
+
+template <typename T>
+void PutLE(std::vector<uint8_t>& v, T x)
+{
+    for (size_t i = 0; i < sizeof(T); i++)
+        v.push_back((uint8_t)((uint64_t)x >> (8 * i)));
+}
+
+template <typename T>
+T GetLE(const uint8_t*& p)
+{
+    uint64_t x = 0;
+    for (size_t i = 0; i < sizeof(T); i++)
+        x |= (uint64_t)p[i] << (8 * i);
+    p += sizeof(T);
+    return (T)x;
+}
+
+// The hash of the transfers up to one, both sides alike.
+uint64_t Mix(uint64_t h, int64_t start, uint16_t word, uint8_t speed)
+{
+    h ^= (uint64_t)start * 0x9E3779B97F4A7C15ull;
+    h = (h ^ (h >> 29)) * 0xBF58476D1CE4E5B9ull;
+    h ^= (((uint64_t)word << 8) | speed) + 0x94D049BB133111EBull;
+    h = (h ^ (h >> 32)) * 0x94D049BB133111EBull;
+    return h ^ (h >> 31);
+}
+
+constexpr uint64_t kChainStart = 0x5642414d524f4c4cull; // "VBAMROLL"
+
+uint16_t Reg(GBA& gba, uint32_t addr)
+{
+    return READ16LE(&gba.g_ioMem[addr]);
+}
+
+void SetReg(GBA& gba, uint32_t addr, uint16_t value)
+{
+    WRITE16LE(&gba.g_ioMem[addr], value);
+}
+
+}  // namespace
+
+LinkRollback::LinkRollback(int player, LinkStream& stream)
+    : player_(player)
+    , stream_(stream)
+    , back_to_(kNever)
+{
+    st_.chain = kChainStart;
+}
+
+LinkRollback::~LinkRollback() = default;
+
+void LinkRollback::SaveState(std::vector<uint8_t>& out) const
+{
+    out.resize(sizeof st_);
+    memcpy(out.data(), &st_, sizeof st_);
+}
+
+void LinkRollback::LoadState(const std::vector<uint8_t>& in)
+{
+    if (in.size() == sizeof st_)
+        memcpy(&st_, in.data(), sizeof st_);
+    if (player_ != 0)
+        return;
+    // The transfers from here on are started again as the frames run.
+    for (auto it = mx_.lower_bound(st_.next); it != mx_.end(); ++it) {
+        it->second.started = false;
+        it->second.used = false;
+    }
+    if (st_.busy) {
+        auto it = mx_.find(st_.cur);
+        if (it != mx_.end())
+            it->second.used = false;
+    }
+}
+
+void LinkRollback::Start(GBA& gba, uint16_t value)
+{
+    const uint16_t rcnt = Reg(gba, COMM_RCNT);
+    if ((rcnt & 0x8000) || (value & 0x3000) != 0x2000) {
+        // Not multiplayer: no transfer travels (as the socket cable).
+        gba.SioStandaloneSiocntWrite(value);
+        return;
+    }
+    const bool start = (value & 0x80) && player_ == 0 && !st_.busy;
+    // Start, the ID and SI are read-only, and start is a pulse.
+    value &= 0xff4b;
+    if (player_)
+        value |= st_.busy ? (Reg(gba, COMM_SIOCNT) & 4) : 4;
+    if (start) {
+        BeginTransfer(gba, value);
+        value &= ~0x40;
+    }
+    value |= (st_.busy ? 1 : 0) << 7;
+    value |= (player_ && !st_.busy) ? 0x0c : 0x08; // SD high, SI low on the master
+    value |= player_ << 4;
+    SetReg(gba, COMM_SIOCNT, value);
+    if (player_)
+        SetReg(gba, COMM_RCNT, st_.busy ? 6 : 7);
+    else
+        SetReg(gba, COMM_RCNT, st_.busy ? 2 : 3);
+}
+
+void LinkRollback::BeginTransfer(GBA& gba, uint16_t siocnt)
+{
+    const uint32_t n = st_.next++;
+    const uint16_t word = Reg(gba, COMM_SIODATA8);
+    const uint8_t speed = siocnt & 3;
+    st_.chain = Mix(st_.chain, st_.now, word, speed);
+
+    MasterTransfer& t = mx_[n];
+    t.start = st_.now;
+    t.end = st_.now + kTransferTicks[speed];
+    t.word = word;
+    t.speed = speed;
+    t.chain = st_.chain;
+    t.started = true;
+    t.used = false;
+    if (!t.sent || t.sent_start != t.start || t.sent_word != word || t.sent_speed != speed)
+        SendTransfer(n, t);
+    RB_TRACE("P%d start #%u at %lld word %04x speed %d%s\n", player_, n, (long long)t.start,
+        word, speed, replaying_ ? " (again)" : "");
+    if (!replaying_) {
+        stats_.transfers++;
+        Flush();
+    }
+
+    st_.busy = true;
+    st_.cur = n;
+    st_.cur_start = t.start;
+    st_.cur_end = t.end;
+    st_.cur_master = word;
+    SetReg(gba, COMM_SIOMULTI0, word);
+    SetReg(gba, COMM_SIOMULTI1, 0xffff);
+    SetReg(gba, COMM_SIOMULTI2, 0xffff);
+    SetReg(gba, COMM_SIOMULTI3, 0xffff);
+}
+
+uint16_t LinkRollback::LastReply(uint32_t n) const
+{
+    auto it = mx_.lower_bound(n);
+    while (it != mx_.begin()) {
+        --it;
+        if (it->second.replied)
+            return it->second.reply_word;
+    }
+    return last_reply_;
+}
+
+uint16_t LinkRollback::Candidate(int which, uint32_t n) const
+{
+    switch (which) {
+    case kGuessMasterWord: {
+        auto it = mx_.find(n);
+        return it != mx_.end() ? it->second.word : 0xffff;
+    }
+    case kGuessMasterBefore: {
+        auto it = mx_.find(n - 1);
+        return n > 0 && it != mx_.end() ? it->second.word : 0xffff;
+    }
+    }
+    return LastReply(n);
+}
+
+uint16_t LinkRollback::Guess(uint32_t n) const
+{
+    // Whichever way of guessing has lately been right most: games' link
+    // protocols differ (Pokémon's slave mostly answers with the master's
+    // own word, others repeat their last).
+    int best = kGuessLastReply;
+    for (int i = 1; i < kGuesses; i++)
+        if (score_[i] > score_[best] + 0.01)
+            best = i;
+    return Candidate(best, n);
+}
+
+void LinkRollback::Score(uint32_t n, uint16_t word)
+{
+    for (int i = 0; i < kGuesses; i++)
+        score_[i] = score_[i] * 0.98 + (Candidate(i, n) == word ? 0.02 : 0.0);
+}
+
+void LinkRollback::CompleteTransfer(GBA& gba)
+{
+    uint16_t slave_word = st_.cur_slave;
+    if (player_ == 0) {
+        MasterTransfer& t = mx_[st_.cur];
+        if (t.replied && t.reply_chain == t.chain)
+            slave_word = t.reply_word;
+        else
+            slave_word = Guess(st_.cur);
+        t.used = true;
+        t.used_word = slave_word;
+        RB_TRACE("P0 complete #%u at %lld slave %04x (%s)\n", st_.cur, (long long)st_.now,
+            slave_word, t.replied && t.reply_chain == t.chain ? "known" : "guessed");
+    } else {
+        st_.next++;
+    }
+    if (Reg(gba, COMM_SIOCNT) & 0x4000)
+        gba.CPURaiseSioIRQ();
+    SetReg(gba, COMM_SIOCNT, (Reg(gba, COMM_SIOCNT) & 0xff0f) | (player_ << 4));
+    SetReg(gba, COMM_SIOMULTI0, st_.cur_master);
+    SetReg(gba, COMM_SIOMULTI1, slave_word);
+    SetReg(gba, COMM_SIOMULTI2, 0xffff);
+    SetReg(gba, COMM_SIOMULTI3, 0xffff);
+    st_.busy = false;
+}
+
+void LinkRollback::Update(GBA& gba, int ticks)
+{
+    st_.now += ticks;
+    if (player_ == 0) {
+        if (st_.busy && st_.now >= st_.cur_end)
+            CompleteTransfer(gba);
+        return;
+    }
+    for (;;) {
+        if (st_.busy) {
+            if (st_.now < st_.cur_end)
+                return;
+            CompleteTransfer(gba);
+            continue;
+        }
+        auto it = sx_.find(st_.next);
+        if (it == sx_.end() || it->second.start > st_.now)
+            return;
+        SlaveTransfer& t = it->second;
+        // The slave's word goes on the cable as the transfer starts.
+        const uint16_t word = Reg(gba, COMM_SIODATA8);
+        RB_TRACE("P1 transfer #%u at %lld (now %lld) master %04x slave %04x\n", st_.next,
+            (long long)t.start, (long long)st_.now, t.word, word);
+        st_.chain = Mix(st_.chain, t.start, t.word, t.speed);
+        if (!t.replied || t.reply_word != word || t.reply_chain != st_.chain) {
+            t.replied = true;
+            t.reply_word = word;
+            t.reply_chain = st_.chain;
+            out_.push_back(kMsgReply);
+            PutLE<uint32_t>(out_, st_.next);
+            PutLE<uint16_t>(out_, word);
+            PutLE<uint64_t>(out_, st_.chain);
+            if (!replaying_)
+                Flush();
+        }
+        st_.busy = true;
+        st_.cur = st_.next;
+        st_.cur_start = t.start;
+        st_.cur_end = t.start + kTransferTicks[t.speed & 3];
+        st_.cur_master = t.word;
+        st_.cur_slave = word;
+        SetReg(gba, COMM_SIOMULTI0, t.word);
+        SetReg(gba, COMM_SIOCNT, Reg(gba, COMM_SIOCNT) | 0x80);
+    }
+}
+
+void LinkRollback::SendTransfer(uint32_t n, const MasterTransfer& t)
+{
+    out_.push_back(kMsgTransfer);
+    PutLE<uint32_t>(out_, n);
+    PutLE<int64_t>(out_, t.start);
+    PutLE<uint16_t>(out_, t.word);
+    PutLE<uint8_t>(out_, t.speed);
+    MasterTransfer& m = mx_[n];
+    m.sent = true;
+    m.sent_start = t.start;
+    m.sent_word = t.word;
+    m.sent_speed = t.speed;
+}
+
+void LinkRollback::SendHorizon()
+{
+    const uint32_t wall = WallMs();
+    out_.push_back(kMsgHorizon);
+    PutLE<int64_t>(out_, st_.now);
+    PutLE<int64_t>(out_, Confirmed());
+    PutLE<uint32_t>(out_, wall);
+    PutLE<uint32_t>(out_, peer_wall_);
+    PutLE<uint32_t>(out_, peer_wall_ ? wall - peer_wall_rx_ : 0);
+}
+
+bool LinkRollback::Flush()
+{
+    if (out_.empty())
+        return !ended_;
+    const bool ok = stream_.Send(out_.data(), out_.size());
+    out_.clear();
+    if (!ok)
+        return End("The other player disconnected.");
+    return !ended_;
+}
+
+bool LinkRollback::End(const char* why)
+{
+    if (!ended_) {
+        ended_ = true;
+        why_ = why;
+    }
+    return false;
+}
+
+void LinkRollback::Goodbye()
+{
+    if (ended_)
+        return;
+    out_.push_back(kMsgGoodbye);
+    Flush();
+    ended_ = true;
+}
+
+void LinkRollback::GoBack(int64_t when)
+{
+    if (when < back_to_)
+        back_to_ = when;
+}
+
+bool LinkRollback::Handle(const uint8_t* msg)
+{
+    const uint8_t type = *msg++;
+    switch (type) {
+    case kMsgTransfer: {
+        if (player_ == 0)
+            return End("The link's other side broke the protocol.");
+        const uint32_t n = GetLE<uint32_t>(msg);
+        const int64_t start = GetLE<int64_t>(msg);
+        const uint16_t word = GetLE<uint16_t>(msg);
+        const uint8_t speed = GetLE<uint8_t>(msg);
+        int64_t when = start;
+        auto it = sx_.find(n);
+        if (it != sx_.end()) {
+            SlaveTransfer& t = it->second;
+            if (t.start == start && t.word == word && t.speed == speed)
+                return true;
+            when = std::min(when, t.start);
+        }
+        SlaveTransfer& t = sx_[n];
+        t.start = start;
+        t.word = word;
+        t.speed = speed;
+        // In this side's past: it ran as if it was not there, or other.
+        if (when <= st_.now)
+            GoBack(when);
+        return true;
+    }
+    case kMsgTruncate: {
+        if (player_ == 0)
+            return End("The link's other side broke the protocol.");
+        const uint32_t n = GetLE<uint32_t>(msg);
+        for (auto it = sx_.lower_bound(n); it != sx_.end();) {
+            if (it->second.start <= st_.now)
+                GoBack(it->second.start);
+            it = sx_.erase(it);
+        }
+        return true;
+    }
+    case kMsgReply: {
+        if (player_ != 0)
+            return End("The link's other side broke the protocol.");
+        const uint32_t n = GetLE<uint32_t>(msg);
+        const uint16_t word = GetLE<uint16_t>(msg);
+        const uint64_t chain = GetLE<uint64_t>(msg);
+        if (!mx_.empty() && n < mx_.begin()->first)
+            return true; // long final
+        MasterTransfer& t = mx_[n];
+        // How the guesses would have done, once per transfer as it ran.
+        if (t.started && chain == t.chain && !(t.replied && t.reply_chain == chain))
+            Score(n, word);
+        t.replied = true;
+        t.reply_word = word;
+        t.reply_chain = chain;
+        // An answer to the history as it ran, and not the word guessed.
+        if (t.used && chain == t.chain && word != t.used_word) {
+            stats_.wrong_guesses++;
+            GoBack(t.end);
+        }
+        return true;
+    }
+    case kMsgHorizon: {
+        peer_now_ = GetLE<int64_t>(msg);
+        peer_final_ = GetLE<int64_t>(msg);
+        peer_wall_ = GetLE<uint32_t>(msg);
+        const uint32_t echo = GetLE<uint32_t>(msg);
+        const uint32_t held = GetLE<uint32_t>(msg);
+        const uint32_t wall = WallMs();
+        peer_wall_rx_ = wall;
+        if (echo) {
+            const double rtt = (double)(int32_t)(wall - echo - held);
+            if (rtt >= 0 && rtt < 10000)
+                rtt_ms_ = rtt_ms_ > 0 ? rtt_ms_ * 0.875 + rtt * 0.125 : rtt;
+        }
+        return true;
+    }
+    case kMsgGoodbye:
+        return End("The other player closed the link.");
+    }
+    return End("The link's other side broke the protocol.");
+}
+
+bool LinkRollback::Receive()
+{
+    if (!stream_.Pump())
+        return End("The other player disconnected.");
+    while (stream_.Buffered() > 0) {
+        const size_t size = MessageSize(stream_.Data()[0]);
+        if (size == 0) {
+            RB_TRACE("P%d unknown message %02x (%zu bytes in)\n", player_, stream_.Data()[0],
+                stream_.Buffered());
+            return End("The link's other side broke the protocol.");
+        }
+        if (stream_.Buffered() < size)
+            break;
+        if (!Handle(stream_.Data()))
+            return false;
+        stream_.Consume(size);
+    }
+    return !ended_;
+}
+
+int64_t LinkRollback::Confirmed() const
+{
+    if (player_ != 0)
+        return std::min(st_.now, peer_final_);
+    for (const auto& [n, t] : mx_) {
+        if (!t.started)
+            break;
+        if (!t.used)
+            continue; // in progress
+        if (!(t.replied && t.reply_chain == t.chain && t.reply_word == t.used_word))
+            return std::min(t.end, st_.now);
+    }
+    return st_.now;
+}
+
+int LinkRollback::Window() const
+{
+    // The final history trails by about a round trip and a half (the
+    // slave's by the master's round trip and the way to it).
+    const int frames = (int)std::ceil((rtt_ms_ * 2 + 60) / (1000.0 / 60));
+    return std::max(kMinWindow, std::min(kMaxWindow, frames));
+}
+
+bool LinkRollback::Rollback(GBA& gba, const std::function<void(int)>& run_frame)
+{
+    (void)gba;
+    const int64_t when = back_to_;
+    back_to_ = kNever;
+    // The newest frame that starts at or before it.
+    int64_t frame = -1;
+    for (auto it = frames_.rbegin(); it != frames_.rend(); ++it) {
+        if (it->second.first <= when) {
+            frame = it->first;
+            break;
+        }
+    }
+    if (frame < 0 || frame < history_->oldest())
+        return End("The link fell out of step with the other player.");
+
+    replaying_ = true;
+    const bool ok = history_->Rollback(frame, [&](int64_t f) {
+        auto& entry = frames_[f];
+        entry.first = st_.now;
+        run_frame(entry.second);
+    });
+    replaying_ = false;
+    if (!ok)
+        return End("The link fell out of step with the other player.");
+
+    const int64_t depth = frame_ - frame;
+    RB_TRACE("P%d back to frame %lld for %lld (%lld frames)\n", player_, (long long)frame,
+        (long long)when, (long long)depth);
+    stats_.rollbacks++;
+    stats_.frames_replayed += depth;
+    stats_.max_depth = std::max<int64_t>(stats_.max_depth, depth);
+
+    if (player_ == 0) {
+        // What was sent and is not in the history any more.
+        bool void_any = false;
+        for (auto it = mx_.lower_bound(st_.next); it != mx_.end(); ++it) {
+            if (it->second.sent) {
+                it->second.sent = false;
+                void_any = true;
+            }
+        }
+        if (void_any) {
+            out_.push_back(kMsgTruncate);
+            PutLE<uint32_t>(out_, st_.next);
+        }
+    }
+    return Flush();
+}
+
+void LinkRollback::Prune()
+{
+    const int64_t oldest = history_->oldest();
+    while (!frames_.empty() && frames_.begin()->first < oldest)
+        frames_.erase(frames_.begin());
+    if (frames_.empty())
+        return;
+    const int64_t from = frames_.begin()->second.first;
+    if (player_ == 0) {
+        while (!mx_.empty()) {
+            auto it = mx_.begin();
+            const MasterTransfer& t = it->second;
+            if (!(t.started && t.used && t.end < from))
+                break;
+            if (t.replied)
+                last_reply_ = t.reply_word;
+            if (TraceLevel() == 2) {
+                const bool confirmed = t.replied && t.reply_chain == t.chain && t.reply_word == t.used_word;
+                fprintf(stderr, "final #%u %lld %04x %04x%s\n", it->first, (long long)t.start, t.word,
+                    t.used_word, confirmed ? "" : " UNCONFIRMED");
+            }
+            mx_.erase(it);
+        }
+    } else {
+        while (!sx_.empty()) {
+            auto it = sx_.begin();
+            if (it->first >= st_.next || it->second.start + kTransferTicks[0] >= from)
+                break;
+            if (TraceLevel() == 2)
+                fprintf(stderr, "final #%u %lld %04x %04x%s\n", it->first, (long long)it->second.start,
+                    it->second.word, it->second.reply_word,
+                    it->second.start + kTransferTicks[0] < std::min(st_.now, peer_final_) ? "" : " UNCONFIRMED");
+            sx_.erase(it);
+        }
+    }
+}
+
+bool LinkRollback::Frame(GBA& gba, int ticks, const std::function<void(int)>& run_frame)
+{
+    if (ended_)
+        return false;
+    if (TraceLevel() == 3 && WallMs() - status_at_ >= 2000) {
+        status_at_ = WallMs();
+        fprintf(stderr,
+            "rollback P%d: frame %lld now %lld final %lld | peer now %lld final %lld | "
+            "waits %lld skips %lld back %lld | rtt %.0f window %d ahead %.1f\n",
+            player_, (long long)frame_, (long long)st_.now, (long long)Confirmed(),
+            (long long)peer_now_, (long long)peer_final_, (long long)stats_.waits,
+            (long long)stats_.skips, (long long)stats_.rollbacks, rtt_ms_, Window(), stats_.ahead);
+    }
+    if (!history_) {
+        history_ = std::make_unique<RollbackHistory>(gba, kHistoryFrames,
+            [this](std::vector<uint8_t>& out) { SaveState(out); },
+            [this](const std::vector<uint8_t>& in) { LoadState(in); });
+    }
+
+    if (!Receive())
+        return false;
+    if (back_to_ != kNever && !Rollback(gba, run_frame))
+        return false;
+
+    // Too far past the final history: wait for the other side.
+    sf::Clock waited;
+    bool waiting = false;
+    while (st_.now - Confirmed() > (int64_t)Window() * kFrameTicks) {
+        if (!waiting) {
+            waiting = true;
+            stats_.waits++;
+            SendHorizon();
+            if (!Flush())
+                return false;
+        }
+        stats_.unconfirmed = (double)(st_.now - Confirmed()) / kFrameTicks;
+        const int ms = waited.getElapsedTime().asMilliseconds();
+        if (ms >= kWaitMs) {
+            stats_.wait_ms += ms;
+            return true;
+        }
+        const LinkStream::Result r = stream_.Fill(stream_.Buffered() + 1, 2);
+        if (r == LinkStream::Result::Dropped || r == LinkStream::Result::Suspended)
+            return End("The other player disconnected.");
+        if (!Receive())
+            return false;
+        if (back_to_ != kNever && !Rollback(gba, run_frame))
+            return false;
+    }
+    if (waiting)
+        stats_.wait_ms += waited.getElapsedTime().asMilliseconds();
+
+    // Keep the clocks together: a side well ahead of the other, latency
+    // allowed for, lets a frame go now and then (as GGPO does), or the
+    // other keeps going back.
+    if (peer_wall_rx_ && rtt_ms_ > 0) {
+        const double since = (double)(WallMs() - peer_wall_rx_);
+        const double peer = (double)peer_now_ + (rtt_ms_ / 2 + since) * kTicksPerMs;
+        const double ahead = ((double)st_.now - peer) / kFrameTicks;
+        stats_.ahead = ahead;
+        if (ahead > 1.5 && frame_ >= next_skip_) {
+            next_skip_ = frame_ + 8;
+            stats_.skips++;
+            return true;
+        }
+    }
+
+    frames_[frame_] = { st_.now, ticks };
+    if (!history_->BeginFrame(frame_))
+        return End("The link cannot keep this game's state.");
+    run_frame(ticks);
+    frame_++;
+    stats_.frames++;
+    stats_.rtt_ms = rtt_ms_;
+    stats_.window = Window();
+    stats_.unconfirmed = (double)(st_.now - Confirmed()) / kFrameTicks;
+
+    SendHorizon();
+    if (!Flush())
+        return false;
+    Prune();
+    return true;
+}

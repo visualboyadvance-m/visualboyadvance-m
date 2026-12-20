@@ -138,6 +138,8 @@ if(ENABLE_LINK)
         gba/internal/linkBanner.h
         gba/internal/linkButtonsInternal.h
         gba/linkButtons.cpp
+        gba/linkRollback.cpp
+        gba/internal/linkRollback.h
         gba/linkUpnp.cpp
 
         PUBLIC

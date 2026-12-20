@@ -930,6 +930,37 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID
                  --speed 0 --timeout 4000)
     set_tests_properties(link.emerald.battle.rfu.socket.latency100
         PROPERTIES LABELS "link;emerald" TIMEOUT 900)
+    # The cable sessions over the rollback link (doc/link-rollback.md): as
+    # fast as they run, and at real time 40 ms each way, which reports its
+    # frame rates (--min-fps 1: the goal is 55, which the unguessable parts
+    # of a trade do not keep yet).
+    foreach(_scenario trade battle)
+        set(_dump "${CMAKE_CURRENT_BINARY_DIR}/emerald-${_scenario}-rollback")
+        file(MAKE_DIRECTORY "${_dump}")
+        add_test(NAME link.emerald.${_scenario}.rollback
+                 COMMAND emerald_link_runner --mode rollback
+                     --rom "${TEST_EMERALD_ROM}"
+                     --sav0 "${_emerald_sav0}"
+                     --sav1 "${_emerald_sav1}"
+                     --script0 "${_emerald_scripts}/emerald_${_scenario}_p0.script"
+                     --script1 "${_emerald_scripts}/emerald_${_scenario}_p1.script"
+                     --dump "${_dump}"
+                     --speed 0 --timeout 2000)
+        set(_dump "${CMAKE_CURRENT_BINARY_DIR}/emerald-${_scenario}-rollback-latency")
+        file(MAKE_DIRECTORY "${_dump}")
+        add_test(NAME link.emerald.${_scenario}.rollback.latency
+                 COMMAND emerald_link_runner --mode rollback
+                     --rom "${TEST_EMERALD_ROM}"
+                     --sav0 "${_emerald_sav0}"
+                     --sav1 "${_emerald_sav1}"
+                     --script0 "${_emerald_scripts}/emerald_${_scenario}_p0.script"
+                     --script1 "${_emerald_scripts}/emerald_${_scenario}_p1.script"
+                     --dump "${_dump}" --latency-ms 40
+                     --speed 1 --min-fps 1 --timeout 2000)
+        set_tests_properties(link.emerald.${_scenario}.rollback
+            link.emerald.${_scenario}.rollback.latency
+            PROPERTIES LABELS "link;emerald;rollback" TIMEOUT 1200)
+    endforeach()
     message(STATUS "vbam-core test: link.emerald.* enabled")
 elseif(TARGET emerald_link_runner)
     foreach(_scenario trade battle)

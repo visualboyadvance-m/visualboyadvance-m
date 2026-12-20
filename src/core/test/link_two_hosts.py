@@ -6,10 +6,10 @@ another host (link_remote.h): one run is given --remote-listen ADDR[:PORT],
 the other --remote-connect HOST[:PORT], with otherwise the same arguments.
 This takes the tests ctest has registered in a build directory, keeps the
 ones that can cross hosts -- the network link ("link protocol", --mode
-socket and the socket runners) and button press mode (--mode buttons); the
-IPC link is one host's shared memory -- and runs each with one player here
-and the other on a peer host reached over ssh, which needs a build of the
-same source and the same ROMs.
+socket and the socket runners), button press mode (--mode buttons) and the
+rollback link (--mode rollback); the IPC link is one host's shared memory
+-- and runs each with one player here and the other on a peer host reached
+over ssh, which needs a build of the same source and the same ROMs.
 
 The arguments' paths are this host's; on the peer they are rewritten: the
 source and build directories to the peer's, and any other prefix given with
@@ -63,7 +63,7 @@ def crosses_hosts(cmd):
             return rest[rest.index(name) + 1] if name in rest[:-1] else None
 
         if exe in GAME_RUNNERS:
-            return i if opt("--mode") in ("socket", "buttons") else None
+            return i if opt("--mode") in ("socket", "buttons", "rollback") else None
         if exe == "link_rfu_runner":
             return i if opt("--mode") == "socket" else None
         if exe == "link_socket_runner":
@@ -75,8 +75,11 @@ def crosses_hosts(cmd):
 
 
 def mode_of(cmd):
-    """socket or buttons: what the test runs the link in."""
-    return "buttons" if "buttons" in cmd else "socket"
+    """socket, buttons or rollback: what the test runs the link in."""
+    for mode in ("buttons", "rollback"):
+        if mode in cmd:
+            return mode
+    return "socket"
 
 
 def load_tests(build, regex, exclude):

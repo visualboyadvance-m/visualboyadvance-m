@@ -230,6 +230,7 @@ typedef sem_t link_sem_t;
 #include "core/gba/internal/gbaLinkStream.h"
 #include "core/gba/internal/linkBanner.h"
 #include "core/gba/internal/linkButtonsInternal.h"
+#include "core/gba/internal/linkRollback.h"
 #include "core/gba/linkButtons.h"
 #include "core/gba/internal/gbaSockClient.h"
 #include "core/gba/linkUpnp.h"
@@ -2489,6 +2490,11 @@ void CheckLinkConnection()
         CloseLink();
         return;
     }
+    // The rollback link watches its connection between frames itself.
+    if (rollback_) {
+        ProcessDeferredLinkClose();
+        return;
+    }
 
     ProcessDeferredLinkClose();
     link_upnp::DeliverMessages();
@@ -2530,6 +2536,12 @@ void CloseLink(void)
 #endif
 
     link_reconnecting = false;
+
+    if (rollback_) {
+        rollback_->Goodbye();
+        rollback_.reset();
+    }
+    client_rollback = false;
 
     if (!buttons_host)
         LinkButtonsClientEnd();
@@ -2676,7 +2688,8 @@ void SendGpFrame(LinkStream& sock, uint16_t rcnt)
 // sends from a register write match StartCableSocket's existing behavior.
 void GpSocketRcntWritten(uint16_t value)
 {
-    if (gba_connection_state != LINK_OK)
+    // The rollback link's stream is its own (no general-purpose mode).
+    if (gba_connection_state != LINK_OK || rollback_)
         return;
     if (value == gp_last_sent)
         return;
@@ -3333,8 +3346,9 @@ const char* LinkBannerPortName(uint8_t port)
 
 void WriteLinkBanner(sf::Packet& packet, uint16_t id)
 {
-    link_banner::Write(packet, link_banner::kModeLink, LinkBannerPort(), id,
-        lanlink.numslaves, link_session_id);
+    link_banner::Write(packet,
+        OffersRollback() ? link_banner::kModeRollback : link_banner::kModeLink,
+        LinkBannerPort(), id, lanlink.numslaves, link_session_id);
 }
 
 // Reads a banner; false, with why in message, if this client cannot link
@@ -3364,7 +3378,8 @@ bool ReadLinkBanner(sf::Packet& packet, link_banner::Banner& b, char* const mess
         snprintf(message, size, N_("Invalid link server response."));
         return false;
     }
-    if (b.mode != link_banner::kModeLink && b.mode != link_banner::kModeButtons) {
+    if (b.mode != link_banner::kModeLink && b.mode != link_banner::kModeButtons
+        && b.mode != link_banner::kModeRollback) {
         snprintf(message, size, N_("The link server links in a mode this VBA-M does not know (%s)."),
             b.mode.c_str());
         return false;
@@ -3676,9 +3691,14 @@ ConnectionState ServerHandshake(LinkStream* slaves, char* const message, size_t 
     if (waiting)
         return LINK_NEEDS_UPDATE;
 
+    // In rollback mode the connection is the rollback link's, which does
+    // not resume (yet).
+    const bool rollback = OffersRollback();
     for (int i = 1; i <= lanlink.numslaves; i++) {
         // Ready, and whether this connection can resume: the server's call,
         // from the hello, so that the two ends agree.
+        if (rollback)
+            slave_hello[i] = -1;
         sf::Packet packet;
         packet << true << (slave_hello[i] > 0);
         slaves[i].socket().setBlocking(true);
@@ -3686,6 +3706,10 @@ ConnectionState ServerHandshake(LinkStream* slaves, char* const message, size_t 
         slaves[i].Begin(slave_hello[i] > 0);
         CableTrace("handshake: player %d %s", i + 1,
             slave_hello[i] > 0 ? "can resume" : "cannot resume");
+    }
+    if (rollback) {
+        rollback_ = std::make_unique<LinkRollback>(0, slaves[1]);
+        CableTrace("handshake: rollback link");
     }
     snprintf(message, size, N_("All players connected"));
     return LINK_OK;
@@ -3730,6 +3754,7 @@ ConnectionState ClientHandshake(char* const message, size_t size)
         link_server_resumable = true;
         link_session_id = banner.session;
         client_buttons = banner.mode == link_banner::kModeButtons;
+        client_rollback = banner.mode == link_banner::kModeRollback;
         sf::Packet hello;
         hello << kLinkHelloMagic << link_banner::kVersion << (uint64_t)0
               << (uint16_t)0 << (uint64_t)0;
@@ -3762,6 +3787,13 @@ ConnectionState ClientHandshake(char* const message, size_t size)
         }
         return LINK_OK;
     }
+    if (packet && gameReady && client_rollback) {
+        link_server_resumable = false;
+        lanlink.tcpsocket.Begin(false);
+        rollback_ = std::make_unique<LinkRollback>(linkid, lanlink.tcpsocket);
+        snprintf(message, size, N_("All players joined."));
+        return LINK_OK;
+    }
     if (packet && gameReady) {
         link_server_resumable = resumable;
         // The session runs non-blocking from here on (see LinkStream).
@@ -3783,6 +3815,10 @@ ConnectionState ConnectUpdateSocket(char* const message, size_t size)
 
 void StartCableSocket(uint16_t value)
 {
+    if (rollback_) {
+        rollback_->Start(*g_linkGBA, value);
+        return;
+    }
     switch (GetSIOMode(value, READ16LE(&LinkIoMem()[COMM_RCNT]))) {
     case MULTIPLAYER: {
         if (!linkid && lanlink.numslaves == 0) {
@@ -3962,6 +3998,10 @@ bool LinkAheadThrottleStepSocket(bool* woke_by_data)
 
 void UpdateCableSocket(int ticks)
 {
+    if (rollback_) {
+        rollback_->Update(*g_linkGBA, ticks);
+        return;
+    }
     if ((READ16LE(&LinkIoMem()[COMM_RCNT]) >> 14) == 2) {
         GpSocketUpdate(ticks);
         return;
@@ -8349,6 +8389,36 @@ void CloseIPC()
     GpResetState();
 }
 
+// ---------------------------------------------------------------------------
+// The rollback link (internal/linkRollback.h). After the streams: it uses one.
+bool rollback_enabled = false; // the server offers it
+bool client_rollback = false;  // client: the server's banner said "rollback"
+std::unique_ptr<LinkRollback> rollback_;
+
+// A server offers it linking two players on the cable.
+bool OffersRollback()
+{
+    return rollback_enabled && lanlink.numslaves == 1 && linkDriver
+        && linkDriver->mode == LINK_CABLE_SOCKET;
+}
+
+void RollbackFrame(GBA& gba, int ticks)
+{
+    g_linkGBA = &gba;
+    if (rollback_->Frame(gba, ticks, [&gba](int t) { gba.GBAEmulateFrame(t); }))
+        return;
+    systemScreenMessage(rollback_->why());
+    CloseLink();
+}
+
+bool RollbackStats(LinkRollbackStats* stats)
+{
+    if (!rollback_)
+        return false;
+    *stats = rollback_->stats();
+    return true;
+}
+
 };
 
 // Server
@@ -8907,6 +8977,11 @@ void LinkObserveWrite(GBA& gba, uint16_t addr, uint16_t value) { CurrentLink().L
 void StartLink(GBA& gba, uint16_t siocnt) { CurrentLink().StartLink(gba, siocnt); }
 void StartGPLink(GBA& gba, uint16_t rcnt) { CurrentLink().StartGPLink(gba, rcnt); }
 void LinkUpdate(GBA& gba, int ticks) { CurrentLink().LinkUpdate(gba, ticks); }
+void SetLinkRollback(bool enable) { CurrentLink().rollback_enabled = enable; }
+bool GetLinkRollback() { return CurrentLink().rollback_enabled; }
+bool LinkRollbackActive() { return CurrentLink().rollback_ != nullptr; }
+void LinkRollbackFrame(GBA& gba, int ticks) { CurrentLink().RollbackFrame(gba, ticks); }
+bool GetLinkRollbackStats(LinkRollbackStats* stats) { return CurrentLink().RollbackStats(stats); }
 void CheckLinkConnection() { CurrentLink().CheckLinkConnection(); }
 void CloseLink() { CurrentLink().CloseLink(); }
 void GetLinkSocketNoDelay(int* sockets, int* nodelay) { CurrentLink().GetLinkSocketNoDelay(sockets, nodelay); }

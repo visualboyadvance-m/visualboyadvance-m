@@ -103,6 +103,41 @@ extern LinkMode GetOpenLinkMode();
 extern void EnableLinkServer(bool enable, int numSlaves);
 
 /**
+ * The rollback link (doc/link-rollback.md): a server linking two players on
+ * the GBA cable offers it in its banner, and a client takes it. Each game
+ * then runs on its own machine without waiting for the other's transfers,
+ * going back and running its frames again when it guessed one wrong.
+ */
+extern void SetLinkRollback(bool enable);
+extern bool GetLinkRollback();
+
+// Linked in rollback mode, this thread's link.
+extern bool LinkRollbackActive();
+
+// Runs a frame of a game linked in rollback mode, through the rollback link
+// (GBA::GBAEmulate() calls it): run_frame is GBA::GBAEmulateFrame().
+extern void LinkRollbackFrame(GBA& gba, int ticks);
+
+struct LinkRollbackStats {
+    int64_t frames = 0;          // frames run, not counting those run again
+    int64_t rollbacks = 0;       // times it went back
+    int64_t frames_replayed = 0; // frames run again
+    int64_t max_depth = 0;       // the most frames gone back at once
+    int64_t waits = 0;           // frame calls that waited on the other side
+    int64_t wait_ms = 0;         // and how long, in all
+    int64_t skips = 0;           // frames let go to keep the clocks together
+    int64_t transfers = 0;       // transfers the master started
+    int64_t wrong_guesses = 0;   // the slave's words the master guessed wrong
+    double rtt_ms = 0;           // the round trip, as measured
+    int window = 0;              // frames it may run past the final history
+    double ahead = 0;            // frames this side is ahead of the other
+    double unconfirmed = 0;      // frames of the history that may still change
+};
+
+// The rollback link's figures so far; false if not linked in rollback mode.
+extern bool GetLinkRollbackStats(LinkRollbackStats* stats);
+
+/**
  * Should speed hacks be used?
  *
  * @param enabled Speed hacks

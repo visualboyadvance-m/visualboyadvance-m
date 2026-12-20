@@ -244,7 +244,7 @@ static int run_rollback_check(int frames, int k) {
         headless::g_joy_mask = headless::PatternKeys(g_frame_no + 7919, g_input_seed + 1);
         const long draws = headless::g_draws, sound = headless::g_sound_bytes;
         const double t0 = now_us();
-        if (!history.Rollback(n - k, run_frame_raw)) {
+        if (!history.Rollback(n - k, [](int64_t) { run_frame_raw(); })) {
             fprintf(stderr, "frame_dump: cannot go back to frame %lld\n", (long long)(n - k));
             return 2;
         }

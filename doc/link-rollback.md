@@ -128,11 +128,57 @@ measure it.
    events, prediction, rollback and corrections, over the network
    link's connection as a mode of its own (the banner's mode
    `rollback`, chosen by the server as button press mode is). Tests:
-   the Emerald, Advance Wars and FFTA sessions at 40 ms one way, with
-   their frame rates.
+   the Emerald sessions, unthrottled and at 40 ms one way
+   (`link.emerald.*.rollback*`).
 3. Better guesses: words by pattern (repeats, counters, periodic
    packets), and a client guessing the master's transfers, which come at
    regular times in most games.
 4. Three and four players (the server relays the clients' events), the
    Game Boy's serial link, and the clock sync.
 5. The frontends' Start Network Link dialogs offer the mode.
+
+## Where it stands
+
+Stages 1 and 2 are done for the GBA multiplayer cable with two players
+(`src/core/gba/linkRollback.cpp`). Turned on with `SetLinkRollback()`
+on the server; no frontend offers it yet. On the connection, after the
+ready packet, each message is a type byte and little-endian fields:
+
+| Type | From   | Fields                                   | Meaning                               |
+|------|--------|------------------------------------------|---------------------------------------|
+| T    | master | index, start time, word, speed           | it started transfer `index`           |
+| X    | master | index                                    | transfers from `index` on are void    |
+| R    | slave  | index, its word, chain                   | its word in transfer `index`          |
+| H    | both   | now, final time, wall ms, echo, held     | every frame: where it is              |
+| G    | both   |                                          | goodbye                               |
+
+The chain is a hash of every transfer up to `index` (start time, words),
+so a master takes a reply only for the history it has; a reply for
+another one (a transfer the master since voided) is ignored. The master
+completes a transfer with the reply when one is there, and with a guess
+otherwise; of three guesses (the slave's last word, the master's word in
+this transfer, and the master's word in the one before) it takes the one
+that was right most often lately, which in Emerald is the second 98% of
+the time. A wrong guess rolls the master back to the transfer's end.
+
+A side stops to wait when its present is more than the window ahead of
+the history both sides agree on: (round trip x 2 + 60 ms) in frames,
+from 10 to 56 (the history keeps 64). The heartbeats give the round trip
+and how far apart the two clocks are; the side ahead lets a frame go
+(at most one in 8) until they are within 1.5 frames.
+
+Measured, with `emerald_link_runner --mode rollback --speed 1`
+(`VBAM_ROLLBACK_TRACE=1` traces it, `2` lists the transfers as they
+become final, the same on both sides, `3` prints a status every 2 s):
+
+- Emerald battle, one host, 40 ms each way (round trip 96 ms): passes;
+  6 minutes, 19,000 frames, 70 s of it waiting (19%), 3,720 of 58,793
+  transfers guessed wrong; the lowest 5 s about 12 frames a second.
+- Emerald trade, this host and a Mac over a simulated Mumbai link
+  (dummynet and netem: 100-120 ms each way, 20 ms of jitter, 1% loss;
+  round trip 225-290 ms, up to 1 s): passes in 7 minutes, 98 s of it
+  waiting; over the link protocol the same trade does not finish in 30.
+
+The waits are in the games' data exchanges, where every word is new: no
+guess is right there, and each wrong one costs a round trip. That is
+stage 3's work.

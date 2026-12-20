@@ -77,7 +77,7 @@ bool RollbackHistory::BeginFrame(int64_t frame)
     return true;
 }
 
-bool RollbackHistory::Rollback(int64_t frame, const std::function<void()>& run_frame)
+bool RollbackHistory::Rollback(int64_t frame, const std::function<void(int64_t)>& run_frame)
 {
     KeepReads();
     if (frames_.empty() || frame < oldest() || frame > newest())
@@ -99,7 +99,7 @@ bool RollbackHistory::Rollback(int64_t frame, const std::function<void()>& run_f
             if (save_)
                 save_(f.extra);
         }
-        run_frame();
+        run_frame(f.number);
         replayed_++;
     }
     tape_.Stop();

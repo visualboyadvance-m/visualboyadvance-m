@@ -1,0 +1,165 @@
+#ifndef VBAM_CORE_GBA_INTERNAL_LINKROLLBACK_H_
+#define VBAM_CORE_GBA_INTERNAL_LINKROLLBACK_H_
+
+// The rollback link (doc/link-rollback.md) for the GBA multiplayer cable
+// with two players: each game runs on its own machine without waiting for
+// the other, on a guess of what the other's link registers hold, and goes
+// back and runs its frames again when the truth comes in.
+//
+// The master (player 1) sends each transfer it starts, stamped with the
+// session's time; the slave applies it at that time, going back to do so,
+// and answers with the word it put on the cable then and a hash of the
+// transfers it had seen up to it. The master completes each transfer with
+// the slave's word if it has it, a guess if not, and goes back when an
+// answer to the history it ran shows a wrong guess. Each tells the other
+// how far it has run and how far its history is final; a side that runs
+// too far past the other's final history waits.
+
+#include <cstdint>
+#include <functional>
+#include <map>
+#include <memory>
+#include <vector>
+
+#include <SFML/System/Clock.hpp>
+#include <SFML/System/Time.hpp>
+
+#include "core/base/rollback.h"
+#include "core/gba/gbaLink.h"
+
+class GBA;
+class LinkStream;
+
+class LinkRollback {
+public:
+    // player: 0, the master, or 1. The stream is the connection, in a
+    // session (LinkStream::Begin()), which the protocol has to itself.
+    LinkRollback(int player, LinkStream& stream);
+    ~LinkRollback();
+
+    // The game wrote SIOCNT.
+    void Start(GBA& gba, uint16_t siocnt);
+    // The game ran `ticks`.
+    void Update(GBA& gba, int ticks);
+
+    // Between two frames: takes in what the other side sent, runs frames
+    // again if it showed a guess wrong, and runs the next frame with
+    // run_frame, or waits up to a frame's time for the other side and runs
+    // none. false, having run none, once the session is over (why()).
+    bool Frame(GBA& gba, int ticks, const std::function<void(int)>& run_frame);
+
+    // Tells the other side the session is over.
+    void Goodbye();
+
+    const char* why() const { return why_; }
+    const LinkRollbackStats& stats() const { return stats_; }
+
+private:
+    // A transfer as the master has it.
+    struct MasterTransfer {
+        int64_t start = 0, end = 0;
+        uint16_t word = 0;
+        uint8_t speed = 0;
+        uint64_t chain = 0;    // the history's hash up to it
+        bool started = false;  // in the history as it is
+        bool used = false;     // completed in it, with used_word
+        uint16_t used_word = 0;
+        bool replied = false;  // the slave's answer
+        uint16_t reply_word = 0;
+        uint64_t reply_chain = 0;
+        bool sent = false;     // as the slave was last told
+        int64_t sent_start = 0;
+        uint16_t sent_word = 0;
+        uint8_t sent_speed = 0;
+    };
+    // A transfer as the slave was told of it.
+    struct SlaveTransfer {
+        int64_t start = 0;
+        uint16_t word = 0;
+        uint8_t speed = 0;
+        bool replied = false;  // the answer last sent
+        uint16_t reply_word = 0;
+        uint64_t reply_chain = 0;
+    };
+    // The link's part of a frame's snapshot.
+    struct State {
+        int64_t now = 0;        // the session's time, in cycles
+        uint32_t next = 0;      // master: transfers started; slave: completed
+        uint64_t chain = 0;
+        bool busy = false;      // a transfer in progress
+        uint32_t cur = 0;
+        int64_t cur_start = 0, cur_end = 0;
+        uint16_t cur_master = 0, cur_slave = 0;
+    };
+
+    void SaveState(std::vector<uint8_t>& out) const;
+    void LoadState(const std::vector<uint8_t>& in);
+
+    void BeginTransfer(GBA& gba, uint16_t siocnt);
+    void CompleteTransfer(GBA& gba);
+    // The guesses at the slave's word: as it last was, the master's own
+    // word in the transfer, or the master's word in the one before. Each
+    // is scored on the answers (Score()), and Guess() takes the best.
+    enum { kGuessLastReply, kGuessMasterWord, kGuessMasterBefore, kGuesses };
+    uint16_t Guess(uint32_t n) const;
+    uint16_t LastReply(uint32_t n) const;
+    uint16_t Candidate(int which, uint32_t n) const;
+    void Score(uint32_t n, uint16_t word);
+    double score_[kGuesses] = {};
+
+    // Takes in what has arrived; false once the session is over.
+    bool Receive();
+    bool Handle(const uint8_t* msg);
+    void GoBack(int64_t when);
+    bool Rollback(GBA& gba, const std::function<void(int)>& run_frame);
+
+    // The time up to which this side's history is final.
+    int64_t Confirmed() const;
+    // Frames this side may run past it.
+    int Window() const;
+    void Prune();
+
+    void Put(const uint8_t* msg, size_t size);
+    void SendTransfer(uint32_t n, const MasterTransfer& t);
+    void SendHorizon();
+    bool Flush();
+    bool End(const char* why);
+    uint32_t WallMs() const { return (uint32_t)wall_.getElapsedTime().asMilliseconds() + 1; }
+
+    const int player_;
+    LinkStream& stream_;
+    std::unique_ptr<RollbackHistory> history_;
+    State st_;
+
+    std::map<uint32_t, MasterTransfer> mx_;
+    std::map<uint32_t, SlaveTransfer> sx_;
+    // The newest answer pruned with its transfer, for the guesses.
+    uint16_t last_reply_ = 0xffff;
+
+    // Frames: their numbers, start times and ticks, for going back.
+    int64_t frame_ = 0;
+    std::map<int64_t, std::pair<int64_t, int>> frames_;
+
+    // Where to go back to before the next frame (INT64_MAX: nowhere).
+    int64_t back_to_;
+    bool replaying_ = false;
+
+    // The other side: how far it has run and its history is final, at
+    // what time of its clock it said so, and when that arrived.
+    int64_t peer_now_ = 0, peer_final_ = 0;
+    uint32_t peer_wall_ = 0, peer_wall_rx_ = 0;
+    double rtt_ms_ = 0;
+    sf::Clock wall_;
+
+    // When the last status line went (VBAM_ROLLBACK_TRACE=3).
+    uint32_t status_at_ = 0;
+    // The frame from which the clocks may let a frame go again.
+    int64_t next_skip_ = 0;
+
+    std::vector<uint8_t> out_;
+    const char* why_ = "";
+    bool ended_ = false;
+    LinkRollbackStats stats_{};
+};
+
+#endif  // VBAM_CORE_GBA_INTERNAL_LINKROLLBACK_H_

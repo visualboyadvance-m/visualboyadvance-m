@@ -161,6 +161,14 @@ The modes:
   and a client sends its buttons and gets the picture and sound back
   (see "Button press mode"). The client follows the server's mode: it
   has nothing to set.
+- "rollback" (`link_banner::kModeRollback`): as "link", but each game
+  runs on without waiting for the other's transfers, on a guess, and runs
+  its frames again when the truth arrives. A server offers it linking
+  two players on the GBA cable when told to (`SetLinkRollback()`), and
+  the connection then carries the rollback link's messages instead of
+  the cable's, after the ready packet; the design and the messages are
+  in `doc/link-rollback.md`. It is being built and not offered in the
+  frontends yet.
 
 The session id is a random 64-bit number (splitmix64 over the clock, an
 address and `std::random_device`), never 0. The server picks a new one
@@ -973,4 +981,5 @@ The versions so far:
   them do not read: with either end lacking them, a client that comes
   back is a new player.
 - Version 4: in button press mode the server sends a changed battery
-  save as the delta message, which a version 3 client does not know.
+  save as the delta message, which a version 3 client does not know;
+  the banner's mode may be "rollback".

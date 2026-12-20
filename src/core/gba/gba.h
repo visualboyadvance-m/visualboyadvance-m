@@ -980,6 +980,8 @@ public:
     uint16_t DowncastU16(uint32_t value);
     void EReaderWriteMemory(uint32_t address, uint32_t value);
     void GBAEmulate(int ticks);
+    // One frame, without the link modes that run frames themselves.
+    void GBAEmulateFrame(int ticks);
     void GBAMatrixReset(GBAMatrix_t *matrix);
     void GBAMatrixWrite(GBAMatrix_t *matrix, uint32_t address, uint32_t value);
     void GBAMatrixWrite16(GBAMatrix_t *matrix, uint32_t address, uint16_t value);

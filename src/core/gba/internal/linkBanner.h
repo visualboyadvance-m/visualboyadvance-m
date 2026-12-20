@@ -39,6 +39,9 @@ inline constexpr uint32_t kHelloMagic = 0x56424d32; // "VBM2"
 // sound (linkButtons.h).
 inline constexpr char kModeLink[] = "link";
 inline constexpr char kModeButtons[] = "buttons";
+// "rollback": each player's game on its own machine, each running on
+// without waiting for the other's transfers (doc/link-rollback.md).
+inline constexpr char kModeRollback[] = "rollback";
 
 // What the server links: the game's link port as it does it.
 enum Port : uint8_t {

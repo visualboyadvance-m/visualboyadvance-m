@@ -17,7 +17,7 @@
 // recordings of those sessions replay without it.
 //
 // Usage:
-//   emerald_link_runner --mode ipc|socket|buttons --rom <path>
+//   emerald_link_runner --mode ipc|socket|buttons|rollback --rom <path>
 //                       --sav0 <path> --sav1 <path>
 //                       --script0 <path> --script1 <path>
 //                       [--link cable|rfu] [--savetype 1|2|3]
@@ -33,6 +33,10 @@
 //                       [--session-transfers <n>] [--latency-ms <ms>]
 //                       [--net <profile>]
 //                       [--speed <x>] [--timeout <ms>] [--trace]
+//
+// --mode rollback links over the network as socket does, with the server
+// offering the rollback link (doc/link-rollback.md), which both games must
+// then be on; at the end each reports what it went back and waited.
 //
 // --mode buttons links in button press mode (linkButtons.h): player 0 is
 // the server and runs player 1's game as well, in a thread of its own, and
@@ -751,7 +755,13 @@ static void run_frames(long n) {
         if (server_left_alone())
             return;
         pace_frame();
+        // The rollback link may wait on the other side and run no frame:
+        // a script's frame is the game's.
+        LinkRollbackStats rb;
+        const int64_t ran = GetLinkRollbackStats(&rb) ? rb.frames : -1;
         CurrentGBA().emuMain(TICKS_PER_FRAME);
+        while (ran >= 0 && GetLinkRollbackStats(&rb) && rb.frames == ran)
+            CurrentGBA().emuMain(TICKS_PER_FRAME);
         ++g_frame;
         if (g_trace)
             trace_sio();
@@ -822,6 +832,60 @@ static PlayerPos read_player() {
 // moves for a while (an NPC in the way, or a dialog the walk ran into), the
 // key is released so the obstacle can move on, and the walk resumes. A walk
 // that still cannot finish fails the run: the script's map knowledge is wrong.
+// The rollback link: until the history is confirmed up to the present and
+// the player has stood still a while. What a game shows can be a guess that
+// a rollback corrects; in the cable club rooms the player's own steps go
+// through the link, so a walk read off guesses overshoots.
+static bool g_rollback = false;
+static void settle() {
+    const uint32_t keys = g_joy_mask;
+    g_joy_mask = 0;
+    PlayerPos last = read_player();
+    int still = 0;
+    for (int i = 0; i < 600 && still < 8; i++) {
+        run_frames(1);
+        LinkRollbackStats rb;
+        const PlayerPos p = read_player();
+        const bool same = p.x == last.x && p.y == last.y;
+        last = p;
+        if (same && GetLinkRollbackStats(&rb) && rb.unconfirmed < 0.5)
+            still++;
+        else
+            still = 0;
+    }
+    g_joy_mask = keys;
+}
+
+static void walk_rollback(const char* dir, uint32_t key, int dx, int dy, long n) {
+    const PlayerPos start = read_player();
+    const int tx = start.x + dx * (int)n, ty = start.y + dy * (int)n;
+    for (int tries = 0;; tries++) {
+        settle();
+        const PlayerPos p = read_player();
+        if (p.group != start.group || p.num != start.num)
+            die("walk %s %ld: left map (%d,%d)", dir, n, start.group, start.num);
+        if (p.x == tx && p.y == ty)
+            break;
+        if (tries > 40)
+            die("walk %s %ld: stuck at (%d,%d) on the way to (%d,%d)", dir, n, p.x, p.y, tx, ty);
+        // A step toward the target (back, after an overshoot).
+        const int sx = (tx > p.x) - (tx < p.x), sy = (ty > p.y) - (ty < p.y);
+        g_joy_mask = sx > 0 ? (1u << 4) : sx < 0 ? (1u << 5) : sy < 0 ? (1u << 6) : (1u << 7);
+        for (int i = 0; i < 64; i++) {
+            run_frames(1);
+            const PlayerPos q = read_player();
+            if (q.x != p.x || q.y != p.y)
+                break;
+        }
+        g_joy_mask = 0;
+    }
+    (void)key;
+    g_joy_mask = 0;
+    const PlayerPos end = read_player();
+    fprintf(stderr, "[P%d f%06ld] walk %s %ld: (%d,%d) -> (%d,%d)\n", g_player,
+        g_frame, dir, n, start.x, start.y, end.x, end.y);
+}
+
 static void walk(const char* dir, long n) {
     uint32_t key = parse_keys(dir);
     int dx = 0, dy = 0;
@@ -831,6 +895,10 @@ static void walk(const char* dir, long n) {
     else if (key == (1u << 7)) dy = 1;  // DOWN
     else
         die("walk: direction must be one of UP, DOWN, LEFT, RIGHT");
+    if (g_rollback) {
+        walk_rollback(dir, key, dx, dy, n);
+        return;
+    }
 
     PlayerPos start = read_player();
     long done = 0, stalled = 0, retries = 0;
@@ -2163,7 +2231,10 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
                 capture_meet_enter('B');
             const LinkMode lm = GetLinkMode();
             g_fps.ExcludeBegin();
-            if (lm == LINK_RFU_IPC || lm == LINK_RFU_SOCKET || running)
+            // The rollback link runs no frame past where its peer's history
+            // has to catch up: a game parked here would hold the peer's
+            // game short of the barrier.
+            if (lm == LINK_RFU_IPC || lm == LINK_RFU_SOCKET || running || g_rollback)
                 b.sync_running([] { run_frames(1); });
             else
                 b.sync();
@@ -2299,6 +2370,16 @@ static void run_session(const Args& a, Barrier& b) {
         capture_start(a.capture);
 
     run_script(a, b);
+    LinkRollbackStats rb;
+    if (GetLinkRollbackStats(&rb))
+        fprintf(stderr,
+            "[P%d] rollback: %lld frames, went back %lld times (%lld frames run again, "
+            "at most %lld at once), %lld waits (%lld ms), %lld frames let go, "
+            "%lld transfers, %lld guessed wrong, round trip %.0f ms, window %d\n",
+            g_player, (long long)rb.frames, (long long)rb.rollbacks,
+            (long long)rb.frames_replayed, (long long)rb.max_depth, (long long)rb.waits,
+            (long long)rb.wait_ms, (long long)rb.skips, (long long)rb.transfers,
+            (long long)rb.wrong_guesses, rb.rtt_ms, rb.window);
     if (!g_fps.Report(g_player))
         die("the game fell short of %.0f frames a second", g_fps.Minimum());
 
@@ -2374,7 +2455,8 @@ static uint16_t latency_proxy_port() {
 
 static void link_bringup(const Args& a, Barrier& b) {
     const bool rfu = !strcmp(a.link, "rfu");
-    const bool socket_mode = !strcmp(a.mode, "socket");
+    const bool rollback = !strcmp(a.mode, "rollback");
+    const bool socket_mode = !strcmp(a.mode, "socket") || rollback;
     SetLinkTimeout(a.timeout_ms);
     if (!strcmp(a.link, "none")) {
         // No link driver at all — for isolating link-vs-core behavior.
@@ -2422,6 +2504,7 @@ static void link_bringup(const Args& a, Barrier& b) {
     } else if (socket_mode) {
         if (g_player == 0) {
             EnableLinkServer(true, 1);
+            SetLinkRollback(rollback);
             ConnectionState st = InitLink(rfu ? LINK_RFU_SOCKET : LINK_CABLE_SOCKET);
             if (st != LINK_NEEDS_UPDATE)
                 die("server InitLink returned %d", (int)st);
@@ -2459,6 +2542,9 @@ static void link_bringup(const Args& a, Barrier& b) {
                 die("InitLink returned %d", (int)st);
         }
     }
+    if (rollback && !LinkRollbackActive())
+        die("the link is not in rollback mode");
+    g_rollback = rollback;
     fprintf(stderr, "[P%d] link up (player id %d, mode %s, link %s)\n",
         g_player, GetLinkPlayerId(), a.mode, a.link);
     b.sync();
@@ -2609,7 +2695,7 @@ int main(int argc, char** argv) {
         fprintf(stderr, "--replay and --capture do not go together\n");
         return 1;
     }
-    if (a.net.active() && strcmp(a.mode, "socket") != 0 && strcmp(a.mode, "buttons") != 0) {
+    if (a.net.active() && strcmp(a.mode, "socket") != 0 && strcmp(a.mode, "rollback") != 0 && strcmp(a.mode, "buttons") != 0) {
         fprintf(stderr, "--latency-ms and --net need --mode socket or buttons\n");
         return 1;
     }
@@ -2626,7 +2712,7 @@ int main(int argc, char** argv) {
     RemoteSetUpLinkAddress();
     if (RemotePeer::Get().active()) {
         RemotePeer& remote = RemotePeer::Get();
-        if (strcmp(a.mode, "socket") != 0 && strcmp(a.mode, "buttons") != 0) {
+        if (strcmp(a.mode, "socket") != 0 && strcmp(a.mode, "rollback") != 0 && strcmp(a.mode, "buttons") != 0) {
             fprintf(stderr, "only --mode socket and --mode buttons cross hosts\n");
             return 1;
         }

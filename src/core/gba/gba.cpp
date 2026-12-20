@@ -6230,7 +6230,17 @@ void GBA::GBAEmulate(int ticks)
         LinkButtonsClientFrame(*this, false);
         return;
     }
+    // Linked in rollback mode: the link runs the frame (and frames again).
+    if (LinkRollbackActive()) {
+        LinkRollbackFrame(*this, ticks);
+        return;
+    }
 #endif
+    GBAEmulateFrame(ticks);
+}
+
+void GBA::GBAEmulateFrame(int ticks)
+{
     has_frames = false;
 
     // update joystick information

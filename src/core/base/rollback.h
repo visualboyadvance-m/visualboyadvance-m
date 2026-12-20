@@ -81,10 +81,10 @@ public:
 
     // Between frames, the next being newest() + 1: back to the start of
     // `frame`, then the frames from it to newest() run again (run_frame runs
-    // one), muted, with their recorded reads and new snapshots, which leaves
-    // the emulator at the start of the next frame again. false, with nothing
-    // done, if there is no snapshot of `frame`.
-    bool Rollback(int64_t frame, const std::function<void()>& run_frame);
+    // the one numbered), muted, with their recorded reads and new
+    // snapshots, which leaves the emulator at the start of the next frame
+    // again. false, with nothing done, if there is no snapshot of `frame`.
+    bool Rollback(int64_t frame, const std::function<void(int64_t)>& run_frame);
 
     // Frames run again since the start, for the report.
     int64_t frames_replayed() const { return replayed_; }
