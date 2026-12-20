@@ -383,8 +383,13 @@ static void pause_slave(Barrier& b) {
     // Emulate in small steps. While the master is stalled the steps must
     // stop at the clock-ahead cap (3 frames past the last transfer); past
     // the stall the keepalive must let them run on.
+    // Across hosts, what the master sent before it stalled (its clock ran
+    // on while its first transfer crossed the path) can still be arriving
+    // after the barrier, and rightly lets the slave run up to that clock:
+    // there the slave must stand still once it has all arrived.
+    const bool remote = RemotePeer::Get().active();
     const double t0 = now_seconds();
-    long long total = 0, during_stall = 0;
+    long long total = 0, during_stall = 0, settled = -1;
     while (total < 40LL * kPauseFrameTicks) {
         CHECK(GetLinkMode() == LINK_CABLE_SOCKET, "slave: link dropped");
         CHECK(now_seconds() < t0 + 20.0,
@@ -392,12 +397,19 @@ static void pause_slave(Barrier& b) {
             now_seconds() - t0 - kPauseStallSeconds, total);
         if (now_seconds() < t0 + kPauseStallSeconds - 0.5)
             during_stall = total;
+        if (settled < 0 && now_seconds() >= t0 + 1.0)
+            settled = total;
         LinkUpdate(TestGBA(), 4096);
         total += 4096;
     }
-    CHECK(during_stall < 5LL * kPauseFrameTicks,
-        "slave ran %lld ticks (%.1f frames) while the master was stalled",
-        during_stall, (double)during_stall / kPauseFrameTicks);
+    if (remote)
+        CHECK(during_stall - settled < kPauseFrameTicks,
+            "slave ran %lld ticks (%.1f frames) in the second second of the master's stall",
+            during_stall - settled, (double)(during_stall - settled) / kPauseFrameTicks);
+    else
+        CHECK(during_stall < 5LL * kPauseFrameTicks,
+            "slave ran %lld ticks (%.1f frames) while the master was stalled",
+            during_stall, (double)during_stall / kPauseFrameTicks);
     b.sync();
     CloseLink();
 }
@@ -1040,6 +1052,15 @@ static const int kResumeCableRounds = 400;
 // one that brings the slave's answer back), and the path is reset every few
 // seconds.
 static const int kResumeSeconds = 210;
+// A slave fails when this long passes without the master's next value: a
+// path slower than the typical (a continent away, with loss) takes longer
+// in all, and the watchdog covers a hang.
+static const double kResumeStallSeconds = 60.0;
+// How long a transfer waits for its answer: across hosts, longer, for the
+// retransmissions a lossy path adds on top of the test's own stalls.
+static int ResumeLinkTimeout() {
+    return RemotePeer::Get().active() ? 5000 : 2000;
+}
 static const int kResumeGbBytes = 300;
 
 // Counts the resumes one side has been through.
@@ -1065,12 +1086,12 @@ struct ResumeCounter {
 // same: the master sends A000+k until B000+k comes back.
 static void resume_cable_slave(Barrier& b) {
     establish(b, true, LINK_CABLE_SOCKET, 0);
-    SetLinkTimeout(2000);
+    SetLinkTimeout(ResumeLinkTimeout());
     ResumeCounter rc;
     int last = -1;
     io_write16(COMM_SIODATA8, 0xBFFF);
     StartLink(TestGBA(), 0x2000);
-    const double deadline = now_seconds() + 90.0 + kResumeSeconds;
+    double deadline = now_seconds() + 90.0;
     while (last < kResumeCableRounds) {
         CHECK(now_seconds() < deadline, "slave stuck after value %d", last);
         CHECK(GetLinkMode() == LINK_CABLE_SOCKET, "slave: link dropped after value %d",
@@ -1087,6 +1108,7 @@ static void resume_cable_slave(Barrier& b) {
             continue;
         CHECK(k == last + 1, "slave: value %d after %d (lost or repeated)", k, last);
         last = k;
+        deadline = now_seconds() + kResumeStallSeconds;
         io_write16(COMM_SIODATA8, (uint16_t)(0xB000 + k));
         StartLink(TestGBA(), 0x2000);
     }
@@ -1101,7 +1123,7 @@ static int run_resume_cable() {
     Barrier b;
     Child child = StartChild(b, "resume_cable_slave", resume_cable_slave);
     establish(b, false, LINK_CABLE_SOCKET, 0);
-    SetLinkTimeout(2000);
+    SetLinkTimeout(ResumeLinkTimeout());
     ResumeCounter rc;
     for (int k = 0; k <= kResumeCableRounds; k++) {
         io_write16(COMM_SIODATA8, (uint16_t)(0xA000 + k));
@@ -1135,10 +1157,11 @@ static int run_resume_cable() {
 
 static void resume_gb_slave(Barrier& b) {
     establish(b, true, LINK_GAMEBOY_SOCKET, 0);
-    SetLinkTimeout(2000);
+    SetLinkTimeout(ResumeLinkTimeout());
     ResumeCounter rc;
     int received = 0;
-    const double deadline = now_seconds() + 90.0 + kResumeSeconds;
+    const double start = now_seconds();
+    double deadline = start + 90.0;
     while (received < kResumeGbBytes) {
         CHECK(now_seconds() < deadline, "slave stuck after %d bytes", received);
         CHECK(GetLinkMode() == LINK_GAMEBOY_SOCKET, "slave: link dropped after %d bytes",
@@ -1153,6 +1176,7 @@ static void resume_gb_slave(Barrier& b) {
                 "slave: byte %d is 0x%02x, want 0x%02x", received, dat,
                 (uint8_t)(0x40 + received));
             received++;
+            deadline = now_seconds() + kResumeStallSeconds;
         }
         sleep_us(1000);
     }
@@ -1161,7 +1185,8 @@ static void resume_gb_slave(Barrier& b) {
     // takes it needs this side to resume, so keep the link serviced a while.
     const double done = now_seconds();
     while (now_seconds() - done < 3.0 || IsLinkResuming()) {
-        CHECK(now_seconds() < deadline, "slave stuck after the last byte");
+        CHECK(now_seconds() < std::max(deadline, start + 90.0 + kResumeSeconds),
+            "slave stuck after the last byte");
         rc.Hold("slave");
         CheckLinkConnection();
         sleep_us(1000);
@@ -1175,7 +1200,7 @@ static int run_resume_gb() {
     Barrier b;
     Child child = StartChild(b, "resume_gb_slave", resume_gb_slave);
     establish(b, false, LINK_GAMEBOY_SOCKET, 0);
-    SetLinkTimeout(2000);
+    SetLinkTimeout(ResumeLinkTimeout());
     SetLinkObserver(observe_gb);
     ResumeCounter rc;
     for (int i = 0; i < kResumeGbBytes; i++) {
@@ -1564,8 +1589,10 @@ int main(int argc, char** argv) {
     // A child re-run on Windows has no --test, so it takes its parent's
     // time from the environment, as it does the port.
     const bool long_test = test && strncmp(test, "resume_", 7) == 0;
+    // Across hosts the path may be much slower than typical (see
+    // kResumeStallSeconds).
     unsigned watchdog = (remote.active() ? kRemoteWaitSeconds + 120 : 90)
-        + (long_test ? kResumeSeconds : 0);
+        + (long_test ? kResumeSeconds * (remote.active() ? 3 : 1) : 0);
     const char* watchdog_env = getenv("VBAM_LINK_TEST_WATCHDOG");
     if (watchdog_env && *watchdog_env)
         watchdog = (unsigned)atoi(watchdog_env);
