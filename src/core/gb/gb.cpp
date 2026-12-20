@@ -1726,7 +1726,8 @@ void GB::gbWriteMemory(uint16_t address, uint8_t value)
                     gbSerialOn = 0;
                     gbMemory[0xff0f] = register_IF |= 8;
                 }
-            } else if (GetLinkMode() == LINK_GAMEBOY_SOCKET) {
+            } else if (GetLinkMode() == LINK_GAMEBOY_SOCKET
+                       || GetLinkMode() == LINK_GAMEBOY_IPC) {
                 // Armed to listen with the other side's transfer already
                 // waiting: its clock is on the cable, and the byte goes now.
                 uint8_t dat;

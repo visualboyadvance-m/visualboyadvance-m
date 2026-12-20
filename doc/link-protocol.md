@@ -522,7 +522,16 @@ the session.
   own, if the peer has told none yet). A request the side's game has
   not been listening for, after more than two frames
   (`kGBNotListening`, 70224) of the side's time past that, is answered
-  busy.
+  busy, unless the game listened at or after that time and less than
+  two frames ago: it is between two transfers, and takes the request
+  when it arms the next.
+- A side takes a request only once its game has run, since its own last
+  transfer, the time between that request's and the last one it
+  answered (at most 65280, `kGBGapMax`; not after its game has clocked
+  a transfer itself since). On a cable the two games run on one clock,
+  and a listening game loads its next byte in the time the clocking
+  game's own delay leaves it; without this a listening game that ran
+  slower could be sent the next byte before it had loaded its own.
 - A side that has heard the peer's time, has no request waiting, and is
   more than a window ahead of the peer's last told time sends its time
   and waits for the peer. The window is one frame (`kGBWindowActive`)

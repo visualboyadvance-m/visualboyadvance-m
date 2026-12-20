@@ -2802,7 +2802,46 @@ struct {
     uint32_t skipped;
     uint32_t peer_time;     // the peer's time as it tells it
     sf::Clock peer_heard;   // since the peer last said anything
+    // When this game last had a transfer armed on the external clock (our
+    // time as the peer is told it; see GBLinkAnswerNotListening).
+    bool listened;
+    uint32_t listened_at;
+    // The time of the last request this game answered, the peer's (see
+    // GBSpacingReady); false once this game has clocked one itself since.
+    bool prev_req_valid;
+    uint32_t prev_req_time;
 } gb_link;
+
+// The spacing of transfers. On a cable the two consoles run on one clock,
+// and a game's next transfer comes exactly as many cycles after the last
+// one for both. A game answering on the external clock counts on that:
+// Pokémon Crystal's serial interrupt re-arms the transfer at once with the
+// byte it just sent still in SB, and its main loop puts the next byte
+// there a little later, in the time the clocking game's own delay loop
+// leaves it. Over a link the listening game ran on at its own pace, and
+// on a busy machine the next request came in before it had loaded the
+// byte: it sent the old one again and lost the byte it got (a nickname a
+// letter short after a trade). So a request carries how long the clocking
+// game ran since its last transfer, and the listening one takes it only
+// once it has run as long since its own; that is never more than a
+// couple of frames (kGBGapMax).
+static constexpr uint32_t kGBGapUnit = 256; // half cycles, over IPC
+static constexpr uint32_t kGBGapMax = 255 * kGBGapUnit;
+
+struct {
+    uint32_t time; // half machine cycles this game has run
+    uint32_t last; // ... at its last transfer
+} gb_spacing = {};
+
+uint32_t GBSinceTransfer()
+{
+    return gb_spacing.time - gb_spacing.last;
+}
+
+void GBTransferDone()
+{
+    gb_spacing.last = gb_spacing.time;
+}
 
 void GBLinkReset()
 {
@@ -2818,6 +2857,11 @@ void GBLinkReset()
     gb_link.rebase = false;
     gb_link.skipped = 0;
     gb_link.peer_time = 0;
+    gb_link.listened = false;
+    gb_link.listened_at = 0;
+    gb_link.prev_req_valid = false;
+    gb_link.prev_req_time = 0;
+    GBTransferDone();
 }
 
 bool GBLinkHasRequest()
@@ -3037,9 +3081,21 @@ bool GBLinkListen(uint8_t b, uint8_t* out)
     if (!GBLinkHasRequest())
         return false;
     const auto r = GBLinkRequest();
+    if (gb_link.lockstep && gb_link.prev_req_valid) {
+        // The spacing (see gb_spacing): the times of the peer's requests
+        // tell how long it ran from the last one this game answered.
+        int32_t gap = (int32_t)(r.time - gb_link.prev_req_time);
+        if (gap > (int32_t)kGBGapMax)
+            gap = (int32_t)kGBGapMax;
+        if (gap > 0 && GBSinceTransfer() < (uint32_t)gap)
+            return false;
+    }
     GBLinkPopRequest();
     GBLinkSend(kGBFrameReply, r.seq, b);
     *out = r.data;
+    gb_link.prev_req_time = r.time;
+    gb_link.prev_req_valid = true;
+    GBTransferDone();
     return true;
 }
 
@@ -3054,6 +3110,16 @@ bool GBLinkListen(uint8_t b, uint8_t* out)
 // GBLinkExchange) is taken in its next frame's window.
 bool gbLinkListenNow(uint8_t b, uint8_t* out)
 {
+    if (GetLinkMode() == LINK_GAMEBOY_IPC) {
+        // The same over IPC, where the other side's request waits in its
+        // outbox or was kept from a collision (gb_ipc_kept).
+        const uint16_t r = gbLinkUpdateIPC(b, 1);
+        if (!(r & 1))
+            return false;
+        *out = (uint8_t)(r >> 8);
+        LinkObserveGB(LINK_OBSERVED_GB_RECEIVE, b, *out, true);
+        return true;
+    }
     if (GetLinkMode() != LINK_GAMEBOY_SOCKET || lanlink.numslaves != 1)
         return false;
     if (!GBLinkListen(b, out))
@@ -3063,11 +3129,25 @@ bool gbLinkListenNow(uint8_t b, uint8_t* out)
 }
 
 // A request this game has not been listening for since it was made answers
-// busy (see the lockstep).
+// busy (see the lockstep). One made before this game last listened is
+// not turned down while that was within the slack: the game is between
+// two transfers, and takes it when it arms the next. Over a real round
+// trip the listening side can be well past a request's time when it comes
+// in, and it held for the lockstep in the few instructions an echoing
+// game takes from one transfer's end to arming the next, where every
+// request was turned down.
 void GBLinkAnswerNotListening(bool listening)
 {
-    while (GBLinkHasRequest() && !listening
-           && (int32_t)(GBLinkNow() - GBLinkRequest().time) > kGBNotListening) {
+    if (listening) {
+        gb_link.listened = true;
+        gb_link.listened_at = GBLinkNow();
+        return;
+    }
+    while (GBLinkHasRequest()
+           && (int32_t)(GBLinkNow() - GBLinkRequest().time) > kGBNotListening
+           && !(gb_link.listened
+                && (int32_t)(gb_link.listened_at - GBLinkRequest().time) >= 0
+                && (int32_t)(GBLinkNow() - gb_link.listened_at) <= kGBNotListening)) {
         GBLinkSend(kGBFrameBusy, GBLinkRequest().seq, 0xff);
         GBLinkPopRequest();
     }
@@ -3075,6 +3155,7 @@ void GBLinkAnswerNotListening(bool listening)
 
 void gbLinkTick(int half_cycles, bool listening)
 {
+    gb_spacing.time += (uint32_t)half_cycles;
     if (!gb_link.lockstep || GetLinkMode() != LINK_GAMEBOY_SOCKET)
         return;
     gb_link.time += (uint32_t)half_cycles;
@@ -5755,6 +5836,8 @@ uint8_t gbStartLink(uint8_t b) //used on internal clock
     } else if (GetLinkMode() == LINK_GAMEBOY_SOCKET) {
         if (lanlink.numslaves == 1) {
             gb_exchange_answered = GBLinkExchange(b, linktimeout, &dat);
+            GBTransferDone();
+            gb_link.prev_req_valid = false;
 
             gb_flags.waiting = false;
             gb_flags.first_time = true;
@@ -7880,6 +7963,31 @@ void UpdateRFUIPC(int ticks)
 // took the other's byte.
 uint8_t gb_ipc_seq = 0;
 
+// Two games clocking at once shift in nothing from each other, and two
+// emulators started together can clock in the same moments every time:
+// Pokémon Crystal's Cable Club desk tries every frame from the same point
+// of the frame, and the two never met. As on a socket (GBLinkExchange),
+// the first player's transfer wins: the second keeps its request, and its
+// game takes it the next time it listens, which the first waits for.
+struct {
+    bool kept;
+    uint8_t seq, data, gap;
+    uint32_t at; // GetTickCount() when it was kept
+} gb_ipc_kept = {};
+
+// The clocking side's spacing (see gb_spacing) in a request's linkdata
+// high byte, in kGBGapUnit half cycles.
+uint8_t GBIpcGap()
+{
+    const uint32_t units = GBSinceTransfer() / kGBGapUnit;
+    return (uint8_t)(units > 255 ? 255 : units);
+}
+
+bool GBIpcSpaced(uint8_t gap)
+{
+    return GBSinceTransfer() >= (uint32_t)gap * kGBGapUnit;
+}
+
 void gbInitLinkIPC()
 {
     gb_flags.waiting = false;
@@ -7887,11 +7995,14 @@ void gbInitLinkIPC()
     linkmem->linkcmd[linkid] = 0;
     linkmem->linkdata[linkid] = 0xff;
     gb_ipc_seq = 0;
+    gb_ipc_kept.kept = false;
+    GBTransferDone();
 }
 
 // Put a frame in our outbox once the other side has taken the last one;
 // false if it has not by `deadline` (GetTickCount()).
-bool GBIpcPut(uint8_t kind, uint8_t seq, uint8_t data, uint32_t deadline)
+bool GBIpcPut(uint8_t kind, uint8_t seq, uint8_t data, uint32_t deadline,
+    uint8_t gap = 0)
 {
     while (linkmem->linkcmd[linkid]) {
         if ((int32_t)(GetTickCount() - deadline) >= 0)
@@ -7899,22 +8010,51 @@ bool GBIpcPut(uint8_t kind, uint8_t seq, uint8_t data, uint32_t deadline)
         WaitForSingleObject(linksync[linkid], 1);
         ResetEvent(linksync[linkid]);
     }
-    linkmem->linkdata[linkid] = data;
+    linkmem->linkdata[linkid] = (uint16_t)(data | (gap << 8));
     linkmem->linkcmd[linkid] = (uint16_t)((kind << 8) | seq);
     SetEvent(linksync[linkid]);
     return true;
 }
 
-// Take the frame in the other side's outbox, if there is one.
-bool GBIpcTake(uint8_t* kind, uint8_t* seq, uint8_t* data)
+// Empty an outbox that still holds `cmd`: false if the other side got to
+// it first. Taking and withdrawing a frame are one step, so a request is
+// either taken or withdrawn (see gbStartLinkIPC), never both.
+static bool GBIpcClear(uint16_t* box, uint16_t cmd)
 {
-    const uint16_t cmd = linkmem->linkcmd[1 - linkid];
+#if defined(_MSC_VER)
+    return (uint16_t)_InterlockedCompareExchange16((volatile short*)box, 0,
+               (short)cmd) == cmd;
+#else
+    return __atomic_compare_exchange_n(box, &cmd, (uint16_t)0, false,
+        __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE);
+#endif
+}
+
+// Take the frame in the other side's outbox, if there is one: with
+// `spaced`, a request only once this game has run the clocking game's gap.
+bool GBIpcTake(uint8_t* kind, uint8_t* seq, uint8_t* data,
+    uint8_t* gap = nullptr, bool spaced = false)
+{
+    uint16_t* box = &linkmem->linkcmd[1 - linkid];
+#if defined(_MSC_VER)
+    const uint16_t cmd = *(volatile uint16_t*)box;
+    _ReadBarrier();
+#else
+    const uint16_t cmd = __atomic_load_n(box, __ATOMIC_ACQUIRE);
+#endif
     if (!cmd)
         return false;
+    const uint16_t d = linkmem->linkdata[1 - linkid];
+    if (spaced && (uint8_t)(cmd >> 8) == kGBFrameRequest
+        && !GBIpcSpaced((uint8_t)(d >> 8)))
+        return false;
+    if (!GBIpcClear(box, cmd))
+        return false; // withdrawn
     *kind = (uint8_t)(cmd >> 8);
     *seq = (uint8_t)cmd;
-    *data = (uint8_t)linkmem->linkdata[1 - linkid];
-    linkmem->linkcmd[1 - linkid] = 0;
+    *data = (uint8_t)d;
+    if (gap)
+        *gap = (uint8_t)(d >> 8);
     SetEvent(linksync[1 - linkid]);
     return true;
 }
@@ -7928,20 +8068,21 @@ uint8_t gbStartLinkIPC(uint8_t b) //used on internal clock
     if (GetLinkMode() != LINK_GAMEBOY_IPC)
         return dat;
 
-    const uint32_t deadline = GetTickCount() + (uint32_t)linktimeout;
+    uint32_t deadline = GetTickCount() + (uint32_t)linktimeout;
     const uint8_t seq = ++gb_ipc_seq;
     gb_flags.waiting = false;
-    if (GBIpcPut(kGBFrameRequest, seq, b, deadline)) {
+    if (GBIpcPut(kGBFrameRequest, seq, b, deadline, GBIpcGap())) {
         // Busy answers owed to the other side's requests (it clocked too),
         // sent as our outbox frees up.
         int busy_owed = -1;
+        bool deadline_extended = false;
         for (;;) {
             if (busy_owed >= 0 && !linkmem->linkcmd[linkid]) {
                 GBIpcPut(kGBFrameBusy, (uint8_t)busy_owed, 0xff, deadline);
                 busy_owed = -1;
             }
-            uint8_t kind, fseq, fdata;
-            if (GBIpcTake(&kind, &fseq, &fdata)) {
+            uint8_t kind, fseq, fdata, fgap;
+            if (GBIpcTake(&kind, &fseq, &fdata, &fgap)) {
                 if (kind == kGBFrameReply && fseq == seq) {
                     dat = fdata;
                     gb_exchange_answered = true;
@@ -7949,16 +8090,40 @@ uint8_t gbStartLinkIPC(uint8_t b) //used on internal clock
                 }
                 if (kind == kGBFrameBusy && fseq == seq)
                     break; // it was clocking too: nothing for either
-                if (kind == kGBFrameRequest)
-                    busy_owed = fseq;
+                if (kind == kGBFrameRequest) {
+                    if (linkid == 0) {
+                        busy_owed = fseq;
+                    } else {
+                        // Its transfer wins (see gb_ipc_kept): ours gets
+                        // busy, and our game answers it when it listens.
+                        gb_ipc_kept.kept = true;
+                        gb_ipc_kept.seq = fseq;
+                        gb_ipc_kept.data = fdata;
+                        gb_ipc_kept.gap = fgap;
+                        gb_ipc_kept.at = GetTickCount();
+                    }
+                }
                 continue; // anything else is too late for its exchange
             }
-            if ((int32_t)(GetTickCount() - deadline) >= 0)
-                break;
+            if ((int32_t)(GetTickCount() - deadline) >= 0) {
+                // No answer in time: the transfer shifts in nothing, unless
+                // the other side has taken our byte, which it answers right
+                // away. Given up on then, its game had our byte and ours
+                // 0xff, and a block transfer came out a byte short (Pokémon
+                // Crystal's trade, on a loaded machine).
+                if (GBIpcClear(&linkmem->linkcmd[linkid],
+                        (uint16_t)((kGBFrameRequest << 8) | seq)))
+                    break;
+                if (deadline_extended)
+                    break;
+                deadline += (uint32_t)linktimeout;
+                deadline_extended = true;
+            }
             WaitForSingleObject(linksync[1 - linkid], 1);
             ResetEvent(linksync[1 - linkid]);
         }
     }
+    GBTransferDone();
 
     gb_flags.first_time = dat == 0xff;
     return dat;
@@ -7980,8 +8145,22 @@ uint16_t gbLinkUpdateIPC(uint8_t b, int gbSerialOn) //used on external clock
         // other's ran on, and Pokémon Crystal's Cable Club check-in left the
         // listener waiting for a byte it had been overrun on. Replies and
         // busy answers that come now are too late for our own exchanges.
+        if (gb_ipc_kept.kept) {
+            // The other side waits for it until its timeout; one older
+            // than that has been given up on, and its byte is not ours.
+            if ((uint32_t)(GetTickCount() - gb_ipc_kept.at) >= (uint32_t)linktimeout) {
+                gb_ipc_kept.kept = false;
+            } else if (GBIpcSpaced(gb_ipc_kept.gap)) {
+                gb_ipc_kept.kept = false;
+                dat = gb_ipc_kept.data;
+                recvd = true;
+                GBIpcPut(kGBFrameReply, gb_ipc_kept.seq, b,
+                    GetTickCount() + (uint32_t)linktimeout);
+            }
+        }
         uint8_t kind, seq, fdata;
-        while (!recvd && GBIpcTake(&kind, &seq, &fdata)) {
+        while (!recvd && !gb_ipc_kept.kept
+               && GBIpcTake(&kind, &seq, &fdata, nullptr, true)) {
             if (kind != kGBFrameRequest)
                 continue;
             dat = fdata;
@@ -7989,6 +8168,8 @@ uint16_t gbLinkUpdateIPC(uint8_t b, int gbSerialOn) //used on external clock
             GBIpcPut(kGBFrameReply, seq, b,
                 GetTickCount() + (uint32_t)linktimeout);
         }
+        if (recvd)
+            GBTransferDone();
         gb_flags.waiting = !recvd;
         if (dat == 0xff)
             gb_flags.first_time = true;
