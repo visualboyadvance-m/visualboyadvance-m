@@ -1,0 +1,47 @@
+# Final Fantasy Tactics Advance: a link battle (ffta-fixtures.md). Player 0
+# (clan Alpha) picks the mission Newbie Hunt at Team Up and player 1
+# (clan Kappa, ffta_battle_p1.script) joins it; in Nubswood the two clans
+# race to defeat the goblins. Each sends Marche and Montblanc, and each
+# unit takes Wait on its first turn; at the start of player 0's next turn
+# (Marche's) both games must hold the same battle: the enemies, and both
+# clans' units, compared between the two GBAs (expectpeer):
+#   emerald_link_runner --mode ipc|socket|buttons --link cable --no-rtc \
+#       --rom <FFTA> --sav0 ffta_p0.sav --sav1 ffta_p1.sav \
+#       --script0 ffta_battle_p0.script --script1 ffta_battle_p1.script \
+#       --dump <dir> --speed 0
+include ffta_link_menu.script
+# Team Up, until the games find each other: "Ah, a new clan! Clan Kappa
+# wants to join you."
+press A 5
+run 120
+dump teamup_wait
+run 300
+waitpeer run
+# The pubmaster's lines to the list of link missions (0x02029620 reads 03
+# while it is open), Pam Le Fey under the cursor (0x02029621), then
+# Newbie Hunt.
+tapmem A 90 1800 0x02029620 03
+tapmem DOWN 30 300 0x02029621 01
+dump pick
+# Its three pages, "Is this the mission you want to go on? Yes", "Let me
+# confirm with Clan Kappa. One moment..." until player 1 accepts, "OK,
+# you're all set", the battle's loading and its two notices, to the
+# roster.
+tapmem A 90 9000 0x02030F8C 02
+include ffta_battle_deploy.script
+# Marche's turn and Montblanc's (in this battle: Alpha's Marche, Kappa's
+# Marche, Alpha's Montblanc, Kappa's Montblanc, with the goblins' turns
+# between).
+include ffta_battle_turn.script
+dump turn1
+include ffta_battle_turn.script
+dump turn2
+# Once both players have had theirs, the next unit to move is this
+# player's Marche (gUnitPoolB's first, at 0x02000080; the turn's unit at
+# 0x02030F9C). Its turn waits for this player, so the two games stop at
+# the same point of the battle however far apart they run.
+waitpeer run
+waitmem 30000 0x02030F9C 80 00 00 02
+run 120
+dump compare
+include ffta_battle_compare_p0.script

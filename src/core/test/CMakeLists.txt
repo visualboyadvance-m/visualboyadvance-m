@@ -1018,6 +1018,13 @@ endif()
 # .internet replay its first 400 transfers (of ~25400) over a link 50 ms
 # each way and over the simulated Internet link: each costs a round trip.
 #
+# With the ROM, link.ffta.battle.{ipc,socket,buttons} play a link battle
+# from the same saves: player 0 picks the mission Newbie Hunt at Team Up,
+# player 1 joins it, each clan's two units take their first turns, and the
+# two games must then hold the same battle, compared between them
+# (ffta_battle_p{0,1}.script). It has no recording: its ~186000 transfers
+# would make one of 2 MB.
+#
 #   TEST_FFTA_ROM     — path to the Final Fantasy Tactics Advance ROM
 #   TEST_FFTA_SCRIPTS — directory with the scripts and saves
 #                       (default: this directory)
@@ -1042,6 +1049,19 @@ if(TARGET emerald_link_runner
                      --dump "${_dump}"
                      --speed 0 --timeout 2000)
         set_tests_properties(link.ffta.trade.${_mode} PROPERTIES
+            LABELS "link;ffta" TIMEOUT 600)
+        set(_dump "${CMAKE_CURRENT_BINARY_DIR}/ffta-battle-${_mode}")
+        file(MAKE_DIRECTORY "${_dump}")
+        add_test(NAME link.ffta.battle.${_mode}
+                 COMMAND emerald_link_runner --mode ${_mode} ${_mode_args} --link cable
+                     --rom "${TEST_FFTA_ROM}" --no-rtc
+                     --sav0 "${_ffta_dir}/ffta_p0.sav"
+                     --sav1 "${_ffta_dir}/ffta_p1.sav"
+                     --script0 "${_ffta_dir}/ffta_battle_p0.script"
+                     --script1 "${_ffta_dir}/ffta_battle_p1.script"
+                     --dump "${_dump}"
+                     --speed 0 --timeout 2000)
+        set_tests_properties(link.ffta.battle.${_mode} PROPERTIES
             LABELS "link;ffta" TIMEOUT 600)
     endforeach()
     message(STATUS "vbam-core test: link.ffta.* enabled")

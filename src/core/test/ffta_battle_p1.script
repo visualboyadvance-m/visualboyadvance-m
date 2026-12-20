@@ -1,0 +1,27 @@
+# Final Fantasy Tactics Advance: a link battle, player 1's side (clan
+# Kappa); see ffta_battle_p0.script.
+include ffta_link_menu.script
+# Team Up, until the games find each other: "Ah, a new clan! You'll be
+# helping Clan Alpha for the first time!"
+press A 5
+run 120
+dump teamup_wait
+run 300
+waitpeer run
+# "I'll put them on your list. Wait for your mission...", the mission
+# player 0 picks when it comes, "Accept these conditions? Yes", "OK,
+# you're all set", the battle's loading and its two notices, to the
+# roster.
+tapmem A 90 9000 0x02030F8C 02
+include ffta_battle_deploy.script
+include ffta_battle_turn.script
+dump turn1
+include ffta_battle_turn.script
+dump turn2
+# Player 0's Marche's turn, as this game holds it: the other clan's units
+# are at 0x0201F174 here, Marche first.
+waitpeer run
+waitmem 30000 0x02030F9C 74 F1 01 02
+run 120
+dump compare
+include ffta_battle_compare_p1.script

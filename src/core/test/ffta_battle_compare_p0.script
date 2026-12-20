@@ -1,0 +1,15 @@
+# Final Fantasy Tactics Advance link battle (ffta-fixtures.md): the two
+# games hold the same battle. Player 0's side; player 1 compares the same
+# things in the same order (ffta_battle_compare_p1.script).
+#
+# The enemies (gUnitPoolA: eight 264-byte unit records), all of them.
+expectpeer enemies 0x02002FC4 2112
+# Each clan's two units: a game keeps its own in gUnitPoolB (0x02000080)
+# and the other player's at 0x0201F174, in the same layout. The records
+# agree but for bytes 0-2 and 0xF9 on, which say whose the unit is: bytes
+# 0x03-0xF8 are compared.
+expectpeer alpha_marche 0x02000083 246
+expectpeer alpha_montblanc 0x0200018B 246
+expectpeer kappa_marche 0x0201F177 246
+expectpeer kappa_montblanc 0x0201F27F 246
+waitpeer run

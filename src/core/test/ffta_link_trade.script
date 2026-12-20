@@ -10,53 +10,7 @@
 # Look at the dumps: trade_wait has the pubmaster looking for a clan (the
 # Access lamp lit), trade_found names the other player's clan.
 #
-# The intro, the title (SAVED GAME is under the cursor), Load, file 1.
-run 1300
-press START 5
-run 120
-press START 5
-run 120
-press A 5
-run 120
-press A 5
-run 120
-press A 5
-run 200
-dump map
-# START menu: Party, Clan, Link, Area List, System
-press START 5
-run 60
-press DOWN 5
-run 15
-press DOWN 5
-run 15
-press A 5
-run 120
-# The pubmaster on linking, ten lines, then Team Up, Trade Items,
-# Trade Units, Leave
-press A 5
-run 60
-press A 5
-run 60
-press A 5
-run 60
-press A 5
-run 60
-press A 5
-run 60
-press A 5
-run 60
-press A 5
-run 60
-press A 5
-run 60
-press A 5
-run 60
-press A 5
-run 60
-press A 5
-run 60
-dump link_menu
+include ffta_link_menu.script
 press DOWN 5
 run 20
 press A 5

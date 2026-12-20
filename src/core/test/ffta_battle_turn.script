@@ -1,0 +1,13 @@
+# Final Fantasy Tactics Advance link battle (ffta-fixtures.md): one of this
+# player's units' turns; included by ffta_battle_p{0,1}.script. Each game
+# opens the command menu (Move, Action, Wait, Status; 0x0200F3B0 reads 04)
+# for its own units only; the other player's game shows the turn as it
+# comes over the link. The unit takes Wait (the cursor at 0x0202DDD9 to 2)
+# and keeps the way it faces. Enemy turns in between can take a while.
+waitmem 30000 0x0200F3B0 04
+run 20
+tapmem DOWN 20 200 0x0202DDD9 02
+press A 5
+run 40
+press A 5
+waitmem 300 !0x0200F3B0 04

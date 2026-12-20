@@ -97,6 +97,12 @@
 //                    over sockets needs once the games talk
 //   include FILE     run FILE's commands here (path relative to this
 //                    script's directory)
+//   expectpeer NAME ADDR N
+//                    fail the run unless the N bytes at ADDR are the peer's
+//                    N bytes of its expectpeer NAME (each player gives its
+//                    own ADDR): both games hold the same data. The bytes are
+//                    taken when the command runs, and the game runs on until
+//                    the peer's arrive
 //   expectsave NAME OFFSET HH...
 //                    as expect, on the battery save in this process: a button
 //                    press client's own, as it sent it or as it came back
@@ -933,10 +939,36 @@ class Barrier {
                 ++syncs_;
             else if (in_[i] == 'P')
                 peer_progress_ = v;
-            else
+            else if (in_[i] == 'D') {
+                // v bytes follow.
+                if (in_.size() - (i + 5) < v)
+                    break;
+                blobs_.emplace_back(in_.begin() + i + 5, in_.begin() + i + 5 + v);
+                i += v;
+            } else
                 die("barrier: bad message 0x%02x", in_[i]);
         }
         in_.erase(in_.begin(), in_.begin() + i);
+    }
+
+    // Some bytes for the peer, which it takes with take_blob().
+    void send_blob(const std::vector<uint8_t>& data) {
+        send('D', (uint32_t)data.size());
+        if (!data.empty() && !write_all(data.data(), data.size()))
+            die("barrier peer vanished");
+    }
+
+    // The peer's next send_blob(), if it has come.
+    bool take_blob(std::vector<uint8_t>* out) {
+        poll();
+        if (blobs_.empty()) {
+            if (closed_)
+                die("barrier peer vanished");
+            return false;
+        }
+        *out = std::move(blobs_.front());
+        blobs_.pop_front();
+        return true;
     }
 
     // The peer's last reported progress ('P'); dies if the peer is gone
@@ -1072,6 +1104,7 @@ class Barrier {
     long syncs_ = 0;
     uint32_t peer_progress_ = 0;
     std::vector<uint8_t> in_;
+    std::deque<std::vector<uint8_t>> blobs_;
 };
 
 // ---- Main --------------------------------------------------------------------
@@ -1763,6 +1796,66 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             }
             fprintf(stderr, "[P%d f%06ld] expect %s ok: %s\n", g_player, g_frame,
                 name, got.c_str());
+        } else if (!strcmp(cmd, "expectpeer")) {
+            // expectpeer NAME ADDR N -- the N bytes at ADDR must be the
+            // peer's N bytes of its expectpeer NAME: the two games hold the
+            // same thing (the same battle, seen from both sides). Each side
+            // gives its own ADDR, so a game that keeps the other player's
+            // data elsewhere can be compared with the peer's own. The bytes
+            // are taken when the command runs; the game then runs on until
+            // the peer's arrive, as a parked game would starve the peer's.
+            char name[64];
+            unsigned long addr = 0;
+            if (sscanf(p, "%*s %63s %lx %ld", name, &addr, &n) != 3 || n < 1
+                || n > 4096 || !gba_ram_ptr((uint32_t)addr, (int)n))
+                die("usage: expectpeer NAME ADDR N (EWRAM/IWRAM, N <= 4096)");
+            const uint8_t* m = gba_ram_ptr((uint32_t)addr, (int)n);
+            std::vector<uint8_t> mine(name, name + strlen(name) + 1);
+            mine.insert(mine.end(), m, m + n);
+            b.send_blob(mine);
+            std::vector<uint8_t> theirs;
+            g_fps.ExcludeBegin();
+            while (!b.take_blob(&theirs))
+                run_frames(1);
+            g_fps.ExcludeEnd();
+            const size_t name_len = strlen(name) + 1;
+            if (theirs.size() < name_len || memcmp(theirs.data(), name, name_len))
+                die("expectpeer %s: the peer compared something else (%s)", name,
+                    theirs.empty() ? "" : (const char*)theirs.data());
+            std::string diff;
+            if (theirs.size() != mine.size()) {
+                diff = "the peer compared " + std::to_string(theirs.size() - name_len)
+                    + " bytes, this side " + std::to_string(n);
+            } else {
+                long first = -1, count = 0;
+                for (long i = 0; i < n; ++i)
+                    if (mine[name_len + i] != theirs[name_len + i]) {
+                        if (first < 0)
+                            first = i;
+                        ++count;
+                    }
+                if (count) {
+                    char buf[160];
+                    snprintf(buf, sizeof(buf),
+                        "%ld of %ld bytes differ, first at +0x%lx: %02x here, "
+                        "%02x on the peer", count, n, first,
+                        mine[name_len + first], theirs[name_len + first]);
+                    diff = buf;
+                }
+            }
+            if (!diff.empty()) {
+                char out[512];
+                snprintf(out, sizeof(out), "%s/p%d_%06ld_expectpeer_%s.png", a.dump,
+                    g_player, g_frame, name);
+                dump_png(out);
+                if (!interactive)
+                    die("expectpeer %s failed at %08lx: %s", name, addr, diff.c_str());
+                printf("@fail expectpeer %s: %s\n", name, diff.c_str());
+                fflush(stdout);
+                continue;
+            }
+            fprintf(stderr, "[P%d f%06ld] expectpeer %s ok: %ld bytes\n", g_player,
+                g_frame, name, n);
         } else if (!strcmp(cmd, "expectsave")) {
             // expectsave NAME OFFSET HH HH ... -- as expect, on the battery
             // save in this process: for a button press client, its own, as

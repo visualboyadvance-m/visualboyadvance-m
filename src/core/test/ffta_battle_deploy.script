@@ -1,0 +1,26 @@
+# Final Fantasy Tactics Advance link battle (ffta-fixtures.md): the unit
+# roster before the battle, the same for both players; included by
+# ffta_battle_p{0,1}.script. The roster is open (0x02030F8C reads 02; 05
+# while a unit is being placed) with Marche under the cursor and two units
+# to send: Marche, then Montblanc (RIGHT), each picked (A), put on the
+# tile the cursor starts on (A) and left facing the way it faces (A).
+dump roster
+press A 5
+run 40
+press A 5
+run 40
+press A 5
+waitmem 300 0x02030F8C 02
+press RIGHT 5
+run 40
+press A 5
+run 40
+press A 5
+run 40
+press A 5
+waitmem 300 0x02030F8C 02
+dump deployed
+# "Begin battle? Yes"
+press START 5
+run 60
+press A 5

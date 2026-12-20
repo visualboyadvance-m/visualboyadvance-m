@@ -113,6 +113,10 @@ with the runner (memory dumps before and after an input).
 | 0x0202DDD9 | the command menu's cursor (0 Move, 1 Action, 2 Wait, 3 Status) | runner |
 | 0x030034B0 | random number state (`NextRandom15`, `SeedRandom`, `src/engine/math/08002804.c`) | decomp |
 | 0x02002C16 / 0x02002C18 | world map cursor (or the symbol being placed) x / y | runner |
+| 0x02029620 | 03 while the pub's list of link missions is open | runner |
+| 0x02029621 | that list's cursor | runner |
+| 0x02030F8C | before a battle: 00 its notices, 02 the unit roster, 05 a unit being placed | runner |
+| 0x0201F174 | in a link battle, the other player's units, same layout as `gUnitPoolB` | runner |
 
 Letters in the names are two bytes, 0x80 and a code: A-Z are 0xB0-0xC9,
 a-z 0xCA-0xE3.
@@ -130,8 +134,9 @@ explains linking (and that the game is saved when it links) and offers:
 - **Trade Units**: a generic clanner for one of the other player's;
 - **Leave**.
 
-`ffta_link_trade.script` loads file 1 on both GBAs and has each choose
-Link and Trade Items:
+`ffta_link_menu.script` loads file 1 on both GBAs and has each choose
+Link, to the pub's link menu; `ffta_link_trade.script` goes on to Trade
+Items:
 
     emerald_link_runner --mode ipc|socket --link cable --no-rtc \
         --rom <FFTA> --sav0 ffta_p0.sav --sav1 ffta_p1.sav \
@@ -181,3 +186,42 @@ The ctest entries `link.ffta.trade.{ipc,socket}` play it when
 the IPC run above; about 25400 transfers); `.socket.latency` and
 `.socket.internet` replay its first 400 over a link 50 ms each way and
 the simulated Internet link.
+
+## The battle
+
+`ffta_battle_p{0,1}.script` take Team Up instead, from the same saves:
+
+    emerald_link_runner --mode ipc|socket|buttons --link cable --no-rtc \
+        --rom <FFTA> --sav0 ffta_p0.sav --sav1 ffta_p1.sav \
+        --script0 ffta_battle_p0.script --script1 ffta_battle_p1.script \
+        --dump <dir> --speed 0
+
+Once the games have found each other, player 0's pubmaster offers the
+link missions this far into the game, Pam Le Fey and Newbie Hunt, and
+player 0 picks Newbie Hunt (rank 3, Nubswood: "Defeat all enemies to win.
+Compete with your support clan to see who can defeat the most enemies!").
+Player 1 is told it will help clan Alpha, waits for the mission, and
+accepts it ("Accept these conditions? Yes"); the two games then load the
+same battle: eight monsters, goblins most of them, against both clans.
+
+Each player sends two units from the roster, Marche and Montblanc, onto
+the tiles its cursor starts on (`ffta_battle_deploy.script`), and starts
+the battle. A game opens a unit's command menu only for its own units;
+the other player's turns, and the goblins', arrive over the link. Each of
+the four units takes Wait on its first turn (`ffta_battle_turn.script`):
+nothing in the scripts depends on what the goblins do, or on how long the
+link takes, only on the game's state. In this battle the turns go Alpha's
+Marche, Kappa's Marche, Alpha's Montblanc, Kappa's Montblanc, the goblins'
+in between; the next unit to move is Alpha's Marche again, and that turn
+waits for player 0, so both games stop at the same point of the battle
+however far apart they run. There the two compare what they hold
+(`ffta_battle_compare_p{0,1}.script`, the runner's `expectpeer`): every
+byte of the enemies' records (`gUnitPoolA`), and each clan's two units.
+A game keeps its own clan's units in `gUnitPoolB` and the other player's
+at 0x0201F174, in the same layout; the records agree but for bytes 0-2
+and 0xF9 on, which say whose the unit is, so bytes 0x03-0xF8 are
+compared.
+
+The ctest entries `link.ffta.battle.{ipc,socket,buttons}` play it when
+`TEST_FFTA_ROM` is set, about 17000 frames a player. The battle has no
+recording: its ~186000 transfers would make one of 2 MB.
