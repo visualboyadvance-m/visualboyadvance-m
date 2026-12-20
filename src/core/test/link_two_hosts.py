@@ -148,16 +148,21 @@ def peer_command(cmd, cwd, env, windows, timeout):
         return ("%sSet-Location %s; & %s; exit $LASTEXITCODE"
                 % (sets, ps_quote(cwd), " ".join(ps_quote(a) for a in cmd)))
     envs = " ".join(shlex.quote(e) for e in env)
-    run = "%s timeout -k 10 %d %s" % (
-        ("env " + envs) if envs else "", int(timeout),
+    # macOS has no timeout(1): perl's alarm there (SIGALRM ends the runner).
+    # Both exec, so the background job's pid is the runner's.
+    limit = ("t() { if command -v timeout >/dev/null 2>&1; then "
+             "exec timeout -k 10 \"$@\"; else "
+             "exec perl -e 'alarm shift; exec @ARGV or die' \"$@\"; fi; }; ")
+    run = "t %d %s%s" % (
+        int(timeout), ("env " + envs + " ") if envs else "",
         " ".join(shlex.quote(a) for a in cmd))
     # Without a terminal, ssh going away does not stop the program: it
     # waited for a peer that never came, on the port the next run wanted.
     # Its standard input is ssh's, which closes then (on fd 3: a
     # background job's own standard input is /dev/null).
-    return ("cd %s && exec 3<&0 && { %s </dev/null & p=$!; "
+    return ("%scd %s && exec 3<&0 && { %s </dev/null & p=$!; "
             "{ cat <&3 >/dev/null; kill $p 2>/dev/null; } >/dev/null 2>&1 & "
-            "wait $p; rc=$?; exit $rc; }" % (shlex.quote(cwd), run))
+            "wait $p; rc=$?; exit $rc; }" % (limit, shlex.quote(cwd), run))
 
 
 def run_test(t, args, paths, port, log_dir):
