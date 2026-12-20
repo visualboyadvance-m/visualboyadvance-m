@@ -160,6 +160,33 @@ foreach(_rom ppu/intr_2_mode0_timing_sprites ppu/lcdon_timing-GS
         LABELS "savestate" TIMEOUT 300)
 endforeach()
 
+# audio_dump: frame_dump's counterpart for sound. Runs a ROM with no GUI and
+# writes the sound the core gives its sound driver to a WAV file, with its
+# levels and a hash, and compares it with one written before (--compare),
+# for listening to the cores' sound or comparing two builds'.
+# gba.audio.dump and gb.audio.dump check that every frame gives its samples.
+add_executable(audio_dump audio_dump.cpp)
+target_link_libraries(audio_dump PRIVATE vbam-core)
+if(APPLE)
+    if(NOT LIBICONV_LIB)
+        find_library(LIBICONV_LIB NAMES libiconv iconv)
+    endif()
+    target_link_libraries(audio_dump PRIVATE
+        "-framework CoreFoundation" ${LIBICONV_LIB})
+endif()
+set(_audio_dump audio_dump)
+if(MINGW AND MINGW_TEST_WRAPPER)
+    set(_audio_dump "${MINGW_TEST_WRAPPER}" $<TARGET_FILE:audio_dump>)
+endif()
+add_test(NAME gba.audio.dump
+         COMMAND ${_audio_dump} "${CMAKE_CURRENT_SOURCE_DIR}/suite.gba"
+             --frames 120 --input-seed 3 --out - --expect-samples)
+add_test(NAME gb.audio.dump
+         COMMAND ${_audio_dump}
+             "${CMAKE_CURRENT_SOURCE_DIR}/mooneye/acceptance/timer/tima_reload.gb"
+             --frames 120 --rate 48000 --out - --expect-samples)
+set_tests_properties(gba.audio.dump gb.audio.dump PROPERTIES TIMEOUT 120)
+
 # emulator_threads_test: two GBA and two Game Boy emulators run one after the
 # other, then all at once in threads of their own; every frame's picture and
 # the final states must match, so nothing an emulator uses is shared.

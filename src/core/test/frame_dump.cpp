@@ -38,93 +38,14 @@
 
 #include <zlib.h>
 
-#include "core/base/file_util.h"
-#include "core/base/sizes.h"
-#include "core/base/system.h"
-#include "core/base/sound_driver.h"
-#include "core/gb/gb.h"
-#include "core/gb/gbGlobals.h"
-#include "core/gb/gbSound.h"
-#include "core/gba/gba.h"
-#include "core/gba/gbaGlobals.h"
-#include "core/gba/gbaEeprom.h"
-#include "core/gba/gbaFlash.h"
-#include "core/gba/gbaSound.h"
 #include "components/filters_agb/filters_agb.h"
+#include "headless_emu.h"
 
-GB& CurrentGB();
-GBA& CurrentGBA();
-
-static uint32_t g_joy_mask = 0;
-struct CoreOptions coreOptions;
-
-uint8_t  systemColorMap8[0x10000];
-uint16_t systemColorMap16[0x10000];
-uint32_t systemColorMap32[0x10000];
-int systemRedShift = 0;
-int systemGreenShift = 0;
-int systemBlueShift = 0;
-int systemColorDepth = 32;
-int systemVerbose = 0;
-int systemFrameSkip = 0;
-int systemSpeed = 0;
-int emulating = 0;
-uint16_t systemGbPalette[24];
-
-namespace {
-class TestHost : public EmulatorHost {
-public:
-    uint32_t ReadJoypad(int) override;
-    std::unique_ptr<SoundDriver> SoundInit() override;
-    void Frame() override;
-};
-}  // namespace
-
-uint32_t TestHost::ReadJoypad(int) { return g_joy_mask; }
-namespace {
-class NullSoundDriver : public SoundDriver {
-  public:
-    bool init(long) override { return true; }
-    void pause() override {}
-    void reset() override {}
-    void resume() override {}
-    void write(uint16_t*, int) override {}
-    void setThrottle(unsigned short) override {}
-};
-}
-std::unique_ptr<SoundDriver> TestHost::SoundInit() {
-    soundShutdown();
-    return std::make_unique<NullSoundDriver>();
-}
-static int g_frames_done = 0;
-void TestHost::Frame() { ++g_frames_done; }
-
-namespace {
-TestHost g_host_instance;
-const bool g_host_registered = (SetEmulatorHost(&g_host_instance), true);
-}  // namespace
-
-GB& CurrentGB()
-{
-    static GB* gb = new GB(&g_host_instance);
-    return *gb;
-}
-
-GBA& CurrentGBA()
-{
-    static GBA* gba = new GBA(&g_host_instance);
-    return *gba;
-}
-
-
-// One frame of cycles per core, as the frontends count them.
-static constexpr int kGbaTicksPerFrame = 280896;
-static constexpr int kGbTicksPerFrame = 70000;
+using headless::g_is_gb;
 
 // Screen size of the ROM being run; set in main() from its type.
 static int kW = 240, kH = 160;
 static size_t kFrameBytes = 4 * 240 * 160;
-static bool g_is_gb = false;
 
 // g_pix is allocated one column and two rows larger than the screen (241x162
 // for the GBA in gba.cpp, 161x146 for the Game Boy with no border): the
@@ -150,37 +71,11 @@ static void copy_framebuffer(uint8_t* dst) {
     }
 }
 
-// Run the loaded ROM for one frame. The GBA core takes a frame's worth of
-// ticks per call; the Game Boy core stops early at a frame boundary, so it is
-// called until the core reports one through systemFrame(), with a cap in case
-// the LCD is off.
 static int g_input_seed = 0;
 static int g_frame_no = 0;
 
-// --state-check's buttons for frame g_frame_no: a few frames of one key held
-// at a time, chosen by a hash of the frame number, sometimes nothing.
-static uint32_t pattern_keys(int frame) {
-    if (g_input_seed < 0)
-        return 0;
-    uint32_t x = (uint32_t)(frame / 6) * 2654435761u + (uint32_t)g_input_seed * 40503u;
-    x ^= x >> 15;
-    x *= 2246822519u;
-    x ^= x >> 13;
-    // A, B, RIGHT, LEFT, UP, DOWN; START and SELECT rarely.
-    static const uint32_t keys[] = { 1, 2, 16, 32, 64, 128, 0, 0, 1, 16, 128, 64 };
-    const uint32_t k = keys[x % 12];
-    return (x >> 8) % 97 == 0 ? 8 : k;
-}
-
 static void emulate_frame() {
-    g_joy_mask = pattern_keys(g_frame_no++);
-    if (!g_is_gb) {
-        CurrentGBA().emuMain(kGbaTicksPerFrame);
-        return;
-    }
-    const int before = g_frames_done;
-    for (int i = 0; i < 4 && g_frames_done == before; ++i)
-        CurrentGB().emuMain(kGbTicksPerFrame);
+    headless::RunFrame(headless::PatternKeys(g_frame_no++, g_input_seed));
 }
 
 // ---- PNG output (1:1, so a dump can be compared pixel for pixel) -----------
@@ -265,7 +160,7 @@ static void usage() {
 static std::vector<char> write_state() {
     std::vector<char> buf(4 * 1024 * 1024);
     long size = 0;
-    Emulator& sys = g_is_gb ? static_cast<Emulator&>(CurrentGB()) : CurrentGBA();
+    Emulator& sys = headless::Current();
     if (!sys.emuWriteMemState(buf.data(), (int)buf.size(), size)) {
         fprintf(stderr, "frame_dump: cannot write a state\n");
         exit(2);
@@ -292,7 +187,7 @@ static std::vector<char> write_state() {
 }
 
 static void read_state(std::vector<char>& packed) {
-    Emulator& sys = g_is_gb ? static_cast<Emulator&>(CurrentGB()) : CurrentGBA();
+    Emulator& sys = headless::Current();
     if (!sys.emuReadMemState(packed.data(), (int)packed.size())) {
         fprintf(stderr, "frame_dump: cannot read a state back\n");
         exit(2);
@@ -300,11 +195,7 @@ static void read_state(std::vector<char>& packed) {
 }
 
 static uint64_t hash_bytes(const void* p, size_t n) {
-    uint64_t h = 1469598103934665603ull;
-    const uint8_t* b = (const uint8_t*)p;
-    for (size_t i = 0; i < n; ++i)
-        h = (h ^ b[i]) * 1099511628211ull;
-    return h;
+    return headless::HashBytes(p, n);
 }
 
 static int run_state_check(int frames, int k) {
@@ -317,7 +208,7 @@ static int run_state_check(int frames, int k) {
     while (checked < frames) {
         std::vector<char> saved(4 * 1024 * 1024);
         long size = 0;
-        Emulator& sys = g_is_gb ? static_cast<Emulator&>(CurrentGB()) : CurrentGBA();
+        Emulator& sys = headless::Current();
         if (!sys.emuWriteMemState(saved.data(), (int)saved.size(), size)) {
             fprintf(stderr, "frame_dump: cannot write a state\n");
             return 2;
@@ -447,91 +338,21 @@ int main(int argc, char** argv) {
         }
     }
     if (!rom_path) { usage(); return 2; }
-    const IMAGE_TYPE rom_type = utilFindType(rom_path);
-    if (rom_type == IMAGE_GB) {
-        g_is_gb = true;
-        kW = (int)kGBWidth;
-        kH = (int)kGBHeight;
-    } else if (rom_type != IMAGE_GBA) {
-        fprintf(stderr, "frame_dump: %s is neither a GBA nor a Game Boy image\n",
-                rom_path);
-        return 2;
-    }
-    kFrameBytes = (size_t)4 * kW * kH;
-    kPixStride = kW + 1;
     if (frames <= 0 || skip < 0) {
         fprintf(stderr, "frame_dump: --frames must be positive, --skip non-negative\n");
         return 2;
     }
-
-    if (g_is_gb) {
-        // What the SDL port does for a Game Boy ROM, minus the boot ROM and
-        // the per-game overrides: load, pick the hardware from the header,
-        // init the CPU, reset. gbBorderOn stays false, so the picture is the
-        // plain 160x144 screen.
-        gbBorderOn = false;
-        // The default DMG greyscale palette, white to black in BGR555, for
-        // all three palette slots; a colour game ignores it.
-        systemGbPalette[0] = 0x7FFF;
-        systemGbPalette[1] = 0x56B5;
-        systemGbPalette[2] = 0x294A;
-        systemGbPalette[3] = 0x0000;
-        for (int i = 4; i < 24; ++i)
-            systemGbPalette[i] = systemGbPalette[i & 3];
-        if (!CurrentGB().gbLoadRom(rom_path)) {
-            fprintf(stderr, "frame_dump: gbLoadRom failed\n");
-            return 2;
-        }
-        CurrentGB().gbGetHardwareType();
-        CurrentGB().gbCPUInit(nullptr, false);
-        soundInit();
-        CurrentGB().gbReset();
-        emulating = 1;
-        fprintf(stderr, "frame_dump: Game Boy ROM, hardware type %d\n", CurrentGB().gbHardware);
-    } else {
-        FILE* rf = fopen(rom_path, "rb");
-        if (!rf) { fprintf(stderr, "frame_dump: cannot open %s\n", rom_path); return 2; }
-        fseek(rf, 0, SEEK_END);
-        const long rom_bytes = ftell(rf);
-        fseek(rf, 0, SEEK_SET);
-        std::vector<uint8_t> rom_buf((size_t)rom_bytes);
-        if (fread(rom_buf.data(), 1, (size_t)rom_bytes, rf) != (size_t)rom_bytes) {
-            fprintf(stderr, "frame_dump: short read on %s\n", rom_path);
-            fclose(rf);
-            return 2;
-        }
-        fclose(rf);
-
-        coreOptions.skipBios = skip_bios != 0;
-        if (!CurrentGBA().CPULoadRomData((const char*)rom_buf.data(), (int)rom_bytes)) {
-            fprintf(stderr, "frame_dump: CPULoadRomData failed\n");
-            return 2;
-        }
-
-        // CPULoadRomData() does not resolve the save type, the frontends do, and a
-        // game whose mapper is left unmapped hangs on a white screen. Follow what
-        // the wxWidgets panel does after loading a ROM: for auto, scan the image
-        // for the mapper's ID string, and give EEPROM a size up front so an
-        // uninitialised battery cannot freeze a DMA. CPUReset() then applies
-        // coreOptions.saveType, and CPUInit() decides coreOptions.useBios from
-        // whether the BIOS file loaded.
-        if (save_type == GBA_SAVE_AUTO) {
-            CurrentGBA().flashDetectSaveType((int)rom_bytes);
-            fprintf(stderr, "frame_dump: detected save type %d\n", coreOptions.saveType);
-        } else {
-            coreOptions.saveType = save_type;
-            CurrentGBA().flashSetSize(0x10000);
-        }
-        if (coreOptions.saveType == GBA_SAVE_EEPROM)
-            CurrentGBA().eepromSetSize(SIZE_EEPROM_512);
-
-        CurrentGBA().CPUInit(bios_path, bios_path[0] != '\0');
-        if (bios_path[0] && !coreOptions.useBios)
-            fprintf(stderr, "frame_dump: BIOS %s not loaded, using HLE\n", bios_path);
-        soundInit();
-        CurrentGBA().CPUReset();
-        emulating = 1;
-    }
+    headless::LoadOptions load;
+    load.bios = bios_path;
+    load.skip_bios = skip_bios != 0;
+    load.save_type = save_type;
+    load.program = "frame_dump";
+    if (!headless::LoadRom(rom_path, load))
+        return 2;
+    kW = headless::g_width;
+    kH = headless::g_height;
+    kFrameBytes = (size_t)4 * kW * kH;
+    kPixStride = kW + 1;
 
     // The same 32-bit pixel layout the wxWidgets panel asks the core for, so a
     // dump holds the bytes a renderer would be handed.
