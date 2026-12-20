@@ -1829,6 +1829,10 @@ bool sock_hold_released = false;
 // they are the master's keepalive (below); any one at all means the master
 // sends them.
 unsigned sock_master_gp_frames = 0;
+// Socket slave: the master's keepalives since its last transfer start,
+// each kSockKeepaliveTicks of its time; the ahead hold lets this side run
+// as far past the cap.
+int sock_master_keepalives = 0;
 // Socket slave, against a master that never sent a keepalive (an older
 // build): wall time without a word before the hold lets go anyway.
 static constexpr int kSockHoldDryMs = 1000;
@@ -3316,6 +3320,7 @@ void ResetSocketSession()
     sock_hold_released = false;
     sock_slave_lead = 0;
     sock_master_gp_frames = 0;
+    sock_master_keepalives = 0;
     sock_master_quiet_ticks = 0;
     sock_master_streamed = false;
     rfu_client.transferring = false;
@@ -3941,13 +3946,20 @@ void UpdateCableSocket(int ticks)
                 // Cable Club room waits on its partner without transfers),
                 // and holding the slave then deadlocks both. The master's
                 // keepalive tells the two apart: it comes only from a
-                // master that is running without transfers, and the hold
-                // then lets go until the master's next transfer; a master
-                // that sends nothing at all is stalled, and the slave
-                // stays frozen with it. Against a master too old to send
-                // keepalives the hold lets go after kSockHoldDryMs of
-                // silence instead, as it cannot tell.
-                if (linktime + sock_slave_lead > kMaxLinkClockAheadTicks
+                // master that is running without transfers, every
+                // kSockKeepaliveTicks of its time, and each lets this side
+                // run as far; a master that sends nothing at all is
+                // stalled, and the slave stays frozen with it. (Each used
+                // to let it go until the master's next transfer: over a
+                // real round trip, where the master waits out every
+                // transfer and the slave does not, the slave's game ran
+                // many frames to each of the master's between them, and
+                // Final Fantasy Tactics Advance's Team Up gave up on the
+                // master.) Against a master too old to send keepalives the
+                // hold lets go after kSockHoldDryMs of silence instead, as
+                // it cannot tell.
+                if ((int64_t)linktime + sock_slave_lead > kMaxLinkClockAheadTicks
+                        + (int64_t)sock_master_keepalives * kSockKeepaliveTicks
                     && sock_session_live && !sock_hold_released
                     && (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 0x4000)) {
                     int dry = 0;
@@ -3973,10 +3985,8 @@ void UpdateCableSocket(int ticks)
                             dry = 0;
                             quiet.restart();
                             if (!lc.transferring
-                                && sock_master_gp_frames != gp_before) {
-                                sock_hold_released = true; // keepalive
-                                break;
-                            }
+                                && sock_master_gp_frames != gp_before)
+                                break; // a keepalive: run its time
                         } else if (sock_master_gp_frames == 0
                                    && quiet.getElapsedTime().asMilliseconds()
                                        >= kSockHoldDryMs) {
@@ -8277,6 +8287,8 @@ void Link::CableClient::CheckConn(int budget_ms)
         // GP mode it is the master's keepalive (see kSockKeepaliveTicks).
         L->gp_peer_rcnt[0] = READ16LE(&uint16_tinbuffer[1]);
         ++L->sock_master_gp_frames;
+        if (L->sock_master_keepalives < INT_MAX)
+            ++L->sock_master_keepalives;
         return;
     }
     if ((READ16LE(&L->LinkIoMem()[COMM_RCNT]) >> 14) == 2) {
@@ -8285,6 +8297,7 @@ void Link::CableClient::CheckConn(int budget_ms)
     }
     transferring = true;
     L->sock_hold_released = false;
+    L->sock_master_keepalives = 0;
     // The master's emulated time since its previous transfer completed
     // (CableServer::Send). This used to be zeroed here, so a 2-player
     // slave -- which only ever learns of a start through this poll -- had

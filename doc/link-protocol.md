@@ -408,9 +408,11 @@ pins, so it has no other effect.
 How a client uses it is a timing policy: a client that is more than 3
 frames (`kMaxLinkClockAheadTicks`) ahead of the master's transfers, with
 its game's serial interrupt enabled, stops emulating until the master's
-next start. A keepalive releases it until then; silence keeps it held,
-as the master is not running. Against a master that has never sent a
-keepalive it lets go after 1 second of silence (`kSockHoldDryMs`).
+next start. Each keepalive since that start lets it run 4 frames more,
+the time the master ran, so the client keeps to the master's time
+whatever the round trip; silence keeps it held, as the master is not
+running. Against a master that has never sent a keepalive it lets go
+after 1 second of silence (`kSockHoldDryMs`).
 
 ## General-Purpose mode
 
