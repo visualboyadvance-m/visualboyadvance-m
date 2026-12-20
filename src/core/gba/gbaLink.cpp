@@ -2472,9 +2472,16 @@ void CheckLinkConnection()
         ProcessDeferredLinkClose();
         return;
     }
-    if (LinkButtonsClientActive()) {
-        if (!LinkButtonsClientPoll())
-            CloseLink();
+    // A button press client that lost the server reconnects as the link
+    // mode's clients do (BeginLinkReconnect()), showing the last picture
+    // meanwhile, until the link is closed or another game is loaded.
+    if (LinkButtonsClientActive() && !IsLinkReconnecting()) {
+        if (!LinkButtonsClientPoll()) {
+            if (LinkButtonsClientReconnects() && linkDriver && LinkModeReconnects(linkDriver->mode))
+                BeginLinkReconnect();
+            else
+                CloseLink();
+        }
         return;
     }
     if (LinkButtonsServerEnabled() && GetLinkMode() != LINK_DISCONNECTED
@@ -4430,6 +4437,9 @@ bool AnyLinkStreamSuspended()
 
 bool IsLinkResuming()
 {
+    // A button press server whose player is gone: both games wait for it.
+    if (!buttons_host && LinkButtonsServerEnabled() && LinkButtonsServerWaiting())
+        return true;
     return AnyLinkStreamSuspended();
 }
 

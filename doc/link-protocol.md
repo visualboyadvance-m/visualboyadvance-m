@@ -674,17 +674,18 @@ and gives its sound, at the client's rate (`Emulator::emuSampleRate`), to
 the thread rather than to the sound driver.
 
 Player 2 loads the other player's game, listens on the link port, and
-asks the router to forward it as the server would. It takes one
+asks the router to forward it as the server would. It takes a
 connection, through the handshake below, which brings the battery save;
 then it joins the same-machine link as player 2 and starts the game. It
 keeps no save of its own.
 
 `ConnectLinkUpdate()` waits for the player to be in: it says the port
 player 2 listens on until then, and fails if player 2 could not start.
-`CheckLinkConnection()` closes the link when the session is over.
-`CloseLink()` closes player 1's same-machine link, then ends the
-session: player 2 sends the player the save, if the game wrote it and
-it has not been sent since, says goodbye, and its thread ends.
+From then on the link stays up until the server closes it, whatever the
+player does (see "Lost connections"). `CloseLink()` closes player 1's
+same-machine link, then ends the session: player 2 sends the player the
+save, if the game wrote it and it has not been sent since, says
+goodbye, and its thread ends.
 
 ### Handshake
 
@@ -698,6 +699,7 @@ its players 1. The hello has more fields:
 | lockstep | uint8  | 1: run a frame only when the client asks (tests), else 0  |
 | game     | string | the game loaded on the client (below); empty: none        |
 | save     | save   | that game's battery save (below)                          |
+| resume   | uint64 | the session the client comes back to; 0: a new player     |
 
 `game` is `GBA ` and the 16 bytes of the ROM at 0xa0 (title and code),
 or `GB ` and the 16 bytes at 0x134 (title). The server waits up to 10 s
@@ -710,6 +712,10 @@ has four more:
 | width    | uint16 | the screen's width: 240, or 160                          |
 | height   | uint16 | the screen's height: 160, or 144                         |
 | save     | uint8  | 0 no save was sent, 1 the game starts from it, 2 the server runs another game than the client's, or the save does not fit it: the game starts without one |
+| session  | uint64 | the session's id, which the client gives as `resume` to come back to it |
+
+A client coming back to its session gets the session's `save` again,
+and the save as the game has it now (see "The battery save").
 
 The ready packet's resumable field is false: a button press connection
 does not resume.
@@ -723,7 +729,8 @@ written it, and then left it alone for 30 frames, the server sends it
 back, and the client puts it in its own game's cartridge and battery
 file. The server also sends it when the session ends, if a write has not
 been sent yet; a client that leaves waits up to 3 s for that. If the
-connection is lost, what the game wrote since the last one sent is lost.
+connection is lost, the server sends it again, as the game has it then,
+when the client comes back.
 
 Once the link is closed, the client restarts its game if a save came
 back: the game's memory is from before the session, and saving from it
@@ -795,6 +802,44 @@ connection, rather than fall further behind.
 The client keeps at most two frames waiting: the oldest ones' pictures
 are dropped and their sound played. When no frame has come it waits
 for one up to 12 ms, then shows the last picture again.
+
+### Lost connections
+
+A lost connection does not end a button press session; only the
+server's or the client's user does, by closing the link (or quitting,
+or loading another game).
+
+The client takes the connection for lost when a send or receive on it
+fails, when it reads the end of it or a goodbye, or, without lockstep,
+when nothing has come from the server for 5 s: the server sends a
+frame every frame. It then reconnects as a "link" mode client does
+("Starting over", below: paced by 500 ms, for as long as it takes),
+with its game not running and the last picture on the screen (so all
+three emulators wait), and says the session's id in its hello. A client that loads another game sends a
+quit and closes the link instead.
+
+The server keeps listening on the link port for the whole session.
+While no one is connected both games are paused: the server's frontend
+runs no frames, as while a "link" mode session resumes
+(`IsLinkResuming()` is true; it says "The other player is gone; the
+game is paused until a player connects..."), and player 2's thread runs
+none once the server's game has stopped. Until then, player 2's game
+runs on with no buttons held: the server's game may be in the middle of
+a frame that waits on it over the same-machine link.
+A newcomer goes through the handshake; then
+
+- if its hello's `resume` is the session's id, it is the player coming
+  back: its connection takes the place of the old one, whether or not
+  the server had noticed the old one go, and both games go on from
+  where they were;
+- if no one is connected, it is a new player, with a new session id:
+  the game restarts (as from the reset button) with the new player's
+  save, or with a blank one if the save is not for this game;
+- otherwise its connection is closed: a session has one player.
+
+A quit from the player ends the player's part in the session (the save
+and a goodbye go back, as when the server closes the link): the next
+connection is a new player.
 
 ## Reconnect and resume
 
@@ -911,4 +956,7 @@ The versions so far:
   and the ready packet says whether the connection is resumable.
 - Version 3: in button press mode the client's hello brings player 2's
   game and battery save, the ready packet says what became of it, and
-  the save message sends it back.
+  the save message sends it back. Later builds add the hello's `resume`
+  and the ready packet's `session` at their ends, which builds without
+  them do not read: with either end lacking them, a client that comes
+  back is a new player.

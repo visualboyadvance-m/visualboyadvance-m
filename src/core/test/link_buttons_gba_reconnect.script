@@ -1,0 +1,11 @@
+# Button press mode, player 1: the connection drops in the middle of the
+# session and the client comes back to it (link.buttons.gba.reconnect).
+# Both games waited meanwhile, and go on where they were: the battery save
+# still comes back (see link_buttons_gba_save.script).
+expectsave sent 0 56 42 41 4d 53 41 56 45
+expect arrived 0x0e000000 56 42 41 4d 53 41 56 45
+run 20
+dropconn
+run 300
+expect written 0x0e000000 47 61 6d 65 20 42 6f 79
+expectsave back 0 47 61 6d 65 20 42 6f 79

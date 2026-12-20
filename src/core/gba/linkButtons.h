@@ -39,6 +39,11 @@ struct LinkButtonsHostConfig {
 // link mode with nullptr (the default). Takes effect at the next InitLink.
 void SetLinkButtonsHost(const LinkButtonsHostConfig* config);
 
+// A server's link stays up until it is closed: a player who leaves or loses
+// the connection can come back, or another can take its place; both games
+// are paused meanwhile (IsLinkResuming()). True while one is connected.
+bool LinkButtonsServerPlayerConnected();
+
 // The client's side: true while connected to a button press server. The
 // game the frontend has loaded does not run then; the cores' emuMain hands
 // each frame to LinkButtonsClientFrame instead, which draws the server's into
@@ -46,6 +51,10 @@ void SetLinkButtonsHost(const LinkButtonsHostConfig* config);
 bool LinkButtonsClientActive();
 void LinkButtonsClientFrame(Emulator& emu, bool gb);
 
+// A client that loses the connection reconnects, paced, until the link is
+// closed (or another game is loaded); the last picture stays on the screen
+// meanwhile.
+//
 // For tests: a client that sets lockstep before it connects has the server
 // run the game a frame at a time, when it asks (LinkButtonsClientStep), and
 // can read the game's memory (LinkButtonsClientPeek). Both return false when
@@ -53,5 +62,9 @@ void LinkButtonsClientFrame(Emulator& emu, bool gb);
 void SetLinkButtonsClientLockstep(bool lockstep);
 bool LinkButtonsClientStep(Emulator& emu, uint32_t keys);
 bool LinkButtonsClientPeek(uint32_t address, uint16_t length, uint8_t* out);
+// The session the server gave (0: none), and the connection cut as a
+// network would, with nothing said: CheckLinkConnection() then reconnects.
+uint64_t LinkButtonsClientSession();
+void LinkButtonsClientDropConnection();
 
 #endif  // VBAM_CORE_GBA_LINKBUTTONS_H_

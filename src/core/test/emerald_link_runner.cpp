@@ -658,8 +658,20 @@ static void pace_frame() {
 
 // What the frontends do while a dropped connection is being resumed: run no
 // frames, and drive the resume (IsLinkResuming).
+// Set once this side's script is done: a button press server whose player
+// then leaves (its own script done too) does not wait for it to come back.
+static bool g_script_done = false;
+
+// The game is not to be run: a button press server whose player has left
+// after the script (the game would wait forever on player 2's, paused).
+static bool server_left_alone() {
+    return g_script_done && g_buttons_server && !LinkButtonsServerPlayerConnected();
+}
+
 static void hold_for_resume() {
     while (IsLinkResuming()) {
+        if (server_left_alone())
+            return;
         CheckLinkConnection();
         sleep_us(5000);
         g_next_frame_at = 0;
@@ -706,19 +718,38 @@ class WaitBudget {
     long max_, own0_, peer0_;
 };
 
+// A button press client whose connection is gone reconnects, as the
+// frontends' does from CheckLinkConnection(); true once it is back.
+static bool buttons_reconnect(double seconds) {
+    const double until = now_seconds() + seconds;
+    while (now_seconds() < until) {
+        CheckLinkConnection();
+        if (!LinkButtonsClientActive())
+            return false; // the link closed instead
+        if (LinkButtonsClientPoll() && !IsLinkReconnecting())
+            return true;
+        sleep_us(10000);
+    }
+    return false;
+}
+
 static void run_frames(long n) {
     for (long i = 0; i < n; ++i) {
         report_frames();
         keep_with_peer();
         if (g_buttons_client) {
             pace_frame();
-            if (!LinkButtonsClientStep(CurrentGBA(), g_joy_mask))
-                die("the button press server is gone");
+            // A lost connection: the frame again, once back.
+            while (!LinkButtonsClientStep(CurrentGBA(), g_joy_mask))
+                if (!buttons_reconnect(60.0))
+                    die("the button press server is gone");
             ++g_frame;
             check_watches();
             continue;
         }
         hold_for_resume();
+        if (server_left_alone())
+            return;
         pace_frame();
         CurrentGBA().emuMain(TICKS_PER_FRAME);
         ++g_frame;
@@ -2096,6 +2127,22 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
                 text++;
             fprintf(stderr, "[P%d f%06ld] script: %s\n", g_player, g_frame,
                 text);
+        } else if (!strcmp(cmd, "dropconn")) {
+            // Button press mode's client: the connection cut, and back in
+            // the same session (the server's game ran on meanwhile).
+            if (!g_buttons_client)
+                die("dropconn: only the button press client has a connection to drop");
+            const uint64_t session = LinkButtonsClientSession();
+            const double t0 = now_seconds();
+            LinkButtonsClientDropConnection();
+            (void)LinkButtonsClientStep(CurrentGBA(), g_joy_mask); // finds it gone
+            if (!buttons_reconnect(60.0))
+                die("dropconn: the client did not reconnect");
+            if (session == 0 || LinkButtonsClientSession() != session)
+                die("dropconn: a new session %016llx, was %016llx",
+                    (unsigned long long)LinkButtonsClientSession(), (unsigned long long)session);
+            fprintf(stderr, "[P%d f%06ld] dropconn: back in the session after %.0f ms\n", g_player,
+                g_frame, (now_seconds() - t0) * 1000);
         } else if (!strcmp(cmd, "waitpeer")) {
             // The wireless adapter is up from boot, and its games run on
             // while they wait, as a player's would: a parked game starves
@@ -2264,16 +2311,17 @@ static void run_session(const Args& a, Barrier& b) {
     // Keep the session alive until the peer's script is also done. The
     // capture runs on to here: the peer may still be clocking transfers
     // this side has to answer.
+    g_script_done = true;
     b.sync_running([] { run_frames(1); });
     capture_meet_enter('E');
     capture_finish();
 
-    // Button press mode: the server keeps the link up, and player 1's game
-    // running, until player 1 has gone; its last frames may still be on
-    // their way.
+    // Button press mode: the server keeps player 1's game running until
+    // player 1 has gone; its last frames may still be on their way. (The
+    // link stays up for player 1 to come back, until it is closed.)
     if (g_buttons_server) {
         const double until = now_seconds() + 30.0;
-        while (GetLinkMode() != LINK_DISCONNECTED && now_seconds() < until)
+        while (LinkButtonsServerPlayerConnected() && now_seconds() < until)
             run_frames(1);
     }
 

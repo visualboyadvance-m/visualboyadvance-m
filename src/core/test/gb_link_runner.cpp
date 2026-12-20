@@ -565,8 +565,20 @@ static void pace_frame() {
 
 // What the frontends do while a dropped connection is being resumed: run no
 // frames, and drive the resume (IsLinkResuming).
+// Set once this side's script is done: a button press server whose player
+// then leaves (its own script done too) does not wait for it to come back.
+static bool g_script_done = false;
+
+// The game is not to be run: a button press server whose player has left
+// after the script (the game would wait forever on player 2's, paused).
+static bool server_left_alone() {
+    return g_script_done && g_buttons_server && !LinkButtonsServerPlayerConnected();
+}
+
 static void hold_for_resume() {
     while (IsLinkResuming()) {
+        if (server_left_alone())
+            return;
         CheckLinkConnection();
         sleep_us(5000);
         g_next_frame_at = 0;
@@ -623,6 +635,8 @@ static void run_frames(long n) {
             continue;
         }
         hold_for_resume();
+        if (server_left_alone())
+            return;
         pace_frame();
         CurrentGB().emuMain(TICKS_PER_FRAME);
         ++g_frame;
@@ -1626,16 +1640,17 @@ static void run_session(const Args& a, Barrier& b) {
 
     // Keep the game running until the peer's script is also done: its game
     // may still be clocking bytes this one has to answer.
+    g_script_done = true;
     b.sync_running([] { run_frames(1); });
     capture_meet('E');
     capture_finish();
 
-    // Button press mode: the server keeps the link up, and player 1's game
-    // running, until player 1 has gone; its last frames may still be on
-    // their way.
+    // Button press mode: the server keeps player 1's game running until
+    // player 1 has gone; its last frames may still be on their way. (The
+    // link stays up for player 1 to come back, until it is closed.)
     if (g_buttons_server) {
         const double until = now_seconds() + 30.0;
-        while (GetLinkMode() != LINK_DISCONNECTED && now_seconds() < until)
+        while (LinkButtonsServerPlayerConnected() && now_seconds() < until)
             run_frames(1);
     }
 

@@ -25,11 +25,11 @@ namespace link_buttons {
 
 // The client's hello, after the link hello's fields: the sample rate it
 // plays sound at (uint32), whether it runs in lockstep (uint8, tests), the
-// game it has loaded (string, GameId()) and that game's battery save
-// (WriteSave()).
+// game it has loaded (string, GameId()), that game's battery save
+// (WriteSave()) and the session it comes back to (uint64; 0: none).
 // The server's ready packet, after the link ready packet's two bools: the
-// console (uint8, a Platform), the screen's width and height (uint16), and
-// what became of the save (uint8, a SaveUse).
+// console (uint8, a Platform), the screen's width and height (uint16), what
+// became of the save (uint8, a SaveUse) and the session (uint64).
 
 enum Platform : uint8_t {
     kGba = 0,
@@ -121,6 +121,9 @@ void LinkButtonsClientEnd();
 void LinkButtonsClientRestartGame();
 // Per frame: false once the server is gone (with a message on the screen).
 bool LinkButtonsClientPoll();
+// After the poll said the connection is gone: whether to reconnect, rather
+// than close the link.
+bool LinkButtonsClientReconnects();
 
 // The server (linkButtons.cpp): InitLink starts the same-machine link in the
 // network mode's place, then player 2's thread.
@@ -132,6 +135,11 @@ ConnectionState LinkButtonsServerUpdate(char* message, size_t size);
 // Per frame: false once player 2's session is over (with a message on the
 // screen).
 bool LinkButtonsServerPoll();
+// The player is gone and the server waits for one: the server's game holds,
+// as while a link session resumes (IsLinkResuming()). Asked between the
+// server's frames: player 2's game, which ran on until then for a frame of
+// the server's that waited on it, stops too.
+bool LinkButtonsServerWaiting();
 void LinkButtonsServerStop();
 
 // gbaLink.cpp: a link for player 2's thread (LinkScope), which leaves the

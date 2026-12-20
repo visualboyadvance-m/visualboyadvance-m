@@ -3,6 +3,7 @@
 
 #include "core/gba/linkButtons.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -174,12 +175,18 @@ bool ReadSave(sf::Packet& packet, std::vector<uint8_t>& battery)
     const size_t at = packet.getReadPosition();
     if (!packet || size > kMaxSave || packed_size > packet.getDataSize() - at)
         return false;
+    const uint8_t* const packed = (const uint8_t*)packet.getData() + at;
+    // Past the bytes, for any field after the save (SFML's packets cannot
+    // seek).
+    for (uint32_t i = 0; i < packed_size; i++) {
+        uint8_t skip;
+        packet >> skip;
+    }
     if (size == 0)
         return true;
     battery.resize(size);
     uLongf got = size;
-    if (uncompress(battery.data(), &got, (const uint8_t*)packet.getData() + at, (uLong)packed_size) != Z_OK
-        || got != size) {
+    if (uncompress(battery.data(), &got, packed, (uLong)packed_size) != Z_OK || got != size) {
         battery.clear();
         return false;
     }
@@ -207,6 +214,14 @@ struct Client {
     bool lockstep_wanted = false;
     bool lockstep = false;
     bool leaving = false; // saying goodbye: what the server says is not news
+    // Over for good: another game was loaded. Otherwise a lost connection
+    // is reconnected (gbaLink.cpp's BeginLinkReconnect()).
+    bool ended = false;
+    // The session the server gave, which a reconnect goes back to; 0: none
+    // yet (or an older server).
+    uint64_t session = 0;
+    // When the server was last heard from.
+    std::chrono::steady_clock::time_point heard;
     // The game loaded here, whose save the server's game runs on.
     std::string game;
     Platform platform = kGba;
@@ -226,6 +241,10 @@ struct Client {
 };
 
 Client client;
+
+// Seconds without a word from the server that a client takes for a lost
+// connection (the server sends every frame).
+constexpr int kClientSilenceS = 5;
 
 // The game whose save the session changed: to be restarted once the link is
 // closed. Empty: none.
@@ -346,6 +365,7 @@ void ClientPump(int wait_ms)
         sf::Packet packet;
         const sf::Socket::Status st = client.socket->receive(packet);
         if (st == sf::Socket::Status::Done) {
+            client.heard = std::chrono::steady_clock::now();
             ClientTake(packet);
             if (client.gone)
                 return;
@@ -492,6 +512,7 @@ struct PlayerStatus {
         kStarting,
         kListening, // text: the port
         kConnected, // text: the player's address
+        kWaiting,   // text: the port; the player is gone, and the games wait
         kFailed,    // text: why; the thread is done
         kClosed,    // text: why; the thread is done
     };
@@ -586,6 +607,16 @@ struct Outgoing {
 
 const size_t kMaxQueued = 512 * 1024;
 
+// What a player's hello says.
+struct Hello {
+    uint32_t sample_rate = 44100;
+    bool lockstep = false;
+    std::string game;
+    std::vector<uint8_t> battery;
+    // The session the player was in, and comes back to; 0: none.
+    uint64_t resume = 0;
+};
+
 struct PlayerArgs {
     LinkButtonsHostConfig config;
     LinkMode ipc = LINK_CABLE_IPC;
@@ -622,6 +653,10 @@ public:
         return status_;
     }
 
+    // The server's game has stopped between frames for the player to come
+    // back: player 2's can stop too.
+    void Held() { held_ = true; }
+
 private:
     void Report(PlayerStatus::State state, const std::string& text)
     {
@@ -638,13 +673,15 @@ private:
     void CopyScreen(std::vector<uint16_t>& out);
     const uint8_t* MemoryAt(uint32_t address, int length);
     void QueueSave(Outgoing& out);
-    bool Handshake(sf::TcpSocket& socket, uint8_t port, uint32_t& sample_rate, bool& lockstep,
-        SaveUse& save);
+    bool Handshake(sf::TcpSocket& socket, uint8_t port, uint64_t offer, Hello& hello);
+    SaveUse TakeSave(const Hello& hello, bool started);
+    void SayGoodbye(sf::TcpSocket& socket, Outgoing& out, const std::string& why);
     int& SaveUpdateCounter() { return gb_ ? gb_->systemSaveUpdateCounter : gba_->systemSaveUpdateCounter; }
 
     const PlayerArgs args_;
     std::thread thread_;
     std::atomic<bool> stop_{ false };
+    std::atomic<bool> held_{ false };
     std::mutex mutex_;
     PlayerStatus status_;
 
@@ -775,16 +812,14 @@ void Player::QueueSave(Outgoing& out)
     out.Queue(packet);
 }
 
-// The handshake with a player who has connected: the banner, the player's
-// hello, which brings the battery save, and the ready packet. false if it is
-// not a player of this version.
-bool Player::Handshake(sf::TcpSocket& socket, uint8_t port, uint32_t& sample_rate, bool& lockstep,
-    SaveUse& save)
+// The handshake with a player who has connected: the banner, offering the
+// session id `offer`, and the player's hello. false if it is not a player
+// of this version. The ready packet is the caller's (SendReady), once it
+// knows what becomes of the player.
+bool Player::Handshake(sf::TcpSocket& socket, uint8_t port, uint64_t offer, Hello& out)
 {
-    std::random_device rd;
-    const uint64_t session = ((uint64_t)rd() << 32) ^ rd() ^ 1;
     sf::Packet banner;
-    link_banner::Write(banner, link_banner::kModeButtons, port, 1, 1, session);
+    link_banner::Write(banner, link_banner::kModeButtons, port, 1, 1, offer);
     socket.setBlocking(true);
     if (socket.send(banner) != sf::Socket::Status::Done)
         return false;
@@ -815,25 +850,17 @@ bool Player::Handshake(sf::TcpSocket& socket, uint8_t port, uint32_t& sample_rat
     hello >> magic >> version >> sid >> id >> rx >> rate >> step;
     if (!hello || magic != link_banner::kHelloMagic || version != link_banner::kVersion)
         return false;
-    std::string game;
-    std::vector<uint8_t> battery;
-    hello >> game;
-    if (!hello || !ReadSave(hello, battery))
+    hello >> out.game;
+    if (!hello || !ReadSave(hello, out.battery))
         return false;
-    sample_rate = rate;
-    lockstep = step != 0;
-    const std::string own = GameId(gb_, gba_);
-    if (battery.empty())
-        save = game == own ? kSaveNone : kSaveOtherGame;
-    else
-        save = game == own && SetBattery(gb_, gba_, battery, false) ? kSaveUsed : kSaveOtherGame;
-
-    sf::Packet ready;
-    ready << true << false << (uint8_t)(gb_ ? kGb : kGba) << (uint16_t)width_ << (uint16_t)height_
-          << (uint8_t)save;
-    Outgoing out;
-    out.Queue(ready);
-    return out.Flush(socket, 10000, stop_);
+    out.sample_rate = rate;
+    out.lockstep = step != 0;
+    // The session the player was in, coming back to it; older builds do
+    // not say.
+    uint64_t resume = 0;
+    hello >> resume;
+    out.resume = hello ? resume : 0;
+    return true;
 }
 
 void Player::Run()
@@ -867,9 +894,40 @@ void Player::Run()
         Report(PlayerStatus::kClosed, closed);
 }
 
+// Player 2's game takes the new player's save: the game just loaded starts
+// from it (`started` false), or the game running is restarted with it (a
+// player who was not in the session takes over).
+SaveUse Player::TakeSave(const Hello& hello, bool started)
+{
+    const std::string own = GameId(gb_, gba_);
+    SaveUse save = kSaveOtherGame;
+    if (hello.game == own && hello.battery.empty())
+        save = kSaveNone;
+    else if (hello.game == own && SetBattery(gb_, gba_, hello.battery, started))
+        save = kSaveUsed;
+    if (!started)
+        return save;
+    if (save != kSaveUsed) {
+        // Not the last player's save: a blank one, as a new cartridge's.
+        std::vector<uint8_t> blank = GetBattery(gb_, gba_);
+        size_t size = blank.size();
+        if (gb_)
+            size = std::min(size, (size_t)gb_->g_gbCartData.ram_size()); // not the clock
+        std::fill(blank.begin(), blank.begin() + size, 0xff);
+        if (!blank.empty())
+            (void)SetBattery(gb_, gba_, blank, true);
+    }
+    if (gb_)
+        gb_->emuReset();
+    else
+        gba_->CPUReset();
+    SaveUpdateCounter() = SYSTEM_SAVE_NOT_UPDATED;
+    return save;
+}
+
 std::string Player::Play()
 {
-    // ---- Wait for the player ----
+    // ---- The port the player connects to, for the whole session ----
     sf::TcpListener listener;
     sf::IpAddress bind_ip{ 0 };
     if (args_.bind != "*") {
@@ -886,66 +944,47 @@ std::string Player::Play()
         return std::string();
     }
     link_upnp::OnServerListening(args_.port, args_.bind);
-    Report(PlayerStatus::kListening, std::to_string((unsigned)args_.port));
+    const std::string port_text = std::to_string((unsigned)args_.port);
+    Report(PlayerStatus::kListening, port_text);
 
-    sf::TcpSocket socket;
-    uint32_t sample_rate = 44100;
-    bool lockstep = false;
-    SaveUse save = kSaveNone;
     const uint8_t port = args_.ipc == LINK_RFU_IPC ? link_banner::kWireless
         : args_.ipc == LINK_GAMEBOY_IPC            ? link_banner::kGameBoy
                                                    : link_banner::kCable;
-    for (;;) {
-        if (stop_) {
-            link_upnp::OnServerClosed();
-            return "The server closed the link.";
-        }
-        sf::SocketSelector selector;
-        selector.add(listener);
-        if (!selector.wait(sf::milliseconds(100)))
-            continue;
-        if (listener.accept(socket) != sf::Socket::Status::Done)
-            continue;
-        const int one = 1;
-        setsockopt(socket.getNativeHandle(), IPPROTO_TCP, TCP_NODELAY, (const char*)&one, sizeof(one));
-        if (Handshake(socket, port, sample_rate, lockstep, save))
-            break;
-        socket.disconnect();
-    }
-    listener.close();
-    link_upnp::OnServerClosed();
+    std::random_device rd;
+    auto new_session = [&rd] { return ((uint64_t)rd() << 32) ^ rd() ^ 1; };
 
-    // The sound at the player's rate.
-    if (sample_rate >= 8000 && sample_rate <= 192000)
-        (gb_ ? (Emulator*)gb_ : (Emulator*)gba_)->emuSampleRate = (long)sample_rate;
-
-    // ---- Join the server's game ----
-    if (InitLink(args_.ipc) != LINK_OK) {
-        Report(PlayerStatus::kFailed, "Could not join the server's game on the same-machine link.");
-        return std::string();
-    }
-    if (gb_) {
-        gbInitLink();
-        gb_->gbSerialFunction = gbStartLink;
-    }
-    {
-        const auto remote = socket.getRemoteAddress();
-        Report(PlayerStatus::kConnected, remote ? remote->toString() : "The other player");
-    }
-
-    // ---- Play ----
+    // The player's connection; none while waiting for one. While there is
+    // none both games wait, the server's in its frontend (IsLinkResuming())
+    // and player 2's here, once the server's has stopped (held_): until
+    // then the server's may be in the middle of a frame, waiting on player
+    // 2's over the link. A player who lost the connection comes back to
+    // the session (its id, which the ready packet gives) where it left it.
+    // Anyone else is a new player, whose save the game restarts with.
+    std::unique_ptr<sf::TcpSocket> socket;
+    uint64_t session = 0;
+    bool started = false; // the game has started, and joined the link
+    bool lockstep = false;
+    SaveUse save = kSaveNone;
     Outgoing out;
-    std::vector<uint16_t> screen, previous((size_t)width_ * height_, 0);
+    std::vector<uint16_t> screen, previous;
     std::vector<uint8_t> delta;
     std::vector<uint8_t> packed;
     const double frame_seconds = gb_ ? 70224.0 / 4194304.0 : 280896.0 / 16777216.0;
     auto next_frame = std::chrono::steady_clock::now();
     uint32_t frame_number = 0;
     int steps = 0;
-    // In lockstep (the tests) the player waits on every frame.
-    const int flush_wait_ms = lockstep ? 30000 : 0;
     std::string closed;
-    socket.setBlocking(false);
+
+    // The connection is gone: wait for the player to come back.
+    auto lose = [&](const char* why) {
+        socket->disconnect();
+        socket.reset();
+        out = Outgoing();
+        host_.buttons = 0;
+        steps = 0;
+        fprintf(stderr, "Player 2: %s\n", why);
+        Report(PlayerStatus::kWaiting, port_text);
+    };
 
     for (;;) {
         if (stop_) {
@@ -953,11 +992,92 @@ std::string Player::Play()
             break;
         }
 
+        // ---- A player connecting: the player coming back, or a new one ----
+        {
+            const bool idle = !socket && (!started || held_);
+            sf::SocketSelector selector;
+            selector.add(listener);
+            auto incoming = std::make_unique<sf::TcpSocket>();
+            if (selector.wait(idle ? sf::milliseconds(100) : sf::microseconds(1))
+                && listener.accept(*incoming) == sf::Socket::Status::Done) {
+                const int one = 1;
+                setsockopt(incoming->getNativeHandle(), IPPROTO_TCP, TCP_NODELAY, (const char*)&one,
+                    sizeof(one));
+                Hello hello;
+                const uint64_t offer = new_session();
+                const bool ok = Handshake(*incoming, port, offer, hello);
+                const bool back = ok && started && hello.resume != 0 && hello.resume == session;
+                if (ok && (back || !socket)) {
+                    // A player coming back while its old connection is still
+                    // up here has lost it all the same.
+                    if (socket)
+                        socket->disconnect();
+                    socket = std::move(incoming);
+                    held_ = false;
+                    lockstep = hello.lockstep;
+                    // The sound at the player's rate.
+                    if (hello.sample_rate >= 8000 && hello.sample_rate <= 192000)
+                        (gb_ ? (Emulator*)gb_ : (Emulator*)gba_)->emuSampleRate = (long)hello.sample_rate;
+                    if (!back) {
+                        save = TakeSave(hello, started);
+                        session = offer;
+                    }
+                    out = Outgoing();
+                    sf::Packet ready;
+                    ready << true << false << (uint8_t)(gb_ ? kGb : kGba) << (uint16_t)width_
+                          << (uint16_t)height_ << (uint8_t)save << session;
+                    out.Queue(ready);
+                    // The save as it is now: one written since the last
+                    // went may not have reached the player.
+                    if (back && save == kSaveUsed)
+                        QueueSave(out);
+                    if (!out.Flush(*socket, 10000, stop_)) {
+                        lose("The other player disconnected.");
+                        continue;
+                    }
+                    previous.assign((size_t)width_ * height_, 0);
+                    steps = 0;
+                    host_.buttons = 0;
+                    next_frame = std::chrono::steady_clock::now();
+                    if (!started) {
+                        // ---- Join the server's game ----
+                        if (InitLink(args_.ipc) != LINK_OK) {
+                            Report(PlayerStatus::kFailed,
+                                "Could not join the server's game on the same-machine link.");
+                            return std::string();
+                        }
+                        if (gb_) {
+                            gbInitLink();
+                            gb_->gbSerialFunction = gbStartLink;
+                        }
+                        started = true;
+                    }
+                    const auto remote = socket->getRemoteAddress();
+                    Report(PlayerStatus::kConnected, remote ? remote->toString() : "The other player");
+                } else {
+                    // Not a player of this version, or another player while
+                    // the one in the session is here.
+                    incoming->disconnect();
+                }
+            }
+        }
+        if (!socket) {
+            if (started && !held_) {
+                // Until the server's game has stopped: on, with no buttons.
+                host_.buttons = 0;
+                std::this_thread::sleep_for(std::chrono::duration<double>(frame_seconds));
+                host_.sound.clear();
+                RunFrame();
+            }
+            continue;
+        }
+
         // What the player sent.
-        bool gone = false;
+        const char* lost = nullptr;
+        bool quit = false;
         for (;;) {
             sf::Packet packet;
-            const sf::Socket::Status st = socket.receive(packet);
+            const sf::Socket::Status st = socket->receive(packet);
             if (st == sf::Socket::Status::Done) {
                 uint8_t type = 0;
                 packet >> type;
@@ -980,29 +1100,42 @@ std::string Player::Play()
                         reply.append(m, length);
                     out.Queue(reply);
                 } else if (type == kQuit) {
-                    closed = "The other player left.";
-                    gone = true;
+                    quit = true;
                     break;
                 }
                 continue;
             }
-            if (st == sf::Socket::Status::Disconnected || st == sf::Socket::Status::Error) {
-                closed = "The other player disconnected.";
-                gone = true;
-            }
+            if (st == sf::Socket::Status::Disconnected || st == sf::Socket::Status::Error)
+                lost = "The other player disconnected.";
             break;
         }
-        if (gone)
-            break;
-        if (!out.Flush(socket, flush_wait_ms, stop_)) {
-            closed = "The other player disconnected.";
-            break;
+        if (quit) {
+            // The player is leaving: its save, if the game wrote it since
+            // it last went, and a goodbye. The games wait for the next
+            // player, who starts over with its own save.
+            if (SaveUpdateCounter() > SYSTEM_SAVE_NOT_UPDATED && save == kSaveUsed)
+                QueueSave(out);
+            SayGoodbye(*socket, out, "The other player left.");
+            socket.reset();
+            out = Outgoing();
+            session = 0;
+            host_.buttons = 0;
+            steps = 0;
+            fprintf(stderr, "Player 2: The other player left.\n");
+            Report(PlayerStatus::kWaiting, port_text);
+            continue;
+        }
+        if (!lost && !out.Flush(*socket, lockstep ? 30000 : 0, stop_))
+            lost = "The other player disconnected.";
+        if (lost) {
+            lose(lost);
+            continue;
         }
 
         if (lockstep) {
             if (steps == 0) {
                 sf::SocketSelector selector;
-                selector.add(socket);
+                selector.add(*socket);
                 (void)selector.wait(sf::milliseconds(20));
                 continue;
             }
@@ -1014,7 +1147,8 @@ std::string Player::Play()
                 const auto left = next_frame - now;
                 if (left > std::chrono::milliseconds(2)) {
                     sf::SocketSelector selector;
-                    selector.add(socket);
+                    selector.add(*socket);
+                    selector.add(listener);
                     (void)selector.wait(sf::microseconds(
                         (int64_t)std::chrono::duration_cast<std::chrono::microseconds>(left).count() - 1000));
                     continue;
@@ -1063,18 +1197,28 @@ std::string Player::Play()
         if (!host_.sound.empty())
             frame.append(host_.sound.data(), host_.sound.size());
         out.Queue(frame);
-        if (!out.Flush(socket, flush_wait_ms, stop_)) {
-            closed = "The other player disconnected.";
-            break;
-        }
+        if (!out.Flush(*socket, lockstep ? 30000 : 0, stop_))
+            lose("The other player disconnected.");
     }
+    listener.close();
+    link_upnp::OnServerClosed();
 
     // ---- The end: the save, if the game wrote it since it last went, and
     // why ----
-    if (SaveUpdateCounter() > SYSTEM_SAVE_NOT_UPDATED && save == kSaveUsed)
-        QueueSave(out);
+    if (socket) {
+        if (SaveUpdateCounter() > SYSTEM_SAVE_NOT_UPDATED && save == kSaveUsed)
+            QueueSave(out);
+        SayGoodbye(*socket, out, closed);
+    }
+    return closed;
+}
+
+// The goodbye, after what is queued, and the connection closed once the
+// player has taken it all.
+void Player::SayGoodbye(sf::TcpSocket& socket, Outgoing& out, const std::string& why)
+{
     sf::Packet bye;
-    bye << (uint8_t)kGoodbye << closed;
+    bye << (uint8_t)kGoodbye << why;
     out.Queue(bye);
     const std::atomic<bool> no_stop{ false };
     if (out.Flush(socket, 5000, no_stop)) {
@@ -1098,7 +1242,6 @@ std::string Player::Play()
         }
     }
     socket.disconnect();
-    return closed;
 }
 
 #else
@@ -1107,6 +1250,7 @@ std::string Player::Play()
 class Player {
 public:
     PlayerStatus Status() { return PlayerStatus(); }
+    void Held() {}
 };
 
 #endif  // !defined(macintosh)
@@ -1141,11 +1285,15 @@ void SetLinkButtonsClientLockstep(bool lockstep)
 
 void LinkButtonsClientHello(sf::Packet& hello)
 {
+    // Back to the session, after a lost connection, with the same game.
+    const bool back = client.active && client.session != 0 && GameId() == client.game;
     client.game = GameId();
-    restart_game.clear();
+    if (!back)
+        restart_game.clear();
     hello << (uint32_t)soundGetSampleRate() << (uint8_t)(client.lockstep_wanted ? 1 : 0)
           << client.game;
     WriteSave(hello, GetBattery());
+    hello << (uint64_t)(back ? client.session : 0);
 }
 
 bool LinkButtonsClientBegin(sf::TcpSocket* socket, sf::Packet& ready, char* message, size_t size)
@@ -1157,20 +1305,35 @@ bool LinkButtonsClientBegin(sf::TcpSocket* socket, sf::Packet& ready, char* mess
         snprintf(message, size, N_("Invalid link server response."));
         return false;
     }
+    // The session, which older servers do not give.
+    uint64_t session = 0;
+    ready >> session;
+    if (!ready)
+        session = 0;
     const bool lockstep = client.lockstep_wanted;
     const std::string game = client.game;
+    const bool back = client.active && session != 0 && session == client.session;
+    std::vector<uint16_t> shown = std::move(client.shown);
     client = Client();
     client.game = game;
+    client.session = session;
+    client.heard = std::chrono::steady_clock::now();
     client.lockstep = lockstep;
     client.socket = socket;
     client.platform = (Platform)platform;
     client.width = width;
     client.height = height;
     client.previous.assign((size_t)width * height, 0);
-    client.shown.assign((size_t)width * height, 0);
+    // Coming back, the picture stays until the next frame.
+    if (back && shown.size() == (size_t)width * height)
+        client.shown = std::move(shown);
+    else
+        client.shown.assign((size_t)width * height, 0);
     client.active = true;
     socket->setBlocking(false);
-    if (save == kSaveOtherGame)
+    if (back)
+        snprintf(message, size, N_("Reconnected: the game goes on where it was."));
+    else if (save == kSaveOtherGame)
         snprintf(message, size, N_("Connected in button press mode. The server runs another game than the one loaded here: it starts without your save."));
     else
         snprintf(message, size, N_("Connected in button press mode: the game runs on the server."));
@@ -1191,6 +1354,7 @@ void LinkButtonsClientFrame(Emulator& emu, bool gb)
         sf::Packet packet;
         packet << (uint8_t)kQuit;
         (void)ClientSend(packet);
+        client.ended = true;
         ClientLost(_("Another game was loaded: the link is closed."));
     }
     // The cores' own frames call this, for the frontend to write the save.
@@ -1206,6 +1370,11 @@ void LinkButtonsClientFrame(Emulator& emu, bool gb)
             client.buttons_sent = buttons;
     }
     ClientPump(0);
+    // The server sends a frame every frame: a long silence is a connection
+    // that is gone without saying so.
+    if (!client.gone && !client.lockstep
+        && std::chrono::steady_clock::now() - client.heard > std::chrono::seconds(kClientSilenceS))
+        ClientLost(_("The server stopped answering."));
     // A frame is due about now: wait for it a little, rather than show the
     // last one again for every small delay.
     if (client.queue.empty() && !client.gone)
@@ -1223,6 +1392,11 @@ void LinkButtonsClientFrame(Emulator& emu, bool gb)
 bool LinkButtonsClientPoll()
 {
     return !client.gone;
+}
+
+bool LinkButtonsClientReconnects()
+{
+    return client.active && client.gone && !client.ended && !client.leaving;
 }
 
 void LinkButtonsClientEnd()
@@ -1294,6 +1468,17 @@ bool LinkButtonsClientPeek(uint32_t address, uint16_t length, uint8_t* out)
         return false;
     memcpy(out, client.peek.data(), length);
     return true;
+}
+
+uint64_t LinkButtonsClientSession()
+{
+    return client.session;
+}
+
+void LinkButtonsClientDropConnection()
+{
+    if (client.socket && !client.gone)
+        client.socket->disconnect();
 }
 
 // ---- The server's interface ------------------------------------------------
@@ -1375,6 +1560,7 @@ ConnectionState LinkButtonsServerUpdate(char* message, size_t size)
         snprintf(message, size, N_("Starting the other player's game..."));
         break;
     case PlayerStatus::kListening:
+    case PlayerStatus::kWaiting:
         snprintf(message, size, N_("Waiting for the other player (button press mode, port %s)..."),
             status.text.c_str());
         break;
@@ -1402,12 +1588,35 @@ bool LinkButtonsServerPoll()
     if (!player)
         return true;
     const PlayerStatus status = player->Status();
+    const PlayerStatus::State was = player_reported;
+    player_reported = status.state;
+    if (status.state == PlayerStatus::kWaiting && was != PlayerStatus::kWaiting) {
+        systemScreenMessage(_("The other player is gone; the game is paused until a player connects..."));
+        return true;
+    }
+    if (status.state == PlayerStatus::kConnected && was == PlayerStatus::kWaiting) {
+        systemScreenMessage(_("The other player connected."));
+        return true;
+    }
     if (status.state != PlayerStatus::kClosed && status.state != PlayerStatus::kFailed)
         return true;
-    if (player_reported != status.state)
+    if (was != status.state)
         systemScreenMessage(status.text.empty() ? _("The other player's game stopped.") : status.text.c_str());
-    player_reported = status.state;
     return false;
+}
+
+bool LinkButtonsServerPlayerConnected()
+{
+    return player && player->Status().state == PlayerStatus::kConnected;
+}
+
+bool LinkButtonsServerWaiting()
+{
+    if (!player || player->Status().state != PlayerStatus::kWaiting)
+        return false;
+    // Asked between frames (IsLinkResuming()): the server's game stops here.
+    player->Held();
+    return true;
 }
 
 void LinkButtonsServerStop()

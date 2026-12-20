@@ -760,10 +760,12 @@ if(TARGET emerald_link_runner)
     endforeach()
 
     # Player 1's battery save goes to the server and comes back (save); with
-    # player 1's game patched into another one, it does neither (other).
+    # player 1's game patched into another one, it does neither (other); and
+    # with the connection cut in the middle, the client comes back to the
+    # session, and the save still comes back (reconnect).
     string(REPEAT "VBAMSAVE" 4096 _save)
     file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/link_buttons_gba.sav" "${_save}")
-    foreach(_variant save other)
+    foreach(_variant save other reconnect)
         set(_patch)
         if(_variant STREQUAL "other")
             set(_patch --host-patch "${CMAKE_CURRENT_SOURCE_DIR}/link_buttons_title.ips")
