@@ -159,14 +159,13 @@ void Gb_Apu::reset( mode_t mode, bool agb_wave )
 		{0x84,0x40,0x43,0xAA,0x2D,0x78,0x92,0x3C,0x60,0x59,0x59,0xB0,0x34,0xB8,0x2E,0xDA},
 		{0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF},
 	};
-	for ( int b = 2; --b >= 0; )
-	{
-		// Init both banks (does nothing if not in AGB mode)
-		// TODO: verify that this works
-		write_register( 0, 0xFF1A, static_cast<uint8_t>(b) * 0x40 );
-		for ( unsigned i = 0; i < sizeof initial_wave [0]; i++ )
-			write_register( 0, i + wave_ram, initial_wave [(mode != mode_dmg)] [i] );
-	}
+	// Both banks, directly: with the power off (reset_regs() cleared NR52)
+	// write_register() drops the NR30 bank select, so writing through it
+	// set only one bank. Only AGB mode has a second bank, but both are in
+	// regs and saved in states. With reset_regs() this sets all of regs.
+	for ( int b = 0; b < 2; b++ )
+		memcpy( &wave.wave_ram [b * sizeof initial_wave [0]],
+				initial_wave [(mode != mode_dmg)], sizeof initial_wave [0] );
 }
 
 void Gb_Apu::set_tempo( double t )
@@ -178,9 +177,6 @@ void Gb_Apu::set_tempo( double t )
 
 Gb_Apu::Gb_Apu()
 {
-	// All of them: reset() leaves the second wave bank, which only AGB mode
-	// writes, and it is saved in states.
-	memset( regs, 0, sizeof regs );
 	wave.wave_ram = &regs [wave_ram - start_addr];
 
 	oscs [0] = &square1;
