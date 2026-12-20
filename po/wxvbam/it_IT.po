@@ -57,7 +57,7 @@ msgstr "Impossibile allocare il buffer CoreAudio%d: errore %d"
 #: audio/internal/coreaudio.cpp:469
 #, c-format
 msgid "Failed to start CoreAudio queue: error %d"
-msgstr ""
+msgstr "Impossibile avviare la coda CoreAudio: errore %d"
 
 #: cmdevents.cpp:71 wxvbam.cpp:1424
 msgid "Could not create main window"
@@ -115,7 +115,7 @@ msgstr "File Battery (*.sav)|*.sav|Flash save (*.dat)|*.dat"
 msgid ""
 "Importing a battery file will overwrite the current .sav file and reset the "
 "current running game. Do you want to continue?"
-msgstr ""
+msgstr "L'importazione di un file di salvataggio sovrascriverà il file .sav attuale e azzererà la partita in corso. Vuoi continuare?"
 
 #: cmdevents.cpp:562 cmdevents.cpp:595 cmdevents.cpp:718
 msgid "Confirm import"
@@ -187,7 +187,7 @@ msgstr ""
 msgid ""
 "Importing a snapshot file will erase any saved games (permanently after the "
 "next write). Do you want to continue?"
-msgstr ""
+msgstr "L'importazione di un file snapshot cancellerà tutte le partite salvate (in modo definitivo dopo la prossima scrittura). Vuoi continuare?"
 
 #: cmdevents.cpp:742
 #, c-format
@@ -274,7 +274,7 @@ msgstr "Slot attuale #%d"
 
 #: cmdevents.cpp:1688
 msgid "Cannot use Colorizer Hack when Game Boy BIOS File is enabled."
-msgstr ""
+msgstr "Non è possibile utilizzare Colorizer Hack quando è attivo il file BIOS del Game Boy."
 
 #: cmdevents.cpp:1899
 msgid "Sound enabled"
@@ -444,7 +444,7 @@ msgstr ""
 msgid ""
 "Neither HDR nor 10-bit SDR is available: no native Wayland (Vulkan) renderer"
 " was found, so the display fell back to XWayland (8-bit SDR only)."
-msgstr ""
+msgstr "Non sono disponibili né l'HDR né l'SDR a 10 bit: non è stato trovato alcun renderer Wayland (Vulkan) nativo, quindi il display è passato a XWayland (solo SDR a 8 bit)."
 
 #: dialogs/display-config.cpp:1057
 msgid "Invalid color correction profile"
@@ -452,7 +452,7 @@ msgstr ""
 
 #: dialogs/display-config.cpp:1191
 msgid "HDR"
-msgstr ""
+msgstr "HDR"
 
 #: dialogs/display-config.cpp:1316 xrc/DisplayConfigBasic.xrc:171
 #: xrc/DisplayConfigBasic.xrc:211 xrc/DisplayConfigOSD.xrc:20
@@ -547,7 +547,7 @@ msgstr ""
 
 #: dialogs/display-config.cpp:1489
 msgid "Apply:"
-msgstr ""
+msgstr "Applica:"
 
 #: dialogs/display-config.cpp:1503 dialogs/joypad-config.cpp:195
 #: xrc/GBColorPrefPanel.xrc:10
@@ -556,15 +556,15 @@ msgstr "Standard"
 
 #: dialogs/display-config.cpp:1504
 msgid "Natural"
-msgstr ""
+msgstr "Naturale"
 
 #: dialogs/display-config.cpp:1505
 msgid "Cinematic"
-msgstr ""
+msgstr "Cinematico"
 
 #: dialogs/display-config.cpp:1506
 msgid "Neutral"
-msgstr ""
+msgstr "Neutrale"
 
 #: dialogs/display-config.cpp:1507
 msgid "Vendor"
@@ -578,11 +578,11 @@ msgstr ""
 
 #: dialogs/display-config.cpp:1516 xrc/DisplayConfigColorCorrection.xrc:11
 msgid "Profile:"
-msgstr ""
+msgstr "Profilo:"
 
 #: dialogs/display-config.cpp:1518
 msgid "Intensity:"
-msgstr ""
+msgstr "Intensità:"
 
 #: dialogs/display-config.cpp:1520
 msgid ""
@@ -595,7 +595,7 @@ msgstr ""
 
 #: dialogs/display-config.cpp:1523 dialogs/display-config.cpp:1563
 msgid "px"
-msgstr ""
+msgstr "px"
 
 #: dialogs/display-config.cpp:1524
 msgid ""
@@ -605,7 +605,7 @@ msgstr ""
 
 #: dialogs/display-config.cpp:1529
 msgid "Profile"
-msgstr ""
+msgstr "Profilo"
 
 #: dialogs/display-config.cpp:1530
 msgid "Off"
@@ -759,7 +759,7 @@ msgstr "Colori personalizzati"
 
 #: dialogs/game-boy-config.cpp:432
 msgid "Failed to load GBColorPrefPanel"
-msgstr ""
+msgstr "Impossibile caricare GBColorPrefPanel"
 
 #: dialogs/game-boy-config.cpp:444
 #: xrc/GameBoyAdvanceConfigGameOverrides.xrc:45
@@ -767,7 +767,7 @@ msgstr ""
 #: xrc/GameBoyAdvanceConfigGameOverrides.xrc:85
 #: xrc/GameBoyAdvanceConfigGameOverrides.xrc:103
 msgid "Default"
-msgstr "Default"
+msgstr "Predefinito"
 
 #: dialogs/game-boy-config.cpp:444
 msgid "User 1"
@@ -795,19 +795,19 @@ msgstr ""
 
 #: dialogs/gb-rom-info.cpp:69
 msgid " + RAM"
-msgstr ""
+msgstr " + RAM"
 
 #: dialogs/gb-rom-info.cpp:70
 msgid " + RTC"
-msgstr ""
+msgstr " + RTC"
 
 #: dialogs/gb-rom-info.cpp:71
 msgid " + Battery"
-msgstr ""
+msgstr " + Batteria"
 
 #: dialogs/gb-rom-info.cpp:72
 msgid " + Rumble"
-msgstr ""
+msgstr " + Rumble"
 
 #: dialogs/gb-rom-info.cpp:73
 msgid " + Motion Sensor"
@@ -816,122 +816,122 @@ msgstr ""
 #: dialogs/gb-rom-info.cpp:75
 #, c-format
 msgid "%02X (%s%s%s%s%s%s)"
-msgstr ""
+msgstr "%02X (%s%s%s%s%s%s)"
 
 #: dialogs/gb-rom-info.cpp:82 dialogs/gb-rom-info.cpp:94
 #, c-format
 msgid "%02X (Supported)"
-msgstr ""
+msgstr "%02X (Supportato)"
 
 #: dialogs/gb-rom-info.cpp:84 dialogs/gb-rom-info.cpp:92
 #, c-format
 msgid "%02X (Not supported)"
-msgstr ""
+msgstr "%02X (Non supportato)"
 
 #: dialogs/gb-rom-info.cpp:96
 #, c-format
 msgid "%02X (Required)"
-msgstr ""
+msgstr "%02X (Obbligatorio)"
 
 #: dialogs/gb-rom-info.cpp:106 dialogs/gb-rom-info.cpp:140
 #, c-format
 msgid "%02X (32 KiB)"
-msgstr ""
+msgstr "%02X (32 KiB)"
 
 #: dialogs/gb-rom-info.cpp:108 dialogs/gb-rom-info.cpp:144
 #, c-format
 msgid "%02X (64 KiB)"
-msgstr ""
+msgstr "%02X (64 KiB)"
 
 #: dialogs/gb-rom-info.cpp:110 dialogs/gb-rom-info.cpp:142
 #, c-format
 msgid "%02X (128 KiB)"
-msgstr ""
+msgstr "%02X (128 KiB)"
 
 #: dialogs/gb-rom-info.cpp:112
 #, c-format
 msgid "%02X (256 KiB)"
-msgstr ""
+msgstr "%02X (256 KiB)"
 
 #: dialogs/gb-rom-info.cpp:114
 #, c-format
 msgid "%02X (512 KiB)"
-msgstr ""
+msgstr "%02X (512 KiB)"
 
 #: dialogs/gb-rom-info.cpp:116
 #, c-format
 msgid "%02X (1 MiB)"
-msgstr ""
+msgstr "%02X (1 MiB)"
 
 #: dialogs/gb-rom-info.cpp:118
 #, c-format
 msgid "%02X (2 MiB)"
-msgstr ""
+msgstr "%02X (2 MiB)"
 
 #: dialogs/gb-rom-info.cpp:120
 #, c-format
 msgid "%02X (4 MiB)"
-msgstr ""
+msgstr "%02X (4 MiB)"
 
 #: dialogs/gb-rom-info.cpp:122 dialogs/gb-rom-info.cpp:146
 #: dialogs/gb-rom-info.cpp:158
 #, c-format
 msgid "%02X (Unknown)"
-msgstr ""
+msgstr "%02X (Sconosciuto)"
 
 #: dialogs/gb-rom-info.cpp:130
 #, c-format
 msgid "%02X (None)"
-msgstr ""
+msgstr "%02X (Nessuno)"
 
 #: dialogs/gb-rom-info.cpp:132
 #, c-format
 msgid "%02X (256 B)"
-msgstr ""
+msgstr "%02X (256 B)"
 
 #: dialogs/gb-rom-info.cpp:134
 #, c-format
 msgid "%02X (512 B)"
-msgstr ""
+msgstr "%02X (512 B)"
 
 #: dialogs/gb-rom-info.cpp:136
 #, c-format
 msgid "%02X (2 KiB)"
-msgstr ""
+msgstr "%02X (2 KiB)"
 
 #: dialogs/gb-rom-info.cpp:138
 #, c-format
 msgid "%02X (8 KiB)"
-msgstr ""
+msgstr "%02X (8 KiB)"
 
 #: dialogs/gb-rom-info.cpp:154
 #, c-format
 msgid "%02X (Japan)"
-msgstr ""
+msgstr "%02X (Giappone)"
 
 #: dialogs/gb-rom-info.cpp:156
 #, c-format
 msgid "%02X (World)"
-msgstr ""
+msgstr "%02X (Mondo)"
 
 #: dialogs/gb-rom-info.cpp:199
 #, c-format
 msgid "%02X (Actual: %02X)"
-msgstr ""
+msgstr "%02X (Attuale: %02X)"
 
 #: dialogs/gb-rom-info.cpp:202
 #, c-format
 msgid "%04X (Actual: %04X)"
-msgstr ""
+msgstr "%04X (Attuale: %04X)"
 
 #: dialogs/joypad-config.cpp:155
 msgid "Failed to load JoyPanel"
-msgstr ""
+msgstr "Impossibile caricare JoyPanel"
 
 #: dialogs/joypad-config.cpp:161
 #, c-format
 msgid "Player %u"
-msgstr ""
+msgstr "Giocatore %u"
 
 #: dialogs/joypad-config.cpp:195
 msgid "Special"
@@ -950,7 +950,7 @@ msgstr ""
 #: dialogs/sound-config.cpp:387
 #, c-format
 msgid "%d frame = %.2f ms"
-msgstr ""
+msgstr "%d frame = %.2f ms"
 
 #: extra-translations.cpp:13
 msgid "&Apply"
@@ -962,7 +962,7 @@ msgstr "Artisti"
 
 #: extra-translations.cpp:15
 msgid "Cancel"
-msgstr "Cancella"
+msgstr "Annulla"
 
 #: extra-translations.cpp:17
 msgid "Developers"
@@ -1189,7 +1189,7 @@ msgstr "L'opzione \"%s\" con valore \"%s\", è invalida."
 msgid ""
 "VisualBoyAdvance-M needs your permission to open \"%s\". Allow this folder "
 "to open it and any other ROM in it from now on, or choose the file alone."
-msgstr ""
+msgstr "VisualBoyAdvance-M richiede la tua autorizzazione per aprire \"%s\". Consenti a questa cartella di aprire questo file e qualsiasi altra ROM in essa contenuta d'ora in poi, oppure seleziona solo il file."
 
 #: panel.cpp:782
 msgid "Allow"
@@ -1274,7 +1274,7 @@ msgstr "Stato salvato %s"
 
 #: panel.cpp:1995
 msgid "Done"
-msgstr ""
+msgstr "Fatto"
 
 #: panel.cpp:2032
 msgid "Running quick first-time performance test"
@@ -1319,47 +1319,47 @@ msgstr "Errore nel salvare lo stato"
 
 #: panel.cpp:2878
 msgid "Open GBA..."
-msgstr ""
+msgstr "Apri GBA..."
 
 #: panel.cpp:2879
 msgid "Open Game Boy..."
-msgstr ""
+msgstr "Apri Game Boy..."
 
 #: panel.cpp:2880
 msgid "Open Game Boy Color..."
-msgstr ""
+msgstr "Apri Game Boy Color..."
 
 #: panel.cpp:2882
 msgid "Pause"
-msgstr ""
+msgstr "Pausa"
 
 #: panel.cpp:2883
 msgid "Reset"
-msgstr ""
+msgstr "Reset"
 
 #: panel.cpp:2884
 msgid "Save state"
-msgstr ""
+msgstr "Salva stato"
 
 #: panel.cpp:2885
 msgid "Load state"
-msgstr ""
+msgstr "Carica stato"
 
 #: panel.cpp:2887
 msgid "Full screen"
-msgstr ""
+msgstr "Schermo Intero"
 
 #: panel.cpp:2892
 msgid "Hide menu bar"
-msgstr ""
+msgstr "Nascondi la Barra dei Menu"
 
 #: panel.cpp:2907
 msgid "Settings..."
-msgstr ""
+msgstr "Impostazioni..."
 
 #: panel.cpp:2909
 msgid "Quit"
-msgstr ""
+msgstr "Esci"
 
 #: panel.cpp:3072
 msgid "DLSS NR is not available in this build; turning it off."
@@ -1791,7 +1791,7 @@ msgstr ""
 #: panel.cpp:11012
 #, c-format
 msgid "Volume: %d %%"
-msgstr ""
+msgstr "Volume: %d %%"
 
 #: panel.cpp:12355
 msgid "Vulkan device created successfully"
@@ -2066,7 +2066,7 @@ msgstr "%d%%(%d, %d fps)"
 
 #: sys.cpp:1082 xrc/GBPrinter.xrc:65
 msgid "&Discard"
-msgstr "&scarto"
+msgstr "&Scarta"
 
 #: sys.cpp:1116
 msgid "Image files (*.bmp;*.jpg;*.png)|*.bmp;*.jpg;*.png|"
@@ -2118,15 +2118,15 @@ msgstr "Select memory dump file"
 
 #: viewsupt.cpp:911
 msgid "Red:"
-msgstr ""
+msgstr "Rosso:"
 
 #: viewsupt.cpp:920
 msgid "Green:"
-msgstr ""
+msgstr "Verde:"
 
 #: viewsupt.cpp:929
 msgid "Blue:"
-msgstr ""
+msgstr "Blu:"
 
 #: viewsupt.h:73
 #, c-format
@@ -2187,7 +2187,7 @@ msgstr "C'è un problema con la configurazione/build:\\nImpossibile trovare xrc"
 msgid ""
 "Wrote built-in configuration to %s.\n"
 "To override, remove all but changed root node(s). First found root node of correct name in any .xrc or .xrs files in following search path overrides built-in:"
-msgstr "Configurazione built-in salvata in %s. Per annullare, elimini tutti i nodi di radice non modificati.\\nIl primo nodo di radice con il nome corretto in qualunque file .xrc o .xrs nel seguente percorso di ricerca sovrascrive l'integrata:"
+msgstr "Configurazione built-in salvata in %s.\nPer annullarla, elimina tutti i nodi di radice non modificati.\\nIl primo nodo di radice con il nome corretto in qualunque file .xrc o .xrs nel seguente percorso di ricerca sovrascrive l'integrata:"
 
 #: wxvbam.cpp:1701
 msgid "Configuration is read from, in order:"
@@ -2303,11 +2303,11 @@ msgstr "Movimento Giù"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/command.cpp:31
 msgid "Motion Left"
-msgstr ""
+msgstr "Movimento a Sinistra"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/command.cpp:31
 msgid "Motion Right"
-msgstr ""
+msgstr "Movimento a Destra"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/command.cpp:31
 msgid "Motion In"
@@ -2331,16 +2331,16 @@ msgstr "Velocità"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/command.cpp:32
 msgid "Capture"
-msgstr ""
+msgstr "Cattura"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/command.cpp:33
 msgid "GameShark"
-msgstr ""
+msgstr "GameShark"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/command.cpp:107
 #, c-format
 msgid "Joypad %zu %s"
-msgstr ""
+msgstr "Joypad %zu %s"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:573
 msgid "Use bilinear filter with 3d renderer"
@@ -2475,7 +2475,7 @@ msgstr ""
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:623
 msgid "SDL renderer"
-msgstr ""
+msgstr "Renderer SDL"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:624
 msgid "Color correction profile"
@@ -2662,7 +2662,7 @@ msgstr ""
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:719
 msgid "Enable status bar"
-msgstr ""
+msgstr "Abilita barra di stato"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:720
 msgid "INI file version (DO NOT MODIFY)"
@@ -2937,7 +2937,7 @@ msgstr ""
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:835
 msgid "Language"
-msgstr ""
+msgstr "Lingua"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:836
 msgid "External translations"
@@ -3507,7 +3507,7 @@ msgstr ""
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3613
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3651
 msgid "Network error."
-msgstr ""
+msgstr "Errore di rete."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3655
 #, c-format
@@ -3923,7 +3923,7 @@ msgstr "Pixelato"
 
 #: xrc/DisplayConfigBasic.xrc:175
 msgid "Advance MAME Scale 2x"
-msgstr ""
+msgstr "Advance MAME Scale 2x"
 
 #: xrc/DisplayConfigBasic.xrc:176
 msgid "Bilinear Plus"
@@ -3951,31 +3951,31 @@ msgstr "Fusione tra fotogrammi:"
 
 #: xrc/DisplayConfigBasic.xrc:212
 msgid "Smart"
-msgstr ""
+msgstr "Intelligente"
 
 #: xrc/DisplayConfigBasic.xrc:213
 msgid "Motion Blur"
-msgstr ""
+msgstr "Sfocatura di movimento"
 
 #: xrc/DisplayConfigBitDepth.xrc:11
 msgid "Bit Depth:"
-msgstr ""
+msgstr "Profondità di bit:"
 
 #: xrc/DisplayConfigBitDepth.xrc:19
 msgid "8"
-msgstr ""
+msgstr "8"
 
 #: xrc/DisplayConfigBitDepth.xrc:20
 msgid "16"
-msgstr ""
+msgstr "16"
 
 #: xrc/DisplayConfigBitDepth.xrc:21
 msgid "24"
-msgstr ""
+msgstr "24"
 
 #: xrc/DisplayConfigBitDepth.xrc:22
 msgid "32"
-msgstr ""
+msgstr "32"
 
 #: xrc/DisplayConfigColorCorrection.xrc:45
 msgid "LCD Correction for GBA:"
@@ -4332,11 +4332,11 @@ msgstr "Codice licenza:"
 
 #: xrc/GBROMInfo.xrc:144
 msgid "Header checksum:"
-msgstr ""
+msgstr "Checksum dell'Header:"
 
 #: xrc/GBROMInfo.xrc:156
 msgid "Cartridge checksum:"
-msgstr ""
+msgstr "Checksum Cartuccia:"
 
 #: xrc/GBTileViewer.xrc:23
 msgid "VRAM Bank"
@@ -4429,11 +4429,11 @@ msgstr "Tipo di salvataggio"
 
 #: xrc/GameBoyAdvanceConfigSaveType.xrc:36
 msgid "Flash size:"
-msgstr ""
+msgstr "Dimens. Flash:"
 
 #: xrc/GameBoyAdvanceConfigSaveType.xrc:57
 msgid "Detect Now"
-msgstr "Individua Ora"
+msgstr "Rileva adesso"
 
 #: xrc/GameBoyAdvanceConfigSaveType.xrc:62
 msgid "Cartridge"
@@ -4493,7 +4493,7 @@ msgstr "Formato Screenshot:"
 
 #: xrc/GeneralConfig.xrc:57
 msgid "&Rewind interval:"
-msgstr ""
+msgstr "Intervallo di riavvolgimento:"
 
 #: xrc/GeneralConfig.xrc:58
 msgid "If not empty or 0, enable rewind (seconds)"
@@ -4528,11 +4528,11 @@ msgid ""
 "Click a field and press a key or move joystick to add. Press backspace to "
 "delete last added key. Resize window or click inside and move pointer to see"
 " entire contents if too small."
-msgstr ""
+msgstr "Fai clic su un campo e premi un tasto o muovi il joystick per aggiungere un valore. Premi il tasto Backspace per cancellare l'ultimo valore aggiunto. Ridimensiona la finestra oppure fai clic al suo interno e sposta il puntatore per visualizzare l'intero contenuto se la finestra è troppo piccola."
 
 #: xrc/JoyPanel.xrc:15
 msgid "Use as default"
-msgstr "Usa come Predefinito"
+msgstr "Usa come predefinito"
 
 #: xrc/JoyPanel.xrc:22
 msgid "Defaults"
@@ -5284,23 +5284,23 @@ msgstr "Lingua predefinita"
 
 #: xrc/MainMenu.xrc:771
 msgid "Spanish [Latin American]"
-msgstr ""
+msgstr "Spagnolo [Latino americano]"
 
 #: xrc/MainMenu.xrc:775
 msgid "Spanish"
-msgstr ""
+msgstr "Spagnolo"
 
 #: xrc/MainMenu.xrc:779
 msgid "French [France]"
-msgstr ""
+msgstr "Francese [Francia]"
 
 #: xrc/MainMenu.xrc:783
 msgid "Hebrew [Israel]"
-msgstr ""
+msgstr "Ebraico [Israele]"
 
 #: xrc/MainMenu.xrc:787
 msgid "Hungarian [Hungary]"
-msgstr ""
+msgstr "Ungherese [Ungheria]"
 
 #: xrc/MainMenu.xrc:791
 msgid "Indonesian"
@@ -5312,27 +5312,27 @@ msgstr "Italiano"
 
 #: xrc/MainMenu.xrc:799
 msgid "Korean [Korea]"
-msgstr ""
+msgstr "Coreano [Corea]"
 
 #: xrc/MainMenu.xrc:803
 msgid "Polish [Poland]"
-msgstr ""
+msgstr "Polacco [Polonia]"
 
 #: xrc/MainMenu.xrc:807
 msgid "Portuguese [Brazil]"
-msgstr ""
+msgstr "Portoghese [Brasile]"
 
 #: xrc/MainMenu.xrc:811
 msgid "Swedish"
-msgstr ""
+msgstr "Svedese"
 
 #: xrc/MainMenu.xrc:815
 msgid "Turkish"
-msgstr ""
+msgstr "Turco"
 
 #: xrc/MainMenu.xrc:819
 msgid "Ukrainian"
-msgstr ""
+msgstr "Ucraino"
 
 #: xrc/MainMenu.xrc:823
 msgid "Chinese [China]"
@@ -5340,7 +5340,7 @@ msgstr "Cinese [Cina]"
 
 #: xrc/MainMenu.xrc:827
 msgid "&Use external translations"
-msgstr ""
+msgstr "&Utilizza traduzioni esterne"
 
 #: xrc/MapViewer.xrc:4
 msgid "Map Viewer"
@@ -5420,7 +5420,7 @@ msgstr "Client"
 
 #: xrc/NetLink.xrc:53
 msgid "Link protocol"
-msgstr ""
+msgstr "Protocollo di collegamento"
 
 #: xrc/NetLink.xrc:54
 msgid ""
@@ -5441,7 +5441,7 @@ msgstr ""
 #: xrc/NetLink.xrc:72
 msgid ""
 "If the game runs slowly, use Button press mode. The server chooses the mode."
-msgstr ""
+msgstr "Se il gioco è lento, usa la modalità “Pulsante premuto”. È il server a scegliere la modalità."
 
 #: xrc/NetLink.xrc:89
 msgid "Players:"
@@ -5465,7 +5465,7 @@ msgstr ""
 
 #: xrc/NetLink.xrc:172
 msgid "Empty: the game loaded here"
-msgstr ""
+msgstr "Vuoto: il gioco è stato caricato qui"
 
 #: xrc/NetLink.xrc:181
 msgid "Forward the port on the router (UPnP)"
@@ -5505,7 +5505,7 @@ msgstr "Direct Sound"
 
 #: xrc/SoundConfigAdvanced.xrc:68
 msgid "No sound (timer paced)"
-msgstr ""
+msgstr "Nessun suono (a intervalli regolari)"
 
 #: xrc/SoundConfigAdvanced.xrc:82
 msgid "Device"
