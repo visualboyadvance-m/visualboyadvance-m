@@ -840,18 +840,22 @@ static bool g_rollback = false;
 static void settle() {
     const uint32_t keys = g_joy_mask;
     g_joy_mask = 0;
+    // The frame the keys were let go in, and the history confirmed past it
+    // (frames run less those that may still change), with the player
+    // standing still since.
+    LinkRollbackStats rb;
+    GetLinkRollbackStats(&rb);
+    const double stopped = (double)rb.frames;
     PlayerPos last = read_player();
-    int still = 0;
-    for (int i = 0; i < 600 && still < 8; i++) {
+    for (int i = 0; i < 3000; i++) {
         run_frames(1);
-        LinkRollbackStats rb;
         const PlayerPos p = read_player();
-        const bool same = p.x == last.x && p.y == last.y;
-        last = p;
-        if (same && GetLinkRollbackStats(&rb) && rb.unconfirmed < 0.5)
-            still++;
-        else
-            still = 0;
+        if (p.x != last.x || p.y != last.y) {
+            last = p;
+            continue;
+        }
+        if (GetLinkRollbackStats(&rb) && (double)rb.frames - rb.unconfirmed >= stopped + 24)
+            break;
     }
     g_joy_mask = keys;
 }
