@@ -59,6 +59,11 @@ enum ServerMessage : uint8_t {
     kGoodbye = 3,
     // The battery save (WriteSave()), after the game wrote it.
     kSave = 4,
+    // The same as an XOR with the save the client has (the one its hello
+    // sent, as every kSave and kSaveDelta since changed it), WriteSave()d:
+    // the bytes the game did not change are zeros, which deflate to next to
+    // nothing. Sent instead of kSave when the sizes match.
+    kSaveDelta = 5,
 };
 
 // Client to server.
@@ -85,6 +90,10 @@ inline constexpr uint32_t kButtonMask = 0x3ff;
 
 // A peek reads at most this much.
 inline constexpr uint16_t kMaxPeek = 4096;
+
+// While a game keeps writing its battery save, the server sends it at least
+// this often (ten seconds): it otherwise waits for the writes to stop.
+inline constexpr int kSaveEveryFrames = 600;
 
 // More than any cartridge's battery save and clock.
 inline constexpr uint32_t kMaxSave = 1024 * 1024;

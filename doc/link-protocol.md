@@ -10,7 +10,7 @@ with the other players' buttons, pictures and sound on the network
 `src/core/gba/internal/gbaLinkStream.cpp`,
 and `src/core/gba/linkButtons.cpp` do, closely enough to write a peer
 that links with them. The version
-described is 3 (`link_banner::kVersion`, in
+described is 4 (`link_banner::kVersion`, in
 `src/core/gba/internal/linkBanner.h`).
 
 Two other links exist and are not covered. The same-machine link
@@ -126,7 +126,7 @@ during the handshake, and anyone's that connects while a session runs
 | Field   | Type   | Meaning                                                    |
 |---------|--------|------------------------------------------------------------|
 | name    | string | "VBA-M link" (`link_banner::kName`)                        |
-| version | uint32 | the protocol version, 3 (`link_banner::kVersion`)          |
+| version | uint32 | the protocol version, 4 (`link_banner::kVersion`)          |
 | mode    | string | how the server links: "link" or "buttons"                  |
 | port    | uint8  | what it links: 0 GBA cable, 1 Wireless Adapter, 2 Game Boy |
 | build   | string | the server's VBA-M version (`kVbamVersion`)                |
@@ -145,7 +145,7 @@ is these 52 bytes (the packet's length first):
     00 00 00 30                    packet length, 48
     00 00 00 0a 56 42 41 2d        "VBA-M link"
     4d 20 6c 69 6e 6b
-    00 00 00 03                    version 3
+    00 00 00 04                    version 4
     00 00 00 04 6c 69 6e 6b        "link"
     00                             port 0
     00 00 00 05 32 2e 32 2e 30     "2.2.0"
@@ -727,10 +727,16 @@ game loaded there holds. The client sends it in the hello, and the
 server puts it in player 2's game before the first frame. When the game has
 written it, and then left it alone for 30 frames, the server sends it
 back, and the client puts it in its own game's cartridge and battery
-file. The server also sends it when the session ends, if a write has not
-been sent yet; a client that leaves waits up to 3 s for that. If the
-connection is lost, the server sends it again, as the game has it then,
-when the client comes back.
+file; a game that goes on writing it gets it sent at least every 600
+frames (10 s) all the same. Only what changed goes: the server keeps the
+save as the client has it (from the hello, then as it sent it), sends
+nothing when that is the save, and otherwise the delta message, the save
+XORed with the client's, whose unchanged bytes are zeros that deflate to
+next to nothing (the save message, the whole save, only when the sizes
+differ). The server also sends it when the session ends, if a write has
+not been sent yet; a client that leaves waits up to 3 s for that. If the
+connection is lost, the server sends what changed when the client comes
+back, against the save its new hello brought.
 
 Once the link is closed, the client restarts its game if a save came
 back: the game's memory is from before the session, and saving from it
@@ -777,6 +783,7 @@ The server sends:
 | 2    | peek reply | uint32 address, uint16 n, then n bytes  |
 | 3    | goodbye    | string why                              |
 | 4    | save       | save: the battery save, as the game wrote it |
+| 5    | save delta | save: the battery save XORed with the client's |
 
 Without lockstep the server runs player 2's game at the console's own
 rate, 59.73 frames a second, with the buttons last received, and sends
@@ -960,3 +967,5 @@ The versions so far:
   and the ready packet's `session` at their ends, which builds without
   them do not read: with either end lacking them, a client that comes
   back is a new player.
+- Version 4: in button press mode the server sends a changed battery
+  save as the delta message, which a version 3 client does not know.

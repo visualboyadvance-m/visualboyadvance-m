@@ -1434,7 +1434,7 @@ static void banner_refused(const char* what, LinkMode mode, const WirePacket& fi
 }
 
 // link_banner::kVersion, whose header needs SFML.
-static const uint32_t kProtocolVersion = 3;
+static const uint32_t kProtocolVersion = 4;
 
 // The banner (doc/link-protocol.md): a client refuses a server that speaks
 // another version of the protocol, an older one without a banner, or links

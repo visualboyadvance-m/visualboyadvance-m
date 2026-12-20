@@ -261,14 +261,26 @@ void ClientLost(const char* why)
 
 // The save as the server's game has just written it: into the game loaded
 // here, for the frontend to write to its battery file.
-void ClientTakeSave(sf::Packet& packet)
+// A kSaveDelta's (delta) is XORed into the save the game has.
+void ClientTakeSave(sf::Packet& packet, bool delta)
 {
     std::vector<uint8_t> battery;
     if (!ReadSave(packet, battery) || battery.empty()) {
         ClientLost(_("Invalid link server response."));
         return;
     }
-    if (GameId() != client.game || !SetBattery(battery, true))
+    if (GameId() != client.game)
+        return;
+    if (delta) {
+        const std::vector<uint8_t> had = GetBattery();
+        if (had.size() != battery.size()) {
+            ClientLost(_("Invalid link server response."));
+            return;
+        }
+        for (size_t i = 0; i < battery.size(); i++)
+            battery[i] ^= had[i];
+    }
+    if (!SetBattery(battery, true))
         return;
     // At the frontend's next look, rather than the usual while after.
     if (GB* gb = gbCurrent(); gb && gb->gbRom)
@@ -339,8 +351,8 @@ void ClientTake(sf::Packet& packet)
             client.peek.assign(data, data + length);
         }
         client.peek_answered = true;
-    } else if (type == kSave) {
-        ClientTakeSave(packet);
+    } else if (type == kSave || type == kSaveDelta) {
+        ClientTakeSave(packet, type == kSaveDelta);
     } else if (type == kGoodbye) {
         std::string why;
         packet >> why;
@@ -678,6 +690,11 @@ private:
     void SayGoodbye(sf::TcpSocket& socket, Outgoing& out, const std::string& why);
     int& SaveUpdateCounter() { return gb_ ? gb_->systemSaveUpdateCounter : gba_->systemSaveUpdateCounter; }
 
+    // The battery save as the client has it (QueueSave() sends it what
+    // changed), and frames since a save last went.
+    std::vector<uint8_t> synced_;
+    int frames_since_save_ = 0;
+
     const PlayerArgs args_;
     std::thread thread_;
     std::atomic<bool> stop_{ false };
@@ -801,15 +818,27 @@ const uint8_t* Player::MemoryAt(uint32_t address, int length)
 }
 
 // The battery save, to the player, whose own it is.
+// Only what changed since the client last had it, as an XOR (kSaveDelta),
+// and nothing if nothing did.
 void Player::QueueSave(Outgoing& out)
 {
-    const std::vector<uint8_t> battery = GetBattery(gb_, gba_);
-    if (battery.empty())
+    frames_since_save_ = 0;
+    std::vector<uint8_t> battery = GetBattery(gb_, gba_);
+    if (battery.empty() || battery == synced_)
         return;
     sf::Packet packet;
-    packet << (uint8_t)kSave;
-    WriteSave(packet, battery);
+    if (battery.size() == synced_.size()) {
+        std::vector<uint8_t> delta(battery.size());
+        for (size_t i = 0; i < battery.size(); i++)
+            delta[i] = battery[i] ^ synced_[i];
+        packet << (uint8_t)kSaveDelta;
+        WriteSave(packet, delta);
+    } else {
+        packet << (uint8_t)kSave;
+        WriteSave(packet, battery);
+    }
     out.Queue(packet);
+    synced_ = std::move(battery);
 }
 
 // The handshake with a player who has connected: the banner, offering the
@@ -1022,6 +1051,9 @@ std::string Player::Play()
                         save = TakeSave(hello, started);
                         session = offer;
                     }
+                    // What the player has: the start of its updates.
+                    synced_ = hello.battery;
+                    frames_since_save_ = 0;
                     out = Outgoing();
                     sf::Packet ready;
                     ready << true << false << (uint8_t)(gb_ ? kGb : kGba) << (uint16_t)width_
@@ -1166,9 +1198,12 @@ std::string Player::Play()
         frame_number++;
 
         // The battery save, a while after the game last wrote it, so that
-        // it is whole.
-        if (SaveUpdateCounter() > SYSTEM_SAVE_NOT_UPDATED
-            && --SaveUpdateCounter() <= SYSTEM_SAVE_NOT_UPDATED && save == kSaveUsed)
+        // it is whole, and at least every kSaveEveryFrames while a game
+        // keeps writing it, which would otherwise hold it back for good.
+        frames_since_save_++;
+        if (SaveUpdateCounter() > SYSTEM_SAVE_NOT_UPDATED && save == kSaveUsed
+            && (--SaveUpdateCounter() <= SYSTEM_SAVE_NOT_UPDATED
+                || frames_since_save_ >= kSaveEveryFrames))
             QueueSave(out);
 
         // Too much still on its way: this frame's picture would only add to
