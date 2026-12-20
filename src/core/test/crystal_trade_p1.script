@@ -30,10 +30,13 @@ run 20
 press A 5
 waitmem 6000 c5fe 82 80 8d 82 84 8b
 run 60
-press A 5
-run 60
-press RIGHT 5
-run 30
+# The menu (row 16, c5e0) opens with the cursor on STATS; tap A until it
+# is up, and RIGHT until the cursor is on TRADE: fixed waits let a slow
+# menu take the RIGHT before it opened, and the A picked STATS.
+mashmem A 600 c5e1 ed 92 93 80 93 92
+run 20
+mashmem RIGHT 300 c5eb ed
+run 20
 press A 5
 run 200
 # "Trade Totodile for Cyndaquil?" opens on TRADE; tap A through it and the
