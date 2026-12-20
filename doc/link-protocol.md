@@ -738,6 +738,11 @@ not been sent yet; a client that leaves waits up to 3 s for that. If the
 connection is lost, the server sends what changed when the client comes
 back, against the save its new hello brought.
 
+A client that quits (File > Exit, a quit signal, the session ending)
+or loads another game ends the session first, so that the last save
+reaches its battery file: the frontends close the link before they write
+the battery as the game is unloaded.
+
 Once the link is closed, the client restarts its game if a save came
 back: the game's memory is from before the session, and saving from it
 would undo what happened there.

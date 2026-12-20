@@ -2,6 +2,10 @@
 
 #include "qt/android-compat.h"
 
+#include <csignal>
+#if !defined(_WIN32)
+#include <signal.h>
+#endif
 #include <cstdio>
 #include <cstdlib>
 
@@ -962,7 +966,63 @@ bool VbamApp::Init() {
     // Deferred so the main window paints first.
     QTimer::singleShot(0, this, [this] { EnumeratePlugins(); });
 
+    InstallQuitHandlers();
+
     return true;
+}
+
+#if !defined(_WIN32) && !defined(__ANDROID__)
+namespace {
+// The signal QuitSignalHandler() caught, 0 for none: the quit signal timer
+// acts on it.
+volatile std::sig_atomic_t g_quit_signal = 0;
+
+// SIGTERM, SIGINT and SIGHUP close the main window as File > Exit does, so the
+// battery save (a button press link's last one from the server included) and
+// the settings are written. A handler may do next to nothing, so this only
+// records the signal for the main thread; a second one before then takes the
+// default action, for a quit that has hung (as the wx port).
+extern "C" void QuitSignalHandler(int sig) {
+    if (g_quit_signal) {
+        std::signal(sig, SIG_DFL);
+        std::raise(sig);
+        return;
+    }
+    g_quit_signal = sig;
+}
+}  // namespace
+#endif
+
+void VbamApp::InstallQuitHandlers() {
+#if !defined(_WIN32) && !defined(__ANDROID__)
+    for (int sig : {SIGTERM, SIGINT, SIGHUP}) {
+        struct sigaction sa = {};
+        sa.sa_handler = QuitSignalHandler;
+        sigemptyset(&sa.sa_mask);
+        sigaction(sig, &sa, nullptr);
+    }
+    // A timer, as the idle loop stops while no game runs.
+    auto* quit_signal_timer = new QTimer(this);
+    connect(quit_signal_timer, &QTimer::timeout, this, [this, quit_signal_timer] {
+        if (g_quit_signal && frame) {
+            quit_signal_timer->stop();
+            frame->close();
+        }
+    });
+    quit_signal_timer->start(100);
+#endif
+    // A quit that does not close the window first (the session ending, a
+    // logoff or shutdown, the platform asking): the game is unloaded, its
+    // battery save written and the link closed (the other player gets its
+    // save) all the same. After a close they have been done, and this does
+    // nothing.
+    connect(this, &QCoreApplication::aboutToQuit, this, [this] {
+        if (frame && frame->GetPanel())
+            frame->GetPanel()->UnloadGame(true);
+#ifndef NO_LINK
+        CloseLink();
+#endif
+    });
 }
 
 void VbamApp::LoadGameLater(const QString& path) {

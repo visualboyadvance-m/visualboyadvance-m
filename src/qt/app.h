@@ -125,6 +125,8 @@ public:
     bool self_test() const { return check_dialogs_; }
 
 private:
+    // Quitting on a signal or the session's end saves as File > Exit does.
+    void InstallQuitHandlers();
     // Command line handling. Returns false to exit.
     bool ParseCommandLine();
     void PrintUsage();

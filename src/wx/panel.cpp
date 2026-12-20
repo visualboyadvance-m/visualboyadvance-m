@@ -84,6 +84,9 @@
 #include "core/gba/gbaPrint.h"
 #include "core/gba/gbaRtc.h"
 #include "core/gba/gbaSound.h"
+#ifndef NO_LINK
+#include "core/gba/linkButtons.h"
+#endif
 #include "wx/android-compat.h"
 #include "wx/background-input.h"
 #include "wx/config/cmdtab.h"
@@ -1418,6 +1421,14 @@ void GameArea::UnloadGame(bool destruct)
                 CurrentGBA().cheatsSaveCheatList(UTF8(cfn.GetFullPath()));
         }
     }
+
+#ifndef NO_LINK
+    // A button press client: the session ends with the game, and the
+    // server's game sends its last battery save back first (CloseLink()
+    // waits for it), for the battery file below.
+    if (LinkButtonsClientActive())
+        CloseLink();
+#endif
 
     // if timer was counting down for save, go ahead and save
     // this might not be safe, though..

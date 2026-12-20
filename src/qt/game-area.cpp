@@ -84,6 +84,7 @@
 
 #ifndef NO_LINK
 #include "core/gba/gbaLink.h"
+#include "core/gba/linkButtons.h"
 #endif
 
 #define TR(s) QCoreApplication::translate("GameArea", s)
@@ -873,6 +874,14 @@ void GameArea::UnloadGame(bool destruct)
                 CurrentGBA().cheatsSaveCheatList(vbam::ToPath(cfn).c_str());
         }
     }
+
+#ifndef NO_LINK
+    // A button press client: the session ends with the game, and the
+    // server's game sends its last battery save back first (CloseLink()
+    // waits for it), for the battery file below.
+    if (LinkButtonsClientActive())
+        CloseLink();
+#endif
 
     // if timer was counting down for save, go ahead and save
     if (ActiveSaveUpdateCounter() > SYSTEM_SAVE_NOT_UPDATED) {
