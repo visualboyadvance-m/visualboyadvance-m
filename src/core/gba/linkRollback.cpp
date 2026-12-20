@@ -158,14 +158,14 @@ void LinkRollback::Start(GBA& gba, uint16_t value)
     // Start, the ID and SI are read-only, and start is a pulse.
     value &= 0xff4b;
     if (player_)
-        value |= st_.busy ? (Reg(gba, COMM_SIOCNT) & 4) : 4;
+        value |= (uint16_t)(st_.busy ? (Reg(gba, COMM_SIOCNT) & 4) : 4);
     if (start) {
         BeginTransfer(gba, value);
         value &= ~0x40;
     }
     value |= (st_.busy ? 1 : 0) << 7;
     value |= (player_ && !st_.busy) ? 0x0c : 0x08; // SD high, SI low on the master
-    value |= player_ << 4;
+    value |= (uint16_t)(player_ << 4);
     SetReg(gba, COMM_SIOCNT, value);
     if (player_)
         SetReg(gba, COMM_RCNT, st_.busy ? 6 : 7);
@@ -270,7 +270,7 @@ void LinkRollback::CompleteTransfer(GBA& gba)
     }
     if (Reg(gba, COMM_SIOCNT) & 0x4000)
         gba.CPURaiseSioIRQ();
-    SetReg(gba, COMM_SIOCNT, (Reg(gba, COMM_SIOCNT) & 0xff0f) | (player_ << 4));
+    SetReg(gba, COMM_SIOCNT, (uint16_t)((Reg(gba, COMM_SIOCNT) & 0xff0f) | (player_ << 4)));
     SetReg(gba, COMM_SIOMULTI0, st_.cur_master);
     SetReg(gba, COMM_SIOMULTI1, slave_word);
     SetReg(gba, COMM_SIOMULTI2, 0xffff);
