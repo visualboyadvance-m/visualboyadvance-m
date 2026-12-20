@@ -174,8 +174,10 @@ the other's last word (plus half the round trip) runs a frame more, one
 in 8 (in 2 when 6 behind), silently: it shows and plays nothing
 (`Emulator::emuSilent`), so it takes no time a frontend's pacing, by the
 clock or by the sound, would make up, as it does a frame the side ahead
-lets go. Only a side whose frame calls come 10 ms or more apart on
-average does: one run flat out has no time to spare.
+lets go. Only a side whose host waits 5 ms or more on average between a
+frame call's return and the next does: one run flat out has no time to
+spare (the spacing of the calls themselves would count its waits for the
+other side, and took one for paced).
 
 Measured, with `emerald_link_runner --mode rollback --speed 1`
 (`VBAM_ROLLBACK_TRACE=1` traces it, `2` lists the transfers as they
@@ -190,10 +192,25 @@ why each wait, `4` each wrong guess):
   the trade at 40 ms waits 25 s in 342 (7%), the lowest 5 s 21-26 frames
   a second, and of the master's waits 92% are for replies to the
   history before a wrong guess.
-- Emerald trade, this host and a Mac over a simulated Mumbai link
-  (dummynet and netem: 100-120 ms each way, 20 ms of jitter, 1% loss;
-  round trip 225-290 ms, up to 1 s): passes in 7 minutes, 98 s of it
-  waiting; over the link protocol the same trade does not finish in 30.
+- Emerald trade and battle, this host and a Mac over a simulated Mumbai
+  link (dummynet and netem: 100-120 ms each way, 20 ms of jitter, 1%
+  loss; the round trip under load 400-600 ms): the link holds (both
+  sides' final transfers agree, every run), and the trade passed in 2-4
+  minutes when it did, where over the link protocol it does not finish
+  in 30. The tests mostly fail, though: 1 of 4 trades passed after the
+  walks were made to hold their keys until a step sticks (the commit
+  that did said 5 of 6, but 4 of those ran on ports outside the
+  simulated link), and the battle's script can miss its move menu,
+  which lasts a few frames, when a re-run passes it unseen. With the
+  walks going on from their targets (a step past the Trade Center's
+  chair cannot be taken back: it opens the trade screen), player 2 gets
+  to the trade screen, and the trade menu, driven by presses at set
+  times, then goes wrong in the confirmed history. In the Trade Center
+  and its menu the game answers a press by what came over the link, and
+  with a window of up to 56 frames the runner judges each step by a
+  guessed history: a press can show its effect there and not take in
+  the confirmed one. The scripts need their steps checked on the
+  confirmed history.
 
 The waits are in the games' data exchanges: each wrong guess costs a
 round trip. On the final history Pokémon's slave sends the master's

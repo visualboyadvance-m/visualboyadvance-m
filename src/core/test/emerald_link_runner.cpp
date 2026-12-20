@@ -868,9 +868,27 @@ static void settle() {
     g_joy_mask = keys;
 }
 
+// Where the last rollback walk was going, on its map: the next one goes on
+// from there, not from where the player ended up.
+static bool g_walked = false;
+static PlayerPos g_walked_to;
+
 static void walk_rollback(const char* dir, uint32_t key, int dx, int dy, long n) {
+    // From where the player stands in the confirmed history: the guessed
+    // one may have it a step on already.
+    settle();
     const PlayerPos start = read_player();
-    const int tx = start.x + dx * (int)n, ty = start.y + dy * (int)n;
+    // Only from a walk that ended a step away at most (past its target):
+    // the player may have come back to the map since.
+    const bool chain = g_walked && g_walked_to.group == start.group && g_walked_to.num == start.num
+        && std::abs(g_walked_to.x - start.x) + std::abs(g_walked_to.y - start.y) <= 1;
+    const int fx = chain ? g_walked_to.x : start.x, fy = chain ? g_walked_to.y : start.y;
+    const int tx = fx + dx * (int)n, ty = fy + dy * (int)n;
+    g_walked = true;
+    g_walked_to = start;
+    g_walked_to.x = tx;
+    g_walked_to.y = ty;
+    int back_tries = 0;
     // Frames the key stays down once the step shows. Where the game moves
     // the players through the link (the cable club), when a step starts
     // depends on the other side's words, and the history they confirm may
@@ -895,6 +913,18 @@ static void walk_rollback(const char* dir, uint32_t key, int dx, int dy, long n)
         before = p;
         if (p.x == tx && p.y == ty)
             break;
+        // Past the target the way it walks: a step back may not be taken
+        // where the step past it started something (the Trade Center's
+        // chair opens the trade screen). The next walk goes on from the
+        // target anyway.
+        if ((dx && (p.x - tx) * dx > 0 && p.y == ty) || (dy && (p.y - ty) * dy > 0 && p.x == tx)) {
+            if (++back_tries > 6) {
+                fprintf(stderr, "[P%d f%06ld] walk %s %ld: past (%d,%d) at (%d,%d), going on\n", g_player,
+                    g_frame, dir, n, tx, ty, p.x, p.y);
+                break;
+            }
+        } else
+            back_tries = 0;
         if (tries > 40)
             die("walk %s %ld: stuck at (%d,%d) on the way to (%d,%d)", dir, n, p.x, p.y, tx, ty);
         if (tries > 0)
