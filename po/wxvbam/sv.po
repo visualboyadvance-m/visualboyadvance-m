@@ -1907,7 +1907,7 @@ msgstr "Det gick inte att skapa layout för deskriptoruppsättning: %d"
 
 #: panel.cpp:13660
 msgid "Failed to create shader modules"
-msgstr "Det gick inte att skapa shader-modulerna"
+msgstr "Det gick inte att skapa skuggprogramsmoduler"
 
 #: panel.cpp:13737
 #, c-format
@@ -2376,7 +2376,7 @@ msgstr "Bildrutor som är högre än det här värdet skalas ned innan DLSS-NR k
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:588
 msgid "Feed the previous DLSS NR output back into the model"
-msgstr "Mata tillbaka föregående DLSS-NR-utdata till modellen"
+msgstr "Mata tillbaka föregående utdata från DLSS-NR till modellen"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:590
 msgid ""
@@ -3869,7 +3869,7 @@ msgstr "SDL-filter för pixelgrafik"
 
 #: xrc/DisplayConfigBasic.xrc:99
 msgid "Output HDR (Wayland, Vulkan, D3D12, macOS)"
-msgstr "HDR-utdata (Wayland, Vulkan, D3D12, macOS)"
+msgstr "HDR-utmatning (Wayland, Vulkan, D3D12, macOS)"
 
 #: xrc/DisplayConfigBasic.xrc:106
 msgid "HDR is not available: this display or renderer is not HDR capable."
@@ -5122,7 +5122,7 @@ msgstr "&Fusklistan…"
 
 #: xrc/MainMenu.xrc:583
 msgid "Find c&heat..."
-msgstr "&Fusk…"
+msgstr "&Sök efter fusk…"
 
 #: xrc/MainMenu.xrc:587
 msgid "A&utomatically save / load cheats"
