@@ -61,6 +61,7 @@ private:
         uint16_t word = 0;
         uint8_t speed = 0;
         uint64_t chain = 0;    // the history's hash up to it
+        uint64_t key = 0;      // what the slave's answer must be for (ReplyKey)
         bool started = false;  // in the history as it is
         bool used = false;     // completed in it, with used_word
         uint16_t used_word = 0;

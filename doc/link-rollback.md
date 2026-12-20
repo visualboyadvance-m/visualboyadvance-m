@@ -148,13 +148,18 @@ ready packet, each message is a type byte and little-endian fields:
 |------|--------|------------------------------------------|---------------------------------------|
 | T    | master | index, start time, word, speed           | it started transfer `index`           |
 | X    | master | index                                    | transfers from `index` on are void    |
-| R    | slave  | index, its word, chain                   | its word in transfer `index`          |
+| R    | slave  | index, its word, key                     | its word in transfer `index`          |
 | H    | both   | now, final time, wall ms, echo, held     | every frame: where it is              |
 | G    | both   |                                          | goodbye                               |
 
-The chain is a hash of every transfer up to `index` (start time, words),
-so a master takes a reply only for the history it has; a reply for
-another one (a transfer the master since voided) is ignored. The master
+The key is a hash of every transfer before `index` (start time, master's
+word) and of `index`'s start time, so a master takes a reply only for
+the history it has; a reply for another one (a transfer the master since
+voided) is ignored. The master's word in `index` is not in it: the slave
+latches its own word at the same instant, so a master that went back and
+starts the transfer again at the same time with another word keeps the
+answer it had (this took the 40 ms trade's waits from 25 s to 18, and
+its lowest 5 s from 21-26 frames a second to 36-44). The master
 completes a transfer with the reply when one is there, and with a guess
 otherwise; of three guesses (the slave's last word, the master's word in
 this transfer, and the master's word in the one before) it takes the one

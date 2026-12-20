@@ -54,7 +54,7 @@ bool Tracing()
 enum : uint8_t {
     kMsgTransfer = 'T', // master: u32 index, i64 start, u16 word, u8 speed
     kMsgTruncate = 'X', // master: u32 index: transfers from it on are void
-    kMsgReply = 'R',    // slave: u32 index, u16 word, u64 history hash
+    kMsgReply = 'R',    // slave: u32 index, u16 word, u64 ReplyKey
     kMsgHorizon = 'H',  // i64 now, i64 final, u32 wall, u32 echo, u32 held
     kMsgGoodbye = 'G',
 };
@@ -104,6 +104,15 @@ uint64_t Mix(uint64_t h, int64_t start, uint16_t word, uint8_t speed)
 }
 
 constexpr uint64_t kChainStart = 0x5642414d524f4c4cull; // "VBAMROLL"
+
+// What a slave's word in a transfer depends on: the history before it and
+// when it starts, not the master's word in it, which the two latch at the
+// same instant. A master that went back and starts the transfer again at
+// the same time, with another word, takes the answer it had.
+uint64_t ReplyKey(uint64_t chain_before, int64_t start, uint8_t speed)
+{
+    return Mix(chain_before, start, 0, (uint8_t)(speed | 0x80));
+}
 
 uint16_t Reg(GBA& gba, uint32_t addr)
 {
@@ -183,6 +192,7 @@ void LinkRollback::BeginTransfer(GBA& gba, uint16_t siocnt)
     const uint32_t n = st_.next++;
     const uint16_t word = Reg(gba, COMM_SIODATA8);
     const uint8_t speed = siocnt & 3;
+    const uint64_t key = ReplyKey(st_.chain, st_.now, speed);
     st_.chain = Mix(st_.chain, st_.now, word, speed);
 
     MasterTransfer& t = mx_[n];
@@ -191,6 +201,7 @@ void LinkRollback::BeginTransfer(GBA& gba, uint16_t siocnt)
     t.word = word;
     t.speed = speed;
     t.chain = st_.chain;
+    t.key = key;
     t.started = true;
     t.used = false;
     if (!t.sent || t.sent_start != t.start || t.sent_word != word || t.sent_speed != speed)
@@ -262,14 +273,14 @@ void LinkRollback::CompleteTransfer(GBA& gba)
     uint16_t slave_word = st_.cur_slave;
     if (player_ == 0) {
         MasterTransfer& t = mx_[st_.cur];
-        if (t.replied && t.reply_chain == t.chain)
+        if (t.replied && t.reply_chain == t.key)
             slave_word = t.reply_word;
         else
             slave_word = Guess(st_.cur);
         t.used = true;
         t.used_word = slave_word;
         RB_TRACE("P0 complete #%u at %lld slave %04x (%s)\n", st_.cur, (long long)st_.now,
-            slave_word, t.replied && t.reply_chain == t.chain ? "known" : "guessed");
+            slave_word, t.replied && t.reply_chain == t.key ? "known" : "guessed");
     } else {
         st_.next++;
     }
@@ -306,15 +317,16 @@ void LinkRollback::Update(GBA& gba, int ticks)
         const uint16_t word = Reg(gba, COMM_SIODATA8);
         RB_TRACE("P1 transfer #%u at %lld (now %lld) master %04x slave %04x\n", st_.next,
             (long long)t.start, (long long)st_.now, t.word, word);
+        const uint64_t key = ReplyKey(st_.chain, t.start, t.speed);
         st_.chain = Mix(st_.chain, t.start, t.word, t.speed);
-        if (!t.replied || t.reply_word != word || t.reply_chain != st_.chain) {
+        if (!t.replied || t.reply_word != word || t.reply_chain != key) {
             t.replied = true;
             t.reply_word = word;
-            t.reply_chain = st_.chain;
+            t.reply_chain = key;
             out_.push_back(kMsgReply);
             PutLE<uint32_t>(out_, st_.next);
             PutLE<uint16_t>(out_, word);
-            PutLE<uint64_t>(out_, st_.chain);
+            PutLE<uint64_t>(out_, key);
             if (!replaying_)
                 Flush();
         }
@@ -438,13 +450,13 @@ bool LinkRollback::Handle(const uint8_t* msg)
             return true; // long final
         MasterTransfer& t = mx_[n];
         // How the guesses would have done, once per transfer as it ran.
-        if (t.started && chain == t.chain && !(t.replied && t.reply_chain == chain))
+        if (t.started && chain == t.key && !(t.replied && t.reply_chain == chain))
             Score(n, word);
         t.replied = true;
         t.reply_word = word;
         t.reply_chain = chain;
         // An answer to the history as it ran, and not the word guessed.
-        if (t.used && chain == t.chain && word != t.used_word) {
+        if (t.used && chain == t.key && word != t.used_word) {
             stats_.wrong_guesses++;
             if (TraceLevel() == 4)
                 fprintf(stderr, "wrong #%u at %+.1f: master %04x guessed %04x slave %04x%s\n", n,
@@ -505,7 +517,7 @@ int64_t LinkRollback::Confirmed() const
             break;
         if (!t.used)
             continue; // in progress
-        if (!(t.replied && t.reply_chain == t.chain && t.reply_word == t.used_word))
+        if (!(t.replied && t.reply_chain == t.key && t.reply_word == t.used_word))
             return std::min(t.end, st_.now);
     }
     return st_.now;
@@ -519,10 +531,10 @@ void LinkRollback::TraceWait() const
         (double)(peer_now_ - st_.now) / kFrameTicks, (double)(peer_final_ - st_.now) / kFrameTicks);
     if (player_ == 0) {
         for (const auto& [n, t] : mx_) {
-            if (!t.started || !t.used || (t.replied && t.reply_chain == t.chain && t.reply_word == t.used_word))
+            if (!t.started || !t.used || (t.replied && t.reply_chain == t.key && t.reply_word == t.used_word))
                 continue;
             fprintf(stderr, " | #%u at %+.1f: %s", n, (double)(t.start - st_.now) / kFrameTicks,
-                !t.replied ? "no reply" : t.reply_chain != t.chain ? "reply to another history" : "guessed wrong");
+                !t.replied ? "no reply" : t.reply_chain != t.key ? "reply to another history" : "guessed wrong");
             break;
         }
     }
@@ -604,7 +616,7 @@ void LinkRollback::Prune()
             if (t.replied)
                 last_reply_ = t.reply_word;
             if (TraceLevel() == 2) {
-                const bool confirmed = t.replied && t.reply_chain == t.chain && t.reply_word == t.used_word;
+                const bool confirmed = t.replied && t.reply_chain == t.key && t.reply_word == t.used_word;
                 fprintf(stderr, "final #%u %lld %04x %04x%s\n", it->first, (long long)t.start, t.word,
                     t.used_word, confirmed ? "" : " UNCONFIRMED");
             }
