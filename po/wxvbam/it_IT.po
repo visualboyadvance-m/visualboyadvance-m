@@ -10,6 +10,7 @@
 # Davide, 2020
 # Emanuele Baserga <emanuelebaserga@hotmail.it>, 2019
 # Picat <pichu474android@gmail.com>, 2016
+# Giovanni Fiocco <giona888@libero.it>, 2026
 # Giulio Serroni, 2022
 # JustAnOrange, 2023
 # Luca Bonello <fenopiu@gmail.com>, 2016
@@ -27,7 +28,7 @@ msgstr ""
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-19 01:00+0000\n"
 "PO-Revision-Date: 2011-12-03 19:42+0000\n"
-"Last-Translator: ludo thorn, 2025\n"
+"Last-Translator: Giovanni Fiocco <giona888@libero.it>, 2026\n"
 "Language-Team: Italian (Italy) (http://app.transifex.com/bgk/vba-m/language/it_IT/)\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -46,12 +47,12 @@ msgstr "Device predefinito"
 
 #: audio/internal/coreaudio.cpp:383
 msgid "Could not get CoreAudio device"
-msgstr ""
+msgstr "Impossibile ottenere il dispositivo CoreAudio"
 
 #: audio/internal/coreaudio.cpp:451
 #, c-format
 msgid "Failed to allocate CoreAudio buffer %d: error %d"
-msgstr ""
+msgstr "Impossibile allocare il buffer CoreAudio%d: errore %d"
 
 #: audio/internal/coreaudio.cpp:469
 #, c-format
@@ -68,7 +69,7 @@ msgid ""
 "(*.agb;*.gba;*.bin;*.elf;*.mb;*.zip;*.7z;*.rar)|*.agb;*.gba;*.bin;*.elf;*.mb;*.agb.lz;*.gba.lz;*.bin.lz;*.elf.lz;*.mb.lz;*.agb.xz;*.gba.xz;*.bin.xz;*.elf.xz;*.mb.xz;*.agb.bz2;*.gba.bz2;*.bin.bz2;*.elf.bz2;*.mb.bz2;*.agb.gz;*.gba.gz;*.bin.gz;*.elf.gz;*.mb.gz;*.agb.z;*.gba.z;*.bin.z;*.elf.z;*.mb.z;*.zip;*.7z;*.rar|Game"
 " Boy Files "
 "(*.dmg;*.gb;*.gbc;*.cgb;*.sgb;*.zip;*.7z;*.rar)|*.dmg;*.gb;*.gbc;*.cgb;*.sgb;*.dmg.lz;*.gb.lz;*.gbc.lz;*.cgb.lz;*.sgb.lz;*.dmg.xz;*.gb.xz;*.gbc.xz;*.cgb.xz;*.sgb.xz;*.dmg.bz2;*.gb.bz2;*.gbc.bz2;*.cgb.bz2;*.sgb.bz2;*.dmg.gz;*.gb.gz;*.gbc.gz;*.cgb.gz;*.sgb.gz;*.dmg.z;*.gb.z;*.gbc.z;*.cgb.z;*.sgb.z;*.tar;*.zip;*.7z;*.rar|"
-msgstr ""
+msgstr "File Game Boy Advance (*.agb;*.gba;*.bin;*.elf;*.mb;*.zip;*.7z;*.rar)|*.agb;*.gba;*.bin;*.elf;*.mb;*.agb.lz;*.gba.lz;*.bin.lz;*.elf.lz;*.mb.lz;*.agb.xz;*.gba.xz;*.bin.xz;*.elf.xz;*.mb.xz;*.agb.bz2;*.gba.bz2;*.bin.bz2;*.elf.bz2;*.mb.bz2;*.agb.gz;*.gba.gz;*.bin.gz;*.elf.gz;*.mb.gz;*.agb.z;*.gba.z;*.bin.z;*.elf.z;*.mb.z;*.zip;*.7z;*.rar|File Game Boy (*.dmg;*.gb;*.gbc;*.cgb;*.sgb;*.zip;*.7z;*.rar)|*.dmg;*.gb;*.gbc;*.cgb;*.sgb;*.dmg.lz;*.gb.lz;*.gbc.lz;*.cgb.lz;*.sgb.lz;*.dmg.xz;*.gb.xz;*.gbc.xz;*.cgb.xz;*.sgb.xz;*.dmg.bz2;*.gb.bz2;*.gbc.bz2;*.cgb.bz2;*.sgb.bz2;*.dmg.gz;*.gb.gz;*.gbc.gz;*.cgb.gz;*.sgb.gz;*.dmg.z;*.gb.z;*.gbc.z;*.cgb.z;*.sgb.z;*.tar;*.zip;*.7z;*.rar|"
 
 #: cmdevents.cpp:240
 msgid "Open ROM file"
@@ -78,7 +79,7 @@ msgstr "Apri file ROM"
 msgid ""
 "Game Boy Files "
 "(*.dmg;*.gb;*.gbc;*.cgb;*.sgb;*.zip;*.7z;*.rar)|*.dmg;*.gb;*.gbc;*.cgb;*.sgb;*.dmg.lz;*.gb.lz;*.gbc.lz;*.cgb.lz;*.sgb.lz;*.dmg.xz;*.gb.xz;*.gbc.xz;*.cgb.xz;*.sgb.xz;*.dmg.bz2;*.gb.bz2;*.gbc.bz2;*.cgb.bz2;*.sgb.bz2;*.dmg.gz;*.gb.gz;*.gbc.gz;*.cgb.gz;*.sgb.gz;*.dmg.z;*.gb.z;*.gbc.z;*.cgb.z;*.sgb.z;*.tar;*.zip;*.7z;*.rar|"
-msgstr ""
+msgstr "File Game Boy (*.dmg;*.gb;*.gbc;*.cgb;*.sgb;*.zip;*.7z;*.rar)|*.dmg;*.gb;*.gbc;*.cgb;*.sgb;*.dmg.lz;*.gb.lz;*.gbc.lz;*.cgb.lz;*.sgb.lz;*.dmg.xz;*.gb.xz;*.gbc.xz;*.cgb.xz;*.sgb.xz;*.dmg.bz2;*.gb.bz2;*.gbc.bz2;*.cgb.bz2;*.sgb.bz2;*.dmg.gz;*.gb.gz;*.gbc.gz;*.cgb.gz;*.sgb.gz;*.dmg.z;*.gb.z;*.gbc.z;*.cgb.z;*.sgb.z;*.tar;*.zip;*.7z;*.rar|"
 
 #: cmdevents.cpp:286
 msgid "Open GB ROM file"
@@ -88,7 +89,7 @@ msgstr "Apri file GB ROM"
 msgid ""
 "Game Boy Color Files "
 "(*.dmg;*.gb;*.gbc;*.cgb;*.sgb;*.zip;*.7z;*.rar)|*.dmg;*.gb;*.gbc;*.cgb;*.sgb;*.dmg.lz;*.gb.lz;*.gbc.lz;*.cgb.lz;*.sgb.lz;*.dmg.xz;*.gb.xz;*.gbc.xz;*.cgb.xz;*.sgb.xz;*.dmg.bz2;*.gb.bz2;*.gbc.bz2;*.cgb.bz2;*.sgb.bz2;*.dmg.gz;*.gb.gz;*.gbc.gz;*.cgb.gz;*.sgb.gz;*.dmg.z;*.gb.z;*.gbc.z;*.cgb.z;*.sgb.z;*.tar;*.zip;*.7z;*.rar|"
-msgstr ""
+msgstr "File Game Boy Color (*.dmg;*.gb;*.gbc;*.cgb;*.sgb;*.zip;*.7z;*.rar)|*.dmg;*.gb;*.gbc;*.cgb;*.sgb;*.dmg.lz;*.gb.lz;*.gbc.lz;*.cgb.lz;*.sgb.lz;*.dmg.xz;*.gb.xz;*.gbc.xz;*.cgb.xz;*.sgb.xz;*.dmg.bz2;*.gb.bz2;*.gbc.bz2;*.cgb.bz2;*.sgb.bz2;*.dmg.gz;*.gb.gz;*.gbc.gz;*.cgb.gz;*.sgb.gz;*.dmg.z;*.gb.z;*.gbc.z;*.cgb.z;*.sgb.z;*.tar;*.zip;*.7z;*.rar|"
 
 #: cmdevents.cpp:331
 msgid "Open GBC ROM file"
@@ -100,7 +101,7 @@ msgstr "Scegliere file Dot Code"
 
 #: cmdevents.cpp:502 cmdevents.cpp:527
 msgid "E-Reader Dot Code (*.bin;*.raw)|*.bin;*.raw"
-msgstr ""
+msgstr "E-Reader Dot Code (*.bin;*.raw)|*.bin;*.raw"
 
 #: cmdevents.cpp:549 cmdevents.cpp:755
 msgid "Select battery file"
@@ -136,7 +137,7 @@ msgstr "Scegliere file code"
 
 #: cmdevents.cpp:582
 msgid "Game Shark Code File (*.spc;*.xpc)|*.spc;*.xpc"
-msgstr ""
+msgstr "File Game Shark Code (*.spc;*.xpc)|*.spc;*.xpc"
 
 #: cmdevents.cpp:582
 msgid "Game Shark Code File (*.gcf)|*.gcf"
@@ -151,7 +152,7 @@ msgstr ""
 #: cmdevents.cpp:611
 #, c-format
 msgid "Cannot open file %s"
-msgstr "Impossibile aprire file %s"
+msgstr "Impossibile aprire il file %s"
 
 #: cmdevents.cpp:621
 #, c-format
@@ -285,7 +286,7 @@ msgstr "Suono disabilitato"
 
 #: cmdevents.cpp:1975
 msgid "Run Lua script"
-msgstr ""
+msgstr "Esegui script Lua"
 
 #: cmdevents.cpp:1976
 msgid "Lua scripts (*.lua)|*.lua|All files|*"
@@ -324,12 +325,12 @@ msgstr "Aspettando il GDB..."
 #: cmdevents.cpp:2452 cmdevents.cpp:2465 cmdevents.cpp:2490 cmdevents.cpp:2495
 #, c-format
 msgid "Filter: %s"
-msgstr ""
+msgstr "Filtro: %s"
 
 #: cmdevents.cpp:2470 cmdevents.cpp:2486
 #, c-format
 msgid "Filter: Plugin (%s)"
-msgstr ""
+msgstr "Filtro: Plugin (%s)"
 
 #: cmdevents.cpp:2506
 #, c-format
@@ -3942,11 +3943,11 @@ msgstr "4x Semplice"
 
 #: xrc/DisplayConfigBasic.xrc:194
 msgid "Filter plugin:"
-msgstr ""
+msgstr "Plugin di filtraggio:"
 
 #: xrc/DisplayConfigBasic.xrc:204
 msgid "Interframe blending:"
-msgstr ""
+msgstr "Fusione tra fotogrammi:"
 
 #: xrc/DisplayConfigBasic.xrc:212
 msgid "Smart"
@@ -4038,19 +4039,19 @@ msgstr "Dettagliato"
 
 #: xrc/DisplayConfigSpeed.xrc:8
 msgid "Frame Skip"
-msgstr "Frameskip"
+msgstr "Salto frame"
 
 #: xrc/DisplayConfigSpeed.xrc:26
 msgid "&Number of frames to skip:"
-msgstr ""
+msgstr "&Numero di fotogrammi da saltare:"
 
 #: xrc/DisplayConfigZoom.xrc:12
 msgid "Default magnification:"
-msgstr ""
+msgstr "Ingrandimento predefinito:"
 
 #: xrc/DisplayConfigZoom.xrc:30
 msgid "Maximum magnification factor:"
-msgstr ""
+msgstr "Fattore di ingrandimento massimo:"
 
 #: xrc/DisplayConfigZoom.xrc:31
 msgid "0 = no maximum"
@@ -4118,11 +4119,11 @@ msgstr "Versione ROM:"
 
 #: xrc/GBAROMInfo.xrc:150
 msgid "ROM Information"
-msgstr "Info ROM:"
+msgstr "Informazioni ROM:"
 
 #: xrc/GBColorPrefPanel.xrc:9
 msgid "Custom"
-msgstr ""
+msgstr "A scelta"
 
 #: xrc/GBColorPrefPanel.xrc:11
 msgid "Blue Sea"
@@ -4307,11 +4308,11 @@ msgstr "Tipo di cartuccia:"
 
 #: xrc/GBROMInfo.xrc:60
 msgid "SGB code:"
-msgstr ""
+msgstr "Codice SGB:"
 
 #: xrc/GBROMInfo.xrc:72
 msgid "CGB code:"
-msgstr ""
+msgstr "Codice CGB:"
 
 #: xrc/GBROMInfo.xrc:84
 msgid "ROM size:"
@@ -4347,7 +4348,7 @@ msgstr "Impostazioni Game Boy Advance"
 
 #: xrc/GameBoyAdvanceConfigBootRom.xrc:15
 msgid "BIOS file:"
-msgstr ""
+msgstr "File BIOS:"
 
 #: xrc/GameBoyAdvanceConfigBootRom.xrc:38
 msgid "Current BIOS file:"
@@ -4407,12 +4408,12 @@ msgstr "Dimensioni Flash:"
 #: xrc/GameBoyAdvanceConfigGameOverrides.xrc:86
 #: xrc/GameBoyAdvanceConfigSaveType.xrc:42
 msgid "64 K"
-msgstr ""
+msgstr "64 K"
 
 #: xrc/GameBoyAdvanceConfigGameOverrides.xrc:87
 #: xrc/GameBoyAdvanceConfigSaveType.xrc:43
 msgid "128 K"
-msgstr ""
+msgstr "128 K"
 
 #: xrc/GameBoyAdvanceConfigGameOverrides.xrc:95
 msgid "Mirroring:"
@@ -4420,7 +4421,7 @@ msgstr "Mirroring:"
 
 #: xrc/GameBoyAdvanceConfigGameOverrides.xrc:119
 msgid "&Defaults"
-msgstr "&Defaults"
+msgstr "&Predefiniti"
 
 #: xrc/GameBoyAdvanceConfigSaveType.xrc:14
 msgid "Save type:"
@@ -4500,7 +4501,7 @@ msgstr "Se non è vuoto o 0, abilita riavvolgimento (in secondi)"
 
 #: xrc/GeneralConfig.xrc:67
 msgid "Seconds (0-600); 0 = disable"
-msgstr ""
+msgstr "Secondi (0-600); 0 = disabilita"
 
 #: xrc/GeneralConfig.xrc:78
 msgid "&Throttle"
@@ -4623,11 +4624,11 @@ msgstr "Apri..."
 
 #: xrc/MainMenu.xrc:10
 msgid "Open &Game Boy..."
-msgstr ""
+msgstr "Apri &Game Boy..."
 
 #: xrc/MainMenu.xrc:13
 msgid "Open Game Boy &Color..."
-msgstr ""
+msgstr "Apri Game Boy &Color..."
 
 #: xrc/MainMenu.xrc:16
 msgid "Open rece&nt"
@@ -4643,7 +4644,7 @@ msgstr "&Blocca lista ROM recenti"
 
 #: xrc/MainMenu.xrc:26
 msgid "ROM in&formation..."
-msgstr "Info ROM..."
+msgstr "Informazioni ROM..."
 
 #: xrc/MainMenu.xrc:30
 msgid "&e-Reader"
@@ -4679,7 +4680,7 @@ msgstr "&Autocarica il più recente"
 
 #: xrc/MainMenu.xrc:89
 msgid "From &File..."
-msgstr ""
+msgstr "Dal file..."
 
 #: xrc/MainMenu.xrc:93
 msgid "Do not change &battery save"
@@ -4743,7 +4744,7 @@ msgstr "1&0"
 
 #: xrc/MainMenu.xrc:145
 msgid "To &File..."
-msgstr ""
+msgstr "Nel file..."
 
 #: xrc/MainMenu.xrc:147
 msgid "&Save state"
@@ -4851,7 +4852,7 @@ msgstr "Modalità &turbo"
 
 #: xrc/MainMenu.xrc:242
 msgid "&VSync"
-msgstr "&VSync"
+msgstr "Sincronizzazione &Verticale"
 
 #: xrc/MainMenu.xrc:246
 msgid "&Auto skip frames"
@@ -4863,7 +4864,7 @@ msgstr "&Salta BIOS"
 
 #: xrc/MainMenu.xrc:255
 msgid "&Auto IPS / UPS / IPF patch"
-msgstr ""
+msgstr "Patch automat. IPS / UPS / IPF"
 
 #: xrc/MainMenu.xrc:259
 msgid "&Pause when inactive"
@@ -4903,7 +4904,7 @@ msgstr "&Link all'avvio"
 
 #: xrc/MainMenu.xrc:306
 msgid "&Speed hack"
-msgstr "&Speed hack"
+msgstr "Hack velocità"
 
 #: xrc/MainMenu.xrc:311
 msgid "&Video"
@@ -5039,7 +5040,7 @@ msgstr "&R"
 
 #: xrc/MainMenu.xrc:487 xrc/MainMenu.xrc:510
 msgid "Configure..."
-msgstr ""
+msgstr "Configura..."
 
 #: xrc/MainMenu.xrc:491
 msgid "&Real-time clock"
@@ -5063,7 +5064,7 @@ msgstr ""
 
 #: xrc/MainMenu.xrc:522
 msgid "&Game Boy printer"
-msgstr ""
+msgstr "Stampante &Game Boy"
 
 #: xrc/MainMenu.xrc:526
 msgid "&Gather a full page before printing"
@@ -5083,7 +5084,7 @@ msgstr ""
 
 #: xrc/MainMenu.xrc:544
 msgid "&General..."
-msgstr ""
+msgstr "&Generale..."
 
 #: xrc/MainMenu.xrc:547
 msgid "&Speedup / Turbo..."
@@ -5099,7 +5100,7 @@ msgstr ""
 
 #: xrc/MainMenu.xrc:556
 msgid "UI Settings"
-msgstr ""
+msgstr "Impostazioni Interfaccia"
 
 #: xrc/MainMenu.xrc:558
 msgid "Enable &Status bar"
@@ -5127,11 +5128,11 @@ msgstr "&Trucchi"
 
 #: xrc/MainMenu.xrc:580
 msgid "List &cheats..."
-msgstr ""
+msgstr "Lista &cheats..."
 
 #: xrc/MainMenu.xrc:583
 msgid "Find c&heat..."
-msgstr ""
+msgstr "Trova c&heat..."
 
 #: xrc/MainMenu.xrc:587
 msgid "A&utomatically save / load cheats"
@@ -5179,7 +5180,7 @@ msgstr "V&isualizzatore Memoria..."
 
 #: xrc/MainMenu.xrc:631
 msgid "L&ua scripting"
-msgstr ""
+msgstr "L&ua scripting"
 
 #: xrc/MainMenu.xrc:633
 msgid "&Run script..."
@@ -5255,11 +5256,11 @@ msgstr "Segnalazione &Bug"
 
 #: xrc/MainMenu.xrc:743
 msgid "Visual Boy Advance-M Support &Forum"
-msgstr ""
+msgstr "Visual Boy Advance-M Forum di supporto"
 
 #: xrc/MainMenu.xrc:746
 msgid "Translations"
-msgstr "Traduzione"
+msgstr "Traduzioni"
 
 #: xrc/MainMenu.xrc:754
 msgid "Check for updates"
@@ -5275,11 +5276,11 @@ msgstr "&Maggiori informazioni..."
 
 #: xrc/MainMenu.xrc:765
 msgid "&Languages"
-msgstr ""
+msgstr "&Lingue"
 
 #: xrc/MainMenu.xrc:767
 msgid "Default Language"
-msgstr ""
+msgstr "Lingua predefinita"
 
 #: xrc/MainMenu.xrc:771
 msgid "Spanish [Latin American]"
@@ -5303,11 +5304,11 @@ msgstr ""
 
 #: xrc/MainMenu.xrc:791
 msgid "Indonesian"
-msgstr ""
+msgstr "Indonesiano"
 
 #: xrc/MainMenu.xrc:795
 msgid "Italian"
-msgstr ""
+msgstr "Italiano"
 
 #: xrc/MainMenu.xrc:799
 msgid "Korean [Korea]"
@@ -5335,7 +5336,7 @@ msgstr ""
 
 #: xrc/MainMenu.xrc:823
 msgid "Chinese [China]"
-msgstr ""
+msgstr "Cinese [Cina]"
 
 #: xrc/MainMenu.xrc:827
 msgid "&Use external translations"
@@ -5379,7 +5380,7 @@ msgstr "Mosaico:"
 
 #: xrc/MapViewer.xrc:132
 msgid "Overflow:"
-msgstr "Straripamento:"
+msgstr "Overflow:"
 
 #: xrc/MemViewer.xrc:4
 msgid "Memory Viewer"
@@ -5448,7 +5449,7 @@ msgstr "Giocatori:"
 
 #: xrc/NetLink.xrc:106
 msgid "2"
-msgstr ""
+msgstr "2"
 
 #: xrc/NetLink.xrc:130
 msgid "Server:"
@@ -5472,11 +5473,11 @@ msgstr ""
 
 #: xrc/NetLink.xrc:192
 msgid "Public IP:"
-msgstr ""
+msgstr "IP pubblico:"
 
 #: xrc/NetLink.xrc:207
 msgid "Copy"
-msgstr ""
+msgstr "Copia"
 
 #: xrc/OAMViewer.xrc:4
 msgid "OAM Viewer"
@@ -5500,7 +5501,7 @@ msgstr "Impostazioni Suono"
 
 #: xrc/SoundConfigAdvanced.xrc:26
 msgid "Direct Sound"
-msgstr ""
+msgstr "Direct Sound"
 
 #: xrc/SoundConfigAdvanced.xrc:68
 msgid "No sound (timer paced)"
@@ -5524,7 +5525,7 @@ msgstr "Numero di buffer sonori"
 
 #: xrc/SoundConfigBasic.xrc:9
 msgid "Volume:"
-msgstr ""
+msgstr "Volume:"
 
 #: xrc/SoundConfigBasic.xrc:27
 msgid "Mute"
@@ -5536,7 +5537,7 @@ msgstr "Massimo"
 
 #: xrc/SoundConfigBasic.xrc:55
 msgid "Sample rate:"
-msgstr ""
+msgstr "Campionamento:"
 
 #: xrc/SoundConfigBasic.xrc:61
 msgid "48 KHz"
@@ -5572,7 +5573,7 @@ msgstr "Centrale"
 
 #: xrc/SoundConfigGameBoy.xrc:71
 msgid "Left / Right"
-msgstr ""
+msgstr "Sinistra / Destra"
 
 #: xrc/SoundConfigGameBoyAdvance.xrc:8
 msgid "Sound filtering"
@@ -5588,7 +5589,7 @@ msgstr "Colori"
 
 #: xrc/SpeedupConfig.xrc:4
 msgid "SpeedUp / Turbo Settings"
-msgstr "Impostazioni SpeedUp / Turbo"
+msgstr "Impostazioni Acceleratore / Turbo"
 
 #: xrc/SpeedupConfig.xrc:9
 msgid "Speedup Throttle"
@@ -5600,4 +5601,4 @@ msgstr "Salta Frame"
 
 #: xrc/SpeedupConfig.xrc:62
 msgid "Mute Sound"
-msgstr ""
+msgstr "Muta il sonoro"
