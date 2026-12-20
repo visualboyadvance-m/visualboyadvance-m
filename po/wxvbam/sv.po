@@ -2366,7 +2366,7 @@ msgstr "Blandning av DLSS-NR-bilden med källbilden, i procent; värden över 10
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:584
 msgid ""
 "DLSS NR profile: 0 standard, 1 natural, 2 cinematic, 3 neutral, 4 vendor"
-msgstr "DLSS-NR-profil: 0 standard, 1 naturlig, 2 filmisk, 3 neutral, 4 leverantör"
+msgstr "DLSS-NR-profil: 0 standard, 1 naturlig, 2 filmisk, 3 neutral, 4 leverantörsspecifik"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:586
 msgid ""
@@ -4009,7 +4009,7 @@ msgstr "Toppluminans (nit):"
 
 #: xrc/DisplayConfigHdr.xrc:43
 msgid "Highlight Knee:"
-msgstr "Högdagrarnas brytpunkt:"
+msgstr "Brytpunkt för högdagrar:"
 
 #: xrc/DisplayConfigHdr.xrc:59
 msgid "Shadow Contrast:"
