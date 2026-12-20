@@ -114,7 +114,7 @@ struct LoadOptions {
 
 // Loads a GBA or Game Boy ROM, as the frontends do, and resets it. Sets
 // g_is_gb, g_width and g_height. False, with a message, on failure.
-static bool LoadRom(const char* rom_path, const LoadOptions& o) {
+inline bool LoadRom(const char* rom_path, const LoadOptions& o) {
     const IMAGE_TYPE rom_type = utilFindType(rom_path);
     if (rom_type == IMAGE_GB) {
         g_is_gb = true;
@@ -204,7 +204,7 @@ static bool LoadRom(const char* rom_path, const LoadOptions& o) {
 }
 
 // The emulator running.
-static Emulator& Current() {
+inline Emulator& Current() {
     return g_is_gb ? static_cast<Emulator&>(CurrentGB()) : CurrentGBA();
 }
 
@@ -212,7 +212,7 @@ static Emulator& Current() {
 // to it, so two runs press the same and the game does something: a few
 // frames of one key held at a time, chosen by a hash of the frame number,
 // sometimes nothing. A negative seed presses nothing.
-static uint32_t PatternKeys(int frame, int seed) {
+inline uint32_t PatternKeys(int frame, int seed) {
     if (seed < 0)
         return 0;
     uint32_t x = (uint32_t)(frame / 6) * 2654435761u + (uint32_t)seed * 40503u;
@@ -229,7 +229,7 @@ static uint32_t PatternKeys(int frame, int seed) {
 // frame's worth of ticks per call; the Game Boy core stops early at a frame
 // boundary, so it is called until the core reports one through
 // systemFrame(), with a cap in case the LCD is off.
-static void RunFrame(uint32_t keys) {
+inline void RunFrame(uint32_t keys) {
     g_joy_mask = keys;
     if (!g_is_gb) {
         CurrentGBA().emuMain(kGbaTicksPerFrame);
@@ -241,7 +241,7 @@ static void RunFrame(uint32_t keys) {
 }
 
 // A 64-bit FNV-1a hash.
-static uint64_t HashBytes(const void* p, size_t n,
+inline uint64_t HashBytes(const void* p, size_t n,
                           uint64_t h = 1469598103934665603ull) {
     const uint8_t* b = (const uint8_t*)p;
     for (size_t i = 0; i < n; ++i)
