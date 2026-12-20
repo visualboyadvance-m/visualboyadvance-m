@@ -526,7 +526,7 @@ msgstr "Kör DLSS-NR på visningsfiltrets utdata i den upplösning som filtret g
 
 #: dialogs/display-config.cpp:1485
 msgid "At display si&ze"
-msgstr "Vid skärmstorle&k"
+msgstr "Vid visad storlek"
 
 #: dialogs/display-config.cpp:1486
 msgid ""
@@ -674,7 +674,7 @@ msgstr "Färgstyrka:"
 #: dialogs/display-config.cpp:1561
 msgid ""
 "Low-frequency weight of the model's change (nr_frame --colour-strength)."
-msgstr "Vikt för lågfrekventa färger i modellens ändring (nr_frame --colour-strength)."
+msgstr "Vikt för lågfrekventa färger i modellens förändring (nr_frame --colour-strength)."
 
 #: dialogs/display-config.cpp:1562
 msgid "Detail Radius:"
@@ -1305,7 +1305,7 @@ msgstr "Inget minne för återspolning"
 
 #: panel.cpp:2660
 msgid "Error writing rewind state"
-msgstr "Fel när återspolningsläget skrevs"
+msgstr "Fel när återspolningstillståndet skrevs"
 
 #: panel.cpp:2878
 msgid "Open GBA..."
@@ -1587,7 +1587,7 @@ msgstr "Det gick inte att skapa fence-objekt: 0x%08X"
 
 #: panel.cpp:8247
 msgid "Failed to create fence event"
-msgstr "Det gick inte att skapa fence-händelse"
+msgstr "Det gick inte att skapa en fence-händelse"
 
 #: panel.cpp:8249
 msgid "D3D12 pipeline fully initialized"
@@ -1627,13 +1627,13 @@ msgstr "D3D11: det gick inte att skapa växlingskedja: 0x%08X"
 msgid ""
 "D3D11: d3dcompiler_47.dll not found; Simple renderer will use the software "
 "(wx) path."
-msgstr "D3D11: d3dcompiler_47.dll hittades inte; enkelrenderaren använder programvaruvägen (wx)."
+msgstr "D3D11: d3dcompiler_47.dll hittades inte. Den enkla renderaren använder programvarurendering (wx)."
 
 #: panel.cpp:9108
 msgid ""
 "D3D11: blit shader setup failed; Simple renderer will use the software (wx) "
 "path."
-msgstr "D3D11: det gick inte att konfigurera blit-shadern; enkelrenderaren använder programvaruvägen (wx)."
+msgstr "D3D11: det gick inte att konfigurera blit-skuggningen. Den enkla renderaren använder programvarurendering (wx)."
 
 #: panel.cpp:9434
 msgid "Using Direct3D 9Ex (dynamically loaded)"
@@ -3506,7 +3506,7 @@ msgstr "Ansluten som #%d. Väntar på att %d spelare ska ansluta"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3676
 msgid "All players joined."
-msgstr "Alla spelare har gått med."
+msgstr "Alla spelare har anslutit."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3789
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6569
@@ -3519,7 +3519,7 @@ msgstr "Spelare %d kopplades från."
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4249
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4577
 msgid "Link lost; waiting for the players to reconnect..."
-msgstr "Förbindelsen bröts. Väntar på att spelarna ska återansluta …"
+msgstr "Förbindelsen bröts. Väntar på att spelarna ska ansluta igen…"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4251
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4578
@@ -3591,7 +3591,7 @@ msgstr "Ko&mmandon:"
 
 #: xrc/AccelConfig.xrc:47
 msgid "Current Keys:"
-msgstr "Aktuella tangenter:"
+msgstr "Aktuella genvägstangenter:"
 
 #: xrc/AccelConfig.xrc:63
 msgid "&Assign"
@@ -3909,7 +3909,7 @@ msgstr "Super Eagle"
 
 #: xrc/DisplayConfigBasic.xrc:174
 msgid "Pixelate"
-msgstr "Pixellera"
+msgstr "Pixelera"
 
 #: xrc/DisplayConfigBasic.xrc:175
 msgid "Advance MAME Scale 2x"
@@ -4518,7 +4518,7 @@ msgid ""
 "Click a field and press a key or move joystick to add. Press backspace to "
 "delete last added key. Resize window or click inside and move pointer to see"
 " entire contents if too small."
-msgstr "Klicka på ett fält och tryck på en tangent eller flytta styrspaken för att lägga till en knapp. Tryck på Backstegstangenten för att ta bort den senast tillagda tangenten. Ändra storlek på fönstret eller klicka inuti och flytta pekaren för att se hela innehållet om det är för litet."
+msgstr "Klicka på ett fält och tryck på en tangent eller flytta styrspaken för att lägga till en tangent. Tryck på Backsteg för att ta bort den senast tillagda tangenten."
 
 #: xrc/JoyPanel.xrc:15
 msgid "Use as default"
@@ -4806,7 +4806,7 @@ msgstr "Starta uppspelning av s&pelinspelning…"
 
 #: xrc/MainMenu.xrc:207
 msgid "Stop playing m&ovie"
-msgstr "&Stoppa spelinspelning"
+msgstr "&Stoppa uppspelning av spelinspelning"
 
 #: xrc/MainMenu.xrc:209
 msgid "&Play"
@@ -5431,7 +5431,7 @@ msgstr "Den här datorn kör båda spelarnas spel i full hastighet; den andra sp
 #: xrc/NetLink.xrc:72
 msgid ""
 "If the game runs slowly, use Button press mode. The server chooses the mode."
-msgstr "Om spelet går långsamt använder du knapptryckningsläget. Servern väljer läge."
+msgstr "Om spelet går långsamt kan du använda knapptryckningsläget. Servern väljer läge."
 
 #: xrc/NetLink.xrc:89
 msgid "Players:"
