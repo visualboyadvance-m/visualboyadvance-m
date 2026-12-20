@@ -60,6 +60,9 @@ extern "C" {
 
 #define STATE_BUF_SIZE (2 * 1024 * 1024)
 
+GB& CurrentGB();
+GBA& CurrentGBA();
+
 // ---------------------------------------------------------------------------
 // Globals required by the core (see core/base/system.h).
 // ---------------------------------------------------------------------------
@@ -136,9 +139,6 @@ typedef struct {
 
 static const ini_t gbaover[512] = {
 #include "libretro/gba-over.inc"
-
-GB& CurrentGB();
-GBA& CurrentGBA();
 };
 
 static bool find_string(const uint8_t* buf, size_t size, const char* str) {
@@ -394,15 +394,15 @@ static bool saveRamPtr(uint8_t** ptr, int* size) {
         switch (CurrentGBA().saveType) {
             case GBA_SAVE_EEPROM:
             case GBA_SAVE_EEPROM_SENSOR:
-                *ptr = eepromData;
-                *size = eepromSize;
+                *ptr = CurrentGBA().eepromData;
+                *size = CurrentGBA().eepromSize;
                 return true;
             case GBA_SAVE_FLASH:
-                *ptr = flashSaveMemory;
-                *size = g_flashSize;
+                *ptr = CurrentGBA().flashSaveMemory;
+                *size = CurrentGBA().g_flashSize;
                 return true;
             case GBA_SAVE_SRAM:
-                *ptr = flashSaveMemory;
+                *ptr = CurrentGBA().flashSaveMemory;
                 *size = SIZE_SRAM;
                 return true;
             default:
@@ -410,9 +410,9 @@ static bool saveRamPtr(uint8_t** ptr, int* size) {
         }
     }
 
-    if (g_gbCartData.has_battery() && CurrentGB().gbRam) {
+    if (CurrentGB().g_gbCartData.has_battery() && CurrentGB().gbRam) {
         *ptr = CurrentGB().gbRam;
-        *size = (int)g_gbCartData.ram_size();
+        *size = (int)CurrentGB().g_gbCartData.ram_size();
         return true;
     }
 
@@ -497,15 +497,15 @@ static void load_image_preferences(void) {
     unsigned i, found_no = 0;
 
     coreOptions.saveType = GBA_SAVE_AUTO;
-    g_flashSize = SIZE_FLASH1M;
-    eepromSize = SIZE_EEPROM_512;
+    CurrentGBA().g_flashSize = SIZE_FLASH1M;
+    CurrentGBA().eepromSize = SIZE_EEPROM_512;
     coreOptions.rtcEnabled = false;
     coreOptions.mirroringEnable = false;
 
-    buffer[0] = g_rom[0xac];
-    buffer[1] = g_rom[0xad];
-    buffer[2] = g_rom[0xae];
-    buffer[3] = g_rom[0xaf];
+    buffer[0] = CurrentGBA().g_rom[0xac];
+    buffer[1] = CurrentGBA().g_rom[0xad];
+    buffer[2] = CurrentGBA().g_rom[0xae];
+    buffer[3] = CurrentGBA().g_rom[0xaf];
     buffer[4] = 0;
     debug(DEBUG_INFO, VBAM_TAG, "game code %s", buffer);
 
@@ -532,24 +532,24 @@ static void load_image_preferences(void) {
     }
 
     if (saveType == GBA_SAVE_AUTO) {
-        if (find_string(g_rom, romSize, "FLASH1M_")) {
+        if (find_string(CurrentGBA().g_rom, romSize, "FLASH1M_")) {
             saveType = GBA_SAVE_FLASH;
             saveSize = SIZE_FLASH1M;
-        } else if (find_string(g_rom, romSize, "FLASH_") ||
-                   find_string(g_rom, romSize, "FLASH512_")) {
+        } else if (find_string(CurrentGBA().g_rom, romSize, "FLASH_") ||
+                   find_string(CurrentGBA().g_rom, romSize, "FLASH512_")) {
             saveType = GBA_SAVE_FLASH;
             saveSize = SIZE_FLASH512;
-        } else if (find_string(g_rom, romSize, "EEPROM_")) {
+        } else if (find_string(CurrentGBA().g_rom, romSize, "EEPROM_")) {
             saveType = GBA_SAVE_EEPROM;
             saveSize = SIZE_EEPROM_8K;
-        } else if (find_string(g_rom, romSize, "SRAM_F") ||
-                   find_string(g_rom, romSize, "SRAM_")) {
+        } else if (find_string(CurrentGBA().g_rom, romSize, "SRAM_F") ||
+                   find_string(CurrentGBA().g_rom, romSize, "SRAM_")) {
             saveType = GBA_SAVE_SRAM;
         } else {
             saveType = GBA_SAVE_NONE;
         }
 
-        if (find_string(g_rom, romSize, "SIIRTC_V")) {
+        if (find_string(CurrentGBA().g_rom, romSize, "SIIRTC_V")) {
             hasRtc = true;
         }
     }
@@ -557,7 +557,7 @@ static void load_image_preferences(void) {
     switch (saveType) {
         case GBA_SAVE_SRAM:
             coreOptions.saveType = GBA_SAVE_SRAM;
-            g_flashSize = SIZE_SRAM;
+            CurrentGBA().g_flashSize = SIZE_SRAM;
             break;
         case GBA_SAVE_FLASH:
             coreOptions.saveType = GBA_SAVE_FLASH;
