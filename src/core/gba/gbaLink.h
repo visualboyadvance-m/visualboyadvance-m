@@ -132,10 +132,17 @@ struct LinkRollbackStats {
     int window = 0;              // frames it may run past the final history
     double ahead = 0;            // frames this side is ahead of the other
     double unconfirmed = 0;      // frames of the history that may still change
+    int64_t final_frames = 0;    // frames 0 to this (not included) can no longer change
 };
 
 // The rollback link's figures so far; false if not linked in rollback mode.
 extern bool GetLinkRollbackStats(LinkRollbackStats* stats);
+
+// For tests: called after each frame the rollback link runs, run again
+// included, with the frame's number; the last run of a frame is its final
+// one once it is below LinkRollbackStats::final_frames. Null to stop.
+typedef void (*LinkRollbackFrameHook)(int64_t frame);
+extern void SetLinkRollbackFrameHook(LinkRollbackFrameHook hook);
 
 /**
  * Should speed hacks be used?

@@ -209,8 +209,14 @@ why each wait, `4` each wrong guess):
   and its menu the game answers a press by what came over the link, and
   with a window of up to 56 frames the runner judges each step by a
   guessed history: a press can show its effect there and not take in
-  the confirmed one. The scripts need their steps checked on the
-  confirmed history.
+  the confirmed one. `waitmem`, `mashmem` and `tapmem` now wait on the
+  confirmed history (`SetLinkRollbackFrameHook()` checks each frame as it
+  is run, run again included, and `LinkRollbackStats::final_frames` says
+  which runs are final), stop pressing while only the guessed history
+  matches, and so see states that last a few frames: with that the
+  battle passed 2 of 2 without the 40 ms more each way (2 of 4 before);
+  the trade menu's presses at set times are still unchecked, and the
+  trade and the battle with 40 ms more each way failed both times.
 
 The waits are in the games' data exchanges: each wrong guess costs a
 round trip. On the final history Pokémon's slave sends the master's

@@ -3709,6 +3709,7 @@ ConnectionState ServerHandshake(LinkStream* slaves, char* const message, size_t 
     }
     if (rollback) {
         rollback_ = std::make_unique<LinkRollback>(0, slaves[1]);
+        rollback_->set_frame_hook(rollback_hook);
         CableTrace("handshake: rollback link");
     }
     snprintf(message, size, N_("All players connected"));
@@ -3791,6 +3792,7 @@ ConnectionState ClientHandshake(char* const message, size_t size)
         link_server_resumable = false;
         lanlink.tcpsocket.Begin(false);
         rollback_ = std::make_unique<LinkRollback>(linkid, lanlink.tcpsocket);
+        rollback_->set_frame_hook(rollback_hook);
         snprintf(message, size, N_("All players joined."));
         return LINK_OK;
     }
@@ -8411,6 +8413,15 @@ void RollbackFrame(GBA& gba, int ticks)
     CloseLink();
 }
 
+LinkRollbackFrameHook rollback_hook = nullptr;
+
+void SetRollbackFrameHook(LinkRollbackFrameHook hook)
+{
+    rollback_hook = hook;
+    if (rollback_)
+        rollback_->set_frame_hook(hook);
+}
+
 bool RollbackStats(LinkRollbackStats* stats)
 {
     if (!rollback_)
@@ -8982,6 +8993,7 @@ bool GetLinkRollback() { return CurrentLink().rollback_enabled; }
 bool LinkRollbackActive() { return CurrentLink().rollback_ != nullptr; }
 void LinkRollbackFrame(GBA& gba, int ticks) { CurrentLink().RollbackFrame(gba, ticks); }
 bool GetLinkRollbackStats(LinkRollbackStats* stats) { return CurrentLink().RollbackStats(stats); }
+void SetLinkRollbackFrameHook(LinkRollbackFrameHook hook) { CurrentLink().SetRollbackFrameHook(hook); }
 void CheckLinkConnection() { CurrentLink().CheckLinkConnection(); }
 void CloseLink() { CurrentLink().CloseLink(); }
 void GetLinkSocketNoDelay(int* sockets, int* nodelay) { CurrentLink().GetLinkSocketNoDelay(sockets, nodelay); }

@@ -167,6 +167,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <map>
 #include <cstring>
 #include <deque>
 #include <memory>
@@ -866,6 +867,56 @@ static void settle() {
     fprintf(stderr, "[P%d f%06ld] settle gave up at (%d,%d): %.0f frames, %.1f unconfirmed, stopped at %.0f\n",
         g_player, g_frame, last.x, last.y, (double)rb.frames, (double)rb.unconfirmed, stopped);
     g_joy_mask = keys;
+}
+
+// The rollback link's waits go by the history both sides confirm: a guessed
+// one can show a press taking where the confirmed one does not, and a
+// state that lasts a few frames can come and go in frames run again, which
+// the script does not see. Each frame's match, as it was last run, from
+// the link's frame hook.
+static const MemPattern* g_watch = nullptr;
+static std::map<int64_t, bool> g_watch_seen;
+
+static void watch_frame(int64_t frame) {
+    if (g_watch)
+        g_watch_seen[frame] = g_watch->matches();
+}
+
+// Until a frame run from now on matches and is final; tapping keys (5
+// frames down every period) while the frames run, unless the newest
+// matches (a press more could carry the game past it).
+static bool wait_final(const MemPattern& pat, uint32_t keys, long period, long maxf, long* frames) {
+    LinkRollbackStats rb;
+    GetLinkRollbackStats(&rb);
+    const int64_t from = rb.frames;
+    g_watch = &pat;
+    g_watch_seen.clear();
+    SetLinkRollbackFrameHook(watch_frame);
+    bool found = false;
+    long i = 0, tap = 0;
+    for (WaitBudget budget(maxf); budget.left(); ++i) {
+        GetLinkRollbackStats(&rb);
+        for (auto it = g_watch_seen.lower_bound(from); it != g_watch_seen.end() && it->first < rb.final_frames; ++it)
+            if (it->second) {
+                found = true;
+                break;
+            }
+        if (found)
+            break;
+        if (keys) {
+            if (pat.matches()) {
+                g_joy_mask = 0;
+                tap = 0;
+            } else
+                g_joy_mask = (tap++ % period) < 5 ? keys : 0;
+        }
+        run_frames(1);
+    }
+    SetLinkRollbackFrameHook(nullptr);
+    g_watch = nullptr;
+    g_joy_mask = 0;
+    *frames = i;
+    return found;
 }
 
 // Where the last rollback walk was going, on its map: the next one goes on
@@ -2013,13 +2064,19 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
                 die("%s: bad address or byte list", cmd);
             const uint32_t key = mash ? parse_keys(arg1) : 0;
             long i = 0;
-            for (WaitBudget budget(maxf); budget.left() && !pat.matches(); ++i) {
-                if (mash)
-                    g_joy_mask = (i % period) < 5 ? key : 0;
-                run_frames(1);
+            bool matched;
+            if (g_rollback) {
+                matched = wait_final(pat, mash ? key : 0, period, maxf, &i);
+            } else {
+                for (WaitBudget budget(maxf); budget.left() && !pat.matches(); ++i) {
+                    if (mash)
+                        g_joy_mask = (i % period) < 5 ? key : 0;
+                    run_frames(1);
+                }
+                matched = pat.matches();
             }
             g_joy_mask = 0;
-            if (!pat.matches()) {
+            if (!matched) {
                 // Interactively, report it and go on: the session (and its
                 // state) is worth more than the command.
                 if (!interactive)

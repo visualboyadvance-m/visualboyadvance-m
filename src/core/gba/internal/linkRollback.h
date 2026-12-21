@@ -53,6 +53,7 @@ public:
 
     const char* why() const { return why_; }
     const LinkRollbackStats& stats() const { return stats_; }
+    void set_frame_hook(LinkRollbackFrameHook hook) { frame_hook_ = hook; }
 
 private:
     // A transfer as the master has it.
@@ -171,6 +172,9 @@ private:
     const char* why_ = "";
     bool ended_ = false;
     LinkRollbackStats stats_{};
+    LinkRollbackFrameHook frame_hook_ = nullptr;
+    // The frames from 0 to this (not included) that can no longer change.
+    int64_t FinalFrames() const;
 };
 
 #endif  // VBAM_CORE_GBA_INTERNAL_LINKROLLBACK_H_

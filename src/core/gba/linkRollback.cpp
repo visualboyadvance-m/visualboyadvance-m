@@ -509,6 +509,18 @@ bool LinkRollback::Receive()
     return !ended_;
 }
 
+int64_t LinkRollback::FinalFrames() const
+{
+    // A frame is final once the next one starts in the confirmed history
+    // (the newest frame's end is not known before it is run).
+    const int64_t confirmed = Confirmed();
+    for (auto it = frames_.rbegin(); it != frames_.rend(); ++it) {
+        if (it->second.first <= confirmed)
+            return it->first; // frames before this one end by its start
+    }
+    return frames_.empty() ? 0 : frames_.begin()->first;
+}
+
 int64_t LinkRollback::Confirmed() const
 {
     if (player_ != 0)
@@ -571,6 +583,8 @@ bool LinkRollback::Rollback(GBA& gba, const std::function<void(int)>& run_frame)
         auto& entry = frames_[f];
         entry.first = st_.now;
         run_frame(entry.second);
+        if (frame_hook_)
+            frame_hook_(f);
     });
     replaying_ = false;
     if (!ok)
@@ -685,6 +699,7 @@ bool LinkRollback::FrameBody(GBA& gba, int ticks, const std::function<void(int)>
                 return false;
         }
         stats_.unconfirmed = (double)(st_.now - Confirmed()) / kFrameTicks;
+        stats_.final_frames = FinalFrames();
         const int ms = waited.getElapsedTime().asMilliseconds();
         if (ms >= kWaitMs) {
             stats_.wait_ms += ms;
@@ -741,11 +756,14 @@ bool LinkRollback::RunFrame(GBA& gba, int ticks, bool silent, const std::functio
     gba.emuSilent = silent;
     run_frame(ticks);
     gba.emuSilent = false;
+    if (frame_hook_)
+        frame_hook_(frame_);
     frame_++;
     stats_.frames++;
     stats_.rtt_ms = rtt_ms_;
     stats_.window = Window();
     stats_.unconfirmed = (double)(st_.now - Confirmed()) / kFrameTicks;
+    stats_.final_frames = FinalFrames();
 
     SendHorizon();
     if (!Flush())
