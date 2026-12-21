@@ -194,29 +194,33 @@ why each wait, `4` each wrong guess):
   history before a wrong guess.
 - Emerald trade and battle, this host and a Mac over a simulated Mumbai
   link (dummynet and netem: 100-120 ms each way, 20 ms of jitter, 1%
-  loss; the round trip under load 400-600 ms): the link holds (both
-  sides' final transfers agree, every run), and the trade passed in 2-4
-  minutes when it did, where over the link protocol it does not finish
-  in 30. The tests mostly fail, though: 1 of 4 trades passed after the
-  walks were made to hold their keys until a step sticks (the commit
-  that did said 5 of 6, but 4 of those ran on ports outside the
-  simulated link), and the battle's script can miss its move menu,
-  which lasts a few frames, when a re-run passes it unseen. With the
-  walks going on from their targets (a step past the Trade Center's
-  chair cannot be taken back: it opens the trade screen), player 2 gets
-  to the trade screen, and the trade menu, driven by presses at set
-  times, then goes wrong in the confirmed history. In the Trade Center
-  and its menu the game answers a press by what came over the link, and
-  with a window of up to 56 frames the runner judges each step by a
-  guessed history: a press can show its effect there and not take in
-  the confirmed one. `waitmem`, `mashmem` and `tapmem` now wait on the
-  confirmed history (`SetLinkRollbackFrameHook()` checks each frame as it
-  is run, run again included, and `LinkRollbackStats::final_frames` says
-  which runs are final), stop pressing while only the guessed history
-  matches, and so see states that last a few frames: with that the
-  battle passed 2 of 2 without the 40 ms more each way (2 of 4 before);
-  the trade menu's presses at set times are still unchecked, and the
-  trade and the battle with 40 ms more each way failed both times.
+  loss; the round trip under load 300-600 ms): the link holds (both
+  sides' final transfers agree, every run), and the four rollback tests
+  passed 7 of 8 times over two runs; the eighth, the trade with 40 ms
+  more each way, fell under the test's floor of 1 frame a second for 5
+  s. The trade passes in under 5 minutes, where over the link protocol
+  it does not finish in 30, but slowly: about 16 frames a second on
+  average without the 40 ms, 31 with them (the paced side waits less),
+  and at times 1-2.
+
+  Getting the tests there took making `emerald_link_runner` judge every
+  step by the history both sides confirm, not by the newest frame, which
+  is a guess up to 56 frames ahead (the 1 of 4 trades `1d8c224d`'s
+  message has as 5 of 6 had 4 of its runs on ports outside the simulated
+  link): `SetLinkRollbackFrameHook()` sees each frame as it is run, run
+  again included, and `LinkRollbackStats::final_frames` says which runs
+  are final. `waitmem`, `mashmem` and `tapmem` succeed on a final frame
+  that matched, so they also see states that last a few frames (the
+  battle's move menu), and tap again only once the confirmed history
+  shows whether the last tap took (taps on the newest frame took twice
+  and carried a menu's cursor past its place). Walks read the player's
+  position in the confirmed history and tap each step for under a
+  step's 16 frames: in the link rooms a player's own step shows in the
+  newest frame only a round trip on, and holding the key until then
+  walked several tiles, back down onto the exit, whose "The link will be
+  terminated" question then took every key. The trade menu's steps are
+  checked (`rollback mashmem ...`, as the wireless adapter's trade has
+  the heap elsewhere).
 
 The waits are in the games' data exchanges: each wrong guess costs a
 round trip. On the final history Pokémon's slave sends the master's

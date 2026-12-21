@@ -840,53 +840,73 @@ static PlayerPos read_player() {
 // a rollback corrects; in the cable club rooms the player's own steps go
 // through the link, so a walk read off guesses overshoots.
 static bool g_rollback = false;
-static void settle() {
-    const uint32_t keys = g_joy_mask;
-    g_joy_mask = 0;
-    // The frame the keys were let go in, and the history confirmed past it
-    // (frames run less those that may still change), with the player
-    // standing still since.
-    LinkRollbackStats rb;
-    GetLinkRollbackStats(&rb);
-    const double stopped = (double)rb.frames;
-    PlayerPos last = read_player();
-    for (int i = 0; i < 3000; i++) {
-        run_frames(1);
-        const PlayerPos p = read_player();
-        if (p.x != last.x || p.y != last.y) {
-            last = p;
-            continue;
-        }
-        if (GetLinkRollbackStats(&rb) && (double)rb.frames - rb.unconfirmed >= stopped + 24) {
-            if (i >= 300)
-                fprintf(stderr, "[P%d f%06ld] settled after %d frames at (%d,%d)\n", g_player, g_frame, i + 1,
-                    p.x, p.y);
-            g_joy_mask = keys;
-            return;
-        }
-    }
-    GetLinkRollbackStats(&rb);
-    fprintf(stderr, "[P%d f%06ld] settle gave up at (%d,%d): %.0f frames, %.1f unconfirmed, stopped at %.0f\n",
-        g_player, g_frame, last.x, last.y, (double)rb.frames, (double)rb.unconfirmed, stopped);
-    g_joy_mask = keys;
-}
-
 // The rollback link's waits go by the history both sides confirm: a guessed
 // one can show a press taking where the confirmed one does not, and a
 // state that lasts a few frames can come and go in frames run again, which
-// the script does not see. Each frame's match, as it was last run, from
-// the link's frame hook.
+// the script does not see. Each frame, as it was last run, from the link's
+// frame hook: whether the awaited bytes match, and where the player is.
 static const MemPattern* g_watch = nullptr;
 static std::map<int64_t, bool> g_watch_seen;
+static bool g_watch_player = false;
+static std::map<int64_t, PlayerPos> g_player_seen;
 
 static void watch_frame(int64_t frame) {
     if (g_watch)
         g_watch_seen[frame] = g_watch->matches();
+    if (g_watch_player)
+        g_player_seen[frame] = read_player();
+}
+
+// Lets go of the keys and runs until the history both sides confirm is 24
+// frames past then, with the player standing still in it for those 24, and
+// returns where it stands there: the newest frame is a guess, and a walk
+// that went by it could step back off a step it never took (in Emerald's
+// link rooms, onto the exit, which asks to end the link).
+static PlayerPos settle() {
+    const uint32_t keys = g_joy_mask;
+    g_joy_mask = 0;
+    LinkRollbackStats rb;
+    GetLinkRollbackStats(&rb);
+    const int64_t stopped = rb.frames;
+    g_player_seen.clear();
+    g_watch_player = true;
+    SetLinkRollbackFrameHook(watch_frame);
+    PlayerPos at = read_player();
+    bool done = false;
+    int i = 0;
+    for (; i < 3000 && !done; i++) {
+        run_frames(1);
+        GetLinkRollbackStats(&rb);
+        const int64_t final_frames = rb.final_frames;
+        if (final_frames < stopped + 24)
+            continue;
+        auto last = g_player_seen.find(final_frames - 1);
+        if (last == g_player_seen.end())
+            continue;
+        done = true;
+        for (int64_t f = final_frames - 24; f < final_frames && done; f++) {
+            auto it = g_player_seen.find(f);
+            done = it != g_player_seen.end() && it->second.x == last->second.x && it->second.y == last->second.y
+                && it->second.group == last->second.group && it->second.num == last->second.num;
+        }
+        if (done)
+            at = last->second;
+    }
+    g_watch_player = false;
+    if (!done)
+        fprintf(stderr, "[P%d f%06ld] settle gave up: %lld frames, %lld final, stopped at %lld\n", g_player,
+            g_frame, (long long)rb.frames, (long long)rb.final_frames, (long long)stopped);
+    else if (i >= 300)
+        fprintf(stderr, "[P%d f%06ld] settled after %d frames at (%d,%d)\n", g_player, g_frame, i, at.x, at.y);
+    g_joy_mask = keys;
+    return done ? at : read_player();
 }
 
 // Until a frame run from now on matches and is final; tapping keys (5
-// frames down every period) while the frames run, unless the newest
-// matches (a press more could carry the game past it).
+// frames down, at most every period) while the frames run. A tap waits
+// for the history both sides confirm to take in the one before it: the
+// newest frame can lose a match to a correction, and a tap for that would
+// carry the game past it (a menu's cursor a place too far).
 static bool wait_final(const MemPattern& pat, uint32_t keys, long period, long maxf, long* frames) {
     LinkRollbackStats rb;
     GetLinkRollbackStats(&rb);
@@ -896,6 +916,7 @@ static bool wait_final(const MemPattern& pat, uint32_t keys, long period, long m
     SetLinkRollbackFrameHook(watch_frame);
     bool found = false;
     long i = 0, tap = 0;
+    int64_t tapped = -1; // the link frame the last tap ended in
     for (WaitBudget budget(maxf); budget.left(); ++i) {
         GetLinkRollbackStats(&rb);
         for (auto it = g_watch_seen.lower_bound(from); it != g_watch_seen.end() && it->first < rb.final_frames; ++it)
@@ -906,15 +927,22 @@ static bool wait_final(const MemPattern& pat, uint32_t keys, long period, long m
         if (found)
             break;
         if (keys) {
-            if (pat.matches()) {
-                g_joy_mask = 0;
-                tap = 0;
-            } else
-                g_joy_mask = (tap++ % period) < 5 ? keys : 0;
+            if (tap > 0) {
+                if (tap < 5) {
+                    tap++; // the tap goes on
+                } else {
+                    g_joy_mask = 0;
+                    tapped = rb.frames;
+                    tap = 0;
+                }
+            } else if (!pat.matches() && (tapped < 0 || (rb.final_frames > tapped + 8
+                                                          && rb.frames >= tapped + period - 5))) {
+                g_joy_mask = keys;
+                tap = 1;
+            }
         }
         run_frames(1);
     }
-    SetLinkRollbackFrameHook(nullptr);
     g_watch = nullptr;
     g_joy_mask = 0;
     *frames = i;
@@ -929,8 +957,7 @@ static PlayerPos g_walked_to;
 static void walk_rollback(const char* dir, uint32_t key, int dx, int dy, long n) {
     // From where the player stands in the confirmed history: the guessed
     // one may have it a step on already.
-    settle();
-    const PlayerPos start = read_player();
+    const PlayerPos start = settle();
     // Only from a walk that ended a step away at most (past its target):
     // the player may have come back to the map since.
     const bool chain = g_walked && g_walked_to.group == start.group && g_walked_to.num == start.num
@@ -942,16 +969,17 @@ static void walk_rollback(const char* dir, uint32_t key, int dx, int dy, long n)
     g_walked_to.x = tx;
     g_walked_to.y = ty;
     int back_tries = 0;
-    // Frames the key stays down once the step shows. Where the game moves
-    // the players through the link (the cable club), when a step starts
-    // depends on the other side's words, and the history they confirm may
-    // want the key down longer than the guessed one did: a step that did
-    // not stick has the next try hold it longer, an overshoot shorter.
-    static int hold = 0;
-    PlayerPos before = start;
+    // Each try taps the key for this many frames, under a step's 16: in
+    // Emerald's link rooms a player's own step shows in the newest frame
+    // only once the other side's words come back, a round trip on, and
+    // holding the key until then walked the player several tiles in the
+    // history both sides confirm. A try that did not move it taps longer,
+    // an overshoot shorter.
+    static int tap = 8;
+    PlayerPos before = start, end = start;
     for (int tries = 0;; tries++) {
-        settle();
-        const PlayerPos p = read_player();
+        const PlayerPos p = settle();
+        end = p;
         if (p.group != start.group || p.num != start.num)
             die("walk %s %ld: left map (%d,%d)", dir, n, start.group, start.num);
         if (tries > 0) {
@@ -959,9 +987,9 @@ static void walk_rollback(const char* dir, uint32_t key, int dx, int dy, long n)
             const int left = std::abs(p.x - tx) + std::abs(p.y - ty);
             const bool overshot = (dx && (p.x - tx) * dx > 0) || (dy && (p.y - ty) * dy > 0);
             if (overshot)
-                hold /= 2;
+                tap = std::max(tap - 3, 4);
             else if (left >= want)
-                hold = std::min(hold + 6, 48);
+                tap = std::min(tap + 3, 15);
         }
         before = p;
         if (p.x == tx && p.y == ty)
@@ -981,24 +1009,17 @@ static void walk_rollback(const char* dir, uint32_t key, int dx, int dy, long n)
         if (tries > 40)
             die("walk %s %ld: stuck at (%d,%d) on the way to (%d,%d)", dir, n, p.x, p.y, tx, ty);
         if (tries > 0)
-            fprintf(stderr, "[P%d f%06ld] walk %s %ld: at (%d,%d), try %d, holding %d\n", g_player, g_frame,
-                dir, n, p.x, p.y, tries + 1, hold);
+            fprintf(stderr, "[P%d f%06ld] walk %s %ld: at (%d,%d), try %d, tapping %d frames\n", g_player,
+                g_frame, dir, n, p.x, p.y, tries + 1, tap);
         // A step toward the target (back, after an overshoot).
         const int sx = (tx > p.x) - (tx < p.x), sy = (ty > p.y) - (ty < p.y);
         g_joy_mask = sx > 0 ? (1u << 4) : sx < 0 ? (1u << 5) : sy < 0 ? (1u << 6) : (1u << 7);
-        for (int i = 0; i < 64; i++) {
-            run_frames(1);
-            const PlayerPos q = read_player();
-            if (q.x != p.x || q.y != p.y) {
-                run_frames(hold);
-                break;
-            }
-        }
+        run_frames(tap);
         g_joy_mask = 0;
     }
     (void)key;
     g_joy_mask = 0;
-    const PlayerPos end = read_player();
+
     fprintf(stderr, "[P%d f%06ld] walk %s %ld: (%d,%d) -> (%d,%d)\n", g_player,
         g_frame, dir, n, start.x, start.y, end.x, end.y);
 }
