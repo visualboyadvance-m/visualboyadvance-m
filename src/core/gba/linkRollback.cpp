@@ -251,8 +251,51 @@ uint16_t LinkRollback::Candidate(int which, uint32_t n) const
     return LastReply(n);
 }
 
+uint64_t LinkRollback::Context(uint32_t n) const
+{
+    auto master = [this](uint32_t i) -> uint64_t {
+        auto it = mx_.find(i);
+        return it != mx_.end() ? it->second.word : 0xffff;
+    };
+    // The slave's word in the transfer before, as this history has it.
+    uint64_t slave = 0xffff;
+    if (auto it = mx_.find(n - 1); n > 0 && it != mx_.end()) {
+        const MasterTransfer& t = it->second;
+        slave = t.replied && t.reply_chain == t.key ? t.reply_word : t.used ? t.used_word : LastReply(n - 1);
+    }
+    return master(n - 2) << 48 | master(n - 1) << 32 | slave << 16 | master(n);
+}
+
+void LinkRollback::Learn(uint32_t n, uint16_t word)
+{
+    if (n < 2)
+        return;
+    if (seen_.size() > 65536)
+        seen_.clear(); // a game that never repeats itself
+    Seen& s = seen_[Context(n)];
+    int slot = 0;
+    for (int i = 0; i < 3; i++) {
+        if (s.count[i] && s.word[i] == word) {
+            s.count[i]++;
+            return;
+        }
+        if (s.count[i] < s.count[slot])
+            slot = i;
+    }
+    s.word[slot] = word;
+    s.count[slot] = 1;
+}
+
 uint16_t LinkRollback::Guess(uint32_t n) const
 {
+    if (auto it = seen_.find(Context(n)); n >= 2 && it != seen_.end()) {
+        int best = 0;
+        for (int i = 1; i < 3; i++)
+            if (it->second.count[i] > it->second.count[best])
+                best = i;
+        if (it->second.count[best])
+            return it->second.word[best];
+    }
     // Whichever way of guessing has lately been right most: games' link
     // protocols differ (Pokémon's slave mostly answers with the master's
     // own word, others repeat their last).
@@ -451,8 +494,10 @@ bool LinkRollback::Handle(const uint8_t* msg)
             return true; // long final
         MasterTransfer& t = mx_[n];
         // How the guesses would have done, once per transfer as it ran.
-        if (t.started && chain == t.key && !(t.replied && t.reply_chain == chain))
+        if (t.started && chain == t.key && !(t.replied && t.reply_chain == chain)) {
             Score(n, word);
+            Learn(n, word);
+        }
         t.replied = true;
         t.reply_word = word;
         t.reply_chain = chain;

@@ -161,10 +161,21 @@ starts the transfer again at the same time with another word keeps the
 answer it had (this took the 40 ms trade's waits from 25 s to 18, and
 its lowest 5 s from 21-26 frames a second to 36-44). The master
 completes a transfer with the reply when one is there, and with a guess
-otherwise; of three guesses (the slave's last word, the master's word in
-this transfer, and the master's word in the one before) it takes the one
-that was right most often lately, which in Emerald is the second 98% of
-the time. A wrong guess rolls the master back to the transfer's end.
+otherwise. The guess is what the slave answered before after the same
+words: the master's two words before, the slave's word before and the
+master's word in the transfer, learned from the replies as they come
+(up to 3 answers each, the most frequent taken). In a context it has
+not seen it takes, of three guesses (the slave's last word, the
+master's word in this transfer, and the master's word in the one
+before), the one that was right most often lately, which in Emerald is
+the second 98% of the time. The table knows the turns of the protocol
+that those miss, where the master starts a command while the slave
+still sends its last word: at 40 ms each way it halved the wrong
+guesses (Emerald battle 3,900 to 1,860, trade 1,820 to 900), took the
+battle's waits from 65 s to 30 and its average from 43 frames a second
+to 53 (lowest 5 s 15-17 to 24-29), and the trade's from 20 s to 14 and
+55 to 56 (lowest 24-28 to 32-33). A wrong guess rolls the master back to
+the transfer's end.
 
 A side stops to wait when its present is more than the window ahead of
 the history both sides agree on: (round trip x 2 + 60 ms) in frames,

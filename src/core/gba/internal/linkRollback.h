@@ -19,6 +19,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <unordered_map>
 #include <vector>
 
 #include <SFML/System/Clock.hpp>
@@ -109,6 +110,19 @@ private:
     uint16_t Candidate(int which, uint32_t n) const;
     void Score(uint32_t n, uint16_t word);
     double score_[kGuesses] = {};
+    // What the slave answered after the same few words, learned from its
+    // replies: the master's two words before, the slave's word before and
+    // the master's word in the transfer. It knows the turns of a game's
+    // protocol that the three guesses miss (the master starting a command
+    // while the slave still sends its last), and goes first when it has
+    // seen the context.
+    struct Seen {
+        uint16_t word[3] = {};
+        uint32_t count[3] = {};
+    };
+    std::unordered_map<uint64_t, Seen> seen_;
+    uint64_t Context(uint32_t n) const;
+    void Learn(uint32_t n, uint16_t word);
 
     // Takes in what has arrived; false once the session is over.
     bool Receive();
