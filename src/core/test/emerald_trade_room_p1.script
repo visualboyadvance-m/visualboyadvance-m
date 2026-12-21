@@ -17,12 +17,19 @@ walk UP 1
 waitmem 1200 0x030022C4 5d 82 07 08
 run 60
 # Own slot 1 (Kirlia): its submenu is SUMMARY / TRADE.
-press RIGHT 5
-run 30
-press A 5
-run 40
-press DOWN 5
-run 20
+# The rollback link goes on with each step once the history both sides
+# confirm shows it taken, as a press can show in the guessed one and
+# not take: 0x0203CD95 is 1 while the submenu is open and 0x0203CD92
+# is its cursor (cable only: the wireless adapter moves the heap).
+norollback press RIGHT 5
+norollback run 30
+norollback press A 5
+norollback run 40
+norollback press DOWN 5
+norollback run 20
+rollback mashmem RIGHT 300 0x02002E15 01
+rollback mashmem A 300 0x0203CD95 01
+rollback mashmem DOWN 300 0x0203CD92 01
 press A 5
 mashmem A 3000 0x02024558 ce e6 d9 d9 00 bd c9 ad ff
 expect traded 0x02024558 ce e6 d9 d9 00 bd c9 ad ff

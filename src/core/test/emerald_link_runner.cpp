@@ -101,6 +101,8 @@
 //                    over sockets needs once the games talk
 //   include FILE     run FILE's commands here (path relative to this
 //                    script's directory)
+//   rollback CMD     CMD only in --mode rollback; norollback CMD, only in
+//                    the other modes
 //   expectpeer NAME ADDR N
 //                    fail the run unless the N bytes at ADDR are the peer's
 //                    N bytes of its expectpeer NAME (each player gives its
@@ -1984,6 +1986,17 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
         long n = 0;
         if (sscanf(p, "%63s", cmd) != 1)
             continue;
+        // "rollback CMD" / "norollback CMD": CMD only in --mode rollback, or
+        // only in the other modes.
+        if (!strcmp(cmd, "rollback") || !strcmp(cmd, "norollback")) {
+            if ((cmd[0] == 'r') != g_rollback)
+                continue;
+            p += strlen(cmd);
+            while (*p == ' ' || *p == '\t')
+                p++;
+            if (sscanf(p, "%63s", cmd) != 1)
+                continue;
+        }
         if (!strcmp(cmd, "run")) {
             if (sscanf(p, "%*s %ld", &n) == 1)
                 run_frames(n);
