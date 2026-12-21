@@ -414,7 +414,7 @@ msgstr "Det här tar bort tilldelningen av ”%s” från ”%s”. Är du säke
 #: dialogs/base-dialog.cpp:183
 #, c-format
 msgid "Failed to load lazy tab '%s'"
-msgstr "Det gick inte att läsa in fliken ”%s” vid behov"
+msgstr "Det gick inte att läsa in den vilande fliken ”%s”"
 
 #: dialogs/directories-config.cpp:52
 msgid "Browse"
@@ -986,7 +986,7 @@ msgstr "Anslut"
 
 #: guiinit.cpp:214
 msgid "Button press mode: load a game, or choose player 2's ROM."
-msgstr "Knapptryckningsläge: läs in ett spel eller välj spelare 2:s ROM-fil."
+msgstr "Knapptryckningsläge: läs in ett spel eller välj ROM-filen för spelare 2."
 
 #: guiinit.cpp:273
 msgid "Looking up..."
@@ -1121,7 +1121,7 @@ msgstr "Ogiltigt menyalternativ %s; tar bort det"
 
 #: guiinit.cpp:2369
 msgid "JoyBus host invalid; disabling"
-msgstr "Ogiltig JoyBus-värd; inaktiverar"
+msgstr "Ogiltig JoyBus-värd. Inaktiverar anslutningen"
 
 #: guiinit.cpp:2615
 msgid "Code"
@@ -1633,7 +1633,7 @@ msgstr "D3D11: d3dcompiler_47.dll hittades inte. Den enkla renderaren använder 
 msgid ""
 "D3D11: blit shader setup failed; Simple renderer will use the software (wx) "
 "path."
-msgstr "D3D11: det gick inte att konfigurera blit-skuggningen. Den enkla renderaren använder programvarurendering (wx)."
+msgstr "D3D11: det gick inte att konfigurera blit-skuggprogrammet. Den enkla renderaren använder programvarurendering (wx)."
 
 #: panel.cpp:9434
 msgid "Using Direct3D 9Ex (dynamically loaded)"
@@ -1851,7 +1851,7 @@ msgstr "Det gick inte att skapa Vulkan Wayland-yta: %d"
 
 #: panel.cpp:12839
 msgid "Failed to obtain Wayland display/surface handles"
-msgstr "Det gick inte att hämta handtagen till Wayland-visningen/ytan"
+msgstr "Det gick inte att hämta handtagen till Wayland-skärmen eller ytan"
 
 #: panel.cpp:12857
 msgid "No supported Vulkan surface extension available"
@@ -1903,11 +1903,11 @@ msgstr "Det gick inte att skapa framebuffer %zu: %d"
 #: panel.cpp:13637
 #, c-format
 msgid "Failed to create descriptor set layout: %d"
-msgstr "Det gick inte att skapa layout för deskriptoruppsättning: %d"
+msgstr "Det gick inte att skapa layouten för deskriptoruppsättningen: %d"
 
 #: panel.cpp:13660
 msgid "Failed to create shader modules"
-msgstr "Det gick inte att skapa skuggprogramsmoduler"
+msgstr "Det gick inte att skapa skuggprogramsmodulerna"
 
 #: panel.cpp:13737
 #, c-format
@@ -1951,7 +1951,7 @@ msgstr "Det gick inte att allokera deskriptoruppsättning: %d"
 #: panel.cpp:13882
 #, c-format
 msgid "Failed to allocate overlay descriptor set: %d"
-msgstr "Det gick inte att allokera överlagringsdeskriptoruppsättning: %d"
+msgstr "Det gick inte att allokera deskriptoruppsättningen för överlagringen: %d"
 
 #: panel.cpp:13924
 #, c-format
@@ -2366,7 +2366,7 @@ msgstr "Blandning av DLSS-NR-bilden med källbilden, i procent; värden över 10
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:584
 msgid ""
 "DLSS NR profile: 0 standard, 1 natural, 2 cinematic, 3 neutral, 4 vendor"
-msgstr "DLSS-NR-profil: 0 standard, 1 naturlig, 2 filmisk, 3 neutral, 4 leverantörsspecifik"
+msgstr "DLSS-NR-profil: 0 standard, 1 naturlig, 2 filmisk, 3 neutral, 4 leverantör"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:586
 msgid ""
@@ -2481,7 +2481,7 @@ msgstr "Visa HDR på skärmar och renderare som stöds"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:629
 msgid "HDR diffuse (paper) white luminance, in nits"
-msgstr "HDR-luminans för diffust (papper) vitt, i nit"
+msgstr "HDR-luminans för diffust vitt (pappersvitt), i nit"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:631
 msgid "HDR peak/highlight luminance, in nits"
@@ -2588,11 +2588,11 @@ msgstr "Aktivera snabbare nätverksprotokoll som standard"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:692
 msgid "Default network link client host"
-msgstr "Standardvärd för nätverkslänkens klient"
+msgstr "Standardvärd för klienten i nätverkslänken"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:693
 msgid "Default network link server IP to bind"
-msgstr "Standard-IP-adress att binda nätverkslänkservern till"
+msgstr "Standard-IP-adress att binda servern för nätverkslänken till"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:694
 msgid "Default network link port (server and client)"
@@ -3431,7 +3431,7 @@ msgstr "Länkservern kör en äldre version av VBA-M, som använder en annan lä
 msgid ""
 "The link server (VBA-M %s) speaks version %u of the link protocol and this "
 "VBA-M (%s) version %u. Both players need the same version."
-msgstr "Länkservern (VBA-M %s) har länkprotokollets version %u och den här VBA-M-versionen (%s) har version %u. Båda spelarna måste använda samma version."
+msgstr "Länkservern (VBA-M %s) använder version %u av länkprotokollet och den här VBA-M-versionen (%s) använder version %u. Båda spelarna måste använda samma version."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3272
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3626
@@ -3770,7 +3770,7 @@ msgstr "Ta bort alla fusk"
 
 #: xrc/CheatList.xrc:35
 msgid "Toggle all Cheats"
-msgstr "Växla aktivering av alla fusk"
+msgstr "Växla aktivering av allt fusk"
 
 #: xrc/DirectoriesConfig.xrc:4
 msgid "Directories"
@@ -3909,7 +3909,7 @@ msgstr "Super Eagle"
 
 #: xrc/DisplayConfigBasic.xrc:174
 msgid "Pixelate"
-msgstr "Pixelera"
+msgstr "Pixelering"
 
 #: xrc/DisplayConfigBasic.xrc:175
 msgid "Advance MAME Scale 2x"
@@ -4073,7 +4073,7 @@ msgstr "Speltitel:"
 
 #: xrc/GBAROMInfo.xrc:23
 msgid "Internal title:"
-msgstr "Interntitel:"
+msgstr "Intern titel:"
 
 #: xrc/GBAROMInfo.xrc:35
 msgid "Scene Release:"
@@ -4518,7 +4518,7 @@ msgid ""
 "Click a field and press a key or move joystick to add. Press backspace to "
 "delete last added key. Resize window or click inside and move pointer to see"
 " entire contents if too small."
-msgstr "Klicka på ett fält och tryck på en tangent eller flytta styrspaken för att lägga till en tangent. Tryck på Backsteg för att ta bort den senast tillagda tangenten."
+msgstr "Klicka på ett fält och tryck på en tangent eller flytta styrspaken för att lägga till en tangent. Tryck på Backsteg för att ta bort den senast tillagda tangenten. Ändra fönstrets storlek eller klicka i det och flytta pekaren för att se hela innehållet om utrymmet är för litet."
 
 #: xrc/JoyPanel.xrc:15
 msgid "Use as default"
@@ -4650,7 +4650,7 @@ msgstr "&Läs in Dot Code…"
 
 #: xrc/MainMenu.xrc:38
 msgid "&Reset Saving Dot Code"
-msgstr "Nollställ sparande av Dot &Code"
+msgstr "&Nollställ sparande av Dot Code"
 
 #: xrc/MainMenu.xrc:41
 msgid "&Save Dot Code..."
