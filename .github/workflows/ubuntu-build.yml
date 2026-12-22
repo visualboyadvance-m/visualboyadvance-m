@@ -280,4 +280,4 @@ jobs:
         name: Run tests
         # -a picks a free server number instead of insisting on one, so a
         # display left behind by an earlier job cannot fail the whole step.
-        run: cd build && xvfb-run -a ctest -j --output-on-failure
+        run: cd build && xvfb-run -a ctest -j --output-on-failure --test-output-size-failed 400000 --test-output-truncation head

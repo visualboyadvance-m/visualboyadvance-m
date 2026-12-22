@@ -80,4 +80,4 @@ jobs:
       # Run tests
       - if: matrix.build_options == 'default'
         name: Run tests
-        run: cd build && ctest -j --output-on-failure
+        run: cd build && ctest -j --output-on-failure --test-output-size-failed 400000 --test-output-truncation head

@@ -352,6 +352,14 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
             link.socket.internet.${_t} link.socket.rough.${_t} PROPERTIES
             LABELS "link" TIMEOUT 120)
     endforeach()
+    # The rough path's and the resume tests below print the link's trace,
+    # which ctest shows when one fails: they have failed on loaded CI
+    # machines in ways nothing else reproduced.
+    foreach(_t handshake handshake_retry cable slave_commit pause
+            idle_overflow gb disconnect disconnect_goodbye reconnect gp)
+        set_tests_properties(link.socket.rough.${_t} PROPERTIES
+            ENVIRONMENT "VBAM_TRACE_CABLE=1")
+    endforeach()
     # A path that breaks mid-session, without the link holding the
     # emulation, and the link must close promptly afterwards: one gone
     # silent (a peer that vanished) must end the session on both sides; one
@@ -381,6 +389,9 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
         set_tests_properties(link.socket.resume.${_t}
             link.socket.resume.${_t}.internet PROPERTIES
             LABELS "link" TIMEOUT 360)
+        set_tests_properties(link.socket.resume.${_t}
+            link.socket.resume.${_t}.internet PROPERTIES
+            ENVIRONMENT "VBAM_TRACE_CABLE=1")
     endforeach()
 
     # The Wireless Adapter without a ROM (link_rfu_runner): a parent and a
