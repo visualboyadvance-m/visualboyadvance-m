@@ -1048,6 +1048,21 @@ if(TARGET emerald_link_runner
         set_tests_properties(link.advancewars.versus.${_mode} PROPERTIES
             LABELS "link;advancewars" TIMEOUT 600)
     endforeach()
+    # And over the rollback link (doc/link-rollback.md), which starts the
+    # master's transfers on a time grid: another game's protocol through it.
+    set(_dump "${CMAKE_CURRENT_BINARY_DIR}/advancewars-versus-rollback")
+    file(MAKE_DIRECTORY "${_dump}")
+    add_test(NAME link.advancewars.versus.rollback
+             COMMAND emerald_link_runner --mode rollback
+                 --rom "${TEST_ADVANCE_WARS_ROM}" --no-rtc
+                 --sav0 "${_advancewars_dir}/advancewars_p0.sav"
+                 --sav1 "${_advancewars_dir}/advancewars_p1.sav"
+                 --script0 "${_advancewars_dir}/advancewars_versus_p0.script"
+                 --script1 "${_advancewars_dir}/advancewars_versus_p1.script"
+                 --dump "${_dump}"
+                 --speed 0 --timeout 2000)
+    set_tests_properties(link.advancewars.versus.rollback PROPERTIES
+        LABELS "link;advancewars;rollback" TIMEOUT 600)
     message(STATUS "vbam-core test: link.advancewars.* enabled")
 elseif(TARGET emerald_link_runner)
     foreach(_mode ipc socket)
@@ -1133,6 +1148,21 @@ if(TARGET emerald_link_runner
         set_tests_properties(link.ffta.battle.${_mode} PROPERTIES
             LABELS "link;ffta" TIMEOUT 600)
     endforeach()
+    # The trade over the rollback link. (The battle's script does not get
+    # through its deployment there yet.)
+    set(_dump "${CMAKE_CURRENT_BINARY_DIR}/ffta-trade-rollback")
+    file(MAKE_DIRECTORY "${_dump}")
+    add_test(NAME link.ffta.trade.rollback
+             COMMAND emerald_link_runner --mode rollback --link cable
+                 --rom "${TEST_FFTA_ROM}" --no-rtc
+                 --sav0 "${_ffta_dir}/ffta_p0.sav"
+                 --sav1 "${_ffta_dir}/ffta_p1.sav"
+                 --script0 "${_ffta_dir}/ffta_trade_p0.script"
+                 --script1 "${_ffta_dir}/ffta_trade_p1.script"
+                 --dump "${_dump}"
+                 --speed 0 --timeout 2000)
+    set_tests_properties(link.ffta.trade.rollback PROPERTIES
+        LABELS "link;ffta;rollback" TIMEOUT 600)
     message(STATUS "vbam-core test: link.ffta.* enabled")
 elseif(TARGET emerald_link_runner)
     foreach(_mode ipc socket)

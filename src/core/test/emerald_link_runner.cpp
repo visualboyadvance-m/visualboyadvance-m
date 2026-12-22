@@ -654,8 +654,15 @@ static void pace_frame() {
         double now = now_seconds();
         if (g_next_frame_at <= 0)
             g_next_frame_at = now;
-        if (now < g_next_frame_at)
-            sleep_us((unsigned)((g_next_frame_at - now) * 1e6));
+        if (now < g_next_frame_at) {
+            // Linked in rollback mode, the link uses the time.
+            const double ms = (g_next_frame_at - now) * 1e3;
+            if (LinkRollbackActive() && ms >= 1)
+                LinkRollbackIdle((int)ms);
+            now = now_seconds();
+            if (now < g_next_frame_at)
+                sleep_us((unsigned)((g_next_frame_at - now) * 1e6));
+        }
         g_next_frame_at += 1.0 / (60.0 * g_speed);
         // Never build up a backlog after a blocking link wait.
         if (g_next_frame_at < now_seconds() - 0.25)
@@ -2530,11 +2537,11 @@ static void run_session(const Args& a, Barrier& b) {
         fprintf(stderr,
             "[P%d] rollback: %lld frames, went back %lld times (%lld frames run again, "
             "at most %lld at once), %lld waits (%lld ms), %lld frames run to catch up, "
-            "%lld transfers, %lld guessed wrong, round trip %.0f ms, window %d\n",
+            "%lld transfers, %lld guessed wrong, %lld hints, round trip %.0f ms, window %d\n",
             g_player, (long long)rb.frames, (long long)rb.rollbacks,
             (long long)rb.frames_replayed, (long long)rb.max_depth, (long long)rb.waits,
             (long long)rb.wait_ms, (long long)rb.catch_ups, (long long)rb.transfers,
-            (long long)rb.wrong_guesses, rb.rtt_ms, rb.window);
+            (long long)rb.wrong_guesses, (long long)rb.hints, rb.rtt_ms, rb.window);
     if (!g_fps.Report(g_player))
         die("the game fell short of %.0f frames a second", g_fps.Minimum());
 

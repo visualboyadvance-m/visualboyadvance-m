@@ -49,6 +49,10 @@ public:
     // none. false, having run none, once the session is over (why()).
     bool Frame(GBA& gba, int ticks, const std::function<void(int)>& run_frame);
 
+    // Between two frames, with `ms` milliseconds to spare: takes in what
+    // the other side sends as it comes and runs frames again for it.
+    void Idle(GBA& gba, int ms, const std::function<void(int)>& run_frame);
+
     // Tells the other side the session is over.
     void Goodbye();
 
@@ -70,6 +74,10 @@ private:
         bool replied = false;  // the slave's answer
         uint16_t reply_word = 0;
         uint64_t reply_chain = 0;
+        bool hinted = false;   // its answer in another history, at hint_start
+        uint16_t hint_word = 0;
+        int64_t hint_start = 0;
+        uint8_t pos = 0;       // its place in its burst of transfers
         bool sent = false;     // as the slave was last told
         int64_t sent_start = 0;
         uint16_t sent_word = 0;
@@ -94,6 +102,7 @@ private:
         uint32_t cur = 0;
         int64_t cur_start = 0, cur_end = 0;
         uint16_t cur_master = 0, cur_slave = 0;
+        bool cur_absent = false; // slave: its port is not on the cable
     };
 
     void SaveState(std::vector<uint8_t>& out) const;
@@ -102,20 +111,29 @@ private:
     void BeginTransfer(GBA& gba, uint16_t siocnt);
     void CompleteTransfer(GBA& gba);
     // The guesses at the slave's word: as it last was, the master's own
-    // word in the transfer, or the master's word in the one before. Each
-    // is scored on the answers (Score()), and Guess() takes the best.
-    enum { kGuessLastReply, kGuessMasterWord, kGuessMasterBefore, kGuesses };
+    // word in the transfer, the master's word in the one before, the
+    // slave's word in the same place of the burst before, or its answer
+    // to this transfer in another history (a hint). Each is scored on the
+    // final history (Score()), for each place in a burst of transfers
+    // apart (a game's packet: in Pokémon's the first word is a checksum
+    // of both sides' last packet, which only the master's own word
+    // guesses right, and the rest are the slave's own), and Guess() takes
+    // the best.
+    enum { kGuessLastReply, kGuessMasterWord, kGuessMasterBefore, kGuessSamePlace, kGuessHint, kGuesses };
     uint16_t Guess(uint32_t n) const;
+    // The slave answered it in another history, at the same moment.
+    bool Hinted(const MasterTransfer& t) const { return t.hinted && t.hint_start == t.start; }
     uint16_t LastReply(uint32_t n) const;
     uint16_t Candidate(int which, uint32_t n) const;
     void Score(uint32_t n, uint16_t word);
-    double score_[kGuesses] = {};
+    static constexpr int kPositions = 16;
+    double score_[kPositions][kGuesses] = {};
     // What the slave answered after the same few words, learned from its
     // replies: the master's two words before, the slave's word before and
     // the master's word in the transfer. It knows the turns of a game's
     // protocol that the three guesses miss (the master starting a command
     // while the slave still sends its last), and goes first when it has
-    // seen the context.
+    // seen the context. Learned from the final history (LearnFinal()).
     struct Seen {
         uint16_t word[3] = {};
         uint32_t count[3] = {};
@@ -127,7 +145,7 @@ private:
     // Takes in what has arrived; false once the session is over.
     bool Receive();
     bool Handle(const uint8_t* msg);
-    void GoBack(int64_t when);
+    void GoBack(int64_t when, const char* why);
     bool Rollback(GBA& gba, const std::function<void(int)>& run_frame);
 
     // The time up to which this side's history is final.
@@ -157,6 +175,12 @@ private:
     std::map<uint32_t, SlaveTransfer> sx_;
     // The newest answer pruned with its transfer, for the guesses.
     uint16_t last_reply_ = 0xffff;
+    // And its start and place in its burst, for the next one's.
+    int64_t pruned_start_ = INT64_MIN / 2;
+    uint8_t pruned_pos_ = 0;
+    // Transfers before this one have been learned from.
+    uint32_t learned_ = 0;
+    void LearnFinal();
 
     // Frames: their numbers, start times and ticks, for going back.
     int64_t frame_ = 0;
@@ -164,6 +188,7 @@ private:
 
     // Where to go back to before the next frame (INT64_MAX: nowhere).
     int64_t back_to_;
+    const char* back_why_ = "";
     bool replaying_ = false;
 
     // The other side: how far it has run and its history is final, at

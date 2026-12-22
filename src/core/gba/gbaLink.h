@@ -118,6 +118,15 @@ extern bool LinkRollbackActive();
 // (GBA::GBAEmulate() calls it): run_frame is GBA::GBAEmulateFrame().
 extern void LinkRollbackFrame(GBA& gba, int ticks);
 
+// A frontend with time to spare before the next frame of a game linked in
+// rollback mode (its pacing) spends it here instead of sleeping: the link
+// takes in what the other side sends as it arrives, and answers it, running
+// frames again, at once, where the next frame call would only get to it up
+// to a frame later, which each round trip of the two games' exchanges would
+// take longer by. Returns after about `ms` milliseconds; sleeps them when
+// not linked in rollback mode.
+extern void LinkRollbackIdle(int ms);
+
 struct LinkRollbackStats {
     int64_t frames = 0;          // frames run, not counting those run again
     int64_t rollbacks = 0;       // times it went back
@@ -128,6 +137,7 @@ struct LinkRollbackStats {
     int64_t catch_ups = 0;       // frames run more (silently) to keep up with the other side
     int64_t transfers = 0;       // transfers the master started
     int64_t wrong_guesses = 0;   // the slave's words the master guessed wrong
+    int64_t hints = 0;           // guesses changed for the slave's word in another history
     double rtt_ms = 0;           // the round trip, as measured
     int window = 0;              // frames it may run past the final history
     double ahead = 0;            // frames this side is ahead of the other

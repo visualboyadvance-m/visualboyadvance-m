@@ -8413,6 +8413,17 @@ void RollbackFrame(GBA& gba, int ticks)
     CloseLink();
 }
 
+void RollbackIdle(int ms)
+{
+    GBA* gba = g_linkGBA;
+    if (!rollback_ || !gba) {
+        if (ms > 0)
+            sf::sleep(sf::milliseconds(ms));
+        return;
+    }
+    rollback_->Idle(*gba, ms, [gba](int t) { gba->GBAEmulateFrame(t); });
+}
+
 LinkRollbackFrameHook rollback_hook = nullptr;
 
 void SetRollbackFrameHook(LinkRollbackFrameHook hook)
@@ -8992,6 +9003,7 @@ void SetLinkRollback(bool enable) { CurrentLink().rollback_enabled = enable; }
 bool GetLinkRollback() { return CurrentLink().rollback_enabled; }
 bool LinkRollbackActive() { return CurrentLink().rollback_ != nullptr; }
 void LinkRollbackFrame(GBA& gba, int ticks) { CurrentLink().RollbackFrame(gba, ticks); }
+void LinkRollbackIdle(int ms) { CurrentLink().RollbackIdle(ms); }
 bool GetLinkRollbackStats(LinkRollbackStats* stats) { return CurrentLink().RollbackStats(stats); }
 void SetLinkRollbackFrameHook(LinkRollbackFrameHook hook) { CurrentLink().SetRollbackFrameHook(hook); }
 void CheckLinkConnection() { CurrentLink().CheckLinkConnection(); }

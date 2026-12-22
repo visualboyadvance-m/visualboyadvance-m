@@ -17,8 +17,10 @@ namespace {
 
 constexpr int64_t kFrameTicks = 280896;
 constexpr double kTicksPerMs = 16777.216;
-// Frames of snapshots kept: more than the longest window.
-constexpr size_t kHistoryFrames = 64;
+// Frames of snapshots kept: more than the longest window, the frame being
+// run and the frames run to catch up on top of it (over a 400 ms round trip
+// a side went back 62).
+constexpr size_t kHistoryFrames = 72;
 constexpr int kMinWindow = 10, kMaxWindow = 56;
 // A transfer's length at each of the four speeds, two players (gbaLink.cpp's
 // trtimeend[0]).
@@ -26,6 +28,21 @@ constexpr int64_t kTransferTicks[4] = { 72527, 18132, 12088, 6044 };
 // Waiting on the other side, a frame call gives up after this long and runs
 // no frame, so that the frontend stays responsive.
 constexpr int kWaitMs = 17;
+// Transfers further apart than this (a quarter of a frame) are in two
+// bursts.
+constexpr int64_t kBurstGap = 280896 / 4;
+// A transfer starts at the next multiple of this many ticks (61 us) after
+// the game asks for it. A game's code takes a few cycles more or less to
+// get to its next transfer depending on what the last one brought, so a
+// transfer the master guessed wrong moved every one after it by a few ticks
+// when run again, and each move makes them other transfers to the slave, to
+// be answered again: with the grid they stay where they were unless the
+// difference crosses a line. Both sides have the transfer at the same time,
+// so it is to the games as if the master had asked that much later, and the
+// transfer took up to a sixth longer at the highest speed. Emerald, FFTA
+// and Advance Wars run the same up to 8192 and fail to link from 16384;
+// 4096 waits a quarter less than 1024, which is not worth the margin.
+constexpr int64_t kStartGrid = 1024;
 // How far behind the other side (estimated, in frames) a side runs a frame
 // more to catch up: past the estimate's own error, which is about a frame.
 constexpr double kCatchUpFrames = 1.5;
@@ -68,7 +85,7 @@ size_t MessageSize(uint8_t type)
     case kMsgTruncate:
         return 5;
     case kMsgReply:
-        return 15;
+        return 23;
     case kMsgHorizon:
         return 29;
     case kMsgGoodbye:
@@ -193,22 +210,35 @@ void LinkRollback::BeginTransfer(GBA& gba, uint16_t siocnt)
     const uint32_t n = st_.next++;
     const uint16_t word = Reg(gba, COMM_SIODATA8);
     const uint8_t speed = siocnt & 3;
-    const uint64_t key = ReplyKey(st_.chain, st_.now, speed);
-    st_.chain = Mix(st_.chain, st_.now, word, speed);
+    // On the grid: see kStartGrid.
+    const int64_t start = (st_.now + kStartGrid - 1) / kStartGrid * kStartGrid;
+    const uint64_t key = ReplyKey(st_.chain, start, speed);
+    st_.chain = Mix(st_.chain, start, word, speed);
 
     MasterTransfer& t = mx_[n];
-    t.start = st_.now;
-    t.end = st_.now + kTransferTicks[speed];
+    t.start = start;
+    t.end = start + kTransferTicks[speed];
     t.word = word;
     t.speed = speed;
     t.chain = st_.chain;
     t.key = key;
     t.started = true;
     t.used = false;
+    {
+        // Its place in the burst: games send a packet a frame, a word a
+        // transfer, and what the slave sends depends on the place.
+        int64_t before = pruned_start_;
+        int pos = pruned_pos_;
+        if (auto it = mx_.find(n - 1); n > 0 && it != mx_.end()) {
+            before = it->second.start;
+            pos = it->second.pos;
+        }
+        t.pos = (uint8_t)(start - before > kBurstGap ? 0 : std::min(pos + 1, kPositions - 1));
+    }
     if (!t.sent || t.sent_start != t.start || t.sent_word != word || t.sent_speed != speed)
         SendTransfer(n, t);
-    RB_TRACE("P%d start #%u at %lld word %04x speed %d%s\n", player_, n, (long long)t.start,
-        word, speed, replaying_ ? " (again)" : "");
+    RB_TRACE("P%d start #%u at %lld word %04x speed %d%s wall %u\n", player_, n, (long long)t.start,
+        word, speed, replaying_ ? " (again)" : "", WallMs());
     if (!replaying_) {
         stats_.transfers++;
         Flush();
@@ -247,6 +277,31 @@ uint16_t LinkRollback::Candidate(int which, uint32_t n) const
         auto it = mx_.find(n - 1);
         return n > 0 && it != mx_.end() ? it->second.word : 0xffff;
     }
+    case kGuessHint: {
+        auto it = mx_.find(n);
+        if (it != mx_.end() && Hinted(it->second))
+            return it->second.hint_word;
+        break;
+    }
+    case kGuessSamePlace: {
+        // The slave's word in the same place of the burst before.
+        auto it = mx_.find(n);
+        if (it == mx_.end() || n < (uint32_t)it->second.pos + 1)
+            break;
+        const int pos = it->second.pos;
+        auto last = mx_.find(n - pos - 1); // the burst before's last
+        if (last == mx_.end() || last->second.pos < pos)
+            break;
+        auto same = mx_.find(n - pos - 1 - (last->second.pos - pos));
+        if (same == mx_.end() || same->second.pos != pos)
+            break;
+        const MasterTransfer& t = same->second;
+        if (t.replied && t.reply_chain == t.key)
+            return t.reply_word;
+        if (t.used)
+            return t.used_word;
+        break;
+    }
     }
     return LastReply(n);
 }
@@ -263,7 +318,11 @@ uint64_t LinkRollback::Context(uint32_t n) const
         const MasterTransfer& t = it->second;
         slave = t.replied && t.reply_chain == t.key ? t.reply_word : t.used ? t.used_word : LastReply(n - 1);
     }
-    return master(n - 2) << 48 | master(n - 1) << 32 | slave << 16 | master(n);
+    uint64_t pos = 0;
+    if (auto it = mx_.find(n); it != mx_.end())
+        pos = it->second.pos;
+    return (master(n - 2) << 48 | master(n - 1) << 32 | slave << 16 | master(n))
+        ^ (pos + 1) * 0x9E3779B97F4A7C15ull;
 }
 
 void LinkRollback::Learn(uint32_t n, uint16_t word)
@@ -288,28 +347,55 @@ void LinkRollback::Learn(uint32_t n, uint16_t word)
 
 uint16_t LinkRollback::Guess(uint32_t n) const
 {
+    if (auto it = mx_.find(n); it != mx_.end() && Hinted(it->second)) {
+        // The slave's word in another history, unless a rule does better
+        // in this place: a word that goes with the rest of the history as
+        // this side has it (a checksum of both sides' words) is worth
+        // more than a true one that does not.
+        const double* score = score_[it->second.pos];
+        bool best = score[kGuessHint] > 0.5;
+        for (int i = 0; i < kGuessHint; i++)
+            if (score[i] > score[kGuessHint] + 0.01)
+                best = false;
+        if (best)
+            return it->second.hint_word;
+    }
     if (auto it = seen_.find(Context(n)); n >= 2 && it != seen_.end()) {
         int best = 0;
         for (int i = 1; i < 3; i++)
             if (it->second.count[i] > it->second.count[best])
                 best = i;
-        if (it->second.count[best])
+        if (it->second.count[best]) {
+            RB_TRACE("P0 guess #%u table %04x (%u/%u/%u)\n", n, it->second.word[best],
+                it->second.count[0], it->second.count[1], it->second.count[2]);
             return it->second.word[best];
+        }
     }
     // Whichever way of guessing has lately been right most: games' link
     // protocols differ (Pokémon's slave mostly answers with the master's
     // own word, others repeat their last).
+    int pos = 0;
+    if (auto it = mx_.find(n); it != mx_.end())
+        pos = it->second.pos;
     int best = kGuessLastReply;
-    for (int i = 1; i < kGuesses; i++)
-        if (score_[i] > score_[best] + 0.01)
+    for (int i = 1; i < kGuessHint; i++)
+        if (score_[pos][i] > score_[pos][best] + 0.01)
             best = i;
+    RB_TRACE("P0 guess #%u rule %d place %d scores %.2f %.2f %.2f %.2f hint %.2f\n", n, best, pos,
+        score_[pos][0], score_[pos][1], score_[pos][2], score_[pos][3], score_[pos][4]);
     return Candidate(best, n);
 }
 
 void LinkRollback::Score(uint32_t n, uint16_t word)
 {
-    for (int i = 0; i < kGuesses; i++)
-        score_[i] = score_[i] * 0.98 + (Candidate(i, n) == word ? 0.02 : 0.0);
+    int pos = 0;
+    if (auto it = mx_.find(n); it != mx_.end())
+        pos = it->second.pos;
+    for (int i = 0; i < kGuesses; i++) {
+        if (i == kGuessHint && !(mx_.count(n) && Hinted(mx_.at(n))))
+            continue; // no hint to score
+        score_[pos][i] = score_[pos][i] * 0.9 + (Candidate(i, n) == word ? 0.1 : 0.0);
+    }
 }
 
 void LinkRollback::CompleteTransfer(GBA& gba)
@@ -327,6 +413,10 @@ void LinkRollback::CompleteTransfer(GBA& gba)
             slave_word, t.replied && t.reply_chain == t.key ? "known" : "guessed");
     } else {
         st_.next++;
+        if (st_.cur_absent) {
+            st_.busy = false;
+            return;
+        }
     }
     if (Reg(gba, COMM_SIOCNT) & 0x4000)
         gba.CPURaiseSioIRQ();
@@ -357,10 +447,15 @@ void LinkRollback::Update(GBA& gba, int ticks)
         if (it == sx_.end() || it->second.start > st_.now)
             return;
         SlaveTransfer& t = it->second;
-        // The slave's word goes on the cable as the transfer starts.
-        const uint16_t word = Reg(gba, COMM_SIODATA8);
-        RB_TRACE("P1 transfer #%u at %lld (now %lld) master %04x slave %04x\n", st_.next,
-            (long long)t.start, (long long)st_.now, t.word, word);
+        // The slave's word goes on the cable as the transfer starts. With
+        // the game's port in another mode (General-Purpose at boot, or
+        // between two sessions) it is off the chain: the master's transfer
+        // completes all the same and reads 0xffff, and this game sees
+        // nothing of it (as the socket cable's SendNotTakingPart()).
+        const bool absent = (Reg(gba, COMM_RCNT) & 0x8000) || (Reg(gba, COMM_SIOCNT) & 0x3000) != 0x2000;
+        const uint16_t word = absent ? 0xffff : Reg(gba, COMM_SIODATA8);
+        RB_TRACE("P1 transfer #%u at %lld (now %lld) master %04x slave %04x wall %u\n", st_.next,
+            (long long)t.start, (long long)st_.now, t.word, word, WallMs());
         const uint64_t key = ReplyKey(st_.chain, t.start, t.speed);
         st_.chain = Mix(st_.chain, t.start, t.word, t.speed);
         if (!t.replied || t.reply_word != word || t.reply_chain != key) {
@@ -371,6 +466,7 @@ void LinkRollback::Update(GBA& gba, int ticks)
             PutLE<uint32_t>(out_, st_.next);
             PutLE<uint16_t>(out_, word);
             PutLE<uint64_t>(out_, key);
+            PutLE<int64_t>(out_, t.start);
             if (!replaying_)
                 Flush();
         }
@@ -380,8 +476,11 @@ void LinkRollback::Update(GBA& gba, int ticks)
         st_.cur_end = t.start + kTransferTicks[t.speed & 3];
         st_.cur_master = t.word;
         st_.cur_slave = word;
-        SetReg(gba, COMM_SIOMULTI0, t.word);
-        SetReg(gba, COMM_SIOCNT, Reg(gba, COMM_SIOCNT) | 0x80);
+        st_.cur_absent = absent;
+        if (!absent) {
+            SetReg(gba, COMM_SIOMULTI0, t.word);
+            SetReg(gba, COMM_SIOCNT, Reg(gba, COMM_SIOCNT) | 0x80);
+        }
     }
 }
 
@@ -439,10 +538,12 @@ void LinkRollback::Goodbye()
     ended_ = true;
 }
 
-void LinkRollback::GoBack(int64_t when)
+void LinkRollback::GoBack(int64_t when, const char* why)
 {
-    if (when < back_to_)
+    if (when < back_to_) {
         back_to_ = when;
+        back_why_ = why;
+    }
 }
 
 bool LinkRollback::Handle(const uint8_t* msg)
@@ -470,7 +571,7 @@ bool LinkRollback::Handle(const uint8_t* msg)
         t.speed = speed;
         // In this side's past: it ran as if it was not there, or other.
         if (when <= st_.now)
-            GoBack(when);
+            GoBack(when, "a transfer");
         return true;
     }
     case kMsgTruncate: {
@@ -479,7 +580,7 @@ bool LinkRollback::Handle(const uint8_t* msg)
         const uint32_t n = GetLE<uint32_t>(msg);
         for (auto it = sx_.lower_bound(n); it != sx_.end();) {
             if (it->second.start <= st_.now)
-                GoBack(it->second.start);
+                GoBack(it->second.start, "transfers voided");
             it = sx_.erase(it);
         }
         return true;
@@ -490,17 +591,35 @@ bool LinkRollback::Handle(const uint8_t* msg)
         const uint32_t n = GetLE<uint32_t>(msg);
         const uint16_t word = GetLE<uint16_t>(msg);
         const uint64_t chain = GetLE<uint64_t>(msg);
+        const int64_t start = GetLE<int64_t>(msg);
         if (!mx_.empty() && n < mx_.begin()->first)
             return true; // long final
         MasterTransfer& t = mx_[n];
-        // How the guesses would have done, once per transfer as it ran.
-        if (t.started && chain == t.key && !(t.replied && t.reply_chain == chain)) {
-            Score(n, word);
-            Learn(n, word);
+        RB_TRACE("P0 reply #%u %04x %s wall %u\n", n, word, chain == t.key ? "valid" : "other",
+            WallMs());
+        // An answer to this history stays: the slave's word for it is
+        // what it is, whatever history the slave has gone on to since (one
+        // this side has left again, with its answers still on their way).
+        // Taking the later answer for it made the transfer unconfirmed
+        // again, behind where the slave had been told the history was
+        // final.
+        const bool known = t.started && t.replied && t.reply_chain == t.key;
+        if (chain == t.key || !known) {
+            t.replied = true;
+            t.reply_word = word;
+            t.reply_chain = chain;
         }
-        t.replied = true;
-        t.reply_word = word;
-        t.reply_chain = chain;
+        if (chain != t.key) {
+            // An answer to another history: a guess, where that has done
+            // better than the others.
+            t.hinted = true;
+            t.hint_word = word;
+            t.hint_start = start;
+            if (!known && t.started && t.used && Guess(n) != t.used_word) {
+                stats_.hints++;
+                GoBack(t.end, "a hint");
+            }
+        }
         // An answer to the history as it ran, and not the word guessed.
         if (t.used && chain == t.key && word != t.used_word) {
             stats_.wrong_guesses++;
@@ -509,7 +628,7 @@ bool LinkRollback::Handle(const uint8_t* msg)
                     (double)(t.start - st_.now) / kFrameTicks, t.word, t.used_word, word,
                     t.reguessed ? " (again)" : "");
             t.reguessed = true;
-            GoBack(t.end);
+            GoBack(t.end, "a wrong guess");
         }
         return true;
     }
@@ -566,6 +685,26 @@ int64_t LinkRollback::FinalFrames() const
     return frames_.empty() ? 0 : frames_.begin()->first;
 }
 
+// Learns from the transfers that have become final, and scores how the
+// guesses would have done on them. Not from every answer as it comes: an
+// answer to a history that had a wrong guess in it (the master's words
+// after it were not what they came to be) taught the table that history's
+// words, and it guessed them again.
+void LinkRollback::LearnFinal()
+{
+    if (player_ != 0)
+        return;
+    for (auto it = mx_.lower_bound(learned_); it != mx_.end(); ++it) {
+        const MasterTransfer& t = it->second;
+        if (!(t.started && t.used && t.replied && t.reply_chain == t.key
+                && t.reply_word == t.used_word))
+            break;
+        Score(it->first, t.reply_word);
+        Learn(it->first, t.reply_word);
+        learned_ = it->first + 1;
+    }
+}
+
 int64_t LinkRollback::Confirmed() const
 {
     if (player_ != 0)
@@ -602,8 +741,14 @@ void LinkRollback::TraceWait() const
 int LinkRollback::Window() const
 {
     // The final history trails by about a round trip and a half (the
-    // slave's by the master's round trip and the way to it).
-    const int frames = (int)std::ceil((rtt_ms_ * 2 + 60) / (1000.0 / 60));
+    // slave's by the master's round trip and the way to it), and by a
+    // round trip more for each turn of an exchange nothing could guess
+    // (one game's block answering the other's request): the window takes
+    // a few of those, which the history makes up for once the games idle.
+    // Longer is not better: a side that goes back runs every frame up to
+    // its present again before the other side has its answers to all of
+    // them, and each turn takes that much longer.
+    const int frames = (int)std::ceil((rtt_ms_ * 4 + 60) / (1000.0 / 60));
     return std::max(kMinWindow, std::min(kMaxWindow, frames));
 }
 
@@ -620,8 +765,15 @@ bool LinkRollback::Rollback(GBA& gba, const std::function<void(int)>& run_frame)
             break;
         }
     }
-    if (frame < 0 || frame < history_->oldest())
+    if (frame < 0 || frame < history_->oldest()) {
+        fprintf(stderr,
+            "rollback P%d: out of step: back to %lld (frame %lld), history from frame %lld, at frame "
+            "%lld now %lld, final %lld, peer now %lld final %lld, window %d (%s)\n",
+            player_, (long long)when, (long long)frame, (long long)history_->oldest(),
+            (long long)frame_, (long long)st_.now, (long long)Confirmed(), (long long)peer_now_,
+            (long long)peer_final_, Window(), back_why_);
         return End("The link fell out of step with the other player.");
+    }
 
     replaying_ = true;
     const bool ok = history_->Rollback(frame, [&](int64_t f) {
@@ -630,6 +782,9 @@ bool LinkRollback::Rollback(GBA& gba, const std::function<void(int)>& run_frame)
         run_frame(entry.second);
         if (frame_hook_)
             frame_hook_(f);
+        // What this frame has for the other side goes now: it is waiting
+        // for it, and the frames still to run again take a while.
+        Flush();
     });
     replaying_ = false;
     if (!ok)
@@ -675,6 +830,8 @@ void LinkRollback::Prune()
                 break;
             if (t.replied)
                 last_reply_ = t.reply_word;
+            pruned_start_ = t.start;
+            pruned_pos_ = t.pos;
             if (TraceLevel() == 2) {
                 const bool confirmed = t.replied && t.reply_chain == t.key && t.reply_word == t.used_word;
                 fprintf(stderr, "final #%u %lld %04x %04x%s\n", it->first, (long long)t.start, t.word,
@@ -706,6 +863,31 @@ bool LinkRollback::Frame(GBA& gba, int ticks, const std::function<void(int)>& ru
     return ok;
 }
 
+void LinkRollback::Idle(GBA& gba, int ms, const std::function<void(int)>& run_frame)
+{
+    sf::Clock spent;
+    for (;;) {
+        const int left = ms - spent.getElapsedTime().asMilliseconds();
+        if (left <= 0)
+            return;
+        if (ended_ || !history_) {
+            sf::sleep(sf::milliseconds(left));
+            return;
+        }
+        const LinkStream::Result r = stream_.Fill(stream_.Buffered() + 1, left);
+        if (r == LinkStream::Result::Dropped || r == LinkStream::Result::Suspended) {
+            // The next frame call ends the session.
+            sf::sleep(sf::milliseconds(std::max(0, ms - spent.getElapsedTime().asMilliseconds())));
+            return;
+        }
+        if (!Receive())
+            return;
+        if (back_to_ != kNever && !Rollback(gba, run_frame))
+            return;
+        LearnFinal();
+    }
+}
+
 bool LinkRollback::FrameBody(GBA& gba, int ticks, const std::function<void(int)>& run_frame)
 {
     if (ended_)
@@ -730,6 +912,8 @@ bool LinkRollback::FrameBody(GBA& gba, int ticks, const std::function<void(int)>
     if (back_to_ != kNever && !Rollback(gba, run_frame))
         return false;
 
+    LearnFinal();
+
     // Too far past the final history: wait for the other side.
     sf::Clock waited;
     bool waiting = false;
@@ -737,7 +921,7 @@ bool LinkRollback::FrameBody(GBA& gba, int ticks, const std::function<void(int)>
         if (!waiting) {
             waiting = true;
             stats_.waits++;
-            if (TraceLevel() == 3)
+            if (TraceLevel() == 3 || TraceLevel() == 1)
                 TraceWait();
             SendHorizon();
             if (!Flush())

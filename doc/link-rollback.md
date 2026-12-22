@@ -148,7 +148,7 @@ ready packet, each message is a type byte and little-endian fields:
 |------|--------|------------------------------------------|---------------------------------------|
 | T    | master | index, start time, word, speed           | it started transfer `index`           |
 | X    | master | index                                    | transfers from `index` on are void    |
-| R    | slave  | index, its word, key                     | its word in transfer `index`          |
+| R    | slave  | index, its word, key, start time         | its word in transfer `index`          |
 | H    | both   | now, final time, wall ms, echo, held     | every frame: where it is              |
 | G    | both   |                                          | goodbye                               |
 
@@ -159,27 +159,59 @@ voided) is ignored. The master's word in `index` is not in it: the slave
 latches its own word at the same instant, so a master that went back and
 starts the transfer again at the same time with another word keeps the
 answer it had (this took the 40 ms trade's waits from 25 s to 18, and
-its lowest 5 s from 21-26 frames a second to 36-44). The master
-completes a transfer with the reply when one is there, and with a guess
-otherwise. The guess is what the slave answered before after the same
-words: the master's two words before, the slave's word before and the
-master's word in the transfer, learned from the replies as they come
-(up to 3 answers each, the most frequent taken). In a context it has
-not seen it takes, of three guesses (the slave's last word, the
-master's word in this transfer, and the master's word in the one
-before), the one that was right most often lately, which in Emerald is
-the second 98% of the time. The table knows the turns of the protocol
-that those miss, where the master starts a command while the slave
-still sends its last word: at 40 ms each way it halved the wrong
-guesses (Emerald battle 3,900 to 1,860, trade 1,820 to 900), took the
-battle's waits from 65 s to 30 and its average from 43 frames a second
-to 53 (lowest 5 s 15-17 to 24-29), and the trade's from 20 s to 14 and
-55 to 56 (lowest 24-28 to 32-33). A wrong guess rolls the master back to
-the transfer's end.
+its lowest 5 s from 21-26 frames a second to 36-44).
+
+The master starts a transfer at the next multiple of 1,024 ticks (61 us)
+after the game asks for it. A game's code gets to its next transfer a
+few cycles sooner or later depending on what the last one brought, so
+after a wrong guess every later transfer moved by a few ticks when run
+again (5,200 of the 5,700 changes in a battle were of the start time
+alone, 90% of them by under 256 ticks), and each move made it another
+transfer to the slave, to be answered again. Both sides have the
+transfer at the grid's time, so to the games the master asked that much
+later. Emerald, FFTA and Advance Wars run the same with a grid up to
+8,192 and fail to link from 16,384 (`link.advancewars.versus.rollback`
+and `link.ffta.trade.rollback` are there for it).
+
+The master completes a transfer with the reply when one is there, and
+with a guess otherwise:
+
+1. The slave's reply to this transfer in another history, at the same
+   start time (a hint), where hints have done better in this place than
+   the rules below.
+2. What the slave answered before after the same words: the master's two
+   words before, the slave's word before, the master's word in the
+   transfer and the transfer's place in its burst (up to 3 answers each,
+   the most frequent taken).
+3. Of four rules, the one that was right most often lately in this
+   place: the slave's last word, the master's word in this transfer,
+   the master's word in the one before, and the slave's word in the same
+   place of the burst before.
+
+A burst is the transfers less than a quarter of a frame apart, a game's
+packet, and the place is the transfer's number in it. The places differ:
+in Pokémon the first word is a checksum of both sides' words in the last
+packet, the same on both sides, which only "the master's word" guesses,
+and the rest are each side's own. It matters more than its share of the
+words: a game that reads a checksum that does not fit what it has takes
+the link for broken and starts no more transfers, so nothing goes to the
+slave ahead of time and the session moves a frame a round trip. That is
+also why a hint, the slave's true word, is only taken where it has done
+better than the rules: a true checksum with the last packet still
+guessed is the mismatch. The table and the scores learn from the
+transfers as they become final, not from every reply: a reply to a
+history with a wrong guess in it taught them that history's words.
+
+A wrong guess rolls the master back to the transfer's end. A side that
+goes back sends what each frame has for the other as it runs it again,
+not after the last: with 15 frames to run again the other side waited 15
+to 20 ms for words it had after the first, on every turn of an exchange.
+A frontend that paces its frames can give the link the time between them
+(`LinkRollbackIdle()`), which takes what arrives then at once.
 
 A side stops to wait when its present is more than the window ahead of
-the history both sides agree on: (round trip x 2 + 60 ms) in frames,
-from 10 to 56 (the history keeps 64). The heartbeats give the round trip
+the history both sides agree on: (round trip x 4 + 60 ms) in frames,
+from 10 to 56 (the history keeps 72). The heartbeats give the round trip
 and how far apart the two clocks are; a side more than 1.5 frames behind
 the other's last word (plus half the round trip) runs a frame more, one
 in 8 (in 2 when 6 behind), silently: it shows and plays nothing
@@ -233,10 +265,46 @@ why each wait, `4` each wrong guess):
   checked (`rollback mashmem ...`, as the wireless adapter's trade has
   the heap elsewhere).
 
-The waits are in the games' data exchanges: each wrong guess costs a
-round trip. On the final history Pokémon's slave sends the master's
-word in the same transfer 99.67% of the time; the misses come where the
-master starts a command (`cafe`, `0011`, `961e`) and the slave still
-sends `0000`, in runs of 1 to 7, and a branch run on a wrong guess makes
-more of them (861 of a trade's 2,110 were a transfer guessed wrong
-before). That is stage 3's work.
+- With the grid, the places, the hints, the learning from the final
+  history and the frames' words sent as they are run again (and the
+  window at 4 round trips, which before those only ran further on wrong
+  guesses): Emerald at 40 ms each way, battle 59.7 frames a second on
+  average with 1.9-2.6 s of waits in 2 minutes and the lowest 5 s at
+  47-50 (from 53, 31 s and 24-29), trade 59.4 with 2-2.6 s and 43-46
+  (from 56, 14 s and 32-33). Over the simulated Mumbai link the paced
+  sides run at 42 frames a second in the trade and 30 in the battle
+  (40 and 23), the lowest 5 s at 1-6, and the set with Advance Wars and
+  FFTA's trade takes 934 s.
+
+What is left of the waits is the games' own exchanges, where one side's
+packet answers the other's (a block request, the block's header, the
+block): nothing guesses those (of the slave's packets that differ from
+its last, a table over the last 8 frames' changes on both sides gets a
+quarter, knowing the final history), so each turn takes half a round
+trip where the cable took none, and a game that takes 2 frames to answer
+runs its exchanges at 4 frames a round trip. At 96 ms that is two thirds
+of the speed, which the window hides for a few turns; at 400 ms a sixth.
+
+FFTA's battle ends in "Link broken" on both sides once the units are
+deployed in rollback mode (`ffta_battle_p{0,1}.script`, with or without
+the grid, and before any of the above); its trade passes. The battle
+does begin, and the link breaks some 2,000 frames into the first turns.
+Not found yet.
+
+Open as well: over the simulated Mumbai link with 40 ms more each way,
+Emerald's trade ended once in 12 runs in the game's "Communication
+error" on both sides, after the trade and before the trade menu came
+back; the 11 others, run with both sides listing their final transfers,
+passed with the two lists the same.
+
+A slave whose port is not in multiplayer mode answers 0xffff, as its
+side of the cable reads then, and its registers are left alone.
+
+A reply to the history a transfer has stays its answer when a reply to
+another history comes after it (the slave went on to a history the
+master has left again): taking the later one made the transfer
+unconfirmed again, behind where the slave had been told the history was
+final, and a transfer changed there is further back than the slave
+keeps frames ("The link fell out of step", once over the Mumbai link). A
+side that falls out of step says on stderr how far back it was asked to
+go and what for.
