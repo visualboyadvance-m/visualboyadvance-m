@@ -435,7 +435,7 @@ msgstr "Недійсний профіль виправлення кольору.
 
 #: dialogs/display-config.cpp:1191
 msgid "HDR"
-msgstr ""
+msgstr "HDR"
 
 #: dialogs/display-config.cpp:1316 xrc/DisplayConfigBasic.xrc:171
 #: xrc/DisplayConfigBasic.xrc:211 xrc/DisplayConfigOSD.xrc:20
@@ -979,22 +979,22 @@ msgstr "З'єднати"
 
 #: guiinit.cpp:214
 msgid "Button press mode: load a game, or choose player 2's ROM."
-msgstr ""
+msgstr "Режим натискання кнопок: завантаж гру чи вибери ROM для гравця 2."
 
 #: guiinit.cpp:273
 msgid "Looking up..."
-msgstr ""
+msgstr "Пошук..."
 
 #: guiinit.cpp:366
 msgid "Unavailable"
-msgstr ""
+msgstr "Недоступно"
 
 #: guiinit.cpp:376
 #, c-format
 msgid ""
 "Your router's internet address, %s, is carrier-grade NAT: players on the "
 "internet cannot connect to this computer, even with the port forwarded."
-msgstr ""
+msgstr "Інтернет-адреса маршрутизатора %s - NAT операторського рівня: неможливо з'єднати Інтернет-гравців із комп'ютером, навіть із перенаправленням портів."
 
 #: guiinit.cpp:379
 #, c-format
@@ -1002,7 +1002,7 @@ msgid ""
 "Your router's internet address, %s, is private (it is behind another "
 "router): players on the internet cannot connect unless that router forwards "
 "the port too."
-msgstr ""
+msgstr "Інтернет-адреса маршрутизатора %s закрита (за іншим маршрутизатором): неможливо з'єднати Інтернет-гравців до такого ж перенаправлення порту іншим маршрутизатором."
 
 #: guiinit.cpp:421 guiinit.cpp:462
 msgid "You must enter a valid host name"
@@ -2569,11 +2569,11 @@ msgstr "Увімкнути зв'язок при завантаженні"
 msgid ""
 "Network link server: run player 2's game here too, and send its picture and "
 "sound (button press mode)"
-msgstr ""
+msgstr "Сервер мережевого зв'язку: запусти таку ж гру для гравця 2 та надішли її зображення та звук (режим натискання кнопок)."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:686
 msgid "Player 2's ROM in button press mode (empty: the game loaded here)"
-msgstr ""
+msgstr "ROM гравця 2 в режимі натискання кнопок (порожньо: сюди завантажено гру)."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:690
 msgid "Enable faster network protocol by default"
@@ -2601,7 +2601,7 @@ msgstr "Тип кабелю зв'язку"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:697
 msgid "Forward the link server port on the router with UPnP"
-msgstr ""
+msgstr "Перенаправ порт сервера UPnP на маршрутизаторі."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:700
 msgid "Color darkness factor"
@@ -3375,7 +3375,7 @@ msgstr "Помилка, зв'язок встановлено."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2145
 msgid "Button press mode links two players."
-msgstr ""
+msgstr "Режим натискання кнопок з'єднує 2-ох гравців."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2167
 msgid "Unable to find link driver"
@@ -3399,32 +3399,32 @@ msgstr "Сервер роз'єднано."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3232
 msgid "the GBA link cable"
-msgstr ""
+msgstr "кабель зв'язку Game Boy Advance"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3234
 msgid "the Wireless Adapter"
-msgstr ""
+msgstr "бездротовий адаптер"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3236
 msgid "the Game Boy link cable"
-msgstr ""
+msgstr "кабель зв'язку Game Boy"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3238
 msgid "an unknown link"
-msgstr ""
+msgstr "невідомий зв'язок"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3258
 msgid ""
 "The link server runs an older version of VBA-M, which links differently. "
 "Both players need the same version."
-msgstr ""
+msgstr "Сервер зв'язку використовує старішу версію Visual Boy Advance-M із інакшим зв'язком. Обом гравцям необхідно мати однакову версію."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3265
 #, c-format
 msgid ""
 "The link server (VBA-M %s) speaks version %u of the link protocol and this "
 "VBA-M (%s) version %u. Both players need the same version."
-msgstr ""
+msgstr "Сервер зв'язку Visual Boy Advance-M %s використовує версію %u протоколу зв'язку, а Visual Boy Advance-M %s - версію %u. Обом гравцям необхідно мати однакову версію."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3272
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3626
@@ -3434,14 +3434,14 @@ msgstr "Недійсна відповідь сервера зв'язку."
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3276
 #, c-format
 msgid "The link server links in a mode this VBA-M does not know (%s)."
-msgstr ""
+msgstr "Сервер зв'язку використовує невідомий для Visual Boy Advance-M режим %s."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3281
 #, c-format
 msgid ""
 "The link server uses %s and this VBA-M %s. Choose the same link type on "
 "both."
-msgstr ""
+msgstr "Сервер зв'язку використовує %s, а Visual Boy Advance-M - %s. Вибери однаковий тип зв'язку в обох випадках."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3358
 #, c-format
@@ -3512,22 +3512,22 @@ msgstr "Гравця %d роз'єднано."
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4249
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4577
 msgid "Link lost; waiting for the players to reconnect..."
-msgstr ""
+msgstr "Зв'язок утрачено; очікування перез'єднання гравців..."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4251
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4578
 msgid "Link lost; reconnecting to the server..."
-msgstr ""
+msgstr "Зв'язок утрачено; перез'єднання з сервером..."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4287
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4581
 msgid "All players reconnected."
-msgstr ""
+msgstr "Усіх гравців перез'єднано."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4288
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4582
 msgid "Reconnected to the server."
-msgstr ""
+msgstr "Перез'єднано з сервером."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5900
 msgid ""
@@ -3994,19 +3994,19 @@ msgstr "Дуже світло"
 
 #: xrc/DisplayConfigHdr.xrc:11
 msgid "White (nits):"
-msgstr ""
+msgstr "Білий (нт):"
 
 #: xrc/DisplayConfigHdr.xrc:27
 msgid "Peak (nits):"
-msgstr ""
+msgstr "Пік (нт):"
 
 #: xrc/DisplayConfigHdr.xrc:43
 msgid "Highlight Knee:"
-msgstr ""
+msgstr "Крива освітлення:"
 
 #: xrc/DisplayConfigHdr.xrc:59
 msgid "Shadow Contrast:"
-msgstr ""
+msgstr "Контрастність тіней:"
 
 #: xrc/DisplayConfigOSD.xrc:12
 msgid "Speed indicator:"
@@ -5403,28 +5403,28 @@ msgstr "Клієнт"
 
 #: xrc/NetLink.xrc:53
 msgid "Link protocol"
-msgstr ""
+msgstr "Протокол зв'язку"
 
 #: xrc/NetLink.xrc:54
 msgid ""
 "Each player runs the game on their own computer; the link's transfers go "
 "over the network"
-msgstr ""
+msgstr "Кожен гравець запускає гру на власному комп'ютері; передача зв'язку здійснюється мережею."
 
 #: xrc/NetLink.xrc:62
 msgid "Button press"
-msgstr ""
+msgstr "Натискання кнопок"
 
 #: xrc/NetLink.xrc:63
 msgid ""
 "This computer runs both players' games at full speed; the other player sends"
 " buttons and receives the picture and sound"
-msgstr ""
+msgstr "Комп'ютер запускає ігри обох гравців із повною швидкістю; інший гравець надсилає кнопки й отримує зображення та звук."
 
 #: xrc/NetLink.xrc:72
 msgid ""
 "If the game runs slowly, use Button press mode. The server chooses the mode."
-msgstr ""
+msgstr "За повільної гри використовуй режим натискання кнопок, його буде обрано сервером."
 
 #: xrc/NetLink.xrc:89
 msgid "Players:"
@@ -5444,23 +5444,23 @@ msgstr "Порт:"
 
 #: xrc/NetLink.xrc:163
 msgid "Player 2 ROM:"
-msgstr ""
+msgstr "ROM гравця 2:"
 
 #: xrc/NetLink.xrc:172
 msgid "Empty: the game loaded here"
-msgstr ""
+msgstr "Порожньо: сюди завантажено гру."
 
 #: xrc/NetLink.xrc:181
 msgid "Forward the port on the router (UPnP)"
-msgstr ""
+msgstr "Перенаправити порт на маршрутизаторі (UPnP)"
 
 #: xrc/NetLink.xrc:192
 msgid "Public IP:"
-msgstr ""
+msgstr "Відкрита IP:"
 
 #: xrc/NetLink.xrc:207
 msgid "Copy"
-msgstr ""
+msgstr "Копіювати"
 
 #: xrc/OAMViewer.xrc:4
 msgid "OAM Viewer"
