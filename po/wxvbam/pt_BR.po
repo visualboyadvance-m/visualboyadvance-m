@@ -5462,7 +5462,7 @@ msgstr "Este computador executa os jogos de ambos os jogadores na velocidade má
 #: xrc/NetLink.xrc:72
 msgid ""
 "If the game runs slowly, use Button press mode. The server chooses the mode."
-msgstr ""
+msgstr "Se o jogo executa lentamente, use o modo de pressionar o botão. O servidor escolhe o modo."
 
 #: xrc/NetLink.xrc:89
 msgid "Players:"
