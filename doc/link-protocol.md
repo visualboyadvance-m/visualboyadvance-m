@@ -811,6 +811,23 @@ registers, and the save memory (Game Boy Advance: 0x02000000-0x0203ffff,
 address's low 16 bits, as the tests' scripts write it); n is 0 in the
 reply for anything else. Peeks are for the tests.
 
+A step and its frame are a round trip, and so is a peek: across the
+world a lockstep session ran two or three frames a second. But a player
+presses nothing most of the time, and a test that waits looks at the
+same memory every frame, so the client (`LinkButtonsClientStep()`) does
+not wait to be asked. It sends every step with the peeks made after the
+frame before, whose answers then come with the frame. And while no
+button is held and a step's round trip takes 50 ms or more, it sends the
+steps of the frames to come as well, as many as the round trip has
+frames (32 at most), each with those peeks. When a button is pressed, or
+other memory is read, the frames on their way run first, as they were
+sent: the press comes a round trip late, as it does for a player who
+sees the picture that late. Steps with a button held are not sent ahead,
+so a press lasts the frames it was given. The server needs nothing for
+this: it takes the messages in order, as before. Emerald's trade over
+150 ms each way takes six minutes this way, and at 40 ms three, where it
+took ten.
+
 A frame's picture, encoding 1, is the screen's width x height pixels,
 row by row from the top left, each the console's own 16-bit colour
 (BGR555, little-endian), XORed with the same pixel of the frame before

@@ -202,9 +202,20 @@ using namespace link_buttons;
 // ---- The client ------------------------------------------------------------
 
 // A frame from the server, decoded.
+// A read of the game's memory (a peek), and its answer.
+struct ClientPeek {
+    uint32_t address = 0;
+    uint16_t length = 0;
+    bool operator==(const ClientPeek& o) const { return address == o.address && length == o.length; }
+    bool operator!=(const ClientPeek& o) const { return !(*this == o); }
+};
+
 struct ClientFrame {
     std::vector<uint16_t> pixels;
     std::vector<uint8_t> sound;
+    // Lockstep: the answers that came after it, to the peeks sent with its
+    // step.
+    std::vector<std::vector<uint8_t>> peeks;
 };
 
 struct Client {
@@ -238,6 +249,18 @@ struct Client {
     // A peek's answer.
     bool peek_answered = false;
     std::vector<uint8_t> peek;
+    // Lockstep run ahead (see LinkButtonsClientStep()): the steps sent whose
+    // frames the caller has not taken yet, the peeks sent after each of
+    // them, the peeks the caller made since its last step, the answers to
+    // the frame it has, and how many of those are to come.
+    int ahead = 0;
+    std::vector<ClientPeek> pattern;
+    std::vector<ClientPeek> asked;
+    std::vector<std::vector<uint8_t>> answers;
+    size_t answers_due = 0;
+    // A step's round trip, ms, as last measured (negative: not yet).
+    double step_ms = -1;
+    int64_t steps_ahead = 0, steps_let_go = 0;
 };
 
 Client client;
@@ -351,6 +374,10 @@ void ClientTake(sf::Packet& packet)
             client.peek.assign(data, data + length);
         }
         client.peek_answered = true;
+        // It reads the game as the last frame sent left it: the newest one
+        // here, or the one the caller has.
+        if (client.lockstep)
+            (client.queue.empty() ? client.answers : client.queue.back().peeks).push_back(client.peek);
     } else if (type == kSave || type == kSaveDelta) {
         ClientTakeSave(packet, type == kSaveDelta);
     } else if (type == kGoodbye) {
@@ -1438,6 +1465,9 @@ void LinkButtonsClientEnd()
 {
     if (!client.active)
         return;
+    if (client.steps_ahead)
+        fprintf(stderr, "Button press client: %lld frames run ahead, %lld of them let go by, round trip %.0f ms\n",
+            (long long)client.steps_ahead, (long long)client.steps_let_go, client.step_ms);
     if (!client.gone) {
         sf::Packet packet;
         packet << (uint8_t)kQuit;
@@ -1475,17 +1505,118 @@ void LinkButtonsClientRestartGame()
     systemScreenMessage(_("The game restarted with the save from the link."));
 }
 
-bool LinkButtonsClientStep(Emulator& emu, uint32_t keys)
+// Lockstep, run ahead. A step and its frame are a round trip, and so is a
+// peek: across the world that is two or three frames a second. But a player
+// presses nothing most of the time, and a test that waits looks at the same
+// memory every frame. So while no button is held the client sends the steps
+// of the frames to come before it is asked for them, each with the peeks
+// made after the last frame, as many as a round trip has frames: the session
+// then runs at about the console's rate. When a button is pressed, or other
+// memory is looked at, the frames already on their way run first, as they
+// were sent: the press comes a round trip late, as a player's does who sees
+// the picture that late. Steps with a button held are not run ahead, so a
+// press lasts the frames it was given. A connection as fast as a frame (one
+// machine, a local network) runs nothing ahead and is frame for frame what
+// the caller asks.
+constexpr int kMaxStepsAhead = 32;
+// The round trip, ms, from which frames are run ahead: well past what a
+// loaded machine takes for a frame of its own.
+constexpr double kStepsAheadFromMs = 50;
+constexpr size_t kMaxPeeksAhead = 32;
+
+int ClientStepsAhead()
 {
-    if (!client.active || client.gone)
-        return false;
+    if (client.step_ms < kStepsAheadFromMs)
+        return 0;
+    return std::min(kMaxStepsAhead, (int)(client.step_ms / (1000.0 / 60)));
+}
+
+bool ClientSendStep(uint32_t keys, bool with_peeks)
+{
     sf::Packet packet;
     packet << (uint8_t)kStep << (uint32_t)(keys & kButtonMask);
     if (!ClientSend(packet))
         return false;
+    client.ahead++;
+    if (with_peeks) {
+        for (const ClientPeek& peek : client.pattern) {
+            sf::Packet ask;
+            ask << (uint8_t)kPeek << peek.address << peek.length;
+            if (!ClientSend(ask))
+                return false;
+        }
+    }
+    return true;
+}
+
+// The next frame sent for becomes the one the caller has.
+bool ClientTakeStep()
+{
     if (!ClientWait(false, 30000))
         return false;
+    client.answers = std::move(client.queue.front().peeks);
+    client.answers_due = client.pattern.size();
     ClientShowNext();
+    client.ahead--;
+    return true;
+}
+
+// Waits for the answers still to come for the frame the caller has.
+bool ClientAwaitAnswers(size_t count)
+{
+    const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(30);
+    while (client.answers.size() < count) {
+        if (client.gone || std::chrono::steady_clock::now() >= until)
+            return false;
+        ClientPump(50);
+    }
+    return true;
+}
+
+// Lets the frames sent for and not asked for yet go by.
+bool ClientLetGo()
+{
+    while (client.ahead > 0) {
+        if (!ClientTakeStep())
+            return false;
+        client.steps_let_go++;
+    }
+    return ClientAwaitAnswers(client.answers_due);
+}
+
+bool LinkButtonsClientStep(Emulator& emu, uint32_t keys)
+{
+    if (!client.active || client.gone)
+        return false;
+    keys &= kButtonMask;
+    std::vector<ClientPeek> asked = std::move(client.asked);
+    client.asked.clear();
+    if (client.ahead > 0 && (keys != 0 || asked != client.pattern) && !ClientLetGo())
+        return false;
+    const int window = keys == 0 ? ClientStepsAhead() : 0;
+    const auto sent = std::chrono::steady_clock::now();
+    const bool timed = client.ahead == 0;
+    if (client.ahead == 0) {
+        // What came for the last frame after the caller was done with it.
+        if (!ClientAwaitAnswers(client.answers_due))
+            return false;
+        // The peeks go with every step, held buttons or not: the answers
+        // then come with the frame, not a round trip each after it.
+        client.pattern = std::move(asked);
+        if (!ClientSendStep(keys, true))
+            return false;
+    }
+    while (client.ahead < window + 1) {
+        if (!ClientSendStep(0, true))
+            return false;
+        client.steps_ahead++;
+    }
+    if (!ClientTakeStep())
+        return false;
+    if (timed) {
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - sent).count();
+        client.step_ms = client.step_ms < 0 ? ms : client.step_ms * 0.75 + ms * 0.25;
+    }
     ClientPresent(emu, client.platform == kGb);
     return true;
 }
@@ -1493,6 +1624,21 @@ bool LinkButtonsClientStep(Emulator& emu, uint32_t keys)
 bool LinkButtonsClientPeek(uint32_t address, uint16_t length, uint8_t* out)
 {
     if (!client.active || client.gone || length > kMaxPeek)
+        return false;
+    const ClientPeek peek = { address, length };
+    if (client.asked.size() < kMaxPeeksAhead)
+        client.asked.push_back(peek);
+    // Asked for with the frame's step?
+    for (size_t i = 0; i < client.answers_due && i < client.pattern.size(); i++) {
+        if (client.pattern[i] != peek)
+            continue;
+        if (!ClientAwaitAnswers(i + 1) || client.answers[i].size() != length)
+            return false;
+        memcpy(out, client.answers[i].data(), length);
+        return true;
+    }
+    // No: it reads the game as it is once the frames sent for have run.
+    if (!ClientLetGo())
         return false;
     client.peek_answered = false;
     sf::Packet packet;
