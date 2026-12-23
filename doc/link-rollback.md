@@ -288,8 +288,20 @@ of the speed, which the window hides for a few turns; at 400 ms a sixth.
 FFTA's battle ends in "Link broken" on both sides once the units are
 deployed in rollback mode (`ffta_battle_p{0,1}.script`, with or without
 the grid, and before any of the above); its trade passes. The battle
-does begin, and the link breaks some 2,000 frames into the first turns.
-Not found yet.
+does begin, and the link breaks some 2,000 frames into the first turns,
+about 100 frames after the games start their session over for the
+battle: the master stops its transfers, at a different frame every run.
+Ruled out so far: the two sides' final transfers are the same, and each
+side's game got exactly those; going back and running frames again
+gives the same state as before on both sides (compared byte for byte
+through the battle, wherever nothing new had come); and the window (1,
+2 or 56 frames), the grid, the slave taking its word up to 4,500 ticks
+into the transfer, the slave's frames shifted by a quarter or half a
+frame against the master's and the paced run all end the same way. In
+the session that breaks the slave joins 3 of the master's packets late
+(1 over the socket cable) and each command is repeated one frame less
+before it is answered; the slave's last command goes out with an empty
+packet in its middle. Not found yet.
 
 Open as well: over the simulated Mumbai link with 40 ms more each way,
 Emerald's trade ended once in 12 runs in the game's "Communication
