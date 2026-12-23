@@ -1347,6 +1347,15 @@ public:
     void eepromSetSize(int size);
     void eepromWrite(uint32_t , uint8_t value);
     void flashDelayedWrite(uint32_t address, uint8_t b);
+    // What the ROM's library strings say of its save chip and clock.
+    struct SaveDetection {
+        int save_type;  // GBA_SAVE_*
+        int flash_size; // 0x10000 or 0x20000
+        bool rtc;
+    };
+    // Reads them, and changes nothing: for a dialog over a running game.
+    SaveDetection flashDetect(const int size) const;
+    // Sets this console up by them, as a game is loaded.
     void flashDetectSaveType(const int size);
     void flashInit();
     uint8_t flashRead(uint32_t address);

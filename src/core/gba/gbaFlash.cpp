@@ -16,9 +16,9 @@
 
 
 
-void GBA::flashDetectSaveType(const int size) {
-    uint32_t* p = (uint32_t*)&g_rom[0];
-    uint32_t* end = (uint32_t*)(&g_rom[0] + size);
+GBA::SaveDetection GBA::flashDetect(const int size) const {
+    const uint32_t* p = (const uint32_t*)&g_rom[0];
+    const uint32_t* end = (const uint32_t*)(&g_rom[0] + size);
     int detectedSaveType = 0;
     int flashSize = 0x10000;
     bool rtcFound = false;
@@ -66,12 +66,17 @@ void GBA::flashDetectSaveType(const int size) {
     if (detectedSaveType == 4) {
         detectedSaveType = 3;
     }
-    rtcEnable(rtcFound);
-    rtcEnableRumble(!rtcFound);
+    return { detectedSaveType, flashSize, rtcFound };
+}
+
+void GBA::flashDetectSaveType(const int size) {
+    const SaveDetection found = flashDetect(size);
+    rtcEnable(found.rtc);
+    rtcEnableRumble(!found.rtc);
     // The frontends' choice, which CPUInit() takes: this answers them while
     // they load the game.
-    coreOptions.saveType = detectedSaveType;
-    flashSetSize(flashSize);
+    coreOptions.saveType = found.save_type;
+    flashSetSize(found.flash_size);
 }
 
 void GBA::flashInit()

@@ -195,11 +195,12 @@ void GameBoyAdvanceConfig::OnDetect() {
         return;
     }
     const uint32_t sz = vbamApp().frame->GetPanel()->game_size();
-    CurrentGBA().flashDetectSaveType(static_cast<int>(sz));
-    save_type_->setCurrentIndex(coreOptions.saveType);
+    // Only the dialog's choices: the game that runs keeps its chip.
+    const GBA::SaveDetection found = CurrentGBA().flashDetect(static_cast<int>(sz));
+    save_type_->setCurrentIndex(found.save_type);
 
-    if (coreOptions.saveType == GBA_SAVE_FLASH) {
-        flash_size_->setCurrentIndex(CurrentGBA().g_flashSize == 0x20000 ? 1 : 0);
+    if (found.save_type == GBA_SAVE_FLASH) {
+        flash_size_->setCurrentIndex(found.flash_size == 0x20000 ? 1 : 0);
         flash_size_->setEnabled(true);
     } else {
         flash_size_->setEnabled(false);

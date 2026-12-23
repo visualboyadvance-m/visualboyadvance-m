@@ -1805,11 +1805,12 @@ public:
     {
         (void)ev; // unused params
         uint32_t sz = wxGetApp().frame->GetPanel()->game_size();
-        CurrentGBA().flashDetectSaveType(sz);
-        type->SetSelection(coreOptions.saveType);
+        // Only the dialog's choices: the game that runs keeps its chip.
+        const GBA::SaveDetection found = CurrentGBA().flashDetect(sz);
+        type->SetSelection(found.save_type);
 
-        if (coreOptions.saveType == GBA_SAVE_FLASH) {
-            size->SetSelection(CurrentGBA().g_flashSize == 0x20000 ? 1 : 0);
+        if (found.save_type == GBA_SAVE_FLASH) {
+            size->SetSelection(found.flash_size == 0x20000 ? 1 : 0);
             size->Enable();
         } else {
             size->Disable();
