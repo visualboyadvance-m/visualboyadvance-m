@@ -40,6 +40,8 @@ public:
 
     // The game wrote SIOCNT.
     void Start(GBA& gba, uint16_t siocnt);
+    // The game wrote RCNT, which holds `rcnt` now.
+    void PinsWritten(GBA& gba, uint16_t rcnt);
     // The game ran `ticks`.
     void Update(GBA& gba, int ticks);
 
@@ -103,10 +105,30 @@ private:
         int64_t cur_start = 0, cur_end = 0;
         uint16_t cur_master = 0, cur_slave = 0;
         bool cur_absent = false; // slave: its port is not on the cable
+        // General-Purpose mode: the RCNT the other side was last told of,
+        // whether the one from before the session has been looked at, and
+        // SI as it last read, for its falling edge's interrupt.
+        uint16_t pins = 0;
+        bool pins_begun = false;
+        bool si = false, si_valid = false;
     };
 
     void SaveState(std::vector<uint8_t>& out) const;
     void LoadState(const std::vector<uint8_t>& in);
+
+    // General-Purpose mode, in which the cable's four lines are pins the
+    // games drive and read: each side tells the other what its game writes
+    // to RCNT and when, and reads its input pins from the other's RCNT as
+    // it was at its own time, going back where that came late.
+    std::map<int64_t, uint16_t> pins_out_, pins_in_;
+    // The latest time this side's game was in the mode.
+    int64_t pins_read_ = -1;
+    bool in_pins_ = false;
+    void TellPins(GBA& gba, uint16_t rcnt);
+    void ReadPins(GBA& gba, bool interrupt);
+    void SendPins(int64_t when, uint16_t rcnt);
+    void GoBackForPins(int64_t when);
+    bool PeerDrivesPins() const;
 
     void BeginTransfer(GBA& gba, uint16_t siocnt);
     void CompleteTransfer(GBA& gba);

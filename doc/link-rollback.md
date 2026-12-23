@@ -150,6 +150,8 @@ ready packet, each message is a type byte and little-endian fields:
 | X    | master | index                                    | transfers from `index` on are void    |
 | R    | slave  | index, its word, key, start time         | its word in transfer `index`          |
 | H    | both   | now, final time, wall ms, echo, held     | every frame: where it is              |
+| P    | both   | time, RCNT                               | its game wrote RCNT then (see below)  |
+| Q    | both   | time                                     | the P's for that time and later are void |
 | G    | both   |                                          | goodbye                               |
 
 The key is a hash of every transfer before `index` (start time, master's
@@ -285,25 +287,32 @@ trip where the cable took none, and a game that takes 2 frames to answer
 runs its exchanges at 4 frames a round trip. At 96 ms that is two thirds
 of the speed, which the window hides for a few turns; at 400 ms a sixth.
 
-FFTA's battle ends in "Link broken" on both sides once the units are
-deployed in rollback mode (`ffta_battle_p{0,1}.script`, with or without
-the grid, and before any of the above); its trade passes. The battle
-does begin, and the link breaks some 2,000 frames into the first turns,
-about 100 frames after the games start their session over for the
-battle: the master stops its transfers, at a different frame every run.
-Ruled out so far: the two sides' final transfers are the same, and each
-side's game got exactly those; going back and running frames again
-gives the same state as before on both sides (`VBAM_ROLLBACK_CHECK=1`
-through the battle, below); and the window (1,
-2 or 56 frames), the grid, the slave taking its word up to 4,500 ticks
-into the transfer, the slave's frames shifted by a quarter or half a
-frame against the master's and the paced run all end the same way, as
-does a master that guesses nothing and waits for the slave's own word
-in every transfer, so it is not the master's guesses. In
-the session that breaks the slave joins 3 of the master's packets late
-(1 over the socket cable) and each command is repeated one frame less
-before it is answered; the slave's last command goes out with an empty
-packet in its middle. Not found yet.
+In General-Purpose mode (RCNT bits 15-14 = 10) the cable's four lines
+are pins the games drive and read, and the rollback link carries them as
+it does transfers: each side sends what its game writes to RCNT with the
+session's time (P: entering the mode, a change in it, leaving it, as the
+socket cable's state frame), and a side in the mode reads its input pins
+from the other's RCNT as it was at its own time (SC from SC, SD from SD,
+SI from the other's SO, pulled up where the other does not drive them;
+SI falling raises the interrupt when it is enabled). A P for a time this
+side has run while reading pins sends it back there. A side that went
+back sends its pins from that frame again only if the frames wrote
+others (Q, then the P's). While the master reads pins the slave drives,
+its history is final only as far as the slave has run, so the master
+does not run past what a later P could change. A P older than the frames
+kept is taken from the oldest one: the pins are each game's own view of
+the other, not a history the two must agree on (not seen in a test).
+
+FFTA needs this. Once in a battle its games set the link up again with a
+handshake on the pins: SIOCNT = 0, then RCNT written once a frame, the
+master toggling SC and SI (`8055`/`8050`), the slave SD
+(`8022`/`8020`), for 110 to 280 frames, over the socket cable too.
+Without the pins each game read back only what it wrote, the transfers
+came back for some 95 frames and stopped for good, and the games showed
+"Link broken" 20 s later (`link.ffta.battle.rollback` is there for it
+now). The handshake is a turn a frame, each waiting on the other's last,
+which nothing can guess: at 40 ms one way the battle's session waits
+37 s in all.
 
 Going back did not restore the battery save: a state load keeps the save
 chip as it is by default (the frontends' option, so that an old state

@@ -75,6 +75,8 @@ enum : uint8_t {
     kMsgReply = 'R',    // slave: u32 index, u16 word, u64 ReplyKey
     kMsgHorizon = 'H',  // i64 now, i64 final, u32 wall, u32 echo, u32 held
     kMsgGoodbye = 'G',
+    kMsgPins = 'P',     // i64 time, u16 RCNT: the game wrote it then
+    kMsgPinsVoid = 'Q', // i64 time: the pins sent for it and later are void
 };
 
 size_t MessageSize(uint8_t type)
@@ -90,6 +92,10 @@ size_t MessageSize(uint8_t type)
         return 29;
     case kMsgGoodbye:
         return 1;
+    case kMsgPins:
+        return 11;
+    case kMsgPinsVoid:
+        return 9;
     }
     return 0;
 }
@@ -140,6 +146,26 @@ uint16_t Reg(GBA& gba, uint32_t addr)
 void SetReg(GBA& gba, uint32_t addr, uint16_t value)
 {
     WRITE16LE(&gba.g_ioMem[addr], value);
+}
+
+// Which of the other side's pins each pin is wired to: SC to SC, SD to SD,
+// SI to its SO and SO to its SI.
+constexpr int kPeerPin[4] = { 0, 1, 3, 2 };
+
+// A side's RCNT in General-Purpose mode with its input pins as the other
+// side's RCNT drives them (pulled up where it does not): gbaLink.cpp's
+// GpMergeInputs() for two.
+uint16_t MergePins(uint16_t mine, uint16_t peer)
+{
+    for (int pin = 0; pin < 4; pin++) {
+        if (mine & (1 << (pin + 4)))
+            continue; // an output reads its own latch
+        int level = 1;
+        if ((peer >> 14) == 2 && (peer & (1 << (kPeerPin[pin] + 4))))
+            level = (peer >> kPeerPin[pin]) & 1;
+        mine = (uint16_t)((mine & ~(1 << pin)) | (level << pin));
+    }
+    return mine;
 }
 
 }  // namespace
@@ -428,9 +454,94 @@ void LinkRollback::CompleteTransfer(GBA& gba)
     st_.busy = false;
 }
 
+void LinkRollback::SendPins(int64_t when, uint16_t rcnt)
+{
+    out_.push_back(kMsgPins);
+    PutLE<int64_t>(out_, when);
+    PutLE<uint16_t>(out_, rcnt);
+}
+
+void LinkRollback::TellPins(GBA& gba, uint16_t rcnt)
+{
+    (void)gba;
+    // Entering the mode, a change in it and leaving it (as the socket
+    // cable's GpSocketRcntWritten()).
+    if (rcnt == st_.pins || ((rcnt >> 14) != 2 && (st_.pins >> 14) != 2))
+        return;
+    st_.pins = rcnt;
+    pins_out_[st_.now] = rcnt;
+    RB_TRACE("P%d pins %04x at %lld%s\n", player_, rcnt, (long long)st_.now, replaying_ ? " (again)" : "");
+    // Frames run again tell theirs once they are all run, if they differ
+    // (Rollback()).
+    if (!replaying_) {
+        SendPins(st_.now, rcnt);
+        Flush();
+    }
+}
+
+void LinkRollback::PinsWritten(GBA& gba, uint16_t rcnt)
+{
+    st_.pins_begun = true;
+    TellPins(gba, rcnt);
+    // A read right after the write sees the other side's pins.
+    ReadPins(gba, false);
+}
+
+bool LinkRollback::PeerDrivesPins() const
+{
+    return !pins_in_.empty() && (pins_in_.rbegin()->second >> 14) == 2 && (pins_in_.rbegin()->second & 0xf0);
+}
+
+void LinkRollback::ReadPins(GBA& gba, bool interrupt)
+{
+    const uint16_t rcnt = Reg(gba, COMM_RCNT);
+    in_pins_ = (rcnt >> 14) == 2;
+    if (!in_pins_)
+        return;
+    pins_read_ = std::max(pins_read_, st_.now);
+    uint16_t peer = 0;
+    if (auto it = pins_in_.upper_bound(st_.now); it != pins_in_.begin())
+        peer = std::prev(it)->second;
+    const uint16_t merged = MergePins(rcnt, peer);
+    if (merged != rcnt)
+        SetReg(gba, COMM_RCNT, merged);
+    if (!interrupt)
+        return;
+    // SI, an input, falling with the interrupt enabled. Not from the
+    // write itself (as the socket cable's GpCommitMerged()).
+    const bool si = (merged >> 2) & 1;
+    if ((merged & 0x0100) && !(merged & 0x40) && st_.si_valid && st_.si && !si)
+        gba.CPURaiseSioIRQ();
+    st_.si = si;
+    st_.si_valid = true;
+}
+
+void LinkRollback::GoBackForPins(int64_t when)
+{
+    // Not for a game that was not reading them then.
+    if (when > st_.now || when > pins_read_)
+        return;
+    // Further back than the frames kept (a side that ran on alone while
+    // the other's game was not driving its pins): from the oldest. The
+    // pins are each game's own view of the other, not a history the two
+    // must agree on.
+    if (history_ && !frames_.empty()) {
+        auto it = frames_.find(history_->oldest());
+        if (it != frames_.end() && when < it->second.first)
+            when = it->second.first;
+    }
+    GoBack(when, "the pins");
+}
+
 void LinkRollback::Update(GBA& gba, int ticks)
 {
+    if (!st_.pins_begun) {
+        // An RCNT from before the session.
+        st_.pins_begun = true;
+        TellPins(gba, Reg(gba, COMM_RCNT));
+    }
     st_.now += ticks;
+    ReadPins(gba, true);
     if (player_ == 0) {
         if (st_.busy && st_.now >= st_.cur_end)
             CompleteTransfer(gba);
@@ -647,6 +758,24 @@ bool LinkRollback::Handle(const uint8_t* msg)
         }
         return true;
     }
+    case kMsgPins: {
+        const int64_t when = GetLE<int64_t>(msg);
+        const uint16_t rcnt = GetLE<uint16_t>(msg);
+        pins_in_[when] = rcnt;
+        RB_TRACE("P%d peer's pins %04x at %lld (now %lld)\n", player_, rcnt, (long long)when,
+            (long long)st_.now);
+        GoBackForPins(when);
+        return true;
+    }
+    case kMsgPinsVoid: {
+        const int64_t when = GetLE<int64_t>(msg);
+        auto it = pins_in_.lower_bound(when);
+        if (it != pins_in_.end()) {
+            GoBackForPins(it->first);
+            pins_in_.erase(it, pins_in_.end());
+        }
+        return true;
+    }
     case kMsgGoodbye:
         return End("The other player closed the link.");
     }
@@ -709,15 +838,19 @@ int64_t LinkRollback::Confirmed() const
 {
     if (player_ != 0)
         return std::min(st_.now, peer_final_);
+    // Reading pins the other side's game drives, this side's history is
+    // final as far as the other side has run: what it writes to them next
+    // has a later time.
+    const int64_t now = in_pins_ && PeerDrivesPins() ? std::min(st_.now, peer_now_) : st_.now;
     for (const auto& [n, t] : mx_) {
         if (!t.started)
             break;
         if (!t.used)
             continue; // in progress
         if (!(t.replied && t.reply_chain == t.key && t.reply_word == t.used_word))
-            return std::min(t.end, st_.now);
+            return std::min(t.end, now);
     }
-    return st_.now;
+    return now;
 }
 
 void LinkRollback::TraceWait() const
@@ -775,6 +908,12 @@ bool LinkRollback::Rollback(GBA& gba, const std::function<void(int)>& run_frame)
         return End("The link fell out of step with the other player.");
     }
 
+    // The pins this side told of from that frame on, to tell them again
+    // only if the frames run again write others.
+    const int64_t from = frames_[frame].first;
+    const std::map<int64_t, uint16_t> told(pins_out_.lower_bound(from), pins_out_.end());
+    pins_out_.erase(pins_out_.lower_bound(from), pins_out_.end());
+
     replaying_ = true;
     const bool ok = history_->Rollback(frame, [&](int64_t f) {
         auto& entry = frames_[f];
@@ -796,6 +935,13 @@ bool LinkRollback::Rollback(GBA& gba, const std::function<void(int)>& run_frame)
     stats_.rollbacks++;
     stats_.frames_replayed += depth;
     stats_.max_depth = std::max<int64_t>(stats_.max_depth, depth);
+
+    if (told != std::map<int64_t, uint16_t>(pins_out_.lower_bound(from), pins_out_.end())) {
+        out_.push_back(kMsgPinsVoid);
+        PutLE<int64_t>(out_, from);
+        for (auto it = pins_out_.lower_bound(from); it != pins_out_.end(); ++it)
+            SendPins(it->first, it->second);
+    }
 
     if (player_ == 0) {
         // What was sent and is not in the history any more.
@@ -822,6 +968,12 @@ void LinkRollback::Prune()
     if (frames_.empty())
         return;
     const int64_t from = frames_.begin()->second.first;
+    // The pins before the oldest frame, but for the last, which holds.
+    for (auto* pins : { &pins_out_, &pins_in_ }) {
+        auto last = pins->upper_bound(from);
+        if (last != pins->begin())
+            pins->erase(pins->begin(), std::prev(last));
+    }
     if (player_ == 0) {
         while (!mx_.empty()) {
             auto it = mx_.begin();

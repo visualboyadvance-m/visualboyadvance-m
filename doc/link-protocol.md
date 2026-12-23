@@ -427,6 +427,8 @@ after 1 second of silence (`kSockHoldDryMs`).
 In General-Purpose mode (RCNT bits 15-14 = 10) the four cable lines are
 pins the games drive and read. Each side tells the other its RCNT, and
 each works out its input pins from the other's.
+The rollback link carries the same with its own messages, stamped with
+the session's time (`doc/link-rollback.md`).
 
 ### State frame
 

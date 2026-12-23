@@ -2333,7 +2333,10 @@ void StartGPLink(GBA& gba, uint16_t value)
         GpIpcRcntWritten(value);
         break;
     case LINK_CABLE_SOCKET:
-        GpSocketRcntWritten(value);
+        if (rollback_)
+            rollback_->PinsWritten(gba, value);
+        else
+            GpSocketRcntWritten(value);
         break;
     default:
         break;

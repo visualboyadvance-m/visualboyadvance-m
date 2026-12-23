@@ -1171,8 +1171,9 @@ if(TARGET emerald_link_runner
         set_tests_properties(link.ffta.battle.${_mode} PROPERTIES
             LABELS "link;ffta" TIMEOUT 600)
     endforeach()
-    # The trade over the rollback link. (The battle's script does not get
-    # through its deployment there yet.)
+    # The trade and the battle over the rollback link. The battle has the
+    # games set their link up again mid-battle with the cable's lines as
+    # pins (General-Purpose mode), which the rollback link carries too.
     set(_dump "${CMAKE_CURRENT_BINARY_DIR}/ffta-trade-rollback")
     file(MAKE_DIRECTORY "${_dump}")
     add_test(NAME link.ffta.trade.rollback
@@ -1184,8 +1185,19 @@ if(TARGET emerald_link_runner
                  --script1 "${_ffta_dir}/ffta_trade_p1.script"
                  --dump "${_dump}"
                  --speed 0 --timeout 2000)
-    set_tests_properties(link.ffta.trade.rollback PROPERTIES
-        LABELS "link;ffta;rollback" TIMEOUT 600)
+    set(_dump "${CMAKE_CURRENT_BINARY_DIR}/ffta-battle-rollback")
+    file(MAKE_DIRECTORY "${_dump}")
+    add_test(NAME link.ffta.battle.rollback
+             COMMAND emerald_link_runner --mode rollback --link cable
+                 --rom "${TEST_FFTA_ROM}" --no-rtc
+                 --sav0 "${_ffta_dir}/ffta_p0.sav"
+                 --sav1 "${_ffta_dir}/ffta_p1.sav"
+                 --script0 "${_ffta_dir}/ffta_battle_p0.script"
+                 --script1 "${_ffta_dir}/ffta_battle_p1.script"
+                 --dump "${_dump}"
+                 --speed 0 --timeout 2000)
+    set_tests_properties(link.ffta.trade.rollback link.ffta.battle.rollback
+        PROPERTIES LABELS "link;ffta;rollback" TIMEOUT 600)
     message(STATUS "vbam-core test: link.ffta.* enabled")
 elseif(TARGET emerald_link_runner)
     foreach(_mode ipc socket)
