@@ -738,6 +738,10 @@ if(ENABLE_LINK AND TEST_GB_MTS_ROMS AND IS_DIRECTORY "${TEST_GB_MTS_ROMS}")
                 LABELS "gb;accuracy;link"
                 TIMEOUT 600)
         endforeach()
+        # With the link's trace, which ctest shows if it fails: on a CI Mac
+        # the master's link once came up while its peer's connect ran out.
+        set_tests_properties(gb.mooneye.link.socket PROPERTIES
+            ENVIRONMENT "VBAM_TRACE_CABLE=1")
     endif()
 else()
     message(VERBOSE

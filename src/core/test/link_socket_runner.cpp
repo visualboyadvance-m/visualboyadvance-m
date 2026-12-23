@@ -1352,7 +1352,28 @@ static int run_bind_conflict() {
     return 0;
 #else
     // A non-local bind address must warn and fall back to all interfaces.
-    IP_LINK_PORT++;
+    // On a port the system picks: the next one up from this test's is that
+    // of whichever test ctest started next, whose client could reach this
+    // listener on every interface before its own server listens, and then
+    // waits out its connect on a server that is gone.
+    {
+        sock_t probe = socket(AF_INET, SOCK_STREAM, 0);
+        err = sock_last_error();
+        CHECK(sock_ok(probe), "socket failed: %s", sock_error_text(err));
+        memset(&sa, 0, sizeof(sa));
+        sa.sin_family = AF_INET;
+        sa.sin_port = 0;
+        sa.sin_addr.s_addr = htonl(INADDR_ANY);
+        rc = bind(probe, (struct sockaddr*)&sa, sizeof(sa));
+        err = sock_last_error();
+        CHECK(rc == 0, "bind failed: %s", sock_error_text(err));
+        socklen_t len = sizeof(sa);
+        rc = getsockname(probe, (struct sockaddr*)&sa, &len);
+        err = sock_last_error();
+        CHECK(rc == 0, "getsockname failed: %s", sock_error_text(err));
+        sock_close(probe);
+        IP_LINK_PORT = ntohs(sa.sin_port);
+    }
     IP_LINK_BIND_ADDRESS = "203.0.113.1"; // TEST-NET-3, never a local address
     g_last_system_message[0] = 0;
     st = InitLink(LINK_CABLE_SOCKET);
