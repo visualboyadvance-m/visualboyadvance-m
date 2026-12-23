@@ -300,6 +300,7 @@ class LatencyProxy {
     struct Direction {
         std::deque<Chunk> queue;
         bool eof = false;            // `from` closed; close `to` once drained
+        bool refused = false;        // `to` closed: what is for it is dropped
         Clock::time_point last_due;  // nothing is delivered before this
         Clock::time_point line_free; // when the rate limit frees the line
         Clock::time_point next_stall;
@@ -421,6 +422,8 @@ class LatencyProxy {
             d.eof = true;
             return true;
         }
+        if (d.refused)
+            return true; // for a side that has closed
         const Clock::time_point now = Clock::now();
         if (net_.idle_ms
             && now - p.last_traffic > std::chrono::milliseconds(net_.idle_ms))
@@ -567,7 +570,21 @@ class LatencyProxy {
                     p.a_to_b.queue.clear();
                     p.b_to_a.queue.clear();
                 }
-                ok = Flush(p.b, p.a_to_b) && Flush(p.a, p.b_to_a);
+                // A write that fails is to a side that has closed. What was
+                // on its way there is lost and nothing more: what that side
+                // sent before it closed (its goodbye) is still on its way
+                // the other way, ahead of the reset a real path would answer
+                // with, and the read of that side ends the connection once
+                // it is delivered.
+                if (!p.a_to_b.refused && !Flush(p.b, p.a_to_b)) {
+                    p.a_to_b.refused = true;
+                    p.a_to_b.queue.clear();
+                }
+                if (!p.b_to_a.refused && !Flush(p.a, p.b_to_a)) {
+                    p.b_to_a.refused = true;
+                    p.b_to_a.queue.clear();
+                }
+                ok = !(p.a_to_b.refused && p.b_to_a.refused);
                 // A side that closed is passed on once what it sent before
                 // closing has been delivered, like a real path would; a
                 // vanished path passes nothing on.
