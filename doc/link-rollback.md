@@ -336,6 +336,33 @@ word waits to be corrected, the link goes back K frames, runs them again
 and ends unless the game's state is byte for byte what it was, naming
 the frame. `link.emerald.{trade,battle}.rollback.check` run with it.
 
+The slave trails the master by the way from it and a frame and a half
+(a paced session; the master runs a frame more now and then until it
+leads by that much). A transfer then reaches the slave before its game
+is at the transfer's time. Level with the master, the slave had run past
+every transfer before it came and went back for each: in Emerald's
+battle at 40 ms one way it ran 24,000 frames again in 7,300, and 6,200
+trailing, with the same waits and frame rate. The master guesses the
+slave's words that much further ahead and goes back further for a wrong
+one. Neither player's buttons wait, as each game takes its own at its
+own time. Past a round trip of some 220 ms, where the window is at its
+longest, the slave does not trail: the master's final history is older
+by as much and it waited a tenth to a third more (measured at 300 to
+400 ms).
+
+What the players press does not help the guesses. With every change of
+either side's buttons and every wrong guess logged by the session's time
+(Emerald, 40 ms one way), the trade's wrong guesses fall as often in the
+four frames after a press as anywhere (17% of them, in 17% of the time),
+and 58% come more than a second after the last press, while the games
+exchange a block on their own; the battle's lean towards the presses
+(35% in 20% of the time). And a side told of the other's press knows
+when the other's words may change, not to what, which only the other's
+game can say; knowing when, it could only wait instead of guess, and a
+wait costs more than a guess gone wrong. The gaps between presses are
+what the guesses already live on: the words repeat while nothing
+happens. Button press mode's tests do use them (`doc/link-protocol.md`).
+
 A slave whose port is not in multiplayer mode answers 0xffff, as its
 side of the cable reads then, and its registers are left alone.
 

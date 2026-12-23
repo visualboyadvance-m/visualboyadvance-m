@@ -46,6 +46,10 @@ constexpr int64_t kStartGrid = 1024;
 // How far behind the other side (estimated, in frames) a side runs a frame
 // more to catch up: past the estimate's own error, which is about a frame.
 constexpr double kCatchUpFrames = 1.5;
+// How far the slave trails the master beyond the way from it, in frames:
+// the estimate's error again, so that a transfer is seldom late.
+constexpr double kSlaveLagFrames = 1.5;
+constexpr double kFrameMs = 1000.0 / 59.7275;
 // A host that waits this long on average (ms) between frame calls paces
 // them.
 constexpr double kPacedIdleMs = 5.0;
@@ -1113,7 +1117,21 @@ bool LinkRollback::FrameBody(GBA& gba, int ticks, const std::function<void(int)>
     // console's rate (two unthrottled sides are not).
     if (peer_wall_rx_ && rtt_ms_ > 0 && idle_ms_ >= kPacedIdleMs) {
         const double peer = (double)peer_now_ + rtt_ms_ / 2 * kTicksPerMs;
-        const double ahead = ((double)st_.now - peer) / kFrameTicks;
+        // The slave is to trail the master by the way there and a little:
+        // a transfer then reaches it before its game is at the transfer's
+        // time, and it runs it as it comes. Level with the master it ran
+        // every transfer's time before the transfer came, and went back
+        // for each (three frames run again for every frame at 40 ms one
+        // way, eight at 150). The master guesses the slave's words that
+        // much further ahead instead, and goes back that much further for
+        // a wrong one, but only for those. Neither player's buttons wait:
+        // each game takes its own at its own time. Not where the window is
+        // at its longest already (a round trip past 220 ms): the master's
+        // final history is that much older too, and it would wait more
+        // (a tenth to a third more, measured at 300 to 400 ms).
+        const double room = std::max(0.0, std::min(1.0, (kMaxWindow - Window()) / 8.0));
+        const double lag = (rtt_ms_ / 2 / kFrameMs + kSlaveLagFrames) * room;
+        const double ahead = ((double)st_.now - peer) / kFrameTicks + (player_ == 0 ? -lag : lag);
         stats_.ahead = ahead;
         if (ahead < -kCatchUpFrames && frame_ >= next_skip_) {
             // Far behind, faster.
