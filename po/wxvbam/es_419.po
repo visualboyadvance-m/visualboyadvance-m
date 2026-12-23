@@ -27,7 +27,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: VBA-M\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 01:00+0000\n"
+"POT-Creation-Date: 2026-12-23 22:00+0000\n"
 "PO-Revision-Date: 2011-12-03 19:42+0000\n"
 "Last-Translator: Uriel Sánchez, 2026\n"
 "Language-Team: Spanish (Latin America) (http://app.transifex.com/bgk/vba-m/language/es_419/)\n"
@@ -122,7 +122,7 @@ msgstr ""
 msgid "Confirm import"
 msgstr "Confirmar importación"
 
-#: cmdevents.cpp:569 panel.cpp:1208
+#: cmdevents.cpp:569 panel.cpp:1211
 #, c-format
 msgid "Loaded battery %s"
 msgstr "Batería cargada %s"
@@ -205,7 +205,7 @@ msgstr "Error al cargar archivo snapshot %s"
 msgid "Wrote battery %s"
 msgstr "Wrote battery %s"
 
-#: cmdevents.cpp:772 panel.cpp:1586
+#: cmdevents.cpp:772 panel.cpp:1597
 #, c-format
 msgid "Error writing battery %s"
 msgstr "Error al escribir batería %s "
@@ -263,7 +263,7 @@ msgstr "Selecciona archivo de progreso"
 msgid "Visual Boy Advance saved game files|*.sgm"
 msgstr "Visual Boy Advance saved game files|*.sgm"
 
-#: cmdevents.cpp:1579 panel.cpp:1558
+#: cmdevents.cpp:1579 panel.cpp:1569
 #, c-format
 msgid "Error saving state %s"
 msgstr "Error al guardar progreso %s"
@@ -401,7 +401,7 @@ msgstr ""
 msgid "Link stopped: restart it to apply the new settings"
 msgstr ""
 
-#: cmdevents.cpp:3014 panel.cpp:1142
+#: cmdevents.cpp:3014 panel.cpp:1145
 msgid "Link stopped"
 msgstr ""
 
@@ -750,7 +750,7 @@ msgstr "(None)"
 msgid "System"
 msgstr "System"
 
-#: dialogs/game-boy-config.cpp:375 guiinit.cpp:2803
+#: dialogs/game-boy-config.cpp:375 guiinit.cpp:2804
 msgid "Boot ROM"
 msgstr "Boot ROM"
 
@@ -1061,7 +1061,7 @@ msgstr "Select cheat file"
 msgid "VBA cheat lists (*.clt)|*.clt|CHT cheat lists (*.cht)|*.cht"
 msgstr "VBA cheat lists (*.clt)|*.clt|CHT cheat lists (*.cht)|*.cht"
 
-#: guiinit.cpp:596 panel.cpp:1266
+#: guiinit.cpp:596 panel.cpp:1269
 msgid "Loaded cheats"
 msgstr "Loaded cheats"
 
@@ -1117,48 +1117,48 @@ msgstr "decimal sin signo"
 msgid "Unsigned hexadecimal"
 msgstr "hexadecimal sin signo"
 
-#: guiinit.cpp:2001
+#: guiinit.cpp:2002
 msgid "Main icon not found"
 msgstr "Main icon not found"
 
-#: guiinit.cpp:2039
+#: guiinit.cpp:2040
 msgid "Main display panel not found"
 msgstr "Main display panel not found"
 
-#: guiinit.cpp:2322
+#: guiinit.cpp:2323
 #, c-format
 msgid "Invalid menu item %s; removing"
 msgstr "Invalid menu item %s; removing"
 
-#: guiinit.cpp:2369
+#: guiinit.cpp:2370
 msgid "JoyBus host invalid; disabling"
 msgstr "JoyBus host invalid; disabling"
 
-#: guiinit.cpp:2615
+#: guiinit.cpp:2616
 msgid "Code"
 msgstr "Code"
 
-#: guiinit.cpp:2621
+#: guiinit.cpp:2622
 msgid "Description"
 msgstr "Description"
 
-#: guiinit.cpp:2674 xrc/CheatAdd.xrc:31
+#: guiinit.cpp:2675 xrc/CheatAdd.xrc:31
 msgid "Address"
 msgstr "Address"
 
-#: guiinit.cpp:2675
+#: guiinit.cpp:2676
 msgid "Old Value"
 msgstr "Old Value"
 
-#: guiinit.cpp:2676
+#: guiinit.cpp:2677
 msgid "New Value"
 msgstr "New Value"
 
-#: guiinit.cpp:2778
+#: guiinit.cpp:2779
 msgid "Save type"
 msgstr "Save type"
 
-#: guiinit.cpp:2817
+#: guiinit.cpp:2818
 msgid "Game Overrides"
 msgstr "Game Overrides"
 
@@ -1185,58 +1185,58 @@ msgstr "Valor invalido %s para opción %s"
 msgid "Unknown option %s with value %s"
 msgstr "Opción desconocida %s con valor %s"
 
-#: panel.cpp:778
+#: panel.cpp:781
 #, c-format
 msgid ""
 "VisualBoyAdvance-M needs your permission to open \"%s\". Allow this folder "
 "to open it and any other ROM in it from now on, or choose the file alone."
 msgstr ""
 
-#: panel.cpp:782
+#: panel.cpp:785
 msgid "Allow"
 msgstr ""
 
-#: panel.cpp:823
+#: panel.cpp:826
 #, c-format
 msgid "%s is not a valid ROM file"
 msgstr "%s no es un archivo ROM válido"
 
-#: panel.cpp:824 panel.cpp:896 panel.cpp:990
+#: panel.cpp:827 panel.cpp:899 panel.cpp:993
 msgid "Problem loading file"
 msgstr "Problema al cargar archivo"
 
-#: panel.cpp:895
+#: panel.cpp:898
 #, c-format
 msgid "Unable to load Game Boy ROM %s"
 msgstr "No se puede cargar la ROM de Game Boy %s"
 
-#: panel.cpp:936
+#: panel.cpp:939
 msgid ""
 "Cannot use Game Boy BIOS file when Colorizer Hack is enabled, disabling Game"
 " Boy BIOS file."
 msgstr "No se puede usar el archivo BIOS de Game Boy cuando \"Colorizer Hack\" está habilitado, deshabilitando el archivo BIOS de Game Boy."
 
-#: panel.cpp:966 panel.cpp:1094
+#: panel.cpp:969 panel.cpp:1097
 #, c-format
 msgid "Could not load BIOS %s"
 msgstr "No se pudo cargar BIOS %s"
 
-#: panel.cpp:989
+#: panel.cpp:992
 #, c-format
 msgid "Unable to load Game Boy Advance ROM %s"
 msgstr "No se puede cargar la ROM de Game Boy Advance %s"
 
-#: panel.cpp:1163
+#: panel.cpp:1166
 msgid ""
 "Active link mode does not match this ROM; use Options > Link > Start Link to"
 " reconnect."
 msgstr ""
 
-#: panel.cpp:1308
+#: panel.cpp:1311
 msgid " player "
 msgstr "jugador"
 
-#: panel.cpp:1365
+#: panel.cpp:1368
 #, c-format
 msgid ""
 "Could not create Native Saves directory:\n"
@@ -1245,11 +1245,11 @@ msgid ""
 "Please check your configured path in Options > Directories."
 msgstr "Could not create Native Saves directory:\n%s\n\nPlease check your configured path in Options > Directories."
 
-#: panel.cpp:1366 panel.cpp:1387 wxvbam.cpp:2227
+#: panel.cpp:1369 panel.cpp:1390 wxvbam.cpp:2227
 msgid "Directory Error"
 msgstr "Directory Error"
 
-#: panel.cpp:1386
+#: panel.cpp:1389
 #, c-format
 msgid ""
 "Could not create Emulator Saves directory:\n"
@@ -1258,774 +1258,774 @@ msgid ""
 "Please check your configured path in Options > Directories."
 msgstr "Could not create Emulator Saves directory:\n%s\n\nPlease check your configured path in Options > Directories."
 
-#: panel.cpp:1534
+#: panel.cpp:1545
 #, c-format
 msgid "Loaded state %s"
 msgstr "Cargar progreso %s"
 
-#: panel.cpp:1534
+#: panel.cpp:1545
 #, c-format
 msgid "Error loading state %s"
 msgstr "Error al cargar progreso %s"
 
-#: panel.cpp:1558
+#: panel.cpp:1569
 #, c-format
 msgid "Saved state %s"
 msgstr "Guardando progreso %s"
 
-#: panel.cpp:1995
+#: panel.cpp:2006
 msgid "Done"
 msgstr ""
 
-#: panel.cpp:2032
+#: panel.cpp:2043
 msgid "Running quick first-time performance test"
 msgstr ""
 
-#: panel.cpp:2185
+#: panel.cpp:2196
 #, c-format
 msgid "Fullscreen mode %d x %d - %d @ %d not supported; looking for another"
 msgstr "Modo de pantalla completa %d x %d - %d @ %d no soportado; buscando otro"
 
-#: panel.cpp:2223
+#: panel.cpp:2234
 #, c-format
 msgid "Fullscreen mode %d x %d - %d @ %d not supported"
 msgstr "Modo de pantalla completa  %d x %d - %d @ %d no soportado"
 
-#: panel.cpp:2228
+#: panel.cpp:2239
 #, c-format
 msgid "Valid mode: %d x %d - %d @ %d"
 msgstr "Modo valido: %d x %d - %d @ %d"
 
-#: panel.cpp:2236
+#: panel.cpp:2247
 #, c-format
 msgid "Chose mode %d x %d - %d @ %d"
 msgstr "Modo elegido %d x %d - %d @ %d"
 
-#: panel.cpp:2240
+#: panel.cpp:2251
 #, c-format
 msgid "Failed to change mode to %d x %d - %d @ %d"
 msgstr "Error al cambiar de modo a %d x %d - %d @ %d"
 
-#: panel.cpp:2344
+#: panel.cpp:2355
 msgid "Not a valid Game Boy Advance cartridge"
 msgstr "No es un cartucho válido de Game Boy Advance"
 
-#: panel.cpp:2650
+#: panel.cpp:2661
 msgid "No memory for rewinding"
 msgstr "No hay memoria para rebobinar."
 
-#: panel.cpp:2660
+#: panel.cpp:2671
 msgid "Error writing rewind state"
 msgstr "Error al escribir el estado de rebobinado"
 
-#: panel.cpp:2878
+#: panel.cpp:2889
 msgid "Open GBA..."
 msgstr ""
 
-#: panel.cpp:2879
+#: panel.cpp:2890
 msgid "Open Game Boy..."
 msgstr ""
 
-#: panel.cpp:2880
+#: panel.cpp:2891
 msgid "Open Game Boy Color..."
 msgstr ""
 
-#: panel.cpp:2882
+#: panel.cpp:2893
 msgid "Pause"
 msgstr ""
 
-#: panel.cpp:2883
+#: panel.cpp:2894
 msgid "Reset"
 msgstr ""
 
-#: panel.cpp:2884
+#: panel.cpp:2895
 msgid "Save state"
 msgstr ""
 
-#: panel.cpp:2885
+#: panel.cpp:2896
 msgid "Load state"
 msgstr ""
 
-#: panel.cpp:2887
+#: panel.cpp:2898
 msgid "Full screen"
 msgstr ""
 
-#: panel.cpp:2892
+#: panel.cpp:2903
 msgid "Hide menu bar"
 msgstr ""
 
-#: panel.cpp:2907
+#: panel.cpp:2918
 msgid "Settings..."
 msgstr ""
 
-#: panel.cpp:2909
+#: panel.cpp:2920
 msgid "Quit"
 msgstr ""
 
-#: panel.cpp:3072
+#: panel.cpp:3083
 msgid "DLSS NR is not available in this build; turning it off."
 msgstr ""
 
-#: panel.cpp:4710
+#: panel.cpp:4721
 msgid "DLSS NR: loading model..."
 msgstr ""
 
-#: panel.cpp:4732
+#: panel.cpp:4743
 #, c-format
 msgid "DLSS NR filter failed: %s"
 msgstr ""
 
-#: panel.cpp:4733
+#: panel.cpp:4744
 msgid "DLSS NR unavailable, filter disabled"
 msgstr ""
 
-#: panel.cpp:4743
+#: panel.cpp:4754
 msgid "DLSS NR ready"
 msgstr ""
 
-#: panel.cpp:5099
+#: panel.cpp:5110
 msgid "Failed to set wayland display"
 msgstr "Failed to set wayland display"
 
-#: panel.cpp:5141
+#: panel.cpp:5152
 msgid "Failed to create Android video surface"
 msgstr ""
 
-#: panel.cpp:5166
+#: panel.cpp:5177
 msgid "Failed to initialize SDL video subsystem"
 msgstr "Failed to initialize SDL video subsystem"
 
-#: panel.cpp:5178
+#: panel.cpp:5189
 msgid "Failed to initialize SDL video"
 msgstr "Failed to initialize SDL video"
 
-#: panel.cpp:5193
+#: panel.cpp:5204
 msgid "Failed to set wayland surface"
 msgstr "Failed to set wayland surface"
 
-#: panel.cpp:5241
+#: panel.cpp:5252
 msgid "Failed to set parent window"
 msgstr "Failed to set parent window"
 
-#: panel.cpp:5255
+#: panel.cpp:5266
 msgid "Failed to set OpenGL properties"
 msgstr "Failed to set OpenGL properties"
 
-#: panel.cpp:5277 panel.cpp:5470
+#: panel.cpp:5288 panel.cpp:5481
 msgid "Failed to create SDL window"
 msgstr "Failed to create SDL window"
 
-#: panel.cpp:5388 panel.cpp:5499
+#: panel.cpp:5399 panel.cpp:5510
 msgid "Renderer creating failed, using default renderer"
 msgstr "Renderer creating failed, using default renderer"
 
-#: panel.cpp:5389
+#: panel.cpp:5400
 #, c-format
 msgid "SDL Error: %s"
 msgstr "SDL Error: %s"
 
-#: panel.cpp:5396 panel.cpp:5505
+#: panel.cpp:5407 panel.cpp:5516
 msgid "Failed to create SDL renderer"
 msgstr "Failed to create SDL renderer"
 
-#: panel.cpp:5455
+#: panel.cpp:5466
 msgid "Failed to set vsync for SDL renderer"
 msgstr "Failed to set vsync for SDL renderer"
 
-#: panel.cpp:5459 panel.cpp:5494
+#: panel.cpp:5470 panel.cpp:5505
 #, c-format
 msgid "SDL renderer: %s"
 msgstr "SDL renderer: %s"
 
-#: panel.cpp:5479
+#: panel.cpp:5490
 msgid "SDL renderer: default"
 msgstr "SDL renderer: default"
 
-#: panel.cpp:7405
+#: panel.cpp:7416
 msgid "Enabling EGL VSync."
 msgstr "Habilitando EGL VSync."
 
-#: panel.cpp:7407
+#: panel.cpp:7418
 msgid "Disabling EGL VSync."
 msgstr "Deshabilitando EGL VSync."
 
-#: panel.cpp:7415
+#: panel.cpp:7426
 msgid "Enabling GLX VSync."
 msgstr "Habilitando GLX VSync."
 
-#: panel.cpp:7417
+#: panel.cpp:7428
 msgid "Disabling GLX VSync."
 msgstr "Deshabilitando GLX VSync."
 
-#: panel.cpp:7435
+#: panel.cpp:7446
 msgid "Failed to set glXSwapIntervalEXT"
 msgstr "No se pudo establecer glXSwapIntervalEXT"
 
-#: panel.cpp:7444
+#: panel.cpp:7455
 msgid "Failed to set glXSwapIntervalSGI"
 msgstr "No se pudo establecer glXSwapIntervalSGI"
 
-#: panel.cpp:7453
+#: panel.cpp:7464
 msgid "Failed to set glXSwapIntervalMESA"
 msgstr "No se pudo establecer glXSwapIntervalMESA"
 
-#: panel.cpp:7462
+#: panel.cpp:7473
 msgid "No support for wglGetExtensionsStringEXT"
 msgstr "Sin soporte para wglGetExtensionsStringEXT"
 
-#: panel.cpp:7465
+#: panel.cpp:7476
 msgid "No support for WGL_EXT_swap_control"
 msgstr "Sin soporte para WGL_EXT_swap_control"
 
-#: panel.cpp:7474
+#: panel.cpp:7485
 msgid "Failed to set wglSwapIntervalEXT"
 msgstr "Sin soporte para wglSwapIntervalEXT"
 
-#: panel.cpp:7480
+#: panel.cpp:7491
 msgid "No VSYNC available on this platform"
 msgstr "Sin VSYNC disponible en esta plataforma"
 
-#: panel.cpp:7569
+#: panel.cpp:7580
 msgid "HDR: failed to create BT.2020 PQ surface; falling back to SDR."
 msgstr ""
 
-#: panel.cpp:7877
+#: panel.cpp:7888
 msgid "Failed to load D3D12 or D3DCompiler DLLs"
 msgstr ""
 
-#: panel.cpp:7903
+#: panel.cpp:7914
 msgid "Failed to get D3D12 function pointers"
 msgstr ""
 
-#: panel.cpp:7908
+#: panel.cpp:7919
 #, c-format
 msgid "Failed to create DXGI factory: 0x%08X"
 msgstr ""
 
-#: panel.cpp:7922
+#: panel.cpp:7933
 msgid "No hardware adapter found, falling back to WARP"
 msgstr ""
 
-#: panel.cpp:7929
+#: panel.cpp:7940
 #, c-format
 msgid "Failed to create D3D12 device: 0x%08X"
 msgstr ""
 
-#: panel.cpp:7930
+#: panel.cpp:7941
 #, c-format
 msgid "D3D12 device created (%s)"
 msgstr ""
 
-#: panel.cpp:7937
+#: panel.cpp:7948
 #, c-format
 msgid "Failed to create command queue: 0x%08X"
 msgstr ""
 
-#: panel.cpp:7963
+#: panel.cpp:7974
 #, c-format
 msgid "Failed to create swap chain: 0x%08X"
 msgstr ""
 
-#: panel.cpp:7969
+#: panel.cpp:7980
 #, c-format
 msgid "Failed to get IDXGISwapChain3: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8000
+#: panel.cpp:8011
 msgid ""
 "HDR: display/swapchain does not support BT.2020 PQ; output will be SDR."
 msgstr ""
 
-#: panel.cpp:8010
+#: panel.cpp:8021
 #, c-format
 msgid "Failed to create RTV heap: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8019
+#: panel.cpp:8030
 #, c-format
 msgid "Failed to create SRV heap: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8027
+#: panel.cpp:8038
 #, c-format
 msgid "Failed to get back buffer %u: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8036
+#: panel.cpp:8047
 #, c-format
 msgid "Failed to create command allocator: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8042
+#: panel.cpp:8053
 #, c-format
 msgid "Failed to create command list: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8081
+#: panel.cpp:8092
 #, c-format
 msgid "Failed to serialize root signature: %s"
 msgstr ""
 
-#: panel.cpp:8088
+#: panel.cpp:8099
 #, c-format
 msgid "Failed to create root signature: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8102
+#: panel.cpp:8113
 #, c-format
 msgid "VS compile failed: %s"
 msgstr ""
 
-#: panel.cpp:8110
+#: panel.cpp:8121
 #, c-format
 msgid "PS compile failed: %s"
 msgstr ""
 
-#: panel.cpp:8139
+#: panel.cpp:8150
 #, c-format
 msgid "Failed to create PSO: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8234
+#: panel.cpp:8245
 #, c-format
 msgid "Failed to create vertex buffer: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8244
+#: panel.cpp:8255
 #, c-format
 msgid "Failed to create fence: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8247
+#: panel.cpp:8258
 msgid "Failed to create fence event"
 msgstr ""
 
-#: panel.cpp:8249
+#: panel.cpp:8260
 msgid "D3D12 pipeline fully initialized"
 msgstr ""
 
-#: panel.cpp:8292
+#: panel.cpp:8303
 #, c-format
 msgid "DX12DrawingPanel initialized: %dx%d (scale: %f)"
 msgstr ""
 
-#: panel.cpp:8314
+#: panel.cpp:8325
 #, c-format
 msgid "ResizeBuffers failed: 0x%08X"
 msgstr ""
 
-#: panel.cpp:8325
+#: panel.cpp:8336
 #, c-format
 msgid "Swap chain resized to %dx%d"
 msgstr ""
 
-#: panel.cpp:8694 panel.cpp:8775
+#: panel.cpp:8705 panel.cpp:8786
 msgid "Texture upload failed"
 msgstr ""
 
-#: panel.cpp:8938
+#: panel.cpp:8949
 msgid ""
 "D3D11: failed to create device; Simple renderer will use the software (wx) "
 "path."
 msgstr ""
 
-#: panel.cpp:8990
+#: panel.cpp:9001
 #, c-format
 msgid "D3D11: failed to create swap chain: 0x%08X"
 msgstr ""
 
-#: panel.cpp:9056
+#: panel.cpp:9067
 msgid ""
 "D3D11: d3dcompiler_47.dll not found; Simple renderer will use the software "
 "(wx) path."
 msgstr ""
 
-#: panel.cpp:9108
+#: panel.cpp:9119
 msgid ""
 "D3D11: blit shader setup failed; Simple renderer will use the software (wx) "
 "path."
 msgstr ""
 
-#: panel.cpp:9434
+#: panel.cpp:9445
 msgid "Using Direct3D 9Ex (dynamically loaded)"
 msgstr "Using Direct3D 9Ex (dynamically loaded)"
 
-#: panel.cpp:9438
+#: panel.cpp:9449
 msgid "Failed to load d3d9.dll"
 msgstr "Failed to load d3d9.dll"
 
-#: panel.cpp:9447
+#: panel.cpp:9458
 msgid "Failed to create Direct3D 9 interface"
 msgstr "Failed to create Direct3D 9 interface"
 
-#: panel.cpp:9450
+#: panel.cpp:9461
 msgid "Using Direct3D 9"
 msgstr "Using Direct3D 9"
 
-#: panel.cpp:9457
+#: panel.cpp:9468
 #, c-format
 msgid "Failed to get adapter display mode: 0x%08X"
 msgstr "Failed to get adapter display mode: 0x%08X"
 
-#: panel.cpp:9481
+#: panel.cpp:9492
 msgid "FlipEx not supported, falling back to Discard swap effect"
 msgstr "FlipEx not supported, falling back to Discard swap effect"
 
-#: panel.cpp:9497
+#: panel.cpp:9508
 msgid "Hardware vertex processing not available, falling back to software"
 msgstr "Hardware vertex processing not available, falling back to software"
 
-#: panel.cpp:9521
+#: panel.cpp:9532
 #, c-format
 msgid "Failed to create Direct3D device: 0x%08X"
 msgstr "Failed to create Direct3D device: 0x%08X"
 
-#: panel.cpp:9526
+#: panel.cpp:9537
 #, c-format
 msgid "Direct3D 9%s device created successfully (SwapEffect: %s)"
 msgstr "Direct3D 9%s device created successfully (SwapEffect: %s)"
 
-#: panel.cpp:9562
+#: panel.cpp:9573
 #, c-format
 msgid "DXDrawingPanel initialized: %dx%d (scale: %f)"
 msgstr "DXDrawingPanel initialized: %dx%d (scale: %f)"
 
-#: panel.cpp:9584
+#: panel.cpp:9595
 #, c-format
 msgid "Failed to get adapter display mode for reset: 0x%08X"
 msgstr "Failed to get adapter display mode for reset: 0x%08X"
 
-#: panel.cpp:9616
+#: panel.cpp:9627
 #, c-format
 msgid "Attempting Direct3D device reset (SwapEffect: %s)"
 msgstr "Attempting Direct3D device reset (SwapEffect: %s)"
 
-#: panel.cpp:9623
+#: panel.cpp:9634
 msgid "Reset with FlipEx failed, retrying with Discard swap effect"
 msgstr "Reset with FlipEx failed, retrying with Discard swap effect"
 
-#: panel.cpp:9635
+#: panel.cpp:9646
 #, c-format
 msgid "Failed to reset Direct3D device: 0x%08X"
 msgstr "Failed to reset Direct3D device: 0x%08X"
 
-#: panel.cpp:9640
+#: panel.cpp:9651
 #, c-format
 msgid "Direct3D device reset successfully (Final SwapEffect: %s)"
 msgstr "Direct3D device reset successfully (Final SwapEffect: %s)"
 
-#: panel.cpp:9708
+#: panel.cpp:9719
 #, c-format
 msgid "Failed to create texture: 0x%08X"
 msgstr "Failed to create texture: 0x%08X"
 
-#: panel.cpp:9720
+#: panel.cpp:9731
 #, c-format
 msgid "Failed to lock texture: 0x%08X"
 msgstr "Failed to lock texture: 0x%08X"
 
-#: panel.cpp:9912
+#: panel.cpp:9923
 msgid "Memory allocation error"
 msgstr "error en la asignación de memoria"
 
-#: panel.cpp:9915
+#: panel.cpp:9926
 msgid "Error initializing codec"
 msgstr "error al inicializar codec"
 
-#: panel.cpp:9918 panel.cpp:9983 panel.cpp:10031
+#: panel.cpp:9929 panel.cpp:9994 panel.cpp:10042
 msgid "Error writing to output file"
 msgstr "Error writing to output file"
 
-#: panel.cpp:9921
+#: panel.cpp:9932
 msgid "Can't guess output format from file name"
 msgstr "Can't guess output format from file name"
 
-#: panel.cpp:9926
+#: panel.cpp:9937
 msgid "Programming error; aborting!"
 msgstr "Programming error; aborting!"
 
-#: panel.cpp:9944 panel.cpp:9995
+#: panel.cpp:9955 panel.cpp:10006
 #, c-format
 msgid "Unable to begin recording to %s (%s)"
 msgstr "Unable to begin recording to %s (%s)"
 
-#: panel.cpp:10039
+#: panel.cpp:10050
 #, c-format
 msgid "Error in audio / video recording (%s); aborting"
 msgstr "Error en la grabación de audio / video (%s); abortando"
 
-#: panel.cpp:10045
+#: panel.cpp:10056
 #, c-format
 msgid "Error in audio recording (%s); aborting"
 msgstr "Error en la grabación del audio (%s); abortando"
 
-#: panel.cpp:10055
+#: panel.cpp:10066
 #, c-format
 msgid "Error in video recording (%s); aborting"
 msgstr "Error en la grabación de video(%s); abortando"
 
-#: panel.cpp:10431
+#: panel.cpp:10442
 msgid "Renderer failed to initialize; trying the next available renderer."
 msgstr ""
 
-#: panel.cpp:10439
+#: panel.cpp:10450
 msgid "No renderer could be initialized."
 msgstr ""
 
-#: panel.cpp:10540
+#: panel.cpp:10551
 msgid ""
 "No renderer could present 10-bit deep color; using 8-bit for this session."
 msgstr ""
 
-#: panel.cpp:10640
+#: panel.cpp:10651
 msgid "Metal is unavailable, defaulting to OpenGL"
 msgstr "Metal is unavailable, defaulting to OpenGL"
 
-#: panel.cpp:10658
+#: panel.cpp:10669
 msgid "OpenGL is unavailable on Wayland without EGL, using Vulkan"
 msgstr ""
 
-#: panel.cpp:10686
+#: panel.cpp:10697
 msgid "Vulkan is unavailable, defaulting to OpenGL"
 msgstr "Vulkan no esta disponible, desde ahora se usará OpenGL por defecto"
 
-#: panel.cpp:11012
+#: panel.cpp:11023
 #, c-format
 msgid "Volume: %d %%"
 msgstr "Volumen: %d %%"
 
-#: panel.cpp:12355
+#: panel.cpp:12366
 msgid "Vulkan device created successfully"
 msgstr ""
 
-#: panel.cpp:12526
+#: panel.cpp:12537
 msgid ""
 "Neither VK_KHR_wayland_surface nor VK_KHR_xlib_surface is available — cannot"
 " create Vulkan surface on this system"
 msgstr ""
 
-#: panel.cpp:12571
+#: panel.cpp:12582
 #, c-format
 msgid "Failed to create Vulkan instance: %d"
 msgstr ""
 
-#: panel.cpp:12574
+#: panel.cpp:12585
 msgid "Vulkan instance created"
 msgstr ""
 
-#: panel.cpp:12593
+#: panel.cpp:12604
 #, c-format
 msgid "Failed to create Vulkan Win32 surface: %d"
 msgstr ""
 
-#: panel.cpp:12616
+#: panel.cpp:12627
 msgid "Failed to obtain NSView handle for Vulkan surface"
 msgstr ""
 
-#: panel.cpp:12627
+#: panel.cpp:12638
 #, c-format
 msgid "Failed to create Vulkan Metal surface: %d"
 msgstr ""
 
-#: panel.cpp:12652
+#: panel.cpp:12663
 msgid "Failed to obtain QWidget handle for Vulkan surface"
 msgstr ""
 
-#: panel.cpp:12662
+#: panel.cpp:12673
 msgid "Failed to obtain ANativeWindow for the panel"
 msgstr ""
 
-#: panel.cpp:12672
+#: panel.cpp:12683
 #, c-format
 msgid "Failed to create Vulkan Android surface: %d"
 msgstr ""
 
-#: panel.cpp:12689
+#: panel.cpp:12700
 #, c-format
 msgid "Failed to create Vulkan Xlib surface: %d"
 msgstr ""
 
-#: panel.cpp:12745
+#: panel.cpp:12756
 msgid ""
 "Wayland: wl_compositor/wl_subcompositor unavailable; cannot create Vulkan "
 "subsurface"
 msgstr ""
 
-#: panel.cpp:12754
+#: panel.cpp:12765
 msgid "Wayland: failed to create Vulkan subsurface"
 msgstr ""
 
-#: panel.cpp:12800
+#: panel.cpp:12811
 #, c-format
 msgid "Failed to create Vulkan Wayland surface: %d"
 msgstr ""
 
-#: panel.cpp:12839
+#: panel.cpp:12850
 msgid "Failed to obtain Wayland display/surface handles"
 msgstr ""
 
-#: panel.cpp:12857
+#: panel.cpp:12868
 msgid "No supported Vulkan surface extension available"
 msgstr ""
 
-#: panel.cpp:12868
+#: panel.cpp:12879
 msgid "No Vulkan physical devices found"
 msgstr ""
 
-#: panel.cpp:12927
+#: panel.cpp:12938
 #, c-format
 msgid "Selected Vulkan device: %s"
 msgstr ""
 
-#: panel.cpp:12931
+#: panel.cpp:12942
 msgid "No suitable Vulkan physical device found"
 msgstr ""
 
-#: panel.cpp:13139
+#: panel.cpp:13150
 #, c-format
 msgid "Failed to create Vulkan logical device: %d"
 msgstr ""
 
-#: panel.cpp:13394
+#: panel.cpp:13405
 #, c-format
 msgid "Failed to create Vulkan swapchain: %d"
 msgstr ""
 
-#: panel.cpp:13441
+#: panel.cpp:13452
 #, c-format
 msgid "Swapchain created: %ux%u, %u images, vsync=%s, pre-transform=0x%x"
 msgstr ""
 
-#: panel.cpp:13546
+#: panel.cpp:13557
 #, c-format
 msgid "Failed to create swapchain image view %zu: %d"
 msgstr ""
 
-#: panel.cpp:13592
+#: panel.cpp:13603
 #, c-format
 msgid "Failed to create render pass: %d"
 msgstr ""
 
-#: panel.cpp:13614
+#: panel.cpp:13625
 #, c-format
 msgid "Failed to create framebuffer %zu: %d"
 msgstr ""
 
-#: panel.cpp:13637
+#: panel.cpp:13648
 #, c-format
 msgid "Failed to create descriptor set layout: %d"
 msgstr ""
 
-#: panel.cpp:13660
+#: panel.cpp:13671
 msgid "Failed to create shader modules"
 msgstr ""
 
-#: panel.cpp:13737
+#: panel.cpp:13748
 #, c-format
 msgid "Failed to create pipeline layout: %d"
 msgstr ""
 
-#: panel.cpp:13774
+#: panel.cpp:13785
 msgid "Failed to create overlay pipeline"
 msgstr ""
 
-#: panel.cpp:13784
+#: panel.cpp:13795
 #, c-format
 msgid "Failed to create graphics pipeline: %d"
 msgstr ""
 
-#: panel.cpp:13800
+#: panel.cpp:13811
 #, c-format
 msgid "Failed to create command pool: %d"
 msgstr ""
 
-#: panel.cpp:13818
+#: panel.cpp:13829
 #, c-format
 msgid "Failed to allocate command buffers: %d"
 msgstr ""
 
-#: panel.cpp:13838
+#: panel.cpp:13849
 #, c-format
 msgid "Failed to create sync objects for frame %d"
 msgstr ""
 
-#: panel.cpp:13862
+#: panel.cpp:13873
 #, c-format
 msgid "Failed to create descriptor pool: %d"
 msgstr ""
 
-#: panel.cpp:13874
+#: panel.cpp:13885
 #, c-format
 msgid "Failed to allocate descriptor set: %d"
 msgstr ""
 
-#: panel.cpp:13882
+#: panel.cpp:13893
 #, c-format
 msgid "Failed to allocate overlay descriptor set: %d"
 msgstr ""
 
-#: panel.cpp:13924
+#: panel.cpp:13935
 #, c-format
 msgid "Failed to create texture image: %d"
 msgstr ""
 
-#: panel.cpp:13938
+#: panel.cpp:13949
 msgid "Failed to allocate texture memory"
 msgstr ""
 
-#: panel.cpp:13954
+#: panel.cpp:13965
 #, c-format
 msgid "Failed to create texture image view: %d"
 msgstr ""
 
-#: panel.cpp:13972
+#: panel.cpp:13983
 #, c-format
 msgid "Failed to create texture sampler: %d"
 msgstr ""
 
-#: panel.cpp:14012
+#: panel.cpp:14023
 msgid "Failed to create staging buffer"
 msgstr ""
 
-#: panel.cpp:14027
+#: panel.cpp:14038
 msgid "Failed to allocate staging memory"
 msgstr ""
 
-#: panel.cpp:14364
+#: panel.cpp:14375
 msgid "Failed to create overlay image"
 msgstr ""
 
-#: panel.cpp:14378
+#: panel.cpp:14389
 msgid "Failed to allocate overlay image memory"
 msgstr ""
 
-#: panel.cpp:14393
+#: panel.cpp:14404
 msgid "Failed to create overlay image view"
 msgstr ""
 
-#: panel.cpp:14410
+#: panel.cpp:14421
 msgid "Failed to create overlay sampler"
 msgstr ""
 
-#: panel.cpp:14454
+#: panel.cpp:14465
 msgid "Failed to create overlay staging buffer"
 msgstr ""
 
-#: panel.cpp:14468
+#: panel.cpp:14479
 msgid "Failed to allocate overlay staging memory"
 msgstr ""
 
-#: panel.cpp:14548
+#: panel.cpp:14559
 #, c-format
 msgid "VKDrawingPanel initialized: %ux%u (scale: %f)"
 msgstr ""
 
-#: panel.cpp:14644
+#: panel.cpp:14655
 #, c-format
 msgid "Failed to acquire swapchain image: %d"
 msgstr ""
 
-#: panel.cpp:15056
+#: panel.cpp:15067
 #, c-format
 msgid "Failed to present swapchain image: %d"
 msgstr ""
@@ -3387,208 +3387,209 @@ msgstr ""
 msgid "XAudio2: Exception during device enumeration"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2136
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2141
 msgid "Error, link already connected"
 msgstr "Error, link already connected"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2145
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2150
 msgid "Button press mode links two players."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2167
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2172
 msgid "Unable to find link driver"
 msgstr "Unable to find link driver"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2294
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2299
 msgid "Link connection does not need updates."
 msgstr "Link connection does not need updates."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2843
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2914
 msgid "Player 2 disconnected."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2846
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3786
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4844
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8271
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8326
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2917
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3953
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5035
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8612
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8670
 msgid "Server disconnected."
 msgstr "Server disconnected."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3232
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3350
 msgid "the GBA link cable"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3234
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3352
 msgid "the Wireless Adapter"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3236
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3354
 msgid "the Game Boy link cable"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3238
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3356
 msgid "an unknown link"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3258
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3377
 msgid ""
 "The link server runs an older version of VBA-M, which links differently. "
 "Both players need the same version."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3265
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3384
 #, c-format
 msgid ""
 "The link server (VBA-M %s) speaks version %u of the link protocol and this "
 "VBA-M (%s) version %u. Both players need the same version."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3272
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3626
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3391
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3778
 msgid "Invalid link server response."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3276
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3396
 #, c-format
 msgid "The link server links in a mode this VBA-M does not know (%s)."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3281
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3401
 #, c-format
 msgid ""
 "The link server uses %s and this VBA-M %s. Choose the same link type on "
 "both."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3358
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3479
 #, c-format
 msgid "Could not initiate connection to %s port %d: %s"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3388
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3509
 #, c-format
 msgid ""
 "Could not resolve link server bind address \"%s\".\n"
 "Use \"*\" to listen on all interfaces."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3401
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3522
 #, c-format
 msgid ""
 "Bind address \"%s\" is not a local address; listening on all interfaces "
 "instead."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3414
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3536
 #, c-format
 msgid ""
 "Port %d is already in use by another program (or another emulator instance acting as server).\n"
 "Close it or change the link port."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3417
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3539
 #, c-format
 msgid "Failed to start link server on port %d: %s"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3517
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3640
 msgid "Connecting to server..."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3548
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3671
 #, c-format
 msgid "Player %d connected"
 msgstr "Player %d connected"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3597
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3736
 msgid "All players connected"
 msgstr "All players connected"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3613
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3651
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3765
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3804
 msgid "Network error."
 msgstr "Network error."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3655
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3808
 #, c-format
 msgid "Connected as #%d, Waiting for %d players to join"
 msgstr "Connected as #%d, Waiting for %d players to join"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3676
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3831
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3839
 msgid "All players joined."
 msgstr "All players joined."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3789
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6569
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8224
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8462
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3956
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6762
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8565
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8806
 #, c-format
 msgid "Player %d disconnected."
 msgstr "Player %d disconnected."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4249
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4577
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4437
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4768
 msgid "Link lost; waiting for the players to reconnect..."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4251
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4578
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4439
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4769
 msgid "Link lost; reconnecting to the server..."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4287
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4581
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4475
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4772
 msgid "All players reconnected."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4288
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4582
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4476
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4773
 msgid "Reconnected to the server."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5900
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6093
 msgid ""
 "The same-machine (IPC) link is not available on this system. Use a network "
 "link instead."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5911
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5928
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5980
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6104
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6121
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6173
 msgid "Error creating file mapping"
 msgstr "Error creating file mapping"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5923
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6116
 msgid "Error mapping file"
 msgstr "Error mapping file"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6044
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6237
 msgid "5 or more GBAs not supported."
 msgstr "5 or more GBAs not supported."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6074
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6267
 msgid "The GB link supports only 2 players."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6100
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6121
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6293
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6314
 msgid "Error opening event"
 msgstr "Error opening event"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6294
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6487
 msgid "Lost link; reinitialize to reconnect"
 msgstr "Lost link; reinitialize to reconnect"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6308
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6501
 msgid "Lost link; reconnected"
 msgstr "Lost link; reconnected"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6634
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6827
 msgid "Unknown slave timed out; resetting comm"
 msgstr "Unknown slave timed out; resetting comm"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8595
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8939
 msgid "Server timed out."
 msgstr "Server timed out."
 
@@ -5469,14 +5470,21 @@ msgid "Empty: the game loaded here"
 msgstr ""
 
 #: xrc/NetLink.xrc:181
-msgid "Forward the port on the router (UPnP)"
+msgid "Forward the port on the router, TCP and UDP (UPnP)"
 msgstr ""
 
-#: xrc/NetLink.xrc:192
+#: xrc/NetLink.xrc:188
+msgid ""
+"The link uses the port for TCP and, in Link protocol mode, for UDP as well. "
+"To host over the internet both must be forwarded to this computer; without "
+"UDP the link works, but less smoothly over long distances."
+msgstr ""
+
+#: xrc/NetLink.xrc:200
 msgid "Public IP:"
 msgstr ""
 
-#: xrc/NetLink.xrc:207
+#: xrc/NetLink.xrc:215
 msgid "Copy"
 msgstr ""
 
