@@ -352,9 +352,9 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
             link.socket.internet.${_t} link.socket.rough.${_t} PROPERTIES
             LABELS "link" TIMEOUT 120)
     endforeach()
-    # The rough path's and the resume tests below print the link's trace,
-    # which ctest shows when one fails: they have failed on loaded CI
-    # machines in ways nothing else reproduced.
+    # The rough path's, the broken path's and the resume tests below print
+    # the link's trace, which ctest shows when one fails: they have failed
+    # on loaded CI machines in ways nothing else reproduced.
     foreach(_t handshake handshake_retry cable slave_commit pause
             idle_overflow gb disconnect disconnect_goodbye reconnect gp)
         set_tests_properties(link.socket.rough.${_t} PROPERTIES
@@ -373,7 +373,8 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
                 COMMAND ${_link_socket_test} --test path_break_${_t}
                     --net delay=20,${_b})
             set_tests_properties(link.socket.path_break.${_t}.${_bn} PROPERTIES
-                LABELS "link" TIMEOUT 120)
+                LABELS "link" TIMEOUT 120
+                ENVIRONMENT "VBAM_TRACE_CABLE=1")
         endforeach()
     endforeach()
 

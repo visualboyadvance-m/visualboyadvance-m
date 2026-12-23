@@ -880,8 +880,9 @@ static bool run_until_break(Barrier& b, const char* who, LinkMode mode,
     int rounds = 0;
     for (;;) {
         if (resumes) {
-            CHECK(GetLinkMode() == mode, "%s: the session dropped after %d rounds",
-                who, rounds);
+            CHECK(GetLinkMode() == mode,
+                "%s: the session dropped after %d rounds (the link said \"%s\" / \"%s\")", who, rounds,
+                g_last_screen_message, g_last_system_message);
             CHECK(!IsLinkReconnecting(), "%s: the session ended instead of resuming",
                 who);
             if (IsLinkResuming()) {
