@@ -3,8 +3,12 @@
 // datagrams going straight. Whatever comes first, each end must read exactly
 // the bytes the other sent, once and in order.
 
-#include "core/gba/internal/gbaLinkStream.h"
+// The proxy's header first: it brings winsock2.h, which must come before the
+// windows.h that SFML's headers bring (MinGW warns, and the build treats
+// that as an error).
 #include "link_latency_proxy.h"
+
+#include "core/gba/internal/gbaLinkStream.h"
 
 #include <gtest/gtest.h>
 
