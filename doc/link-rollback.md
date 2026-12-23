@@ -315,7 +315,10 @@ it (`Emulator::emuRestoringSnapshot`), on the Game Boy too. This is the
 likely cause of a failure seen once in 12 runs over the simulated Mumbai
 link with 40 ms more each way, where Emerald's trade ended in the game's
 "Communication error" on both sides after the trade, as the games saved;
-both sides' final transfers were the same in the 11 runs that passed.
+both sides' final transfers were the same in the 11 runs that passed. With
+the restore, that test passed 20 times in a row over the same link, and
+the six Emerald rollback tests four times each; a failure that came once
+in 12 is unlikely to stay away for 20, but that is not proof.
 
 `VBAM_ROLLBACK_CHECK=K` is how it was found: every K frames, where no
 word waits to be corrected, the link goes back K frames, runs them again
