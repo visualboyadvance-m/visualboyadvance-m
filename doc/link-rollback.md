@@ -297,7 +297,9 @@ gives the same state as before on both sides (`VBAM_ROLLBACK_CHECK=1`
 through the battle, below); and the window (1,
 2 or 56 frames), the grid, the slave taking its word up to 4,500 ticks
 into the transfer, the slave's frames shifted by a quarter or half a
-frame against the master's and the paced run all end the same way. In
+frame against the master's and the paced run all end the same way, as
+does a master that guesses nothing and waits for the slave's own word
+in every transfer, so it is not the master's guesses. In
 the session that breaks the slave joins 3 of the master's packets late
 (1 over the socket cable) and each command is repeated one frame less
 before it is answered; the slave's last command goes out with an empty
