@@ -3307,6 +3307,16 @@ static constexpr uint32_t kLinkHelloMagic = link_banner::kHelloMagic;
 static constexpr int kLegacyHelloMs = 5000;
 
 uint64_t link_session_id = 0;
+// The session's datagrams (see LinkDatagrams), and the address the server
+// listens on, which they are bound to as well.
+LinkDatagrams link_datagrams;
+sf::IpAddress link_listen_address{0};
+// VBAM_LINK_DATAGRAMS=0 in the environment: the connection alone, to compare.
+static bool LinkDatagramsWanted()
+{
+    static const bool wanted = !getenv("VBAM_LINK_DATAGRAMS") || atoi(getenv("VBAM_LINK_DATAGRAMS")) != 0;
+    return wanted;
+}
 bool client_buttons = false;          // client: the server's banner said "buttons"
 bool link_server_resumable = false; // client: the server can resume
 int8_t slave_hello[5];              // server: 0 not yet, 1 resumable, -1 not
@@ -3513,6 +3523,7 @@ ConnectionState InitSocket()
                               IP_LINK_BIND_ADDRESS.c_str());
 
                 if (lanlink.tcplistener.listen(IP_LINK_PORT, sf::IpAddress{0}) != sf::Socket::Status::Error) {
+                    link_listen_address = sf::IpAddress{0};
                     link_upnp::OnServerListening(IP_LINK_PORT, "*");
                     return LINK_NEEDS_UPDATE;
                 }
@@ -3531,6 +3542,7 @@ ConnectionState InitSocket()
 
             return LINK_ERROR;
         } else {
+            link_listen_address = bind_ip;
             // Forward the port on the router, in the background.
             link_upnp::OnServerListening(IP_LINK_PORT, IP_LINK_BIND_ADDRESS);
             return LINK_NEEDS_UPDATE;
@@ -3707,6 +3719,12 @@ ConnectionState ServerHandshake(LinkStream* slaves, char* const message, size_t 
         slaves[i].socket().setBlocking(true);
         (void)slaves[i].socket().send(packet);
         slaves[i].Begin(slave_hello[i] > 0);
+        // Its datagrams, at the link's port: it sends the first.
+        if (LinkDatagramsWanted()) {
+            if (!link_datagrams.open())
+                (void)link_datagrams.Open(lanlink.tcplistener.getLocalPort(), link_listen_address);
+            slaves[i].SetDatagrams(&link_datagrams, link_session_id, 0, (uint8_t)i);
+        }
         CableTrace("handshake: player %d %s", i + 1,
             slave_hello[i] > 0 ? "can resume" : "cannot resume");
     }
@@ -3717,6 +3735,19 @@ ConnectionState ServerHandshake(LinkStream* slaves, char* const message, size_t 
     }
     snprintf(message, size, N_("All players connected"));
     return LINK_OK;
+}
+
+// A client's datagrams, to the server's port, where its connection goes.
+void ClientDatagrams()
+{
+    sf::TcpSocket& sock = lanlink.tcpsocket.socket();
+    const nonstd::optional<sf::IpAddress> server = sock.getRemoteAddress();
+    if (!server || !link_session_id || !LinkDatagramsWanted())
+        return;
+    link_datagrams.OpenUnbound();
+    const sf::IpAddress address = *server;
+    lanlink.tcpsocket.SetDatagrams(&link_datagrams, link_session_id, (uint8_t)linkid, 0, &address,
+        sock.getRemotePort());
 }
 
 // One poll of a client's handshake.
@@ -3794,6 +3825,7 @@ ConnectionState ClientHandshake(char* const message, size_t size)
     if (packet && gameReady && client_rollback) {
         link_server_resumable = false;
         lanlink.tcpsocket.Begin(false);
+        ClientDatagrams();
         rollback_ = std::make_unique<LinkRollback>(linkid, lanlink.tcpsocket);
         rollback_->set_frame_hook(rollback_hook);
         snprintf(message, size, N_("All players joined."));
@@ -3803,6 +3835,7 @@ ConnectionState ClientHandshake(char* const message, size_t size)
         link_server_resumable = resumable;
         // The session runs non-blocking from here on (see LinkStream).
         lanlink.tcpsocket.Begin(link_server_resumable);
+        ClientDatagrams();
         snprintf(message, size, N_("All players joined."));
         return LINK_OK;
     }
@@ -4314,6 +4347,17 @@ void CloseSessionStreams()
     } else {
         goodbye(lanlink.tcpsocket);
     }
+    auto datagrams = [this](const char* who, int n, const LinkStream& stream) {
+        if (stream.active() && (stream.datagrams_sent() || stream.datagram_bytes()))
+            CableTrace("datagrams with %s %d: %llu sent, %llu of %llu bytes came by one first, %llu ahead of their turn", who, n,
+                (unsigned long long)stream.datagrams_sent(), (unsigned long long)stream.datagram_bytes(),
+                (unsigned long long)stream.rx_total(), (unsigned long long)stream.datagram_gaps());
+    };
+    datagrams("player", 1, lanlink.tcpsocket);
+    for (int i = 1; i <= 3; i++)
+        datagrams("player", i + 1, ls.tcpsocket[i]);
+    for (int i = 1; i <= 4; i++)
+        datagrams("player", i + 1, rfu_server.tcpsocket[i]);
     lanlink.tcpsocket.Close(kGoodbyeLingerMs);
     for (int i = 1; i <= 3; i++)
         ls.tcpsocket[i].Close(kGoodbyeLingerMs);
@@ -4330,6 +4374,7 @@ void CloseSocket()
     // Free the listening port. It used to leak: the listener kept the link
     // port bound for the whole process lifetime.
     lanlink.tcplistener.close();
+    link_datagrams.Close();
     link_upnp::OnServerClosed();
     lanlink.connectedSlaves = 0;
     GpResetState();

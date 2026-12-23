@@ -178,7 +178,15 @@
         <flag>wxALL</flag>
         <border>5</border>
         <object class="wxCheckBox" name="LinkUPnP">
-          <label>Forward the port on the router (UPnP)</label>
+          <label>Forward the port on the router, TCP and UDP (UPnP)</label>
+        </object>
+      </object>
+      <object class="sizeritem">
+        <flag>wxLEFT|wxRIGHT|wxBOTTOM|wxEXPAND</flag>
+        <border>5</border>
+        <object class="wxStaticText" name="LinkPortNote">
+          <label>The link uses the port for TCP and, in Link protocol mode, for UDP as well. To host over the internet both must be forwarded to this computer; without UDP the link works, but less smoothly over long distances.</label>
+          <wrap>300</wrap>
         </object>
       </object>
       <object class="sizeritem">

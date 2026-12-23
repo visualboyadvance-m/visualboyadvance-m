@@ -7,7 +7,7 @@
 //
 // When a socket link server starts listening, the link calls
 // OnServerListening(); a worker thread finds the router (the Internet
-// Gateway Device) over SSDP and asks it to forward TCP IP_LINK_PORT to this
+// Gateway Device) over SSDP and asks it to forward TCP and UDP IP_LINK_PORT to this
 // host for a day's lease, renewed every 12 hours while the server runs
 // (and at once after the computer wakes past a renewal). OnServerClosed()
 // has the worker remove the mapping, and Shutdown() waits for that at exit.

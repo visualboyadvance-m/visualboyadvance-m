@@ -70,6 +70,40 @@ if(ENABLE_LINK AND NOT COMPILE_ONLY)
     endif()
 endif()
 
+# link_stream_tests: the network link's stream and its datagrams, two ends
+# over a loopback connection that a proxy delays.
+if(ENABLE_LINK AND NOT COMPILE_ONLY AND NOT VBAM_TARGET_RETRO68)
+    add_executable(link_stream_tests link_stream_test.cpp)
+    target_link_libraries(link_stream_tests PRIVATE
+        vbam-core
+        vbam-core-fake
+        GTest::gtest_main
+    )
+    # The stream's header is the core's own, with the bundled SFML's.
+    target_include_directories(link_stream_tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/third_party/sfml/include
+        ${CMAKE_SOURCE_DIR}/third_party/sfml/include/SFML/Network
+        ${CMAKE_SOURCE_DIR}/third_party/sfml/include/SFML/System
+        ${CMAKE_SOURCE_DIR}/third_party/include/nonstd
+        ${CMAKE_SOURCE_DIR}/third_party/include/ghc)
+    target_compile_definitions(link_stream_tests PRIVATE SFML_STATIC)
+    target_link_libraries(link_stream_tests PRIVATE Threads::Threads)
+    if(WIN32)
+        target_link_libraries(link_stream_tests PRIVATE ws2_32)
+    endif()
+    if(APPLE)
+        if(NOT LIBICONV_LIB)
+            find_library(LIBICONV_LIB NAMES libiconv iconv)
+        endif()
+        target_link_libraries(link_stream_tests PRIVATE
+            "-framework CoreFoundation" ${LIBICONV_LIB})
+    endif()
+
+    if(NOT CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPILING_EMULATOR)
+        vbam_gtest_discover_tests(link_stream_tests)
+    endif()
+endif()
+
 # suite_runner: headless driver for mGBA's suite.gba accuracy tests.
 add_executable(suite_runner suite_runner.cpp)
 target_link_libraries(suite_runner PRIVATE vbam-core)
@@ -990,9 +1024,38 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID
                      --speed 0 --timeout 2000)
         set_tests_properties(link.emerald.${_scenario}.rollback.check
             PROPERTIES ENVIRONMENT "VBAM_ROLLBACK_CHECK=2")
+        # At real time over the path as it is, for the runs between two
+        # hosts (link_two_hosts.py), where the path is the network's: the
+        # proxy of the .latency test carries the connection only, so the
+        # link's datagrams do not run there. And the same without the
+        # datagrams, to tell what they do over a path that loses packets.
+        set(_dump "${CMAKE_CURRENT_BINARY_DIR}/emerald-${_scenario}-rollback-paced")
+        file(MAKE_DIRECTORY "${_dump}" "${_dump}-tcp")
+        add_test(NAME link.emerald.${_scenario}.rollback.paced
+                 COMMAND emerald_link_runner --mode rollback
+                     --rom "${TEST_EMERALD_ROM}"
+                     --sav0 "${_emerald_sav0}"
+                     --sav1 "${_emerald_sav1}"
+                     --script0 "${_emerald_scripts}/emerald_${_scenario}_p0.script"
+                     --script1 "${_emerald_scripts}/emerald_${_scenario}_p1.script"
+                     --dump "${_dump}"
+                     --speed 1 --min-fps 1 --timeout 2000)
+        add_test(NAME link.emerald.${_scenario}.rollback.paced.tcp
+                 COMMAND emerald_link_runner --mode rollback
+                     --rom "${TEST_EMERALD_ROM}"
+                     --sav0 "${_emerald_sav0}"
+                     --sav1 "${_emerald_sav1}"
+                     --script0 "${_emerald_scripts}/emerald_${_scenario}_p0.script"
+                     --script1 "${_emerald_scripts}/emerald_${_scenario}_p1.script"
+                     --dump "${_dump}-tcp"
+                     --speed 1 --min-fps 1 --timeout 2000)
+        set_tests_properties(link.emerald.${_scenario}.rollback.paced.tcp
+            PROPERTIES ENVIRONMENT "VBAM_LINK_DATAGRAMS=0")
         set_tests_properties(link.emerald.${_scenario}.rollback
             link.emerald.${_scenario}.rollback.latency
             link.emerald.${_scenario}.rollback.check
+            link.emerald.${_scenario}.rollback.paced
+            link.emerald.${_scenario}.rollback.paced.tcp
             PROPERTIES LABELS "link;emerald;rollback" TIMEOUT 1200)
     endforeach()
     message(STATUS "vbam-core test: link.emerald.* enabled")

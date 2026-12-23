@@ -126,9 +126,16 @@ NetLink::NetLink(QWidget* parent) : BaseDialog(parent, "NetLink") {
 
     layout->addLayout(form);
 
-    upnp_ = new QCheckBox(tr("Forward the port on the router (UPnP)"), this);
+    upnp_ = new QCheckBox(tr("Forward the port on the router, TCP and UDP (UPnP)"), this);
     upnp_->setVisible(link_upnp::Compiled());
     layout->addWidget(upnp_);
+    auto* port_note = new QLabel(
+        tr("The link uses the port for TCP and, in Link protocol mode, for UDP as well. To host "
+           "over the internet both must be forwarded to this computer; without UDP the link "
+           "works, but less smoothly over long distances."),
+        this);
+    port_note->setWordWrap(true);
+    layout->addWidget(port_note);
 
     auto* ip_row = new QHBoxLayout();
     ip_row->addWidget(new QLabel(tr("Public IP:"), this));

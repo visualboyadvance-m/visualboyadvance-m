@@ -59,6 +59,12 @@ make -j$(nproc)
   renewed every 12 hours; not on loopback; INI `GBA/LinkUPnP`), and the
   Start Network Link dialogs show the
   public IP (UPnP, else `https://api.ipify.org`)
+  The link's streams (`LinkStream`, `gbaLinkStream.*`) also send their
+  bytes as UDP datagrams on the link's port (`LinkDatagrams`; UPnP forwards
+  UDP too), each with the last sends again, and take a byte from whichever
+  brings it first, so a lost packet does not stall the link for a round
+  trip; TCP alone still carries a session (`doc/link-protocol.md`,
+  "Datagrams"; `VBAM_LINK_DATAGRAMS=0` turns them off; not button press mode)
 - `ENABLE_FFMPEG`: Enable ffmpeg A/V recording (default: AUTO)
 - `ENABLE_METAL`: Build the Metal shaders on macOS (default: ON). Left at
   the default, a missing Metal compiler, or the stub xcrun finds without

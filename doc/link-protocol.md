@@ -56,8 +56,12 @@ non-local address falls back to every interface with a warning). Every
 connection, at both ends, has `TCP_NODELAY` set: the link's frames are
 a few bytes each and a reply waits on most of them.
 
+The session's bytes also go as UDP datagrams between the same two ports
+(see "Datagrams"); nothing depends on them.
+
 When a server starts listening, it asks the router to forward its port
-over UPnP in the background (`src/core/gba/linkUpnp.*`; option
+over UPnP in the background, for TCP and, where the router takes it, for
+UDP (`src/core/gba/linkUpnp.*`; option
 `GBA/LinkUPnP`, never on a loopback address). This is outside the
 protocol: nothing on the link waits for it.
 
@@ -257,6 +261,64 @@ again and the two exchange their counts (see "Reconnect and resume").
 Each side keeps the last 4 MiB it has sent (`kMaxReplayBytes`; 256 KiB
 on classic Mac OS) for this. In a session that is not resumable, a lost
 connection ends it.
+
+### Datagrams
+
+TCP delivers in order, so one lost packet holds back everything sent
+after it until it has been sent again, a round trip or more later. Over
+a path across the world that loses one packet in a hundred, a link that
+sends a hundred a second stands still a third of the time. So each send
+on a stream (of at most 1024 bytes) also goes as a UDP datagram, with as
+many of the three sends before it as fit in 1024 bytes, and the receiver
+takes each byte from whichever brings it first: the bytes are numbered,
+so it knows what it has. A datagram that is lost is made up for by the
+next one, a few milliseconds later, and the connection brings whatever
+the datagrams did not.
+
+A datagram:
+
+| Field    | Type    | Meaning                                         |
+|----------|---------|-------------------------------------------------|
+| magic    | 4 bytes | "VBLD"                                          |
+| key      | uint64  | the session's id, from the banner               |
+| sender   | uint8   | the sender's player number (0: the server)      |
+| receiver | uint8   | the receiver's                                  |
+| offset   | uint64  | the number in the session of the first byte     |
+| data     |         | the stream's bytes from there (1 to 1024)       |
+
+Integers are big-endian. The server's socket is bound to the link's
+port on the address it listens on; a client's is bound by the system
+when its first datagram goes. A client sends to the address and port
+its connection goes to. The server sends a player's datagrams to where
+that player's last valid one came from, so it sends none before one has
+come. A datagram is valid when its key and player numbers are a
+stream's and its offset is not past what the stream has by more than
+256 KiB.
+
+A datagram that starts past the bytes the receiver has (more datagrams
+were lost than the next ones repeat, or a longer send, which goes by
+the connection only, came between) is kept, up to 256 KiB of them, and
+taken once the connection has brought what is missing: the stream is
+then level with the datagrams again instead of behind them for good.
+The connection's bytes that a datagram brought first are skipped as
+they come.
+
+Nothing else changes: a session is lost, suspended and resumed by its
+TCP connection alone, and a suspended stream takes no datagrams (the two
+ends exchange their counts, and the new connection starts from them). A
+side that has heard no valid datagram sends its own for 5 s, then tries
+again for 5 s every 50 s: a server without them (an older version, or
+the session id 0), or a path that does not pass them (no UDP port
+forwarded, a firewall), costs a few packets. `VBAM_LINK_DATAGRAMS=0` in
+the environment turns them off, for comparing. Button press mode's
+connection is not a stream and has none.
+
+Over a simulated path from Europe to India (120 ms and 100 ms each way
+with 20 ms of jitter, 1% of the packets lost each way), Emerald over the
+rollback link at real time (`link.emerald.*.rollback.paced` and
+`.paced.tcp`, between two hosts) waited 22 s in the trade and 46 s in the
+battle with the datagrams, and 40 s and 100 s with the connection alone;
+it ran 52 and 43 frames a second on average instead of 47 and 33.
 
 ### Goodbye
 

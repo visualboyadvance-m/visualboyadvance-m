@@ -361,10 +361,18 @@ void MapPort(Igd& igd, const std::shared_ptr<Session>& session) {
     const std::string port_str = std::to_string(port);
     const char* lease = kLeaseSeconds;
 
+    // Whether the router forwards the UDP port as well, and why not.
+    int udp_rc = UPNPCOMMAND_SUCCESS;
     auto add_mapping = [&] {
-        return UPNP_AddPortMapping(igd.urls.controlURL, igd.data.first.servicetype,
-                                   port_str.c_str(), port_str.c_str(), client.c_str(), kDescription,
-                                   "TCP", nullptr, lease);
+        const int rc = UPNP_AddPortMapping(igd.urls.controlURL, igd.data.first.servicetype,
+                                           port_str.c_str(), port_str.c_str(), client.c_str(), kDescription,
+                                           "TCP", nullptr, lease);
+        // The link's datagrams, on the same port. The link runs without
+        // them, so a router that refuses this one is not an error.
+        if (rc == UPNPCOMMAND_SUCCESS)
+            udp_rc = UPNP_AddPortMapping(igd.urls.controlURL, igd.data.first.servicetype, port_str.c_str(),
+                                         port_str.c_str(), client.c_str(), kDescription, "UDP", nullptr, lease);
+        return rc;
     };
 
     std::unique_lock<std::mutex> lock(st.mutex);
@@ -392,22 +400,25 @@ void MapPort(Igd& igd, const std::shared_ptr<Session>& session) {
 
     if (rc != UPNPCOMMAND_SUCCESS) {
         Post(*session,
-             Format(_("UPnP: the router did not forward TCP port %d (%s). Forward it to this "
-                      "computer by hand to host over the internet."),
+             Format(_("UPnP: the router did not forward port %d (%s). Forward it to this "
+                      "computer by hand, for TCP and UDP, to host over the internet."),
                     port, strupnperror(rc)));
         return;
     }
 
+    // What is forwarded: both, or the connection's port alone, on which the
+    // link runs without its datagrams.
+    const std::string forwards = udp_rc == UPNPCOMMAND_SUCCESS
+        ? Format(_("UPnP: the router forwards TCP and UDP port %d to this computer."), port)
+        : Format(_("UPnP: the router forwards TCP port %d to this computer, but not UDP port %d (%s): "
+                   "the link works, less smoothly over long distances."),
+              port, port, strupnperror(udp_rc));
     if (external.empty()) {
-        Post(*session, Format(_("UPnP: the router forwards TCP port %d to this computer."), port));
+        Post(*session, forwards);
     } else if (IsPublic(ClassifyIPv4(external))) {
-        Post(*session,
-             Format(_("UPnP: the router forwards TCP port %d to this computer. Players on the "
-                      "internet connect to %s."),
-                    port, external.c_str()));
+        Post(*session, forwards + " " + Format(_("Players on the internet connect to %s."), external.c_str()));
     } else {
-        Post(*session, Format(_("UPnP: the router forwards TCP port %d to this computer."), port) +
-                           " " + NotReachableNote(external));
+        Post(*session, forwards + " " + NotReachableNote(external));
     }
 
     // Renew a timed lease until the server closes.
@@ -433,7 +444,7 @@ void MapPort(Igd& igd, const std::shared_ptr<Session>& session) {
         } else if (!renew_reported) {
             renew_reported = true;
             Post(*session,
-                 Format(_("UPnP: the router did not renew the forwarding of TCP port %d (%s)."),
+                 Format(_("UPnP: the router did not renew the forwarding of port %d (%s)."),
                         port, strupnperror(rc)));
         }
         lock.lock();
@@ -441,6 +452,8 @@ void MapPort(Igd& igd, const std::shared_ptr<Session>& session) {
     lock.unlock();
 
     UPNP_DeletePortMapping(igd.urls.controlURL, igd.data.first.servicetype, port_str.c_str(), "TCP",
+                           nullptr);
+    UPNP_DeletePortMapping(igd.urls.controlURL, igd.data.first.servicetype, port_str.c_str(), "UDP",
                            nullptr);
 }
 
@@ -457,7 +470,7 @@ void RunSession(std::shared_ptr<Session> session) {
 
         if (!igd.ok) {
             Post(*session, Format(_("UPnP: no router answered. To host over the internet, forward "
-                                    "TCP port %d to this computer on your router."),
+                                    "TCP and UDP port %d to this computer on your router."),
                                   (int)session->port));
         } else if (!stopped()) {
             MapPort(igd, session);

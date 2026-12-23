@@ -77,7 +77,229 @@ void KeepAlive(sf::TcpSocket& sock)
     (void)kKeepProbes;
 }
 
+// A datagram: "VBLD", the session's key, the sender's and the receiver's
+// player numbers, the number in the session of its first byte, and bytes.
+constexpr uint8_t kDatagramMagic[4] = { 'V', 'B', 'L', 'D' };
+// A peer whose datagrams do not come is sent them this long, then tried
+// again for a tenth as long after as long again without.
+constexpr int kDatagramTryMs = 5000;
+// How much of datagrams that came ahead of their turn is kept.
+constexpr size_t kMaxAheadBytes = 256 * 1024;
+
+void PutBE64(uint8_t* out, uint64_t v)
+{
+    for (int i = 0; i < 8; i++)
+        out[i] = (uint8_t)(v >> (56 - 8 * i));
+}
+
+uint64_t GetBE64(const uint8_t* in)
+{
+    uint64_t v = 0;
+    for (int i = 0; i < 8; i++)
+        v = (v << 8) | in[i];
+    return v;
+}
+
 }  // namespace
+
+bool LinkDatagrams::Open(uint16_t port, sf::IpAddress address)
+{
+    Close();
+    sock_.setBlocking(false);
+    if (sock_.bind(port, address) != sf::Socket::Status::Done) {
+        sock_.unbind();
+        return false;
+    }
+    open_ = true;
+    return true;
+}
+
+void LinkDatagrams::OpenUnbound()
+{
+    Close();
+    sock_.setBlocking(false);
+    open_ = true;
+}
+
+void LinkDatagrams::Close()
+{
+    if (open_)
+        sock_.unbind();
+    open_ = false;
+}
+
+void LinkDatagrams::Add(LinkStream* stream)
+{
+    Remove(stream);
+    streams_.push_back(stream);
+}
+
+void LinkDatagrams::Remove(LinkStream* stream)
+{
+    for (size_t i = 0; i < streams_.size(); i++) {
+        if (streams_[i] == stream) {
+            streams_.erase(streams_.begin() + (std::ptrdiff_t)i);
+            return;
+        }
+    }
+}
+
+void LinkDatagrams::SendTo(const uint8_t* data, size_t size, sf::IpAddress address, uint16_t port)
+{
+    if (!open_)
+        return;
+    if (test_loss_ > 0 && ++test_sent_ % (uint64_t)test_loss_ == 0)
+        return;
+    // One that does not go is one lost.
+    (void)sock_.send(data, size, address, port);
+}
+
+void LinkDatagrams::Poll()
+{
+    if (!open_)
+        return;
+    uint8_t buf[kHeaderBytes + kMaxData + 1];
+    // Not without end: a flood must not hold the emulation.
+    for (int n = 0; n < 256; n++) {
+        size_t got = 0;
+        nonstd::optional<sf::IpAddress> from;
+        unsigned short port = 0;
+        if (sock_.receive(buf, sizeof(buf), got, from, port) != sf::Socket::Status::Done)
+            return;
+        if (got <= kHeaderBytes || got > kHeaderBytes + kMaxData || !from
+            || memcmp(buf, kDatagramMagic, sizeof(kDatagramMagic)) != 0)
+            continue;
+        const uint64_t key = GetBE64(buf + 4);
+        const uint8_t sender = buf[12], receiver = buf[13];
+        for (LinkStream* stream : streams_) {
+            if (stream->dg_key_ == key && stream->dg_peer_ == sender && stream->dg_mine_ == receiver) {
+                stream->TakeDatagram(GetBE64(buf + 14), buf + kHeaderBytes, got - kHeaderBytes, *from, port);
+                break;
+            }
+        }
+    }
+}
+
+LinkStream::~LinkStream()
+{
+    if (datagrams_)
+        datagrams_->Remove(this);
+}
+
+void LinkStream::SetDatagrams(LinkDatagrams* datagrams, uint64_t key, uint8_t mine, uint8_t peer,
+    const sf::IpAddress* address, uint16_t port)
+{
+    if (datagrams_)
+        datagrams_->Remove(this);
+    datagrams_ = datagrams && key ? datagrams : nullptr;
+    dg_key_ = key;
+    dg_mine_ = mine;
+    dg_peer_ = peer;
+    dg_addressed_ = address != nullptr;
+    if (address)
+        dg_address_ = *address;
+    dg_port_ = port;
+    dg_heard_ = false;
+    dg_trying_ = true;
+    dg_clock_.restart();
+    if (datagrams_)
+        datagrams_->Add(this);
+}
+
+void LinkStream::SendDatagram(size_t newest)
+{
+    // Where the last sends began, this one's last.
+    for (int i = 0; i + 1 < kDatagramSends; i++)
+        dg_marks_[i] = dg_marks_[i + 1];
+    dg_marks_[kDatagramSends - 1] = log_end_ - newest;
+    if (!datagrams_ || !datagrams_->open() || !dg_addressed_ || suspended_ || dropped_
+        || newest > LinkDatagrams::kMaxData)
+        return;
+    if (!dg_heard_) {
+        // None of the peer's has come: it may have none, or they do not get
+        // through.
+        const int ms = dg_clock_.getElapsedTime().asMilliseconds();
+        if (dg_trying_ ? ms >= kDatagramTryMs : ms >= kDatagramTryMs * 10) {
+            dg_trying_ = !dg_trying_;
+            dg_clock_.restart();
+        }
+        if (!dg_trying_)
+            return;
+    }
+    // This send, and as many of those before as fit.
+    uint64_t from = log_end_ - newest;
+    for (int i = kDatagramSends - 2; i >= 0; i--) {
+        if (dg_marks_[i] > from || dg_marks_[i] < LogStart() || log_end_ - dg_marks_[i] > LinkDatagrams::kMaxData)
+            break;
+        from = dg_marks_[i];
+    }
+    uint8_t buf[LinkDatagrams::kHeaderBytes + LinkDatagrams::kMaxData];
+    memcpy(buf, kDatagramMagic, sizeof(kDatagramMagic));
+    PutBE64(buf + 4, dg_key_);
+    buf[12] = dg_mine_;
+    buf[13] = dg_peer_;
+    PutBE64(buf + 14, from);
+    const size_t size = LogCopy(from, buf + LinkDatagrams::kHeaderBytes, (size_t)(log_end_ - from));
+    datagrams_->SendTo(buf, LinkDatagrams::kHeaderBytes + size, dg_address_, dg_port_);
+    dg_sent_++;
+}
+
+void LinkStream::TakeDatagram(uint64_t offset, const uint8_t* data, size_t size, sf::IpAddress address,
+    uint16_t port)
+{
+    // Not while the connection is being resumed: the two ends have told
+    // each other how much they have, and the new connection starts there.
+    if (!active_ || suspended_ || dropped_)
+        return;
+    // Bytes of this session, by their place in it: those of another (a
+    // key guessed, a datagram from before a restart) would be past it.
+    if (offset > rx_total_) {
+        dg_gaps_++;
+        if (offset - rx_total_ <= kMaxAheadBytes && dg_ahead_bytes_ + size <= kMaxAheadBytes) {
+            std::vector<uint8_t>& held = dg_ahead_[offset];
+            if (held.size() < size) {
+                dg_ahead_bytes_ += size - held.size();
+                held.assign(data, data + size);
+            }
+        }
+        return;
+    }
+    // The player's datagrams come from here now (a server's stream; a
+    // client's keeps the server's address, and takes what has its key).
+    dg_heard_ = true;
+    if (dg_mine_ == 0) {
+        dg_addressed_ = true;
+        dg_address_ = address;
+        dg_port_ = port;
+    }
+    const uint64_t have = rx_total_ - offset;
+    if (have >= size)
+        return;
+    if (rx_off_ > 0 && rx_off_ == rx_.size()) {
+        rx_.clear();
+        rx_off_ = 0;
+    }
+    rx_.insert(rx_.end(), data + have, data + size);
+    rx_total_ += size - have;
+    dg_bytes_ += size - have;
+    TakeAhead();
+}
+
+void LinkStream::TakeAhead()
+{
+    while (!dg_ahead_.empty() && dg_ahead_.begin()->first <= rx_total_) {
+        const auto it = dg_ahead_.begin();
+        const std::vector<uint8_t>& held = it->second;
+        const uint64_t have = rx_total_ - it->first;
+        if (have < held.size()) {
+            rx_.insert(rx_.end(), held.begin() + (std::ptrdiff_t)have, held.end());
+            rx_total_ += held.size() - have;
+            dg_bytes_ += held.size() - have;
+        }
+        dg_ahead_bytes_ -= held.size();
+        dg_ahead_.erase(it);
+    }
+}
 
 void LinkStream::Begin(bool resumable)
 {
@@ -93,6 +315,12 @@ void LinkStream::Begin(bool resumable)
     rx_.clear();
     rx_off_ = 0;
     rx_total_ = 0;
+    tcp_rx_ = 0;
+    dg_ahead_.clear();
+    dg_ahead_bytes_ = 0;
+    for (uint64_t& mark : dg_marks_)
+        mark = 0;
+    dg_sent_ = dg_bytes_ = dg_gaps_ = 0;
     sock_.setBlocking(false);
     KeepAlive(sock_);
 }
@@ -143,11 +371,17 @@ void LinkStream::Close(int linger_ms)
     rx_.clear();
     rx_off_ = 0;
     rx_total_ = 0;
+    tcp_rx_ = 0;
+    dg_ahead_.clear();
+    dg_ahead_bytes_ = 0;
+    SetDatagrams(nullptr, 0, 0, 0);
 }
 
 void LinkStream::Lost()
 {
     sock_.disconnect();
+    dg_ahead_.clear();
+    dg_ahead_bytes_ = 0;
     if (resumable_)
         suspended_ = true;
     else
@@ -226,6 +460,7 @@ bool LinkStream::Send(const void* data, size_t size)
     // away what had arrived and was not read yet -- the peer's goodbye.
     ReadIn();
     Flush();
+    SendDatagram(size);
     // A backlog past half the log would soon lose bytes not yet sent: wait
     // for the connection to take them (a peer not reading at all).
     while (!suspended_ && !dropped_ && log_end_ - tx_written_ > kMaxReplayBytes / 2) {
@@ -262,17 +497,25 @@ void LinkStream::ReadIn()
 {
     if (!active_)
         return;
+    if (datagrams_)
+        datagrams_->Poll();
     uint8_t chunk[kReadChunk];
     while (!suspended_ && !dropped_) {
         size_t got = 0;
         const sf::Socket::Status st = sock_.receive(chunk, sizeof(chunk), got);
         if (st == sf::Socket::Status::Done && got > 0) {
-            if (rx_off_ > 0 && rx_off_ == rx_.size()) {
-                rx_.clear();
-                rx_off_ = 0;
+            // What a datagram brought already is not taken again.
+            const uint64_t have = rx_total_ - tcp_rx_;
+            tcp_rx_ += got;
+            if (have < got) {
+                if (rx_off_ > 0 && rx_off_ == rx_.size()) {
+                    rx_.clear();
+                    rx_off_ = 0;
+                }
+                rx_.insert(rx_.end(), chunk + have, chunk + got);
+                rx_total_ += got - have;
+                TakeAhead();
             }
-            rx_.insert(rx_.end(), chunk, chunk + got);
-            rx_total_ += got;
             if (got < sizeof(chunk))
                 break;
             continue;
@@ -312,6 +555,8 @@ LinkStream::Result LinkStream::Fill(size_t want, int timeout_ms)
             return Result::Timeout;
         sf::SocketSelector sel;
         sel.add(sock_);
+        if (datagrams_ && datagrams_->open())
+            sel.add(datagrams_->socket());
         (void)sel.wait(sf::milliseconds(left));
     }
 }
@@ -355,6 +600,8 @@ bool LinkStream::Wait(int timeout_ms)
         return false;
     sf::SocketSelector sel;
     sel.add(sock_);
+    if (datagrams_ && datagrams_->open())
+        sel.add(datagrams_->socket());
     return sel.wait(sf::milliseconds(timeout_ms));
 }
 
@@ -373,6 +620,8 @@ bool LinkStream::Resume(sf::TcpSocket&& sock, uint64_t peer_rx_total)
     KeepAlive(sock_);
     suspended_ = false;
     tx_written_ = peer_rx_total;
+    // The peer sends from the count this end gave it, which is what it has.
+    tcp_rx_ = rx_total_;
     Flush();
     return !dropped_;
 }
