@@ -293,8 +293,8 @@ about 100 frames after the games start their session over for the
 battle: the master stops its transfers, at a different frame every run.
 Ruled out so far: the two sides' final transfers are the same, and each
 side's game got exactly those; going back and running frames again
-gives the same state as before on both sides (compared byte for byte
-through the battle, wherever nothing new had come); and the window (1,
+gives the same state as before on both sides (`VBAM_ROLLBACK_CHECK=1`
+through the battle, below); and the window (1,
 2 or 56 frames), the grid, the slave taking its word up to 4,500 ticks
 into the transfer, the slave's frames shifted by a quarter or half a
 frame against the master's and the paced run all end the same way. In
@@ -303,11 +303,24 @@ the session that breaks the slave joins 3 of the master's packets late
 before it is answered; the slave's last command goes out with an empty
 packet in its middle. Not found yet.
 
-Open as well: over the simulated Mumbai link with 40 ms more each way,
-Emerald's trade ended once in 12 runs in the game's "Communication
-error" on both sides, after the trade and before the trade menu came
-back; the 11 others, run with both sides listing their final transfers,
-passed with the two lists the same.
+Going back did not restore the battery save: a state load keeps the save
+chip as it is by default (the frontends' option, so that an old state
+does not undo a game's progress), and the snapshots are loaded the same
+way. A frame run again then found the flash chip's bank, the command it
+was in the middle of and its bytes as the frames after it had left them:
+Emerald reading its save at boot read the other bank (`0x00` for `0xff`),
+and a save written while the link goes back, as after a trade, went
+through a chip in the wrong state. A snapshot's restore now takes all of
+it (`Emulator::emuRestoringSnapshot`), on the Game Boy too. This is the
+likely cause of a failure seen once in 12 runs over the simulated Mumbai
+link with 40 ms more each way, where Emerald's trade ended in the game's
+"Communication error" on both sides after the trade, as the games saved;
+both sides' final transfers were the same in the 11 runs that passed.
+
+`VBAM_ROLLBACK_CHECK=K` is how it was found: every K frames, where no
+word waits to be corrected, the link goes back K frames, runs them again
+and ends unless the game's state is byte for byte what it was, naming
+the frame. `link.emerald.{trade,battle}.rollback.check` run with it.
 
 A slave whose port is not in multiplayer mode answers 0xffff, as its
 side of the cable reads then, and its registers are left alone.

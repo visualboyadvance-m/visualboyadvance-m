@@ -969,12 +969,61 @@ bool LinkRollback::FrameBody(GBA& gba, int ticks, const std::function<void(int)>
             catch_up = true;
         }
     }
+    if (!CheckReplay(gba, run_frame))
+        return false;
     if (catch_up) {
         stats_.catch_ups++;
         if (!RunFrame(gba, ticks, true, run_frame))
             return false;
     }
     return RunFrame(gba, ticks, false, run_frame);
+}
+
+// VBAM_ROLLBACK_CHECK=K: every K frames, where nothing waits to be
+// corrected, goes back K frames and runs them again, and ends the link
+// unless the game is then exactly where it was. Whatever a frame run again
+// does not find as it was the first time (state a snapshot leaves out, a
+// read that is not recorded) shows here, at the frame it happens in.
+bool LinkRollback::CheckReplay(GBA& gba, const std::function<void(int)>& run_frame)
+{
+    static const int every = getenv("VBAM_ROLLBACK_CHECK") ? atoi(getenv("VBAM_ROLLBACK_CHECK")) : 0;
+    // Not the first frames: a frontend still sets its game up in them.
+    if (every <= 0 || frame_ < 120 || frame_ % every || frame_ - history_->oldest() <= every || back_to_ != kNever
+        || st_.busy)
+        return true;
+    const int64_t from = frames_[frame_ - every].first;
+    if (player_ == 0) {
+        // Only with every word of those frames known and as it was used:
+        // another would rightly give another state.
+        for (const auto& entry : mx_) {
+            const MasterTransfer& t = entry.second;
+            if (t.end >= from
+                && !(t.started && t.used && t.replied && t.reply_chain == t.key && t.used_word == t.reply_word))
+                return true;
+        }
+    }
+    std::vector<uint8_t> before, after;
+    if (!gba.emuSnapshot(before))
+        return true;
+    const State link_before = st_;
+    GoBack(from, "the check");
+    if (!Rollback(gba, run_frame))
+        return false;
+    if (!gba.emuSnapshot(after))
+        return true;
+    size_t first = 0, differ = before.size() != after.size() ? 1 : 0;
+    for (size_t i = 0; i < before.size() && i < after.size(); i++) {
+        if (before[i] != after[i] && !differ++)
+            first = i;
+    }
+    if (!differ && !memcmp(&link_before, &st_, sizeof st_))
+        return true;
+    fprintf(stderr,
+        "rollback P%d: frame %lld, the %d frames before it run again: %zu bytes of the state differ, the first "
+        "at %zu of %zu; the link at %lld was at %lld\n",
+        player_, (long long)frame_, every, differ, first, before.size(), (long long)st_.now,
+        (long long)link_before.now);
+    return End("A frame run again did not come out as it had.");
 }
 
 bool LinkRollback::RunFrame(GBA& gba, int ticks, bool silent, const std::function<void(int)>& run_frame)

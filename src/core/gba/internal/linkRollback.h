@@ -156,6 +156,7 @@ private:
     void TraceWait() const;
     bool FrameBody(GBA& gba, int ticks, const std::function<void(int)>& run_frame);
     // Runs the next frame (silent: one to catch up, unseen and unheard).
+    bool CheckReplay(GBA& gba, const std::function<void(int)>& run_frame);
     bool RunFrame(GBA& gba, int ticks, bool silent, const std::function<void(int)>& run_frame);
     void Prune();
 

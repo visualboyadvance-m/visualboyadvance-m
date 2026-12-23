@@ -4293,7 +4293,7 @@ bool GB::gbReadSaveState(gzFile gzFile)
     if (version >= 11) {
         utilGzRead(gzFile, &gbDataTAMA5, sizeof(gbDataTAMA5));
         if (gbTAMA5ram != NULL) {
-            if (coreOptions.skipSaveGameBattery) {
+            if (coreOptions.skipSaveGameBattery && !emuRestoringSnapshot) {
                 utilGzSeek(gzFile, kTama5RamSize, SEEK_CUR);
             } else {
                 utilGzRead(gzFile, gbTAMA5ram, kTama5RamSize);
@@ -4335,14 +4335,14 @@ bool GB::gbReadSaveState(gzFile gzFile)
     if (g_gbCartData.HasRam()) {
         const size_t ram_size = g_gbCartData.ram_size();
         if (version < 11)
-            if (coreOptions.skipSaveGameBattery) {
+            if (coreOptions.skipSaveGameBattery && !emuRestoringSnapshot) {
                 utilGzSeek(gzFile, (long)ram_size, SEEK_CUR); //skip
             } else {
                 utilGzRead(gzFile, gbRam, (long)ram_size); //read
             }
         else {
             const size_t stateRamSize = utilReadInt(gzFile);
-            if (coreOptions.skipSaveGameBattery) {
+            if (coreOptions.skipSaveGameBattery && !emuRestoringSnapshot) {
                 // Skip over the save game RAM.
                 utilGzSeek(gzFile, (long)std::min(ram_size, stateRamSize), SEEK_CUR);
             } else {
@@ -4568,7 +4568,9 @@ bool GB::emuSnapshot(std::vector<uint8_t>& out)
 bool GB::emuRestore(const std::vector<uint8_t>& snapshot)
 {
     gzFile file = utilRawMemOpenRead(snapshot.data(), snapshot.size());
+    emuRestoringSnapshot = true;
     const bool ok = gbReadSaveState(file);
+    emuRestoringSnapshot = false;
     utilGzClose(file);
     return ok;
 }

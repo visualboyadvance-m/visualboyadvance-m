@@ -1228,7 +1228,7 @@ bool GBA::CPUReadState(gzFile gzFile)
         utilGzRead(gzFile, g_pix, SIZE_PIX);
     utilGzRead(gzFile, g_ioMem, SIZE_IOMEM);
 
-    if (coreOptions.skipSaveGameBattery) {
+    if (coreOptions.skipSaveGameBattery && !emuRestoringSnapshot) {
         // skip eeprom data
         eepromReadGameSkip(gzFile, version);
         // skip flash data
@@ -6332,7 +6332,9 @@ bool GBA::emuSnapshot(std::vector<uint8_t>& out)
 bool GBA::emuRestore(const std::vector<uint8_t>& snapshot)
 {
     gzFile file = utilRawMemOpenRead(snapshot.data(), snapshot.size());
+    emuRestoringSnapshot = true;
     const bool ok = CPUReadState(file);
+    emuRestoringSnapshot = false;
     utilGzClose(file);
     return ok;
 }

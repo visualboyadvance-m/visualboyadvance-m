@@ -968,8 +968,26 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID
                      --script1 "${_emerald_scripts}/emerald_${_scenario}_p1.script"
                      --dump "${_dump}" --latency-ms 40
                      --speed 1 --min-fps 1 --timeout 2000)
+        # And going back 2 frames every 2 on top of the link's own going
+        # back (VBAM_ROLLBACK_CHECK, linkRollback.cpp): the frames run again
+        # must leave the game exactly where it was, through the save the
+        # trade writes too.
+        set(_dump "${CMAKE_CURRENT_BINARY_DIR}/emerald-${_scenario}-rollback-check")
+        file(MAKE_DIRECTORY "${_dump}")
+        add_test(NAME link.emerald.${_scenario}.rollback.check
+                 COMMAND emerald_link_runner --mode rollback
+                     --rom "${TEST_EMERALD_ROM}"
+                     --sav0 "${_emerald_sav0}"
+                     --sav1 "${_emerald_sav1}"
+                     --script0 "${_emerald_scripts}/emerald_${_scenario}_p0.script"
+                     --script1 "${_emerald_scripts}/emerald_${_scenario}_p1.script"
+                     --dump "${_dump}"
+                     --speed 0 --timeout 2000)
+        set_tests_properties(link.emerald.${_scenario}.rollback.check
+            PROPERTIES ENVIRONMENT "VBAM_ROLLBACK_CHECK=2")
         set_tests_properties(link.emerald.${_scenario}.rollback
             link.emerald.${_scenario}.rollback.latency
+            link.emerald.${_scenario}.rollback.check
             PROPERTIES LABELS "link;emerald;rollback" TIMEOUT 1200)
     endforeach()
     message(STATUS "vbam-core test: link.emerald.* enabled")

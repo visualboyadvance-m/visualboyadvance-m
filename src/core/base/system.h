@@ -123,6 +123,11 @@ public:
     // host nothing, so it takes no time of the host's (its pacing, by the
     // clock or by the sound, would only make it up).
     bool emuSilent = false;
+    // A snapshot is being restored (emuRestore()): all of it, the battery
+    // too, whatever the frontend's option to keep the battery over a state
+    // load says. A frame run again must find the save chip as the frame
+    // found it: its bank, its command in progress and what it holds.
+    bool emuRestoringSnapshot = false;
     // A frame run again or to catch up: the host sees and hears nothing.
     bool emuQuiet() const { return emuSilent || emuReplaying(); }
     // Frames the core has finished (each systemFrame()), counting the ones

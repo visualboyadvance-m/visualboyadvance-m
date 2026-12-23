@@ -221,7 +221,6 @@ static void run_frame_raw() {
 // does, the host answers with other buttons than the frames had, which a
 // frame run again must not read, and nothing may reach the host.
 static int run_rollback_check(int frames, int k) {
-    coreOptions.skipSaveGameBattery = 0;
     Emulator& sys = headless::Current();
     RollbackHistory history(sys, (size_t)k + 1);
     std::vector<uint8_t> frame(kFrameBytes);
@@ -278,9 +277,8 @@ static int run_rollback_check(int frames, int k) {
 
 static int run_state_check(int frames, int k) {
     // A load keeps the battery save as it is by default (the user's game
-    // must not lose progress to an old state). The replay has to start from
-    // the battery as it was, as a link rollback will.
-    coreOptions.skipSaveGameBattery = 0;
+    // must not lose progress to an old state); a snapshot's restore takes
+    // the battery as it was all the same, as a link rollback needs.
     std::vector<uint8_t> frame(kFrameBytes);
     int checked = 0;
     while (checked < frames) {
