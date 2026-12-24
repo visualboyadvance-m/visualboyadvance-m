@@ -68,6 +68,10 @@ bool RollbackHistory::BeginFrame(int64_t frame)
         entry.snapshot = std::move(spare_.back());
         spare_.pop_back();
     }
+    // They are all about as long: grown to it by itself, a new one would
+    // take up to twice the memory, which a 32-bit program may not have.
+    if (!frames_.empty() && entry.snapshot.empty())
+        entry.snapshot.reserve(frames_.back().snapshot.size() + 1024);
     if (!emu_.emuSnapshot(entry.snapshot))
         return false;
     if (save_)
