@@ -66,7 +66,7 @@ Both begin with the same handshake and count the bytes of the same
 session stream, so a dropped connection is resumed the same way in
 either ("Reconnect and resume"). They differ in what the stream carries
 after the ready packet, and in two limits: the link protocol takes two
-to four players on any of the link types, and sends its bytes as
+to four players (the Game Boy cable two), and sends its bytes as
 datagrams as well ("Datagrams"); button press mode takes two players
 and uses the connection alone.
 
@@ -153,8 +153,9 @@ little-endian.
 3. The client reads the banner, checks it (below), and answers with a
    hello.
 4. The server takes connections until it has `numslaves` clients, then
-   waits for each client's hello.
-5. Once every client has said hello, or has been given up on, the server
+   waits for each client's hello. One that is gone, or never says it,
+   gives its place back (see "The hello").
+5. Once every client has said hello, the server
    sends each client, in player order, a ready packet, and the session
    starts on each connection.
 6. The client, on reading the ready packet, starts its session.
@@ -262,15 +263,16 @@ has received from the server.
 During the handshake the server reads all five fields but uses only
 `magic` and `version`; a hello too short for the five counts as wrong.
 A hello with both right makes the connection resumable on the server's
-side. A hello with another magic or version, a connection that closes,
-or no hello within 5 seconds of the banner (`kLegacyHelloMs`) makes it
-not resumable; the server goes on with that client all the same. The
-5 seconds are for clients older than the hello, which said nothing; a
-hello that arrived later would be read as the start of the session.
+side. A client that takes the banner always says hello, so one that
+says something else, closes the connection, or says nothing within 5
+seconds of the banner (`kHelloMs`) is no player (a port scan, a browser,
+a player who gave up): the server closes its connection and gives its
+place, and its number, to the next that connects. The same goes for one
+that said hello and left while the server waited for the others. The
+session starts once every place has a player who has said hello.
 
-A client of version 2 or later always says hello. Whether the
-connection is resumable is the server's call: the ready packet tells
-the client, so the two ends agree. To a server in button press mode the
+Whether the connection is resumable is the server's call: the ready
+packet tells the client, so the two ends agree. To a server in button press mode the
 hello has more fields (see "Button press mode").
 
 ### The ready packet
@@ -571,8 +573,8 @@ mode switch is dropped.
 
 ## Game Boy link cable
 
-Port 2. One client only: a server set up for more players completes
-the handshake, but no transfer goes over the link.
+Port 2. One client only: a server set up for more players does not
+start.
 
 ### Frames
 

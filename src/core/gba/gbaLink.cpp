@@ -2158,6 +2158,13 @@ ConnectionState InitLink(LinkMode mode)
         return state;
     }
 
+    // The Game Boy's cable has two ends; its server would take the players
+    // and then never transfer. The dialogs do not offer it.
+    if (mode == LINK_GAMEBOY_SOCKET && lanlink.server && lanlink.numslaves != 1) {
+        systemMessage(0, N_("The Game Boy link cable links two players."));
+        return LINK_ERROR;
+    }
+
     // Find the link driver
     linkDriver = NULL;
     for (uint8_t i = 0; i < sizeof(linkDrivers) / sizeof(linkDrivers[0]); i++) {
@@ -3297,13 +3304,14 @@ sf::Time link_handshake_wait = sf::milliseconds(150);
 // protocol version and the rest zero), and once all are in the server sends
 // a ready packet. A connection is resumable (see LinkStream) when both ends
 // said so; the ready packet tells the client whether the server took its
-// hello. A client that says nothing within kLegacyHelloMs is taken for
-// one that cannot resume; a hello that came later would be read as the
-// session's first frames, so the wait is long. A returning player (see the
+// hello. Whoever leaves before the session starts, says something else or
+// says nothing within kHelloMs is no player (every client that takes the
+// banner says hello), and its place goes to the next that connects. A
+// returning player (see the
 // resume below) says hello with the session's id, its number and how much
 // of the session it has received.
 static constexpr uint32_t kLinkHelloMagic = link_banner::kHelloMagic;
-static constexpr int kLegacyHelloMs = 5000;
+static constexpr int kHelloMs = 5000;
 
 uint64_t link_session_id = 0;
 // The session's datagrams (see LinkDatagrams), and the address the server
@@ -3318,7 +3326,10 @@ static bool LinkDatagramsWanted()
 }
 bool client_buttons = false;          // client: the server's banner said "buttons"
 bool link_server_resumable = false; // client: the server can resume
-int8_t slave_hello[5];              // server: 0 not yet, 1 resumable, -1 not
+// Server: each player's place: free, connected and not said hello yet, or in
+// (it can resume). From the ready packet on, -1 is one that cannot resume.
+static constexpr int8_t kSeatFree = -2;
+int8_t slave_hello[5] = { kSeatFree, kSeatFree, kSeatFree, kSeatFree, kSeatFree };
 sf::Clock slave_hello_clock[5];
 
 // The banner (internal/linkBanner.h): what the server links, from the link
@@ -3450,7 +3461,7 @@ void ResetSocketSession()
     GBLinkReset();
     lanlink.connectedSlaves = 0;
     for (int8_t& h : slave_hello)
-        h = 0;
+        h = kSeatFree;
 }
 
 // The client's connect to the server, non-blocking: ConnectUpdateSocket and
@@ -3646,13 +3657,54 @@ bool ClientConnectPending(sf::TcpSocket& sock, char* const message, size_t size)
 // in and have said hello (or are older clients), tells them all to start.
 ConnectionState ServerHandshake(LinkStream* slaves, char* const message, size_t size)
 {
+    // Those connected: their hello, and whether they are still there. One
+    // that is not a player used to keep its place, and the session started
+    // without anyone in it.
+    for (int i = 1; i <= lanlink.numslaves; i++) {
+        if (slave_hello[i] == kSeatFree)
+            continue;
+        sf::TcpSocket& sock = slaves[i].socket();
+        const char* gone = nullptr;
+        if (slave_hello[i] > 0) {
+            // In: it sends nothing until the session starts.
+            if (!LinkSocketAlive(sock))
+                gone = "left";
+        } else {
+            sock.setBlocking(false);
+            sf::Packet hello;
+            const sf::Socket::Status st = sock.receive(hello);
+            if (st == sf::Socket::Status::Done) {
+                uint32_t magic = 0, version = 0;
+                uint64_t sid = 0, rx = 0;
+                uint16_t id = 0;
+                hello >> magic >> version >> sid >> id >> rx;
+                if (hello && magic == kLinkHelloMagic && version == link_banner::kVersion)
+                    slave_hello[i] = 1;
+                else
+                    gone = "said something else than hello";
+            } else if (st == sf::Socket::Status::Disconnected || st == sf::Socket::Status::Error) {
+                gone = "left without a hello";
+            } else if (slave_hello_clock[i].getElapsedTime().asMilliseconds() >= kHelloMs) {
+                gone = "said nothing";
+            }
+        }
+        if (gone) {
+            CableTrace("handshake: player %d %s: its place is free", i + 1, gone);
+            sock.disconnect();
+            slave_hello[i] = kSeatFree;
+            lanlink.connectedSlaves--;
+        }
+    }
+
     if (lanlink.connectedSlaves < lanlink.numslaves) {
         sf::SocketSelector fdset;
         fdset.add(lanlink.tcplistener);
 
         if (fdset.wait(link_handshake_wait)) {
             // uint16_t to match the client's `packet >> receivedId`.
-            uint16_t nextSlave = (uint16_t)(lanlink.connectedSlaves + 1);
+            uint16_t nextSlave = 1;
+            while (slave_hello[nextSlave] != kSeatFree)
+                nextSlave++;
             LinkStream& slave = slaves[nextSlave];
 
             sf::Socket::Status st = lanlink.tcplistener.accept(slave.socket());
@@ -3676,34 +3728,12 @@ ConnectionState ServerHandshake(LinkStream* slaves, char* const message, size_t 
                 }
             }
         }
-        if (lanlink.connectedSlaves < lanlink.numslaves)
-            return LINK_NEEDS_UPDATE;
+        return LINK_NEEDS_UPDATE;
     }
 
-    bool waiting = false;
-    for (int i = 1; i <= lanlink.numslaves; i++) {
-        if (slave_hello[i] != 0)
-            continue;
-        sf::TcpSocket& sock = slaves[i].socket();
-        sock.setBlocking(false);
-        sf::Packet hello;
-        const sf::Socket::Status st = sock.receive(hello);
-        if (st == sf::Socket::Status::Done) {
-            uint32_t magic = 0, version = 0;
-            uint64_t sid = 0, rx = 0;
-            uint16_t id = 0;
-            hello >> magic >> version >> sid >> id >> rx;
-            slave_hello[i] = (hello && magic == kLinkHelloMagic
-                                 && version == link_banner::kVersion) ? 1 : -1;
-        } else if (st == sf::Socket::Status::Disconnected || st == sf::Socket::Status::Error
-                   || slave_hello_clock[i].getElapsedTime().asMilliseconds() >= kLegacyHelloMs) {
-            slave_hello[i] = -1;
-        } else {
-            waiting = true;
-        }
-    }
-    if (waiting)
-        return LINK_NEEDS_UPDATE;
+    for (int i = 1; i <= lanlink.numslaves; i++)
+        if (slave_hello[i] <= 0)
+            return LINK_NEEDS_UPDATE;
 
     // In rollback mode the connection is the rollback link's, which does
     // not resume (yet).
@@ -4739,7 +4769,7 @@ void LinkServerPollReturner()
             (void)returner.sock.send(answer);
         }
     } else if (st != sf::Socket::Status::Disconnected && st != sf::Socket::Status::Error
-               && returner.clock.getElapsedTime().asMilliseconds() < kLegacyHelloMs) {
+               && returner.clock.getElapsedTime().asMilliseconds() < kHelloMs) {
         return; // its hello is not in yet
     } else {
         CableTrace("resume: newcomer left or said nothing (status %d)", (int)st);

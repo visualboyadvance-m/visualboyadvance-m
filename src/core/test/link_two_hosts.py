@@ -68,7 +68,7 @@ def crosses_hosts(cmd):
             return i if opt("--mode") == "socket" else None
         if exe == "link_socket_runner":
             # These two play both ends themselves on one host.
-            return None if opt("--test") in ("banner", "bind_conflict") else i
+            return None if opt("--test") in ("banner", "bind_conflict", "seats") else i
         if exe == "gb_suite_runner":
             return i if opt("--link") == "socket" else None
     return None

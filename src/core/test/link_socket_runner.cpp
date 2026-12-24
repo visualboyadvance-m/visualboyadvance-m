@@ -34,6 +34,10 @@
 //   banner               Against a fake server: a client must refuse one
 //                        with no banner (older), another protocol version,
 //                        another link type or an unknown mode, and say so.
+//   seats                Visitors to a server that are no players (one that
+//                        leaves, one that says something else, one that says
+//                        nothing) must not keep a player's place; and a Game
+//                        Boy server for more than two is refused.
 //   gp                   General-Purpose (RCNT GPIO) mode over the socket:
 //                        driven pin levels cross in both directions,
 //                        undriven lines read pull-up 1s, and an SI falling
@@ -1510,6 +1514,117 @@ static int run_banner() {
     return 0;
 }
 
+// ---- seats ------------------------------------------------------------------
+
+// A plain socket to the server under test, which the server's handshake is
+// polled for: it is this process's own.
+static sock_t visit() {
+    sock_t fd = socket(AF_INET, SOCK_STREAM, 0);
+    CHECK(sock_ok(fd), "socket failed: %s", sock_error_text(sock_last_error()));
+    struct sockaddr_in sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET;
+    sa.sin_port = htons((uint16_t)IP_LINK_PORT);
+    sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    const int rc = connect(fd, (struct sockaddr*)&sa, sizeof(sa));
+    CHECK(rc == 0, "connect failed: %s", sock_error_text(sock_last_error()));
+    return fd;
+}
+
+// Polls the server until something has come for fd, and returns the packet.
+static std::string server_says(sock_t fd, ConnectionState* st) {
+    std::string got;
+    char msg[256] = { 0 };
+    const double deadline = now_seconds() + 20.0;
+    for (;;) {
+        if (*st == LINK_NEEDS_UPDATE)
+            *st = ConnectLinkUpdate(msg, sizeof(msg));
+        CHECK(*st == LINK_NEEDS_UPDATE || *st == LINK_OK, "the server failed: %d (%s)", (int)*st, msg);
+        fd_set rd;
+        FD_ZERO(&rd);
+        FD_SET(fd, &rd);
+        struct timeval tv = { 0, 10000 };
+        if (select((int)fd + 1, &rd, nullptr, nullptr, &tv) > 0) {
+            char buf[512];
+            const int n = (int)recv(fd, buf, sizeof(buf), 0);
+            CHECK(n > 0, "the server closed the connection");
+            got.append(buf, (size_t)n);
+        }
+        if (got.size() >= 4) {
+            const uint8_t* d = (const uint8_t*)got.data();
+            const size_t size = ((size_t)d[0] << 24) | ((size_t)d[1] << 16) | ((size_t)d[2] << 8) | d[3];
+            if (got.size() >= 4 + size)
+                return got.substr(4, size);
+        }
+        CHECK(now_seconds() < deadline, "the server said nothing");
+    }
+}
+
+// The player number in a banner: 12 bytes from its end (then the number of
+// players and the session).
+static int banner_player(const std::string& banner) {
+    CHECK(banner.size() > 12, "a banner of %u bytes", (unsigned)banner.size());
+    const uint8_t* d = (const uint8_t*)banner.data() + banner.size() - 12;
+    return (d[0] << 8) | d[1];
+}
+
+static void say_hello(sock_t fd) {
+    WirePacket hello;
+    hello.u32(0x56424d32).u32(kProtocolVersion).u64(0).u16(0).u64(0);
+    const std::string bytes = hello.framed();
+    CHECK(send(fd, bytes.data(), (int)bytes.size(), 0) == (int)bytes.size(), "send failed");
+}
+
+// A server of three players: one is in; then come a visitor that leaves,
+// one that says something else, and one that says nothing at all (a port
+// scan, a browser). None may keep the place the third player needs.
+static int run_seats() {
+    EnableLinkServer(true, 2);
+    ConnectionState st = InitLink(LINK_CABLE_SOCKET);
+    CHECK(st == LINK_NEEDS_UPDATE, "server InitLink returned %d", (int)st);
+
+    sock_t first = visit();
+    CHECK(banner_player(server_says(first, &st)) == 1, "the first player is not player 1");
+    say_hello(first);
+
+    sock_t leaves = visit();
+    CHECK(banner_player(server_says(leaves, &st)) == 2, "the visitor was not given place 2");
+    sock_close(leaves);
+
+    sock_t junk = visit();
+    CHECK(banner_player(server_says(junk, &st)) == 2, "the place of one that left was not free");
+    WirePacket other;
+    other.str("GET / HTTP/1.1");
+    const std::string bytes = other.framed();
+    CHECK(send(junk, bytes.data(), (int)bytes.size(), 0) == (int)bytes.size(), "send failed");
+
+    sock_t silent = visit();
+    CHECK(banner_player(server_says(silent, &st)) == 2, "the place of one that is no player was not free");
+
+    sock_t second = visit();
+    CHECK(banner_player(server_says(second, &st)) == 2, "the place of a silent one was not free");
+    CHECK(st == LINK_NEEDS_UPDATE, "the session started without its players");
+    say_hello(second);
+
+    // Ready, for both, and both can resume.
+    for (sock_t fd : { first, second }) {
+        const std::string ready = server_says(fd, &st);
+        CHECK(ready.size() == 2 && ready[0] == 1 && ready[1] == 1, "not a ready packet (%u bytes)",
+            (unsigned)ready.size());
+    }
+    CHECK(st == LINK_OK, "the server did not start: %d", (int)st);
+    for (sock_t fd : { first, silent, junk, second })
+        sock_close(fd);
+    CloseLink();
+
+    // The Game Boy's cable has two ends: a server for more is refused.
+    EnableLinkServer(true, 2);
+    st = InitLink(LINK_GAMEBOY_SOCKET);
+    CHECK(st == LINK_ERROR, "a Game Boy server for three players: InitLink returned %d", (int)st);
+    CloseLink();
+    return 0;
+}
+
 // ---- main -------------------------------------------------------------------
 
 // Every child a test starts, by the name StartChild() gives it.
@@ -1653,6 +1768,8 @@ int main(int argc, char** argv) {
 
     if (strcmp(test, "handshake") == 0)
         return run_handshake(0);
+    if (strcmp(test, "seats") == 0)
+        return run_seats();
     if (strcmp(test, "handshake_retry") == 0)
         return run_handshake(400);
     if (strcmp(test, "cable") == 0)
