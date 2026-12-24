@@ -15,7 +15,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: VBA-M\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 08:00+0000\n"
+"POT-Creation-Date: 2026-12-24 09:00+0000\n"
 "PO-Revision-Date: 2011-12-03 19:42+0000\n"
 "Last-Translator: Sayyid Imaddudin AL. <thetanger13@gmail.com>, 2026\n"
 "Language-Team: Indonesian (http://app.transifex.com/bgk/vba-m/language/id/)\n"
@@ -738,7 +738,7 @@ msgstr "(Tidak ada)"
 msgid "System"
 msgstr "System"
 
-#: dialogs/game-boy-config.cpp:375 guiinit.cpp:2804
+#: dialogs/game-boy-config.cpp:375 guiinit.cpp:2828
 msgid "Boot ROM"
 msgstr "Boot ROM"
 
@@ -983,26 +983,26 @@ msgstr "Mulai!"
 msgid "Connect"
 msgstr "Hubungkan"
 
-#: guiinit.cpp:214
+#: guiinit.cpp:230
 msgid "Button press mode: load a game, or choose player 2's ROM."
 msgstr ""
 
-#: guiinit.cpp:273
+#: guiinit.cpp:289
 msgid "Looking up..."
 msgstr ""
 
-#: guiinit.cpp:366
+#: guiinit.cpp:382
 msgid "Unavailable"
 msgstr ""
 
-#: guiinit.cpp:376
+#: guiinit.cpp:392
 #, c-format
 msgid ""
 "Your router's internet address, %s, is carrier-grade NAT: players on the "
 "internet cannot connect to this computer, even with the port forwarded."
 msgstr ""
 
-#: guiinit.cpp:379
+#: guiinit.cpp:395
 #, c-format
 msgid ""
 "Your router's internet address, %s, is private (it is behind another "
@@ -1010,143 +1010,143 @@ msgid ""
 "the port too."
 msgstr ""
 
-#: guiinit.cpp:421 guiinit.cpp:462
+#: guiinit.cpp:437 guiinit.cpp:485
 msgid "You must enter a valid host name"
 msgstr "Anda harus memasukan nama host yang valid"
 
-#: guiinit.cpp:422 guiinit.cpp:463
+#: guiinit.cpp:438 guiinit.cpp:486
 msgid "Host name invalid"
 msgstr "Nama host tidak valid"
 
-#: guiinit.cpp:465
+#: guiinit.cpp:488
 msgid "Waiting for clients..."
 msgstr "Menunggu klien..."
 
-#: guiinit.cpp:466
+#: guiinit.cpp:489
 #, c-format
 msgid "Server IP address is: %s\n"
 msgstr "Alamat IP server adalah: %s\n"
 
-#: guiinit.cpp:468
+#: guiinit.cpp:491
 msgid "Waiting for connection..."
 msgstr "Menunggu hubungan..."
 
-#: guiinit.cpp:469
+#: guiinit.cpp:492
 #, c-format
 msgid "Connecting to %s\n"
 msgstr "Sedang menghubungkan ke %s\n"
 
-#: guiinit.cpp:506
+#: guiinit.cpp:529
 #, c-format
 msgid "Link connection failed: %s"
 msgstr ""
 
-#: guiinit.cpp:573 guiinit.cpp:629
+#: guiinit.cpp:596 guiinit.cpp:652
 msgid "Select cheat file"
 msgstr "Pilih berkas cheat"
 
-#: guiinit.cpp:574
+#: guiinit.cpp:597
 msgid "VBA cheat lists (*.clt)|*.clt|CHT cheat lists (*.cht)|*.cht"
 msgstr "Daftar cheat VBA (*.clt)|*.clt|Daftar cheat CHT (*.cht)|*.cht"
 
-#: guiinit.cpp:596 panel.cpp:1269
+#: guiinit.cpp:619 panel.cpp:1269
 msgid "Loaded cheats"
 msgstr "Cheat yang dimuat"
 
-#: guiinit.cpp:630
+#: guiinit.cpp:653
 msgid "VBA cheat lists (*.clt)|*.clt"
 msgstr "Daftar cheat VBA (*.clt)|*.clt"
 
-#: guiinit.cpp:651
+#: guiinit.cpp:674
 msgid "Saved cheats"
 msgstr "Cheat yang disimpan"
 
-#: guiinit.cpp:679 guiinit.cpp:698
+#: guiinit.cpp:702 guiinit.cpp:721
 msgid "Restore old values?"
 msgstr "Kembalikan nilai sebelumnya?"
 
-#: guiinit.cpp:680 guiinit.cpp:699
+#: guiinit.cpp:703 guiinit.cpp:722
 msgid "Removing cheats"
 msgstr "Melepaskan cheat"
 
-#: guiinit.cpp:1095
+#: guiinit.cpp:1118
 msgid "Generic Code"
 msgstr "Kode Generik"
 
-#: guiinit.cpp:1178 guiinit.cpp:1430
+#: guiinit.cpp:1201 guiinit.cpp:1453
 msgid "Number cannot be empty"
 msgstr "Angka tidak boleh kosong"
 
-#: guiinit.cpp:1228
+#: guiinit.cpp:1251
 msgid "Search produced no results"
 msgstr "Pencarian tidak memberikan hasil"
 
-#: guiinit.cpp:1391
+#: guiinit.cpp:1414
 msgid "8-bit "
 msgstr "8-bit "
 
-#: guiinit.cpp:1395
+#: guiinit.cpp:1418
 msgid "16-bit "
 msgstr "16-bit "
 
-#: guiinit.cpp:1399
+#: guiinit.cpp:1422
 msgid "32-bit "
 msgstr "32-bit "
 
-#: guiinit.cpp:1405
+#: guiinit.cpp:1428
 msgid "Signed decimal"
 msgstr "Signed decimal"
 
-#: guiinit.cpp:1409
+#: guiinit.cpp:1432
 msgid "Unsigned decimal"
 msgstr "Unsigned decimal"
 
-#: guiinit.cpp:1413
+#: guiinit.cpp:1436
 msgid "Unsigned hexadecimal"
 msgstr "Unsigned hexadecimal"
 
-#: guiinit.cpp:2002
+#: guiinit.cpp:2025
 msgid "Main icon not found"
 msgstr "Ikon utama tidak ditemukan"
 
-#: guiinit.cpp:2040
+#: guiinit.cpp:2063
 msgid "Main display panel not found"
 msgstr "Panel layar utama tidak ditemukan"
 
-#: guiinit.cpp:2323
+#: guiinit.cpp:2346
 #, c-format
 msgid "Invalid menu item %s; removing"
 msgstr "Menu item %s tidak valid; menghapus"
 
-#: guiinit.cpp:2370
+#: guiinit.cpp:2393
 msgid "JoyBus host invalid; disabling"
 msgstr "Host JoyBus tidak valid; menonaktifkan"
 
-#: guiinit.cpp:2616
+#: guiinit.cpp:2640
 msgid "Code"
 msgstr "Kode"
 
-#: guiinit.cpp:2622
+#: guiinit.cpp:2646
 msgid "Description"
 msgstr "Deskripsi"
 
-#: guiinit.cpp:2675 xrc/CheatAdd.xrc:31
+#: guiinit.cpp:2699 xrc/CheatAdd.xrc:31
 msgid "Address"
 msgstr "Alamat"
 
-#: guiinit.cpp:2676
+#: guiinit.cpp:2700
 msgid "Old Value"
 msgstr "Nilai Lama"
 
-#: guiinit.cpp:2677
+#: guiinit.cpp:2701
 msgid "New Value"
 msgstr "Nilai Baru"
 
-#: guiinit.cpp:2779
+#: guiinit.cpp:2803
 msgid "Save type"
 msgstr "Tipe penyimpanan"
 
-#: guiinit.cpp:2818
+#: guiinit.cpp:2842
 msgid "Game Overrides"
 msgstr "Timpahan Permainan"
 
@@ -1233,7 +1233,7 @@ msgid ""
 "Please check your configured path in Options > Directories."
 msgstr "Tidak bisa membuat direktori penyimpan natif:\n%s\n\nMohon periksa jalur yang sudah anda konfigurasikan di Pengaturan > Direktori"
 
-#: panel.cpp:1369 panel.cpp:1390 wxvbam.cpp:2227
+#: panel.cpp:1369 panel.cpp:1390 wxvbam.cpp:2241
 msgid "Directory Error"
 msgstr "Kesalahan direktori"
 
@@ -2127,75 +2127,75 @@ msgstr "Tidak dapat memuat dialog %s dari sumber"
 msgid "Invalid configuration file provided: %s"
 msgstr "Terdapat berkas konfigurasi tak absah: %s"
 
-#: wxvbam.cpp:1617
+#: wxvbam.cpp:1631
 msgid "Save built-in XRC file and exit"
 msgstr "Simpan XRC tertanam dan keluar"
 
-#: wxvbam.cpp:1620
+#: wxvbam.cpp:1634
 msgid "Save built-in vba-over.ini and exit"
 msgstr "Simpan vba-over.ini built-in dan keluar"
 
-#: wxvbam.cpp:1623
+#: wxvbam.cpp:1637
 msgid "Print configuration path and exit"
 msgstr "Cetak jalur konfigurasi dan keluar"
 
-#: wxvbam.cpp:1626
+#: wxvbam.cpp:1640
 msgid "Start in full-screen mode"
 msgstr "Mulai dalam mode layar penuh"
 
-#: wxvbam.cpp:1629
+#: wxvbam.cpp:1643
 msgid "Mute the audio for this session, without saving to the config"
 msgstr ""
 
-#: wxvbam.cpp:1632
+#: wxvbam.cpp:1646
 msgid "Set a configuration file"
 msgstr "Atur berkas konfigurasi"
 
-#: wxvbam.cpp:1636
+#: wxvbam.cpp:1650
 msgid "Delete shared link state first, if it exists"
 msgstr "Hapus dulu tautan savestate, jika adaa"
 
-#: wxvbam.cpp:1643
+#: wxvbam.cpp:1657
 msgid "List all settable options and exit"
 msgstr "Tampilkan semua pilihan yang dapat diubah dan keluar"
 
-#: wxvbam.cpp:1646
+#: wxvbam.cpp:1660
 msgid "ROM file"
 msgstr "Berkas ROM"
 
-#: wxvbam.cpp:1648
+#: wxvbam.cpp:1662
 msgid "<config>=<value>"
 msgstr "<config>=<value>"
 
-#: wxvbam.cpp:1679
+#: wxvbam.cpp:1693
 msgid "Configuration / build error: can't find built-in xrc"
 msgstr "Galat bina / konfigurasi: Tak dapat cari xrc tertanam"
 
-#: wxvbam.cpp:1687
+#: wxvbam.cpp:1701
 #, c-format
 msgid ""
 "Wrote built-in configuration to %s.\n"
 "To override, remove all but changed root node(s). First found root node of correct name in any .xrc or .xrs files in following search path overrides built-in:"
 msgstr "Menyimpan konfig tertanam ke %s.\nUntuk timpa berkas, hapus semua node root kecuali yang terubah. Cari dulu node root yang benar pada berkas .xrc / .xrs di pencarian berkas timpaan tertanam berikut:"
 
-#: wxvbam.cpp:1701
+#: wxvbam.cpp:1715
 msgid "Configuration is read from, in order:"
 msgstr "Konfigurasi dibaca dari, secara berurutan:"
 
-#: wxvbam.cpp:1715
+#: wxvbam.cpp:1729
 #, c-format
 msgid ""
 "Wrote built-in override file to %s\n"
 "To override, delete all but changed section. First found section is used from search path:"
 msgstr "Menyimpan berkas timpaan ke %s\nUntuk timpa berkas, hapus semua bagian kecuali yang terubah. Cari dulu bagian yang digunakan dari pencarian:"
 
-#: wxvbam.cpp:1721
+#: wxvbam.cpp:1735
 msgid ""
 "\n"
 "\tbuilt-in"
 msgstr "\n\tbuilt-in"
 
-#: wxvbam.cpp:1745
+#: wxvbam.cpp:1759
 msgid ""
 "Options set from the command line are saved if any configuration changes are made in the user interface.\n"
 "\n"
@@ -2203,21 +2203,21 @@ msgid ""
 "\n"
 msgstr "Pilihan yang diubah dari command line disimpan jika terjadi perubahan konfigurasi yang dilakukan melalui user interface.\n\nUntuk pilihan flag, nilai benar dan salah ditetapkan dengan 1 dan 0, secara berurutan.\n\n"
 
-#: wxvbam.cpp:1761
+#: wxvbam.cpp:1775
 msgid ""
 "The commands available for the Keyboard/* option are:\n"
 "\n"
 msgstr "Perintah yang tersedia untuk pilihan Keyboard/* adalah:\n\n"
 
-#: wxvbam.cpp:1779
+#: wxvbam.cpp:1793
 msgid "Configuration file not found."
 msgstr "File konfigurasi tidak ditemukan"
 
-#: wxvbam.cpp:1814
+#: wxvbam.cpp:1828
 msgid "Bad configuration option or multiple ROM files given:\n"
 msgstr "Terjadi pemilihan konfigurasi yang buruk atau pemilihan lebih dari satu file ROM:\n"
 
-#: wxvbam.cpp:2226
+#: wxvbam.cpp:2240
 #, c-format
 msgid ""
 "Could not create directory:\n"
@@ -2226,7 +2226,7 @@ msgid ""
 "Please check your configured path in Options > Directories."
 msgstr "Tidak bisa membuat direktori:\n%s\n\nMohon periksa jalur yang sudah anda konfigurasikan di Pengaturan > Direktori"
 
-#: wxvbam.cpp:2545
+#: wxvbam.cpp:2559
 msgid "Failed to load dialog"
 msgstr ""
 
@@ -2331,333 +2331,339 @@ msgstr "GameShark"
 msgid "Joypad %zu %s"
 msgstr "Joypad %zu %s"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:573
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:575
 msgid "Use bilinear filter with 3d renderer"
 msgstr "Use bilinear filter with 3d renderer"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:574
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:576
 msgid "Use the SDL pixel art filter with an SDL renderer"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:575
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:577
 msgid "Full-screen filter to apply"
 msgstr "Full-screen filter to apply"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:576
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:578
 msgid "Filter plugin library"
 msgstr "Filter plugin library"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:578
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:580
 msgid "Run the DLSS NR neural filter alongside the display filter"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:580
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:582
 msgid ""
 "Whether DLSS NR runs before or after the display filter, or at display size"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:582
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:584
 msgid ""
 "Blend of the DLSS NR picture against the source, in percent; above 100 "
 "extrapolates"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:584
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:586
 msgid ""
 "DLSS NR profile: 0 standard, 1 natural, 2 cinematic, 3 neutral, 4 vendor"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:586
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:588
 msgid ""
 "Frames taller than this are scaled down before DLSS NR runs, and back up "
 "after"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:588
-msgid "Feed the previous DLSS NR output back into the model"
-msgstr ""
-
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:590
-msgid ""
-"Run DLSS NR less often while the frame rate falls short of the throttle's"
+msgid "Feed the previous DLSS NR output back into the model"
 msgstr ""
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:592
 msgid ""
-"Lay DLSS NR's correction down at the scaled height rather than the frame's"
+"Run DLSS NR less often while the frame rate falls short of the throttle's"
 msgstr ""
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:594
-msgid "DLSS NR style index; -1 keeps the profile's"
+msgid ""
+"Lay DLSS NR's correction down at the scaled height rather than the frame's"
 msgstr ""
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:596
-msgid "DLSS NR local tone; negative keeps the profile's"
+msgid "DLSS NR style index; -1 keeps the profile's"
 msgstr ""
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:598
-msgid "DLSS NR local structure; negative keeps the profile's"
+msgid "DLSS NR local tone; negative keeps the profile's"
 msgstr ""
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:600
-msgid "DLSS NR structure on skin through the automatic mask; negative is off"
+msgid "DLSS NR local structure; negative keeps the profile's"
 msgstr ""
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:602
+msgid "DLSS NR structure on skin through the automatic mask; negative is off"
+msgstr ""
+
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:604
 msgid ""
 "DLSS NR structure through the automatic mask outside skin; negative is off"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:604
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:606
 msgid "High-frequency weight of the DLSS NR change"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:606
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:608
 msgid "Low-frequency weight of the DLSS NR change"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:608
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:610
 msgid "Radius of the DLSS NR split between detail and colour, in pixels"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:610
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:612
 msgid "Seeds the DLSS NR model's noise channels"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:612
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:614
 msgid ""
 "PNG control mask for DLSS NR: red scales the blend, green the tone, blue the"
 " structure"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:613
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:615
 msgid "Directory containing RPI filter plugins"
 msgstr "Direktori mengandung plugin penyaring RPI"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:614
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:616
 msgid "Interframe blending function"
 msgstr "Interframe blending function"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:615
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:617
 msgid "Bit depth"
 msgstr "Bit depth"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:616
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:618
 msgid "Keep window on top"
 msgstr "Keep window on top"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:618
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:620
 msgid "Maximum number of threads to run filters in"
 msgstr "Maximum number of threads to run filters in"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:620
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:622
 msgid "Render method; if unsupported, simple method will be used"
 msgstr "Render method; if unsupported, simple method will be used"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:621
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:623
 msgid "Default scale factor"
 msgstr "Default scale factor"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:622
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:624
 msgid "Retain aspect ratio when resizing"
 msgstr "Retain aspect ratio when resizing"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:623
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:625
 msgid "SDL renderer"
 msgstr "SDL renderer"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:624
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:626
 msgid "Color correction profile"
 msgstr "Color correction profile"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:626
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:628
 msgid "Auto-select color correction profile (sRGB for SDR, Rec2020 for HDR)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:627
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:629
 msgid "Output HDR on supported displays and renderers"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:629
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:631
 msgid "HDR diffuse (paper) white luminance, in nits"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:631
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:633
 msgid "HDR peak/highlight luminance, in nits"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:633
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:635
 msgid "Input level percentage above which HDR highlights ramp to peak"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:635
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:637
 msgid ""
 "HDR shadow contrast as a percentage gamma (100 = neutral; higher deepens "
 "blacks)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:638
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:640
 msgid "Use a 10-bit deep color SDR visual for OpenGL (X11; reduces banding)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:641
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:643
 msgid "BIOS file to use for Game Boy, if enabled"
 msgstr "BIOS file to use for Game Boy, if enabled"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:642
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:644
 msgid "Enable DX Colorization Hacks"
 msgstr "Enable DX Colorization Hacks"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:643
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:671
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:645
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:673
 msgid "Apply LCD filter, if enabled"
 msgstr "Apply LCD filter, if enabled"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:645
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:647
 msgid "LCD panel the GBC color correction emulates (0 = GBC, 1 = NSO)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:647
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:649
 msgid "BIOS file to use for Game Boy Color, if enabled"
 msgstr "BIOS file to use for Game Boy Color, if enabled"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:649
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:651
 msgid ""
 "The default palette, as 8 comma-separated 4-digit hex integers (rgb555)."
 msgstr "The default palette, as 8 comma-separated 4-digit hex integers (rgb555)."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:652
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:654
 msgid ""
 "The first user palette, as 8 comma-separated 4-digit hex integers (rgb555)."
 msgstr "The first user palette, as 8 comma-separated 4-digit hex integers (rgb555)."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:655
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:657
 msgid ""
 "The second user palette, as 8 comma-separated 4-digit hex integers (rgb555)."
 msgstr "The second user palette, as 8 comma-separated 4-digit hex integers (rgb555)."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:658
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:660
 msgid "Automatically gather a full page before printing"
 msgstr "Automatically gather a full page before printing"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:660
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:662
 msgid "Automatically save printouts as screen captures with -print suffix"
 msgstr "Automatically save printouts as screen captures with -print suffix"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:662
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:699
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:664
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:704
 msgid "Directory to look for ROM files"
 msgstr "Directory to look for ROM files"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:663
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:665
 msgid "Directory to look for Game Boy Color ROM files"
 msgstr "Directory to look for Game Boy Color ROM files"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:664
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:666
 msgid "Color lightness factor"
 msgstr "Color lightness factor"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:667
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:669
 msgid "BIOS file to use, if enabled"
 msgstr "BIOS file to use, if enabled"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:674
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:676
 msgid ""
 "LCD panel the GBA color correction emulates (0 = GBA, 1 = GBASP Backlit, 2 ="
 " Micro, 3 = DS, 4 = DS-Lite, 5 = NSO)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:680
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:682
 msgid "Enable link at boot"
 msgstr "Enable link at boot"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:683
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:685
 msgid ""
 "Network link server: run player 2's game here too, and send its picture and "
 "sound (button press mode)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:686
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:688
 msgid "Player 2's ROM in button press mode (empty: the game loaded here)"
 msgstr ""
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:690
+msgid ""
+"Network link server: link two players' GBA games in rollback mode, without "
+"waiting for the network"
+msgstr ""
+
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:695
 msgid "Enable faster network protocol by default"
 msgstr "Enable faster network protocol by default"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:692
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:697
 msgid "Default network link client host"
 msgstr "Default network link client host"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:693
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:698
 msgid "Default network link server IP to bind"
 msgstr "Default network link server IP to bind"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:694
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:699
 msgid "Default network link port (server and client)"
 msgstr "Default network link port (server and client)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:695
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:700
 msgid "Default network protocol"
 msgstr "Default network protocol"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:696
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:701
 msgid "Link cable type"
 msgstr "Link cable type"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:697
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:702
 msgid "Forward the link server port on the router with UPnP"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:700
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:705
 msgid "Color darkness factor"
 msgstr "Color darkness factor"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:703
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:708
 msgid "Automatically load last saved state"
 msgstr "Otomatis memuat terakhir savestate"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:705
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:710
 msgid ""
 "Directory to store game save files (relative paths are relative to the "
 "executable; blank is ROM dir)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:707
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:712
 msgid "Freeze recent load list"
 msgstr "Freeze recent load list"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:709
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:714
 msgid ""
 "Directory to store A / V and game recordings (relative paths paths are "
 "relative to the executable; blank is ROM dir)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:712
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:717
 msgid "Number of seconds between rewind snapshots (0 to disable)"
 msgstr "Number of seconds between rewind snapshots (0 to disable)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:714
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:719
 msgid ""
 "Directory to store screenshots (relative paths are relative to the "
 "executable; blank is ROM dir)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:717
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:722
 msgid ""
 "Directory to store saved state files (relative paths are relative to the "
 "executable; blank is ROM dir)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:719
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:724
 msgid "Enable status bar"
 msgstr "Enable status bar"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:720
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:725
 msgid "INI file version (DO NOT MODIFY)"
 msgstr "INI file version (DO NOT MODIFY)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:724
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:729
 msgid ""
 "The parameter Joypad/<n>/<button> contains a comma-separated list of key "
 "names which map to joypad #<n> button <button>. Button is one of Up, Down, "
@@ -2665,279 +2671,279 @@ msgid ""
 "MotionRight, AutoA, AutoB, Speed, Capture, GS"
 msgstr "The parameter Joypad/<n>/<button> contains a comma-separated list of key names which map to joypad #<n> button <button>. Button is one of Up, Down, Left, Right, A, B, L, R, Select, Start, MotionUp, MotionDown, MotionLeft, MotionRight, AutoA, AutoB, Speed, Capture, GS"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:729
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:734
 msgid "The autofire toggle period, in frames (1/60 s)"
 msgstr "The autofire toggle period, in frames (1/60 s)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:730
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:735
 msgid "The number of the stick to use in single-player mode"
 msgstr "The number of the stick to use in single-player mode"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:732
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:737
 msgid "Whether to enable SDL GameController mode"
 msgstr "Whether to enable SDL GameController mode"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:736
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:741
 msgid ""
 "The parameter Keyboard/<cmd> contains a comma-separated list of key names "
 "(e.g. Alt-Shift-F1).  When the named key is pressed, the command <cmd> is "
 "executed."
 msgstr "The parameter Keyboard/<cmd> contains a comma-separated list of key names (e.g. Alt-Shift-F1).  When the named key is pressed, the command <cmd> is executed."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:741
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:746
 msgid "Enable AGB debug print"
 msgstr "Enable AGB debug print"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:742
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:747
 msgid "Auto skip frames"
 msgstr "Auto skip frames"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:744
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:749
 msgid "Apply IPS / UPS / IPF patches if found"
 msgstr "Apply IPS / UPS / IPF patches if found"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:746
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:751
 msgid "Automatically save and load cheat list"
 msgstr "Automatically save and load cheat list"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:750
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:755
 msgid "Automatically enable border for Super Game Boy games"
 msgstr "Automatically enable border for Super Game Boy games"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:752
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:757
 msgid "Always enable border"
 msgstr "Always enable border"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:753
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:758
 msgid "Screen capture file format"
 msgstr "Screen capture file format"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:754
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:759
 msgid "Enable cheats"
 msgstr "Enable cheats"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:755
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:760
 msgid "Disable on-screen status messages"
 msgstr "Disable on-screen status messages"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:756
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:761
 msgid "Type of system to emulate"
 msgstr "Type of system to emulate"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:757
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:762
 msgid "Flash size 0 = 64 KB 1 = 128 KB"
 msgstr "Flash size 0 = 64 KB 1 = 128 KB"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:759
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:764
 msgid "Skip frames. Values are 0-9 or -1 to skip automatically based on time."
 msgstr "Skip frames. Values are 0-9 or -1 to skip automatically based on time."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:761
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:766
 msgid "The palette to use"
 msgstr "The palette to use"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:762
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:767
 msgid "Enable printer emulation"
 msgstr "Enable printer emulation"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:764
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:769
 msgid "Break into GDB after loading the game."
 msgstr "Break into GDB after loading the game."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:765
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:770
 msgid "Port to connect GDB to"
 msgstr "Port to connect GDB to"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:767
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:772
 msgid "Number of players in network"
 msgstr "Number of players in network"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:769
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:774
 msgid "Maximum scale factor (0 = no limit)"
 msgstr "Maximum scale factor (0 = no limit)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:771
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:776
 msgid "Pause game when main window loses focus"
 msgstr "Pause game when main window loses focus"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:773
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:778
 msgid "Enable RTC (vba-over.ini override is rtcEnabled"
 msgstr "Enable RTC (vba-over.ini override is rtcEnabled"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:774
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:779
 msgid "Native save (\"battery\") hardware type"
 msgstr "Native save (\"battery\") hardware type"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:775
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:780
 msgid "Show speed indicator"
 msgstr "Show speed indicator"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:776
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:781
 msgid "Skip BIOS initialization"
 msgstr "Skip BIOS initialization"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:778
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:783
 msgid "Do not overwrite cheat list when loading state"
 msgstr "Jangan timpa daftar cheat saat memuat savestate"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:780
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:785
 msgid "Do not overwrite native (battery) save when loading state"
 msgstr "Jangan timpa simpanan lokal (baterai) saat memuat savestate"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:782
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:787
 msgid "Throttle game speed, even when accelerated (0-450 %, 0 = no throttle)"
 msgstr "Throttle game speed, even when accelerated (0-450 %, 0 = no throttle)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:785
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:790
 msgid "Set throttle for speedup key (0-3000 %, 0 = no throttle)"
 msgstr "Set throttle for speedup key (0-3000 %, 0 = no throttle)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:787
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:792
 msgid "Number of frames to skip with speedup (instead of speedup throttle)"
 msgstr "Number of frames to skip with speedup (instead of speedup throttle)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:790
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:795
 msgid "Use frame skip for speedup throttle"
 msgstr "Use frame skip for speedup throttle"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:792
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:797
 msgid "Mute sound during speedup"
 msgstr "Mute sound during speedup"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:793
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:798
 msgid "Use the specified BIOS file for Game Boy"
 msgstr "Use the specified BIOS file for Game Boy"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:794
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:799
 msgid "Use the specified BIOS file"
 msgstr "Use the specified BIOS file"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:796
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:801
 msgid "Use the specified BIOS file for Game Boy Color"
 msgstr "Use the specified BIOS file for Game Boy Color"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:797
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:802
 msgid "Wait for vertical sync"
 msgstr "Wait for vertical sync"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:800
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:805
 msgid "Enter fullscreen mode at startup"
 msgstr "Enter fullscreen mode at startup"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:801
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:806
 msgid "Window maximized"
 msgstr "Window maximized"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:802
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:807
 msgid "Window height at startup"
 msgstr "Window height at startup"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:803
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:808
 msgid "Window width at startup"
 msgstr "Window width at startup"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:804
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:809
 msgid "Window axis X position at startup"
 msgstr "Window axis X position at startup"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:805
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:810
 msgid "Window axis Y position at startup"
 msgstr "Window axis Y position at startup"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:809
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:814
 msgid "Capture key events while on background"
 msgstr "Capture key events while on background"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:811
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:816
 msgid "Capture joy events while on background"
 msgstr "Capture joy events while on background"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:812
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:817
 msgid "Hide menu bar when mouse is inactive"
 msgstr "Hide menu bar when mouse is inactive"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:814
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:819
 msgid "Show the on-screen touch controller"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:816
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:821
 msgid "Suspend screensaver when game is running"
 msgstr "Suspend screensaver when game is running"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:819
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:824
 msgid "Sound API; if unsupported, default API will be used"
 msgstr "Sound API; if unsupported, default API will be used"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:820
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:825
 msgid "Device ID of chosen audio device for chosen driver"
 msgstr "Device ID of chosen audio device for chosen driver"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:821
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:826
 msgid "Number of sound buffers"
 msgstr "Number of sound buffers"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:822
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:827
 msgid "Bit mask of sound channels to enable"
 msgstr "Bit mask of sound channels to enable"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:823
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:828
 msgid "Game Boy Advance sound filtering (%)"
 msgstr "Game Boy Advance sound filtering (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:825
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:830
 msgid "Game Boy Advance sound interpolation"
 msgstr "Game Boy Advance sound interpolation"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:826
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:831
 msgid "Game Boy sound declicking"
 msgstr "Game Boy sound declicking"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:827
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:832
 msgid "Game Boy echo effect (%)"
 msgstr "Game Boy echo effect (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:828
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:833
 msgid "Enable Game Boy sound effects"
 msgstr "Enable Game Boy sound effects"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:829
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:834
 msgid "Game Boy stereo effect (%)"
 msgstr "Game Boy stereo effect (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:830
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:835
 msgid "Game Boy surround sound effect (%)"
 msgstr "Game Boy surround sound effect (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:831
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:836
 msgid "Sound sample rate (kHz)"
 msgstr "Sound sample rate (kHz)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:832
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:837
 msgid "Use DirectSound hardware acceleration"
 msgstr "Use DirectSound hardware acceleration"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:833
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:838
 msgid "Upmix stereo to surround"
 msgstr "Upmix stereo to surround"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:834
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:839
 msgid "Sound volume (%)"
 msgstr "Sound volume (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:835
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:840
 msgid "Language"
 msgstr "Language"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:836
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:841
 msgid "External translations"
 msgstr "External translations"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:911
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:931
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:952
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:973
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:993
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:1013
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:916
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:936
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:957
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:978
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:998
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:1018
 #, c-format
 msgid "Invalid value %s for option %s; valid values are %s"
 msgstr "Invalid value %s for option %s; valid values are %s"
@@ -3402,8 +3408,8 @@ msgstr ""
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2923
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3982
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5083
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8660
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8718
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8672
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8730
 msgid "Server disconnected."
 msgstr "Server disconnected."
 
@@ -3514,8 +3520,8 @@ msgstr "All players joined."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3985
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6810
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8613
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8851
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8625
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8863
 #, c-format
 msgid "Player %d disconnected."
 msgstr "Player %d disconnected."
@@ -3581,7 +3587,7 @@ msgstr "Lost link; reconnected"
 msgid "Unknown slave timed out; resetting comm"
 msgstr "Unknown slave timed out; resetting comm"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8980
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8992
 msgid "Server timed out."
 msgstr "Server timed out."
 
@@ -5423,60 +5429,72 @@ msgid ""
 msgstr ""
 
 #: xrc/NetLink.xrc:62
-msgid "Button press"
+msgid "Rollback"
 msgstr ""
 
 #: xrc/NetLink.xrc:63
+msgid ""
+"Each player runs the game on their own computer, without waiting for the "
+"other's: a wrong guess of what the other sent is corrected by going back and"
+" running those frames again. For two players and GBA games"
+msgstr ""
+
+#: xrc/NetLink.xrc:70
+msgid "Button press"
+msgstr ""
+
+#: xrc/NetLink.xrc:71
 msgid ""
 "This computer runs both players' games at full speed; the other player sends"
 " buttons and receives the picture and sound"
 msgstr ""
 
-#: xrc/NetLink.xrc:72
+#: xrc/NetLink.xrc:80
 msgid ""
-"If the game runs slowly, use Button press mode. The server chooses the mode."
+"If the game runs slowly, use Rollback, or Button press mode where it is not "
+"available. The server chooses the mode."
 msgstr ""
 
-#: xrc/NetLink.xrc:89
+#: xrc/NetLink.xrc:97
 msgid "Players:"
 msgstr "Pemain:"
 
-#: xrc/NetLink.xrc:106
+#: xrc/NetLink.xrc:114
 msgid "2"
 msgstr "2"
 
-#: xrc/NetLink.xrc:130
+#: xrc/NetLink.xrc:138
 msgid "Server:"
 msgstr "Server:"
 
-#: xrc/NetLink.xrc:147
+#: xrc/NetLink.xrc:155
 msgid "Port:"
 msgstr "Lubang:"
 
-#: xrc/NetLink.xrc:163
+#: xrc/NetLink.xrc:171
 msgid "Player 2 ROM:"
 msgstr ""
 
-#: xrc/NetLink.xrc:172
+#: xrc/NetLink.xrc:180
 msgid "Empty: the game loaded here"
 msgstr ""
 
-#: xrc/NetLink.xrc:181
+#: xrc/NetLink.xrc:189
 msgid "Forward the port on the router, TCP and UDP (UPnP)"
 msgstr ""
 
-#: xrc/NetLink.xrc:188
+#: xrc/NetLink.xrc:196
 msgid ""
-"The link uses the port for TCP and, in Link protocol mode, for UDP as well. "
-"To host over the internet both must be forwarded to this computer; without "
-"UDP the link works, but less smoothly over long distances."
+"The link uses the port for TCP and, except in Button press mode, for UDP as "
+"well. To host over the internet both must be forwarded to this computer; "
+"without UDP the link works, but less smoothly over long distances."
 msgstr ""
 
-#: xrc/NetLink.xrc:200
+#: xrc/NetLink.xrc:208
 msgid "Public IP:"
 msgstr ""
 
-#: xrc/NetLink.xrc:215
+#: xrc/NetLink.xrc:223
 msgid "Copy"
 msgstr ""
 
