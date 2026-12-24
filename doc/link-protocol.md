@@ -3,10 +3,11 @@
 This is the protocol two or more VisualBoyAdvance-M instances speak to
 link their games over TCP: the GBA link cable (multiplayer and
 General-Purpose modes), the Game Boy link cable and the GBA Wireless
-Adapter, in either of two modes: each game on its own player's machine
-with the link's transfers on the network, or every game on the server
-with the other players' buttons, pictures and sound on the network
-("Button press mode"). It describes what `src/core/gba/gbaLink.cpp`,
+Adapter, in either of two protocols, of which the server chooses one
+for the session: the link protocol, each game on its own player's
+machine with the link's transfers on the network, or button press mode,
+every game on the server with the other player's buttons, pictures and
+sound on the network. It describes what `src/core/gba/gbaLink.cpp`,
 `src/core/gba/internal/gbaLinkStream.cpp`,
 and `src/core/gba/linkButtons.cpp` do, closely enough to write a peer
 that links with them. The version
@@ -46,6 +47,47 @@ What the server links is its port, named in the banner:
 
 Both ends must link the same port. Each port has its own framing in the
 session stream (below).
+
+### The two protocols, and who chooses
+
+A session speaks one of two protocols, and the server chooses which. Its
+banner, the first thing a client reads, names the mode, and the client
+links the way it says: a client has no setting for it, and one that
+does not know the mode it reads refuses the server (see "Checking the
+banner"). A session keeps its mode until it ends; to change it the
+server stops and starts the link again.
+
+| Protocol     | Banner mode | Where the games run                 | What crosses the network                                            | Sections                                                        |
+|--------------|-------------|-------------------------------------|---------------------------------------------------------------------|-----------------------------------------------------------------|
+| Link         | "link"      | each on its own player's machine    | the link's transfers                                                | "GBA link cable" to "Wireless Adapter"                          |
+| Button press | "buttons"   | all on the server                   | player 2's buttons one way, its picture, sound and battery save back | "Button press mode"                                             |
+
+Both begin with the same handshake and count the bytes of the same
+session stream, so a dropped connection is resumed the same way in
+either ("Reconnect and resume"). They differ in what the stream carries
+after the ready packet, and in two limits: the link protocol takes two
+to four players on any of the link types, and sends its bytes as
+datagrams as well ("Datagrams"); button press mode takes two players
+and uses the connection alone.
+
+The link protocol makes every transfer of the games a round trip, so a
+game that makes many slows down with the distance; button press mode
+runs at full speed whatever the network does, and player 2's buttons
+take effect a round trip late instead. Hence the dialogs' advice: "If
+the game runs slowly, use Button press mode. The server chooses the
+mode."
+
+In the wx and Qt ports the choice is the Start Network Link dialog's
+"Mode", "Link protocol" or "Button press", which is only there with
+"Server" picked; it is saved as `GBA/LinkButtons` (0 or 1), with player
+2's ROM in `GBA/LinkButtonsROM`. In the core it is
+`SetLinkButtonsHost()`, called before the server starts listening
+(`src/core/gba/linkButtons.h`).
+
+A third banner mode, "rollback", is a variant of the link protocol that
+a server may offer two players on the GBA cable (`SetLinkRollback()`);
+the frontends do not offer it yet, and its messages are in
+`doc/link-rollback.md`.
 
 ### Transport
 
@@ -186,9 +228,9 @@ connection with a message, when:
 | Condition                                   | Message says                      |
 |---------------------------------------------|-----------------------------------|
 | the packet does not begin "VBA-M link"      | the server runs an older version  |
-| `version` is not 3                          | both versions, the server's build |
+| `version` is not 4                          | both versions, the server's build |
 | a field is missing                          | "Invalid link server response."   |
-| `mode` is not "link" or "buttons"           | the mode, as unknown              |
+| `mode` is not "link", "buttons" or "rollback" | the mode, as unknown            |
 | `port` is not the port the client links     | both link types                   |
 | `players` is not 1 to 3                     | "Invalid link server response."   |
 | `player` is not 1 to `players`              | "Invalid link server response."   |
@@ -1063,4 +1105,6 @@ The versions so far:
   back is a new player.
 - Version 4: in button press mode the server sends a changed battery
   save as the delta message, which a version 3 client does not know;
-  the banner's mode may be "rollback".
+  the banner's mode may be "rollback". Later builds send the link
+  protocol's session bytes as datagrams too ("Datagrams"), which a peer
+  without them never sees: it neither binds nor sends on the UDP port.
