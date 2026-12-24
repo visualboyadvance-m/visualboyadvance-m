@@ -56,7 +56,8 @@ public:
     void Idle(GBA& gba, int ms, const std::function<void(int)>& run_frame);
 
     // Held up by the other side, which has said nothing for a while: true
-    // once each time.
+    // whenever it is time to say so (again: the frontends take a message
+    // down after 3 seconds, and the game goes on standing still).
     bool TakeHeldUp();
 
     // Tells the other side the session is over.
@@ -197,7 +198,8 @@ private:
     uint32_t QuietMs() const { return WallMs() - peer_wall_rx_; }
     // When a held up side last said where it is.
     uint32_t quiet_sent_ = 0;
-    bool held_up_ = false, held_up_told_ = false;
+    bool held_up_ = false;
+    uint32_t held_up_told_ = 0; // when it was said, 0: not yet
     bool Flush();
     bool End(const char* why);
     uint32_t WallMs() const { return (uint32_t)wall_.getElapsedTime().asMilliseconds() + 1; }

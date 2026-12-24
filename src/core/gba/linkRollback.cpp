@@ -35,6 +35,8 @@ constexpr uint32_t kQuietMs = 1000;
 // read never fills its connection however long it is stopped: a full one
 // counts as gone (LinkStream::GiveUpAfter()).
 constexpr uint32_t kQuietSendMs = 5000;
+// The player is told that often that the game waits for it.
+constexpr uint32_t kHeldUpTellMs = 2500;
 // And its system has this long to answer for it, or it is gone.
 constexpr int kGoneSeconds = 15;
 // Transfers further apart than this (a quarter of a frame) are in two
@@ -194,9 +196,9 @@ LinkRollback::LinkRollback(int player, LinkStream& stream)
 
 bool LinkRollback::TakeHeldUp()
 {
-    if (!held_up_ || held_up_told_)
+    if (!held_up_ || (held_up_told_ && WallMs() - held_up_told_ < kHeldUpTellMs))
         return false;
-    held_up_told_ = true;
+    held_up_told_ = WallMs();
     return true;
 }
 
@@ -1152,7 +1154,8 @@ bool LinkRollback::FrameBody(GBA& gba, int ticks, const std::function<void(int)>
     }
     if (waiting)
         stats_.wait_ms += waited.getElapsedTime().asMilliseconds();
-    held_up_ = held_up_told_ = false;
+    held_up_ = false;
+    held_up_told_ = 0;
 
     // Keep the clocks together: a side well behind the other, latency
     // allowed for, runs a frame more now and then, silently (as a frame

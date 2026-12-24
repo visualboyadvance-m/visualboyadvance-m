@@ -431,8 +431,8 @@ side's time, whatever is final: the master's history is final while the
 games make no transfers, and a master that ran on past a paused slave
 stood still at the next transfer until the slave had caught up. So a
 pause of one player holds the other after the window
-(`link.rollback.pause`), with "Waiting for the other player..." after a
-second. The one waiting then says where it is only every 5 seconds: a
+(`link.rollback.pause`), with "Waiting for the other player..." from the
+first second until it is back. The one waiting then says where it is only every 5 seconds: a
 paused program reads nothing, and must not find its connection full.
 
 A player who is gone without a word (a laptop shut, the network lost) is
