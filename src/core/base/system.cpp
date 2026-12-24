@@ -162,6 +162,11 @@ void Emulator::systemGbPrint(uint8_t* data, int len, int pages, int feed, int pa
     host_->GbPrint(data, len, pages, feed, pal, cont);
 }
 bool Emulator::emuReplaying() const { return emuTape && emuTape->replaying(); }
+void Emulator::emuChanged()
+{
+    if (emuTape)
+        emuTape->MarkChanged();
+}
 
 // A frame run again (the rollback link) shows nothing, and reads what it
 // read the first time; one run to catch up (emuSilent) shows nothing.

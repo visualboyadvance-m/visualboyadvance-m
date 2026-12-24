@@ -8505,8 +8505,20 @@ void RollbackFrame(GBA& gba, int ticks)
     g_linkGBA = &gba;
     if (rollback_->Frame(gba, ticks, [&gba](int t) { gba.GBAEmulateFrame(t); }))
         return;
+    // Over: the other player gone, the connection lost, or the two sides out
+    // of step. It does not resume; it starts over, as the cable's session
+    // does, and goes on trying until the link is closed.
+    CableTrace("rollback: over: %s", rollback_->why());
     systemScreenMessage(rollback_->why());
-    CloseLink();
+    rollback_.reset();
+    client_rollback = false;
+    // A transfer in progress went with it, and would never end.
+    if (gba.g_ioMem)
+        WRITE16LE(&gba.g_ioMem[COMM_SIOCNT], (uint16_t)(READ16LE(&gba.g_ioMem[COMM_SIOCNT]) & ~0x80));
+    if (linkDriver && LinkModeReconnects(linkDriver->mode))
+        BeginLinkReconnect();
+    else
+        CloseLink();
 }
 
 void RollbackIdle(int ms)

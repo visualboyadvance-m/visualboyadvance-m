@@ -16,6 +16,7 @@
 
 #include "core/gba/internal/gbaLinkStream.h"
 #include "core/gba/internal/linkRollback.h"
+#include "core/base/rollback.h"
 
 #include <gtest/gtest.h>
 
@@ -173,6 +174,31 @@ TEST_P(LinkRollbackTest, BothSidesEndWithTheSameHistory)
     EXPECT_GT(side[0].state().transfers, 500u);
     EXPECT_EQ(side[0].state().transfers, side[1].state().transfers);
     EXPECT_EQ(side[0].state().history, side[1].state().history);
+}
+
+// A state the player loads in the middle of a session stays loaded: going
+// back to before it and running on comes through it again.
+TEST(LinkRollbackHistoryTest, GoingBackKeepsWhatTheFrontendChanged)
+{
+    Side side;
+    side.Load(0, 1, 0);
+    RollbackHistory history(*side.gba, 16);
+    auto run = [&] { side.state().steps++; };
+    for (int frame = 0; frame < 10; frame++) {
+        if (frame == 6) {
+            side.state().steps = 1000;
+            side.gba->emuChanged();
+        }
+        ASSERT_TRUE(history.BeginFrame(frame));
+        run();
+    }
+    ASSERT_EQ(side.state().steps, 1004u);
+    // Another history up to the change makes no difference after it...
+    ASSERT_TRUE(history.Rollback(3, [&](int64_t frame) { side.state().steps += frame < 6 ? 100 : 1; }));
+    EXPECT_EQ(side.state().steps, 1004u);
+    // ...and one after it does.
+    ASSERT_TRUE(history.Rollback(7, [&](int64_t) { side.state().steps += 10; }));
+    EXPECT_EQ(side.state().steps, 1031u);
 }
 
 INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackTest, ::testing::Range(1u, 9u));

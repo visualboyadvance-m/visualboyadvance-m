@@ -59,6 +59,7 @@ bool RollbackHistory::BeginFrame(int64_t frame)
     KeepReads();
     Frame entry;
     entry.number = frame;
+    entry.changed = tape_.TakeChanged();
     if (frames_.size() >= window_) {
         entry.snapshot = std::move(frames_.front().snapshot);
         entry.extra = std::move(frames_.front().extra);
@@ -92,6 +93,11 @@ bool RollbackHistory::Rollback(int64_t frame, const std::function<void(int64_t)>
                 return false;
             if (load_)
                 load_(f.extra);
+        } else if (f.changed) {
+            if (!emu_.emuRestore(f.snapshot))
+                return false;
+            if (save_)
+                save_(f.extra);
         } else {
             // This frame's start as the corrected history has it.
             if (!emu_.emuSnapshot(f.snapshot))

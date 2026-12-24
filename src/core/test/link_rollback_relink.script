@@ -1,0 +1,5 @@
+# The rollback link over a path that breaks (link.rollback.reconnect): both
+# games run on, and the session starts over by itself.
+run 60
+relink 1800
+run 60

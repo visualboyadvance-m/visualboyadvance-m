@@ -1428,6 +1428,22 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
             PROPERTIES LABELS "link;crystal" TIMEOUT 300)
     endforeach()
 endif()
+# The rollback link's connection breaks 3 s in: it starts over by itself.
+if(TARGET emerald_link_runner)
+    set(_dump "${CMAKE_CURRENT_BINARY_DIR}/rollback-reconnect")
+    file(MAKE_DIRECTORY "${_dump}")
+    add_test(NAME link.rollback.reconnect
+             COMMAND emerald_link_runner --mode rollback --link cable
+                 --net "up=10,down=10,cut=3000"
+                 --rom "${CMAKE_CURRENT_SOURCE_DIR}/suite.gba"
+                 --savetype 2 --no-rtc --sav0 none --sav1 none
+                 --script0 "${CMAKE_CURRENT_SOURCE_DIR}/link_rollback_relink.script"
+                 --script1 "${CMAKE_CURRENT_SOURCE_DIR}/link_rollback_relink.script"
+                 --dump "${_dump}" --speed 1 --timeout 2000)
+    set_tests_properties(link.rollback.reconnect PROPERTIES
+        LABELS "link;rollback" TIMEOUT 120)
+endif()
+
 # The games run at full speed over 30 ms each way (link.fps.<game>.<mode>):
 # their sessions above at real time, over the rollback link and the wireless
 # adapter's network link, must average 57 frames a second of the console's

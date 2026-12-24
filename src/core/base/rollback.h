@@ -44,6 +44,16 @@ public:
     }
     void Stop() { replaying_ = false; }
 
+    // The frontend put the console into another state between two frames: a
+    // state loaded, a rewind, a reset. Going back past it has to come
+    // through it again (RollbackHistory::Rollback()).
+    void MarkChanged() { changed_ = true; }
+    bool TakeChanged() {
+        const bool changed = changed_;
+        changed_ = false;
+        return changed;
+    }
+
     bool replaying() const { return replaying_; }
     const std::vector<Read>& reads() const { return reads_; }
 
@@ -56,6 +66,7 @@ private:
     std::vector<Read> reads_;
     size_t next_ = 0;
     bool replaying_ = false;
+    bool changed_ = false;
 };
 
 // The last frames' snapshots and reads, and going back to one of them.
@@ -95,6 +106,9 @@ private:
         std::vector<uint8_t> snapshot;
         std::vector<uint8_t> extra;
         std::vector<FrameTape::Read> reads;
+        // It starts in its snapshot's state whatever the frames before it
+        // led to: the frontend put the console there.
+        bool changed = false;
     };
 
     // The reads of the frame that has just run, to its entry.

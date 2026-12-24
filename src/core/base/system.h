@@ -118,6 +118,9 @@ public:
     // a frame run again, which then shows, plays and signals nothing.
     FrameTape* emuTape = nullptr;
     bool emuReplaying() const;
+    // The frontend has put this console into another state between two
+    // frames (FrameTape::MarkChanged()).
+    void emuChanged();
     // A frame the rollback link runs to catch up with the other player:
     // it reads the host as any frame does, but shows, plays and tells the
     // host nothing, so it takes no time of the host's (its pacing, by the

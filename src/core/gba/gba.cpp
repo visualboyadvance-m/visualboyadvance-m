@@ -6304,7 +6304,11 @@ GBA::~GBA()
 }
 
 void GBA::emuMain(int ticks) { GBAEmulate(ticks); }
-void GBA::emuReset() { CPUReset(); }
+void GBA::emuReset()
+{
+    CPUReset();
+    emuChanged();
+}
 void GBA::emuCleanUp() { CPUCleanUp(); }
 #ifdef __LIBRETRO__
 bool GBA::emuReadState(const uint8_t* data) { return CPUReadState(data); }
@@ -6312,9 +6316,19 @@ unsigned GBA::emuWriteState(uint8_t* data) { return CPUWriteState(data); }
 #else
 bool GBA::emuReadBattery(const char* file) { return CPUReadBatteryFile(file); }
 bool GBA::emuWriteBattery(const char* file) { return CPUWriteBatteryFile(file); }
-bool GBA::emuReadState(const char* file) { return CPUReadState(file); }
+bool GBA::emuReadState(const char* file)
+{
+    const bool ok = CPUReadState(file);
+    emuChanged(); // also by one that failed halfway
+    return ok;
+}
 bool GBA::emuWriteState(const char* file) { return CPUWriteState(file); }
-bool GBA::emuReadMemState(char* data, int size) { return CPUReadMemState(data, size); }
+bool GBA::emuReadMemState(char* data, int size)
+{
+    const bool ok = CPUReadMemState(data, size);
+    emuChanged();
+    return ok;
+}
 bool GBA::emuWriteMemState(char* data, int available, long& reserved)
 {
     return CPUWriteMemState(data, available, reserved);

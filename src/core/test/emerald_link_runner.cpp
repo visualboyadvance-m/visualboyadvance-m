@@ -808,6 +808,10 @@ static void run_frames(long n) {
         if (ran >= 0 && GetLinkRollbackStats(&rb) && rb.frames > ran + 1)
             g_frames_ahead += rb.frames - ran - 1;
         ++g_frame;
+        // What the frontends do after every frame: while a session
+        // reconnects, the core's frame does not.
+        if (IsLinkReconnecting())
+            CheckLinkConnection();
         if (g_trace)
             trace_sio();
         check_watches();
@@ -2332,6 +2336,26 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             if (sscanf(p, "%*s %255s %d %d %ld", arg1, &g, &m, &maxf) < 3)
                 die("usage: mashmap BUTTON GROUP NUM [MAXFRAMES]");
             mashmap(arg1, g, m, maxf);
+        } else if (!strcmp(cmd, "relink")) {
+            // The path breaks (--net cut): the rollback link must notice,
+            // and be up again, a new session, within so many frames.
+            long most = 1800;
+            sscanf(p, "%*s %ld", &most);
+            long left = most;
+            while (LinkRollbackActive() && left-- > 0)
+                run_frames(1);
+            if (LinkRollbackActive())
+                die("relink: the link was not lost in %ld frames", most);
+            const long lost = g_frame;
+            while (!LinkRollbackActive() && left-- > 0) {
+                if (GetOpenLinkMode() == LINK_DISCONNECTED)
+                    die("relink: the link closed instead of reconnecting");
+                run_frames(1);
+            }
+            if (!LinkRollbackActive())
+                die("relink: not linked again in %ld frames", most);
+            fprintf(stderr, "[P%d f%06ld] relink: linked again after %ld frames\n", g_player, g_frame,
+                g_frame - lost);
         } else if (!strcmp(cmd, "expectpicture")) {
             // The screen shows something, not one colour all over: in
             // button press mode, the server's frames arrive and are drawn.
