@@ -374,3 +374,15 @@ final, and a transfer changed there is further back than the slave
 keeps frames ("The link fell out of step", once over the Mumbai link). A
 side that falls out of step says on stderr how far back it was asked to
 go and what for.
+
+The later reply is kept beside it all the same, as the slave's newest:
+the slave sends an answer only when it differs from the last it sent,
+so its newest answer is the one to the history it has. A master whose
+history went from one to another and back twice, quickly, got the
+slave's answer to the second while it was in the first again, holding
+that one's, and dropped it; the slave got both corrections at once,
+found its history as it had been and said nothing more; and the master,
+in the second history again, waited for good on an answer already
+given (about one FFTA trade in nine over the Mumbai link, both sides at
+the end of their windows). A transfer begun again in the history the
+newest answer is to takes it.

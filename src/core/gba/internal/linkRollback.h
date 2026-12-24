@@ -76,6 +76,10 @@ private:
         bool replied = false;  // the slave's answer
         uint16_t reply_word = 0;
         uint64_t reply_chain = 0;
+        // The slave's newest answer, whatever history it answers.
+        bool last_replied = false;
+        uint16_t last_word = 0;
+        uint64_t last_chain = 0;
         bool hinted = false;   // its answer in another history, at hint_start
         uint16_t hint_word = 0;
         int64_t hint_start = 0;

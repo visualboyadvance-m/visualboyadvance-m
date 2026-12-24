@@ -254,6 +254,18 @@ void LinkRollback::BeginTransfer(GBA& gba, uint16_t siocnt)
     t.key = key;
     t.started = true;
     t.used = false;
+    // The slave's newest answer is to this history: it does not send it
+    // again. Its answer is the one to the history it has, and it has this
+    // one: it was told of it before, answered, and what it was told since
+    // came to the same. Where the answer came while another, to the
+    // history this side then had, was held, it was not taken; the master
+    // then waited here for an answer the slave had already given, for
+    // good.
+    if (!(t.replied && t.reply_chain == key) && t.last_replied && t.last_chain == key) {
+        t.replied = true;
+        t.reply_word = t.last_word;
+        t.reply_chain = key;
+    }
     {
         // Its place in the burst: games send a packet a frame, a word a
         // transfer, and what the slave sends depends on the place.
@@ -719,6 +731,9 @@ bool LinkRollback::Handle(const uint8_t* msg)
         // again, behind where the slave had been told the history was
         // final.
         const bool known = t.started && t.replied && t.reply_chain == t.key;
+        t.last_replied = true;
+        t.last_word = word;
+        t.last_chain = chain;
         if (chain == t.key || !known) {
             t.replied = true;
             t.reply_word = word;
