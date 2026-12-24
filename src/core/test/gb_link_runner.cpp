@@ -1658,7 +1658,12 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
         } else if (!strcmp(cmd, "waitpeer")) {
             capture_meet('B');
             g_fps.ExcludeBegin();
-            b.sync();
+            // The rollback link holds the peer's game a window past this
+            // one's: parked here, it would never let it get to the barrier.
+            if (g_rollback)
+                b.sync_running([] { run_frames(1); });
+            else
+                b.sync();
             g_fps.ExcludeEnd();
             if (g_capture)
                 g_capture_anchor = g_frame;
