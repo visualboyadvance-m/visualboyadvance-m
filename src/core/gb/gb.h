@@ -908,7 +908,7 @@ public:
     int SOUND_CLOCK_TICKS = 280896;
     int soundTicks = 280896;
     Simple_Effects_Buffer * stereo_buffer = 0;
-    Gb_Apu * gb_apu;
+    Gb_Apu * gb_apu = nullptr;
     float soundVolume_ = -1;
     int prevSoundEnable = -1;
     bool declicking = false;

@@ -8,6 +8,7 @@
 #include <cstring>
 #include <vector>
 
+#include "core/apu/Effects_Buffer.h"
 #include "core/base/check.h"
 #include "core/base/file_util.h"
 #include "core/base/script_hooks.h"
@@ -6537,6 +6538,8 @@ GB::~GB()
 {
     if (gbRom != NULL)
         gbCleanUp();
+    delete stereo_buffer;
+    delete gb_apu;
     if (g_current_gb == this)
         g_current_gb = nullptr;
 }
