@@ -1,8 +1,7 @@
-# Rollback link (design; in progress)
+# Rollback link
 
-This is the design of a third way to run the network link, next to the
-"link protocol" mode and button press mode (`doc/link-protocol.md`). It
-is being built in stages (see "Stages"); nothing of it is in a release.
+A third way to run the network link, next to the "link protocol" mode and
+button press mode (`doc/link-protocol.md`).
 
 ## Why
 
@@ -29,7 +28,7 @@ that instant. Each side can therefore run ahead on a guess of what the
 other's registers hold, and fix the guess when the truth arrives:
 
 1. Both sides count the session's emulated time, in 16.78 MHz cycles
-   (the Game Boy's 4.19 MHz cycles x 4) from the start of the session,
+   (the Game Boy's x 4, or x 2 at double speed) from the start of the session,
    which begins at a frame boundary on both.
 2. Each side sends what its console does that the other can see, as
    events stamped with that time: for the GBA multiplayer cable, the
@@ -112,49 +111,135 @@ transfers back:
 | Emerald battle     | 92-93%              | 17%                       |
 | FFTA (trade)       | 75%                 | 97%                       |
 
-Emerald's link should then hold 60 fps over continental distances;
-FFTA's will need better guesses (its packets have structure: counters,
-checksums, repeated headers) or will run at the causal limit. The tests
-measure it.
+Emerald's link then holds 60 fps over continental distances; FFTA's
+packets need better guesses ("Guessing").
 
-## Stages
+## The three links
 
-1. Raw in-memory snapshots for both cores, and a rollback driver in the
-   core's frame (`GBA::emuMain()`, so every frontend gets it): a ring of
-   snapshots and recorded inputs, restore and replay with the output
-   muted. A test forces rollbacks into a game and checks that every
-   frame comes out as it did without them.
-2. The GBA multiplayer cable with two players: the session clock, the
-   events, prediction, rollback and corrections, over the network
-   link's connection as a mode of its own (the banner's mode
-   `rollback`, chosen by the server as button press mode is). Tests:
-   the Emerald sessions, unthrottled and at 40 ms one way
-   (`link.emerald.*.rollback*`).
-3. Better guesses: words by pattern (repeats, counters, periodic
-   packets), and a client guessing the master's transfers, which come at
-   regular times in most games.
-4. Three and four players (the server relays the clients' events), the
-   Game Boy's serial link, and the clock sync.
-5. The frontends' Start Network Link dialogs offer the mode.
+The rollback link runs all that the network link does:
 
-## Where it stands
+| Link             | Players | Code (`src/core/gba/`)       |
+|------------------|---------|------------------------------|
+| GBA cable        | 2 to 4  | `linkRollbackCable.cpp`      |
+| Game Boy cable   | 2       | `linkRollbackGB.cpp`         |
+| Wireless Adapter | 2 to 4  | `linkRollbackRfu.cpp`        |
 
-Stages 1 and 2 are done for the GBA multiplayer cable with two players
-(`src/core/gba/linkRollback.cpp`). Turned on with `SetLinkRollback()`
-on the server, which the wx and Qt ports' Start Network Link dialogs do
-in their "Rollback" mode (`GBA/LinkRollback`, off by default; stage 5).
-On the connection, after the
-ready packet, each message is a type byte and little-endian fields:
+`SetLinkRollback()` on the server turns it on, which the wx and Qt ports'
+Start Network Link dialogs do in their "Rollback" mode
+(`GBA/LinkRollback`, off by default). `linkRollback.cpp` has what the
+three share: the connections, the snapshots (`core/base/rollback.h`),
+going back, waiting for a side too far behind, and keeping the clocks
+together. Its two messages are the first two of the table:
+
+| Type | From   | Fields                                   | Meaning                               |
+|------|--------|------------------------------------------|---------------------------------------|
+| H    | all    | now, final time, wall ms, echo, held     | every frame: where it is              |
+| G    | all    |                                          | goodbye                               |
+
+With more than two players the clients are connected to the server only,
+which passes on what the others must hear.
+
+## Guessing
+
+`internal/linkGuess.h` guesses the other side's words for both cables,
+knowing nothing of the game. Two guessers run beside each other, and
+whichever was right more where the two differed, in that place of a
+packet, is taken; the simple one at first.
+
+A burst is the transfers less than a quarter of a frame apart, a game's
+packet, and the place is the transfer's number in it. The places differ:
+in Pokémon the first word is a checksum of both sides' words in the last
+packet, the same on both sides, which only "this side's own word"
+guesses, and the rest are each side's own. It matters more than its share
+of the words: a game that reads a checksum that does not fit what it has
+takes the link for broken and starts no more transfers, so nothing goes to
+the slave ahead of time and the session moves a frame a round trip.
+
+The simple guesser takes what came before after the same words, or else
+the best lately of four rules: the other's last word, this side's word in
+this transfer or in the one before, and the other's word in the same
+place of the burst before. The other one is a vote of some thirty ways to
+guess: this side's last words, the other's last words and those of the
+same place up to four bursts ago, counters going on, sums of the last
+packet, a pattern that has come before, and tables of what followed the
+same words; each weighs as much as it has been right in this place, with
+the newest words of the other side guesses themselves, as in play.
+
+The other side's answer to the same transfer in another history (a hint)
+is taken where hints have done better than the guess they contradicted: a
+true checksum with the last packet still guessed is the mismatch above.
+All of it learns from the transfers as they become final, not from every
+answer: an answer to a history with a wrong guess in it taught that
+history's words.
+
+`link_guess_tests` runs the guesser over the recorded sessions with the
+answers a few frames late and holds it near these (percent of the words
+guessed wrong; in brackets, by the simple guesser alone):
+
+| Session        | 3 frames late | 8 frames late |
+|----------------|---------------|---------------|
+| Emerald trade  | 1.4 (1.5)     | 1.7 (1.7)     |
+| Emerald battle | 4.7 (6.9)     | 5.4 (7.2)     |
+| Advance Wars   | 7.9 (11.1)    | 10.8 (23.3)   |
+| FFTA trade     | 23.3 (28.5)   | 23.7 (28.3)   |
+
+What is left is mostly the other side starting on something new, which
+nothing before it tells.
+
+## The Game Boy's cable and the Wireless Adapter
+
+These two have no master whose history is the session's, and share an
+engine (`linkRollbackLog.cpp`). Each side keeps a log of what its console
+did that the others can see, stamped with the session's time, and sends
+what it adds; a side that goes back and does differently sends the
+differences. All the logs together are the history, and every side works
+the same out of them.
+
+| Type | From   | Fields                                   | Meaning                               |
+|------|--------|------------------------------------------|---------------------------------------|
+| E    | all    | player, time, size, the entry            | an entry of its log                   |
+| D    | all    | player, time                             | there is no entry then any more       |
+| S    | all    | player, time, four counts                | every frame: its log is firm that far, and how many of each player's changes it has taken in |
+
+A log is firm up to its side's present, or to its oldest guess that has
+not been confirmed, as that may yet change what it did. It is final as
+far as it is firm and has taken in the others' changes.
+
+**Game Boy.** An entry is the serial port's state: armed on the external
+clock and with what byte, or a transfer it clocks and how long that takes.
+Both sides work out from the two logs what becomes of a transfer. One that
+meets a listener brings each the other's byte; the clocking side guesses
+the listener's where its log is not known that far.
+
+A game that waits at a link club listens for a moment, then clocks a
+transfer, over and over, and two games meet where one clocks as the other
+listens. Two Game Boys drift into that; two emulated ones run at one rate
+and might never. So a transfer that meets nobody, started where the other
+side was listening a short while before, goes on for up to two frames
+until it does; where both clock at once, player 1's goes on.
+
+**Wireless Adapter.** Every 3,000 cycles, as over the network link, a side
+adds an entry with what its adapter has for the others, if there is any:
+what they see of it (hosting, the room asked for, its clients, the room's
+name) and the data its game sent. An adapter takes a while to bring
+something to another, and the games make do with that. So an entry says
+when it is due, as long after it as the way to the others takes and two
+and a half frames (from 2 frames to 12), and nothing is guessed: a side
+goes back only for what came later than that.
+
+## The GBA's cable
+
+After the ready packet, each message on the connection is a type byte and
+little-endian fields:
 
 | Type | From   | Fields                                   | Meaning                               |
 |------|--------|------------------------------------------|---------------------------------------|
 | T    | master | index, start time, word, speed           | it started transfer `index`           |
 | X    | master | index                                    | transfers from `index` on are void    |
 | R    | slave  | index, its word, key, start time         | its word in transfer `index`          |
-| H    | both   | now, final time, wall ms, echo, held     | every frame: where it is              |
-| P    | both   | time, RCNT                               | its game wrote RCNT then (see below)  |
-| Q    | both   | time                                     | the P's for that time and later are void |
-| G    | both   |                                          | goodbye                               |
+| W    | master | index, three words                       | the slaves' words it completed it with |
+| P    | all    | player, time, RCNT                               | its game wrote RCNT then (see below)  |
+| Q    | all    | player, time                             | the P's for that time and later are void |
 
 The key is a hash of every transfer before `index` (start time, master's
 word) and of `index`'s start time, so a master takes a reply only for
@@ -177,34 +262,10 @@ later. Emerald, FFTA and Advance Wars run the same with a grid up to
 8,192 and fail to link from 16,384 (`link.advancewars.versus.rollback`
 and `link.ffta.trade.rollback` are there for it).
 
-The master completes a transfer with the reply when one is there, and
-with a guess otherwise:
-
-1. The slave's reply to this transfer in another history, at the same
-   start time (a hint), where hints have done better in this place than
-   the rules below.
-2. What the slave answered before after the same words: the master's two
-   words before, the slave's word before, the master's word in the
-   transfer and the transfer's place in its burst (up to 3 answers each,
-   the most frequent taken).
-3. Of four rules, the one that was right most often lately in this
-   place: the slave's last word, the master's word in this transfer,
-   the master's word in the one before, and the slave's word in the same
-   place of the burst before.
-
-A burst is the transfers less than a quarter of a frame apart, a game's
-packet, and the place is the transfer's number in it. The places differ:
-in Pokémon the first word is a checksum of both sides' words in the last
-packet, the same on both sides, which only "the master's word" guesses,
-and the rest are each side's own. It matters more than its share of the
-words: a game that reads a checksum that does not fit what it has takes
-the link for broken and starts no more transfers, so nothing goes to the
-slave ahead of time and the session moves a frame a round trip. That is
-also why a hint, the slave's true word, is only taken where it has done
-better than the rules: a true checksum with the last packet still
-guessed is the mismatch. The table and the scores learn from the
-transfers as they become final, not from every reply: a reply to a
-history with a wrong guess in it taught them that history's words.
+The master completes a transfer with the replies that are there, and with
+a guess for a slave whose reply is not. With two or three slaves it tells
+them the words it completed each transfer with (W), and they take the
+others' from there; a slave's own word is always its own.
 
 A wrong guess rolls the master back to the transfer's end. A side that
 goes back sends what each frame has for the other as it runs it again,

@@ -75,17 +75,17 @@ game that makes many slows down with the distance; button press mode
 runs at full speed whatever the network does, and player 2's buttons
 take effect a round trip late instead.
 
-A third mode, "rollback", is a variant of the link protocol for two
-players on the GBA cable: each game runs on without waiting for the
-other's transfers, on a guess, and goes back and runs its frames again
-where the guess was wrong. It keeps full speed over continental
-distances, with both players' buttons taken at once; its design and
+A third mode, "rollback2", is a variant of the link protocol for all
+three ports and as many players: each game runs on without waiting for
+the others' transfers, on a guess, and goes back and runs its frames
+again where the guess was wrong. It keeps full speed over continental
+distances, with every player's buttons taken at once; its design and
 messages are in `doc/link-rollback.md`. Hence the dialogs' advice: "If
-the game runs slowly, use Rollback, or Button press mode where it is not
-available. The server chooses the mode."
+the game runs slowly, use Rollback, or Button press mode if that is still
+slow. The server chooses the mode."
 
 In the wx and Qt ports the choice is the Start Network Link dialog's
-"Mode", "Link protocol", "Rollback" (for GBA games on the cable) or
+"Mode", "Link protocol", "Rollback" or
 "Button press", which is only there with "Server" picked. Rollback is
 saved as `GBA/LinkRollback` (0 or 1), and is `SetLinkRollback()` in the
 core. Button press mode is saved as `GBA/LinkButtons` (0 or 1), with player
@@ -212,13 +212,14 @@ The modes:
   and a client sends its buttons and gets the picture and sound back
   (see "Button press mode"). The client follows the server's mode: it
   has nothing to set.
-- "rollback" (`link_banner::kModeRollback`): as "link", but each game
-  runs on without waiting for the other's transfers, on a guess, and runs
-  its frames again when the truth arrives. A server offers it linking
-  two players on the GBA cable when told to (`SetLinkRollback()`), and
-  the connection then carries the rollback link's messages instead of
-  the cable's, after the ready packet; the design and the messages are
-  in `doc/link-rollback.md`.
+- "rollback2" (`link_banner::kModeRollback`): as "link", but each game
+  runs on without waiting for the others' transfers, on a guess, and runs
+  its frames again when the truth arrives. A server offers it when told
+  to (`SetLinkRollback()`), and the connection then carries the rollback
+  link's messages instead of the port's, after the ready packet; the
+  design and the messages are in `doc/link-rollback.md`. (The builds
+  that linked only two players on the GBA cable this way named the mode
+  "rollback". The messages differ, so neither links with the other.)
 
 The session id is a random 64-bit number (splitmix64 over the clock, an
 address and `std::random_device`), never 0. The server picks a new one
@@ -234,7 +235,7 @@ connection with a message, when:
 | the packet does not begin "VBA-M link"      | the server runs an older version  |
 | `version` is not 4                          | both versions, the server's build |
 | a field is missing                          | "Invalid link server response."   |
-| `mode` is not "link", "buttons" or "rollback" | the mode, as unknown            |
+| `mode` is not "link", "buttons" or "rollback2" | the mode, as unknown           |
 | `port` is not the port the client links     | both link types                   |
 | `players` is not 1 to 3                     | "Invalid link server response."   |
 | `player` is not 1 to `players`              | "Invalid link server response."   |

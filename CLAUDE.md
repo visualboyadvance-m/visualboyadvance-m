@@ -52,8 +52,11 @@ make -j$(nproc)
   and the client sends its battery save and buttons, shows the frames and
   gets the save back (`doc/link-protocol.md`); not on Retro68. In rollback
   mode (the dialogs' "Rollback", INI `GBA/LinkRollback`,
-  `core/gba/linkRollback.cpp`, `doc/link-rollback.md`; two players, GBA
-  cable) each game runs on guesses and goes back when one was wrong. The Windows
+  `doc/link-rollback.md`) each game runs on guesses
+  (`internal/linkGuess.h`) and goes back when one was wrong:
+  `core/gba/linkRollback.cpp`, and a class for each of the GBA cable
+  (`linkRollbackCable`), the Game Boy cable (`linkRollbackGB`) and the
+  Wireless Adapter (`linkRollbackRfu`). The Windows
   in-place updater deletes the `vbam-link-host.exe` older versions used
 - `ENABLE_UPNP`: UPnP for the network link on the vendored miniupnpc
   (`third_party/miniupnpc`; default: ON with `ENABLE_LINK`, OFF on Retro68;
