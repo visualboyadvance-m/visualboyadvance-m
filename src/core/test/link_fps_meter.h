@@ -1,7 +1,9 @@
 // The frame rate a linked game keeps (--min-fps): the game runners' frames
 // per second of wall time, over windows of a few seconds, from the first
 // second of the run to its end. A window short of the minimum fails the
-// run: over a link with some latency a game must still run at full speed.
+// run, as an average short of --min-avg-fps does: over a link with some
+// latency a game must still run at full speed. The average is the one to ask
+// near 60 of: a few guesses in a row gone wrong take a window lower.
 //
 // Time the runner spends outside the game's control is left out: a script's
 // pause, and a side waiting for its partner's script (waitpeer), which a
@@ -21,7 +23,9 @@ class LinkFpsMeter {
 
     void SetMinimum(double fps) { min_fps_ = fps; }
     double Minimum() const { return min_fps_; }
-    bool Enabled() const { return min_fps_ > 0; }
+    void SetMinimumAverage(double fps) { min_average_ = fps; }
+    double MinimumAverage() const { return min_average_; }
+    bool Enabled() const { return min_fps_ > 0 || min_average_ > 0; }
 
     // Before every emulated frame.
     void Frame() {
@@ -72,9 +76,9 @@ class LinkFpsMeter {
         const double average = total_frames_ / total_seconds_;
         fprintf(stderr,
             "[P%d] fps: lowest %.1f over %d windows of %.0f s, average %.1f "
-            "(minimum %.1f)\n",
-            player, worst_, windows_, kWindowSeconds, average, min_fps_);
-        return worst_ >= min_fps_;
+            "(minimum %.1f, average %.1f)\n",
+            player, worst_, windows_, kWindowSeconds, average, min_fps_, min_average_);
+        return worst_ >= min_fps_ && average >= min_average_;
     }
 
   private:
@@ -90,6 +94,7 @@ class LinkFpsMeter {
     }
 
     double min_fps_ = 0;
+    double min_average_ = 0;
     long frames_seen_ = 0;
     double window_start_ = 0;
     long window_frames_ = 0;

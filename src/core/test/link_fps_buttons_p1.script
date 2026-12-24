@@ -1,0 +1,13 @@
+# Button press mode's frame rate (link.fps.*.buttons), player 1's side: the
+# client in real time, as the frontends run it. Nearly every frame shown has
+# to be another one the server sent: 57 of 60. No command here reads the
+# game's memory, which takes the link's round trip.
+run 600
+press START 5
+run 300
+press A 5
+run 600
+press A 5
+run 290
+expectpicture
+playout 1710

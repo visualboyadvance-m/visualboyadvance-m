@@ -1,0 +1,9 @@
+# Button press mode's frame rate (link.fps.*.buttons), player 0's side: the
+# game from its save, both players in it, played on the server.
+run 600
+press START 5
+run 300
+press A 5
+run 600
+press A 5
+run 600

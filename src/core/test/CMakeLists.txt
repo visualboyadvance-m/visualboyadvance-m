@@ -1025,9 +1025,9 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID
     set_tests_properties(link.emerald.battle.rfu.socket.latency100
         PROPERTIES LABELS "link;emerald" TIMEOUT 900)
     # The cable sessions over the rollback link (doc/link-rollback.md): as
-    # fast as they run, and at real time 40 ms each way, which reports its
-    # frame rates (--min-fps 1: the goal is 55, which the unguessable parts
-    # of a trade do not keep yet).
+    # fast as they run, and at real time 40 ms each way, which must average
+    # 55 frames a second; some seconds of a trade, which nothing can guess,
+    # are slower.
     foreach(_scenario trade battle)
         set(_dump "${CMAKE_CURRENT_BINARY_DIR}/emerald-${_scenario}-rollback")
         file(MAKE_DIRECTORY "${_dump}")
@@ -1050,7 +1050,7 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID
                      --script0 "${_emerald_scripts}/emerald_${_scenario}_p0.script"
                      --script1 "${_emerald_scripts}/emerald_${_scenario}_p1.script"
                      --dump "${_dump}" --latency-ms 40
-                     --speed 1 --min-fps 1 --timeout 2000)
+                     --speed 1 --min-avg-fps 55 --timeout 2000)
         # And going back 2 frames every 2 on top of the link's own going
         # back (VBAM_ROLLBACK_CHECK, linkRollback.cpp): the frames run again
         # must leave the game exactly where it was, through the save the
@@ -1428,6 +1428,73 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
             PROPERTIES LABELS "link;crystal" TIMEOUT 300)
     endforeach()
 endif()
+# The games run at full speed over 30 ms each way (link.fps.<game>.<mode>):
+# their sessions above at real time, over the rollback link and the wireless
+# adapter's network link, must average 57 frames a second of the console's
+# 59.7, for both players; and in button press mode, both players' games on
+# the server, the client must be shown as many different pictures a second.
+# Not Crystal over the Game Boy cable's network link, which waits a round
+# trip for a byte and has no rollback: button press mode is for it. They
+# need the ROMs, and a machine that is not busy with something else.
+function(vbam_link_fps_test name runner rom sav0 sav1 script0 script1)
+    set(_dump "${CMAKE_CURRENT_BINARY_DIR}/fps-${name}")
+    file(MAKE_DIRECTORY "${_dump}")
+    add_test(NAME link.fps.${name}
+             COMMAND ${runner} --rom "${rom}" --sav0 "${sav0}" --sav1 "${sav1}"
+                 --script0 "${script0}" --script1 "${script1}"
+                 --dump "${_dump}" --latency-ms 30 --speed 1
+                 --timeout 2000 ${ARGN})
+    set_tests_properties(link.fps.${name} PROPERTIES
+        LABELS "link;fps" TIMEOUT 900)
+endfunction()
+set(_fps_played --mode rollback --link cable --min-avg-fps 57)
+set(_fps_rfu --mode socket --link rfu --min-avg-fps 57)
+set(_fps_buttons --mode buttons --live)
+set(_fps_scripts "${CMAKE_CURRENT_SOURCE_DIR}/link_fps_buttons_p0.script"
+    "${CMAKE_CURRENT_SOURCE_DIR}/link_fps_buttons_p1.script")
+if(TEST link.emerald.trade.rollback)
+    foreach(_scenario trade battle)
+        vbam_link_fps_test(emerald.${_scenario}.rollback emerald_link_runner
+            "${TEST_EMERALD_ROM}" "${_emerald_sav0}" "${_emerald_sav1}"
+            "${_emerald_scripts}/emerald_${_scenario}_p0.script"
+            "${_emerald_scripts}/emerald_${_scenario}_p1.script" ${_fps_played})
+        vbam_link_fps_test(emerald.${_scenario}.rfu emerald_link_runner
+            "${TEST_EMERALD_ROM}" "${_emerald_sav0}" "${_emerald_sav1}"
+            "${_emerald_scripts}/emerald_rfu_${_scenario}_p0.script"
+            "${_emerald_scripts}/emerald_rfu_${_scenario}_p1.script" ${_fps_rfu})
+    endforeach()
+    vbam_link_fps_test(emerald.buttons emerald_link_runner
+        "${TEST_EMERALD_ROM}" "${_emerald_sav0}" "${_emerald_sav1}"
+        ${_fps_scripts} ${_fps_buttons} --link cable)
+endif()
+if(TEST link.advancewars.versus.rollback)
+    vbam_link_fps_test(advancewars.rollback emerald_link_runner
+        "${TEST_ADVANCE_WARS_ROM}" "${_advancewars_dir}/advancewars_p0.sav"
+        "${_advancewars_dir}/advancewars_p1.sav"
+        "${_advancewars_dir}/advancewars_versus_p0.script"
+        "${_advancewars_dir}/advancewars_versus_p1.script" ${_fps_played} --no-rtc)
+    vbam_link_fps_test(advancewars.buttons emerald_link_runner
+        "${TEST_ADVANCE_WARS_ROM}" "${_advancewars_dir}/advancewars_p0.sav"
+        "${_advancewars_dir}/advancewars_p1.sav"
+        ${_fps_scripts} ${_fps_buttons} --link cable --no-rtc)
+endif()
+if(TEST link.ffta.trade.rollback)
+    foreach(_scenario trade battle)
+        vbam_link_fps_test(ffta.${_scenario}.rollback emerald_link_runner
+            "${TEST_FFTA_ROM}" "${_ffta_dir}/ffta_p0.sav" "${_ffta_dir}/ffta_p1.sav"
+            "${_ffta_dir}/ffta_${_scenario}_p0.script"
+            "${_ffta_dir}/ffta_${_scenario}_p1.script" ${_fps_played} --no-rtc)
+    endforeach()
+    vbam_link_fps_test(ffta.buttons emerald_link_runner
+        "${TEST_FFTA_ROM}" "${_ffta_dir}/ffta_p0.sav" "${_ffta_dir}/ffta_p1.sav"
+        ${_fps_scripts} ${_fps_buttons} --link cable --no-rtc)
+endif()
+if(TEST link.crystal.trade.buttons)
+    vbam_link_fps_test(crystal.buttons gb_link_runner
+        "${TEST_CRYSTAL_ROM}" "${_crystal_sav0}" "${_crystal_sav1}"
+        ${_fps_scripts} ${_fps_buttons})
+endif()
+
 # Button press mode over the Game Boy link, with a Mooneye ROM, which ships
 # with the tests (see link.buttons.gba).
 if(TARGET gb_link_runner)

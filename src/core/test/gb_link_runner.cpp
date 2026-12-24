@@ -47,7 +47,10 @@
 // --flee-battles names the byte that is nonzero during a battle (01:d22d,
 // wBattleMode, in Crystal): a walk interrupted by a wild battle runs from
 // it (making fixtures). --min-fps fails the run when the game, over any
-// few seconds, ran fewer frames a second than that (link_fps_meter.h).
+// few seconds, ran fewer frames a second than that, and --min-avg-fps when
+// it did on average (link_fps_meter.h). --live runs button press mode's
+// client as the frontends do, in real time (no script commands that read
+// the game's memory).
 //
 // Addresses: "BB:AAAA" is WRAM bank BB at AAAA (D000-DFFF; banks 1-7 on a
 // Game Boy Color), as the pokecrystal symbol files write them. A plain
@@ -193,6 +196,9 @@ static const char* g_dump_dir = ".";
 // --mode buttons, player 1: the game runs on the server, in a thread of its own
 // (linkButtons.h); this process only steps it and reads its memory.
 static bool g_buttons_client = false;
+// --live: the button press client as the frontends run it, showing the
+// frames as they come, instead of stepping the game.
+static bool g_live = false;
 // --mode buttons, player 0: the server, with player 1's game in a thread.
 static bool g_buttons_server = false;
 
@@ -627,6 +633,14 @@ static void run_frames(long n) {
     for (long i = 0; i < n; ++i) {
         report_frames();
         keep_with_peer();
+        if (g_buttons_client && g_live) {
+            pace_frame();
+            LinkButtonsClientFrame(CurrentGB(), true);
+            if (!LinkButtonsClientActive())
+                die("the button press server is gone");
+            ++g_frame;
+            continue;
+        }
         if (g_buttons_client) {
             pace_frame();
             if (!LinkButtonsClientStep(CurrentGB(), g_joy_mask))
@@ -1463,6 +1477,19 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             if (!varied)
                 die("expectpicture: the screen is one colour");
             fprintf(stderr, "[P%d f%06ld] expectpicture ok\n", g_player, g_frame);
+        } else if (!strcmp(cmd, "playout")) {
+            // --live: what the client's playout did with the frames, and,
+            // with a number, that it showed at least that many.
+            LinkButtonsClientStats st;
+            if (!GetLinkButtonsClientStats(&st))
+                die("playout: not a live button press client");
+            fprintf(stderr,
+                "[P%d f%06ld] playout: shown %lld, shown again %lld, skipped %lld, keeps %d\n",
+                g_player, g_frame, (long long)st.shown, (long long)st.repeats,
+                (long long)st.skipped, st.kept);
+            long least = 0;
+            if (sscanf(p, "%*s %ld", &least) == 1 && st.shown < least)
+                die("playout: %lld frames shown, fewer than %ld", (long long)st.shown, least);
         } else if (!strcmp(cmd, "dump")) {
             if (sscanf(p, "%*s %255s", arg1) == 1) {
                 char out[512];
@@ -1630,7 +1657,8 @@ static void run_session(const Args& a, Barrier& b) {
     run_script_file(a, b, a.script[g_player], 0);
     g_frames_barrier = nullptr;
     if (!g_fps.Report(g_player))
-        die("the game fell short of %.0f frames a second", g_fps.Minimum());
+        die("the game fell short of %.0f frames a second, or of %.0f on average", g_fps.Minimum(),
+            g_fps.MinimumAverage());
     fprintf(stderr, "[P%d f%06ld] script finished\n", g_player, g_frame);
 
     char out[512];
@@ -1697,7 +1725,7 @@ static void link_bringup(const Args& a, Barrier& b) {
             SetLinkServerHost(RemoteServerHost());
             if (a.net.active())
                 IP_LINK_PORT = latency_proxy_port();
-            SetLinkButtonsClientLockstep(true);
+            SetLinkButtonsClientLockstep(!g_live);
             ConnectionState st = InitLink(LINK_GAMEBOY_SOCKET);
             if (st != LINK_NEEDS_UPDATE)
                 die("client InitLink returned %d", (int)st);
@@ -1825,9 +1853,11 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--dump")) a.dump = next();
         else if (!strcmp(argv[i], "--speed")) g_speed = atof(next());
         else if (!strcmp(argv[i], "--min-fps")) g_fps.SetMinimum(atof(next()));
+        else if (!strcmp(argv[i], "--min-avg-fps")) g_fps.SetMinimumAverage(atof(next()));
         else if (!strcmp(argv[i], "--timeout")) a.timeout_ms = atoi(next());
         else if (!strcmp(argv[i], "--watchdog")) a.watchdog_s = (unsigned)atoi(next());
         else if (!strcmp(argv[i], "--trace")) g_trace = true;
+        else if (!strcmp(argv[i], "--live")) g_live = true;
         else if (!strcmp(argv[i], "--no-link")) a.no_link = true;
         else if (!strcmp(argv[i], "--pos-addr")) {
             if (!parse_addr(next(), &g_pos_addr, nullptr)) {

@@ -64,8 +64,8 @@
 // loopback proxy (link_latency_proxy.h): an Internet link, on one machine;
 // --net gives the proxy a whole profile (jitter, stalls, a rate limit, split
 // and merged reads, a path slower one way). --min-fps fails the run when the
-// game, over any few seconds, ran fewer frames a second than that
-// (link_fps_meter.h).
+// game, over any few seconds, ran fewer frames a second than that, and
+// --min-avg-fps when it did on average (link_fps_meter.h).
 //
 // --link rfu drives the wireless-adapter (RFU) transport instead of the
 // cable (the link.emerald.*.rfu.* tests); combine with VBAM_TRACE_RFU=1
@@ -2591,7 +2591,8 @@ static void run_session(const Args& a, Barrier& b) {
             (long long)rb.wait_ms, (long long)rb.catch_ups, (long long)rb.transfers,
             (long long)rb.wrong_guesses, (long long)rb.hints, rb.rtt_ms, rb.window);
     if (!g_fps.Report(g_player))
-        die("the game fell short of %.0f frames a second", g_fps.Minimum());
+        die("the game fell short of %.0f frames a second, or of %.0f on average", g_fps.Minimum(),
+            g_fps.MinimumAverage());
 
     // Final screen state for post-mortem.
     char out[512];
@@ -2858,6 +2859,7 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--live")) g_live = true;
         else if (!strcmp(argv[i], "--buffer")) g_buffer = atoi(next());
         else if (!strcmp(argv[i], "--min-fps")) g_fps.SetMinimum(atof(next()));
+        else if (!strcmp(argv[i], "--min-avg-fps")) g_fps.SetMinimumAverage(atof(next()));
         else if (!strcmp(argv[i], "--timeout")) a.timeout_ms = atoi(next());
         else if (!strcmp(argv[i], "--watchdog")) a.watchdog_s = (unsigned)atoi(next());
         else if (!strcmp(argv[i], "--trace")) g_trace = true;
