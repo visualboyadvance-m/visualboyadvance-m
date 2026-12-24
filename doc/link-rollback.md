@@ -141,7 +141,9 @@ measure it.
 
 Stages 1 and 2 are done for the GBA multiplayer cable with two players
 (`src/core/gba/linkRollback.cpp`). Turned on with `SetLinkRollback()`
-on the server; no frontend offers it yet. On the connection, after the
+on the server, which the wx and Qt ports' Start Network Link dialogs do
+in their "Rollback" mode (`GBA/LinkRollback`, off by default; stage 5).
+On the connection, after the
 ready packet, each message is a type byte and little-endian fields:
 
 | Type | From   | Fields                                   | Meaning                               |
@@ -396,3 +398,15 @@ or whose word it had guessed wrong, was gone back to and not run again,
 the two histories differed for good, and both sides waited for each
 other without end. That was the FFTA battle that now and then never
 finished (`link_rollback_tests` has two consoles do little else).
+
+A session that ends (the other player leaves, the connection breaks, the
+two sides fall out of step) is not resumed: it starts over as the
+cable's does (`doc/link-protocol.md`), the server taking its player back
+and the client connecting again until the link is closed. The games run
+unlinked meanwhile.
+
+A state the player loads between two frames, a rewind and a reset are
+part of this side's history: a frame that starts with one starts in that
+state when it is run again as well, whatever the frames before it now
+lead to (`FrameTape::MarkChanged()`). Otherwise the next correction from
+the other side would undo it.

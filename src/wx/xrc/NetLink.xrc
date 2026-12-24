@@ -58,6 +58,14 @@
           <object class="sizeritem">
             <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
             <border>5</border>
+            <object class="wxRadioButton" name="LinkModeRollback">
+              <label>Rollback</label>
+              <tooltip>Each player runs the game on their own computer, without waiting for the other's: a wrong guess of what the other sent is corrected by going back and running those frames again. For two players and GBA games</tooltip>
+            </object>
+          </object>
+          <object class="sizeritem">
+            <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
+            <border>5</border>
             <object class="wxRadioButton" name="LinkModeButtons">
               <label>Button press</label>
               <tooltip>This computer runs both players' games at full speed; the other player sends buttons and receives the picture and sound</tooltip>
@@ -69,7 +77,7 @@
         <flag>wxLEFT|wxRIGHT|wxBOTTOM|wxEXPAND</flag>
         <border>5</border>
         <object class="wxStaticText" name="LinkModeNote">
-          <label>If the game runs slowly, use Button press mode. The server chooses the mode.</label>
+          <label>If the game runs slowly, use Rollback, or Button press mode where it is not available. The server chooses the mode.</label>
           <wrap>300</wrap>
         </object>
       </object>
@@ -185,7 +193,7 @@
         <flag>wxLEFT|wxRIGHT|wxBOTTOM|wxEXPAND</flag>
         <border>5</border>
         <object class="wxStaticText" name="LinkPortNote">
-          <label>The link uses the port for TCP and, in Link protocol mode, for UDP as well. To host over the internet both must be forwarded to this computer; without UDP the link works, but less smoothly over long distances.</label>
+          <label>The link uses the port for TCP and, except in Button press mode, for UDP as well. To host over the internet both must be forwarded to this computer; without UDP the link works, but less smoothly over long distances.</label>
           <wrap>300</wrap>
         </object>
       </object>

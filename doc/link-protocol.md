@@ -73,21 +73,25 @@ and uses the connection alone.
 The link protocol makes every transfer of the games a round trip, so a
 game that makes many slows down with the distance; button press mode
 runs at full speed whatever the network does, and player 2's buttons
-take effect a round trip late instead. Hence the dialogs' advice: "If
-the game runs slowly, use Button press mode. The server chooses the
-mode."
+take effect a round trip late instead.
+
+A third mode, "rollback", is a variant of the link protocol for two
+players on the GBA cable: each game runs on without waiting for the
+other's transfers, on a guess, and goes back and runs its frames again
+where the guess was wrong. It keeps full speed over continental
+distances, with both players' buttons taken at once; its design and
+messages are in `doc/link-rollback.md`. Hence the dialogs' advice: "If
+the game runs slowly, use Rollback, or Button press mode where it is not
+available. The server chooses the mode."
 
 In the wx and Qt ports the choice is the Start Network Link dialog's
-"Mode", "Link protocol" or "Button press", which is only there with
-"Server" picked; it is saved as `GBA/LinkButtons` (0 or 1), with player
+"Mode", "Link protocol", "Rollback" (for GBA games on the cable) or
+"Button press", which is only there with "Server" picked. Rollback is
+saved as `GBA/LinkRollback` (0 or 1), and is `SetLinkRollback()` in the
+core. Button press mode is saved as `GBA/LinkButtons` (0 or 1), with player
 2's ROM in `GBA/LinkButtonsROM`. In the core it is
 `SetLinkButtonsHost()`, called before the server starts listening
 (`src/core/gba/linkButtons.h`).
-
-A third banner mode, "rollback", is a variant of the link protocol that
-a server may offer two players on the GBA cable (`SetLinkRollback()`);
-the frontends do not offer it yet, and its messages are in
-`doc/link-rollback.md`.
 
 ### Transport
 
@@ -214,8 +218,7 @@ The modes:
   two players on the GBA cable when told to (`SetLinkRollback()`), and
   the connection then carries the rollback link's messages instead of
   the cable's, after the ready packet; the design and the messages are
-  in `doc/link-rollback.md`. It is being built and not offered in the
-  frontends yet.
+  in `doc/link-rollback.md`.
 
 The session id is a random 64-bit number (splitmix64 over the clock, an
 address and `std::random_device`), never 0. The server picks a new one

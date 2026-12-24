@@ -153,7 +153,9 @@ public:
         XRCCTRL(*dlg, "Link4P", wxRadioButton)->Enable(!gb2p);
 
         const bool buttons = OPTION(kGBALinkButtons);
-        XRCCTRL(*dlg, "LinkModeProtocol", wxRadioButton)->SetValue(!buttons);
+        const bool rollback = !buttons && !gb2p && OPTION(kGBALinkRollback);
+        XRCCTRL(*dlg, "LinkModeProtocol", wxRadioButton)->SetValue(!buttons && !rollback);
+        XRCCTRL(*dlg, "LinkModeRollback", wxRadioButton)->SetValue(rollback);
         XRCCTRL(*dlg, "LinkModeButtons", wxRadioButton)->SetValue(buttons);
         XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->SetPath(OPTION(kGBALinkButtonsRom).Get());
         // After the validators and the Server radio's enablers have run.
@@ -171,24 +173,38 @@ public:
             && XRCCTRL(*dlg, "LinkModeButtons", wxRadioButton)->GetValue();
     }
 
+    // Rollback mode (doc/link-rollback.md) is the server's choice too, for
+    // two players on the GBA cable.
+    static bool RollbackPossible()
+    {
+        return wxGetApp().frame->GetConfiguredLinkMode() == LINK_CABLE_SOCKET;
+    }
+    bool RollbackModeSelected() const
+    {
+        return RollbackPossible() && XRCCTRL(*dlg, "Server", wxRadioButton)->GetValue()
+            && XRCCTRL(*dlg, "LinkModeRollback", wxRadioButton)->GetValue();
+    }
+
     void UpdateButtonsControls()
     {
         const bool srv = XRCCTRL(*dlg, "Server", wxRadioButton)->GetValue();
         const bool buttons = ButtonsModeSelected();
+        const bool two = buttons || RollbackModeSelected();
         const bool gb2p =
             wxGetApp().frame->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET;
 
         XRCCTRL(*dlg, "LinkModeLab", wxStaticText)->Enable(srv);
         XRCCTRL(*dlg, "LinkModeProtocol", wxRadioButton)->Enable(srv);
+        XRCCTRL(*dlg, "LinkModeRollback", wxRadioButton)->Enable(srv && RollbackPossible());
         XRCCTRL(*dlg, "LinkModeButtons", wxRadioButton)->Enable(srv);
         XRCCTRL(*dlg, "ButtonsRomLab", wxStaticText)->Enable(buttons);
         XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->Enable(buttons);
 
-        if (buttons) {
+        if (two) {
             XRCCTRL(*dlg, "Link2P", wxRadioButton)->SetValue(true);
         }
-        XRCCTRL(*dlg, "Link3P", wxRadioButton)->Enable(srv && !gb2p && !buttons);
-        XRCCTRL(*dlg, "Link4P", wxRadioButton)->Enable(srv && !gb2p && !buttons);
+        XRCCTRL(*dlg, "Link3P", wxRadioButton)->Enable(srv && !gb2p && !two);
+        XRCCTRL(*dlg, "Link4P", wxRadioButton)->Enable(srv && !gb2p && !two);
     }
 
     void OnModeRadio(wxCommandEvent& ev)
@@ -434,8 +450,12 @@ public:
 
         // Button press mode: the server and its player 2, two players.
         const bool buttons = ButtonsModeSelected();
+        const bool rollback = RollbackModeSelected();
         if (server) {
             OPTION(kGBALinkButtons) = buttons;
+            // Kept where this game cannot be linked that way.
+            if (RollbackPossible())
+                OPTION(kGBALinkRollback) = rollback;
             OPTION(kGBALinkButtonsRom) =
                 XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->GetPath();
         }
@@ -445,7 +465,10 @@ public:
                 return;
             n_players = 2;
         }
+        if (rollback)
+            n_players = 2;
         SetLinkButtonsHost(buttons ? &buttons_host : nullptr);
+        SetLinkRollback(rollback);
 
         gopts.link_num_players = n_players;
         update_opts(); // save fast flag and client host
@@ -2592,7 +2615,8 @@ wxDialog* MainFrame::LoadDialog(const wxString& name)
                 d->Connect(wxEVT_INIT_DIALOG,
                     wxInitDialogEventHandler(NetLink_t::OnInitDialog),
                     NULL, &net_link_handler);
-                for (const char* radio : {"Server", "Client", "LinkModeProtocol", "LinkModeButtons"})
+                for (const char* radio : {"Server", "Client", "LinkModeProtocol", "LinkModeRollback",
+                         "LinkModeButtons"})
                     d->Bind(wxEVT_RADIOBUTTON, &NetLink_t::OnModeRadio, &net_link_handler,
                         XRCID(radio));
                 net_link_handler.InitPublicIp();

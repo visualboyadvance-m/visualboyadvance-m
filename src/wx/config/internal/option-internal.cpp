@@ -285,6 +285,7 @@ std::array<Option, kNbOptions>& Option::All() {
         bool link_auto = false;
         bool link_buttons = false;
         wxString link_buttons_rom;
+        bool link_rollback = false;
         bool link_hacks = true;
         bool link_proto = false;
         bool link_upnp = true;
@@ -456,6 +457,7 @@ std::array<Option, kNbOptions>& Option::All() {
         Option(OptionID::kGBALinkAuto, &g_owned_opts.link_auto),
         Option(OptionID::kGBALinkButtons, &g_owned_opts.link_buttons),
         Option(OptionID::kGBALinkButtonsRom, &g_owned_opts.link_buttons_rom),
+        Option(OptionID::kGBALinkRollback, &g_owned_opts.link_rollback),
         Option(OptionID::kGBALinkFast, &g_owned_opts.link_hacks),
         Option(OptionID::kGBALinkHost, &gopts.link_host),
         Option(OptionID::kGBAServerIP, &gopts.server_ip),
@@ -684,6 +686,9 @@ const std::array<OptionData, kNbOptions + 1> kAllOptionsData = {
                  "picture and sound (button press mode)")},
     OptionData{"GBA/LinkButtonsROM", "",
                _("Player 2's ROM in button press mode (empty: the game loaded here)")},
+    OptionData{"GBA/LinkRollback", "",
+               _("Network link server: link two players' GBA games in rollback mode, "
+                 "without waiting for the network")},
     OptionData{
         "GBA/LinkFast",
         "SpeedOn",

@@ -50,7 +50,10 @@ make -j$(nproc)
   loaded on the server) in a thread with its own emulator and link, linked
   over IPC (`Emulator::emuRawPicture`/`emuSampleRate`, `EmulatorHostScope`),
   and the client sends its battery save and buttons, shows the frames and
-  gets the save back (`doc/link-protocol.md`); not on Retro68. The Windows
+  gets the save back (`doc/link-protocol.md`); not on Retro68. In rollback
+  mode (the dialogs' "Rollback", INI `GBA/LinkRollback`,
+  `core/gba/linkRollback.cpp`, `doc/link-rollback.md`; two players, GBA
+  cable) each game runs on guesses and goes back when one was wrong. The Windows
   in-place updater deletes the `vbam-link-host.exe` older versions used
 - `ENABLE_UPNP`: UPnP for the network link on the vendored miniupnpc
   (`third_party/miniupnpc`; default: ON with `ENABLE_LINK`, OFF on Retro68;

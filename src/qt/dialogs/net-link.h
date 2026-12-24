@@ -47,6 +47,9 @@ private:
     // What player 2 runs, from the dialog; false, after saying why, when it
     // cannot run.
     bool MakeButtonsHost(LinkButtonsHostConfig& host);
+    // Rollback mode, for two players on the GBA cable.
+    static bool RollbackPossible();
+    bool RollbackModeSelected() const;
     void PopulateLocalAddresses();
 
     // The public address, looked up on every show without blocking: the
@@ -64,6 +67,7 @@ private:
     QLineEdit* server_port_;
     QWidget* link_mode_box_;
     QRadioButton* mode_protocol_rb_;
+    QRadioButton* mode_rollback_rb_;
     QRadioButton* mode_buttons_rb_;
     QLabel* buttons_rom_label_;
     QLineEdit* buttons_rom_;

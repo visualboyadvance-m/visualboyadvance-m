@@ -91,20 +91,26 @@ NetLink::NetLink(QWidget* parent) : BaseDialog(parent, "NetLink") {
     mode_protocol_rb_ = new QRadioButton(tr("Link protocol"), link_mode_box_);
     mode_protocol_rb_->setToolTip(tr("Each player runs the game on their own computer; the "
                                      "link's transfers go over the network"));
+    mode_rollback_rb_ = new QRadioButton(tr("Rollback"), link_mode_box_);
+    mode_rollback_rb_->setToolTip(tr("Each player runs the game on their own computer, without "
+                                     "waiting for the other's: a wrong guess of what the other "
+                                     "sent is corrected by going back and running those frames "
+                                     "again. For two players and GBA games"));
     mode_buttons_rb_ = new QRadioButton(tr("Button press"), link_mode_box_);
     mode_buttons_rb_->setToolTip(tr("This computer runs both players' games at full speed; the "
                                     "other player sends buttons and receives the picture and "
                                     "sound"));
     link_mode->addWidget(mode_protocol_rb_);
+    link_mode->addWidget(mode_rollback_rb_);
     link_mode->addWidget(mode_buttons_rb_);
     link_mode->addStretch(1);
     form->addRow(tr("Mode:"), link_mode_box_);
-    auto* mode_note = new QLabel(tr("If the game runs slowly, use Button press mode. The server "
-                                    "chooses the mode."), this);
+    auto* mode_note = new QLabel(tr("If the game runs slowly, use Rollback, or Button press mode "
+                                    "where it is not available. The server chooses the mode."), this);
     mode_note->setWordWrap(true);
     form->addRow(mode_note);
-    connect(mode_buttons_rb_, &QRadioButton::toggled, this,
-            [this](bool) { UpdateButtonsControls(); });
+    for (QRadioButton* rb : {mode_rollback_rb_, mode_buttons_rb_})
+        connect(rb, &QRadioButton::toggled, this, [this](bool) { UpdateButtonsControls(); });
 
     auto* rom_row = new QWidget(this);
     auto* rom_layout = new QHBoxLayout(rom_row);
@@ -130,7 +136,7 @@ NetLink::NetLink(QWidget* parent) : BaseDialog(parent, "NetLink") {
     upnp_->setVisible(link_upnp::Compiled());
     layout->addWidget(upnp_);
     auto* port_note = new QLabel(
-        tr("The link uses the port for TCP and, in Link protocol mode, for UDP as well. To host "
+        tr("The link uses the port for TCP and, except in Button press mode, for UDP as well. To host "
            "over the internet both must be forwarded to this computer; without UDP the link "
            "works, but less smoothly over long distances."),
         this);
@@ -197,23 +203,34 @@ bool NetLink::ButtonsModeSelected() const {
     return server_rb_->isChecked() && mode_buttons_rb_->isChecked();
 }
 
+// static
+bool NetLink::RollbackPossible() {
+    return vbamApp().frame && vbamApp().frame->GetConfiguredLinkMode() == LINK_CABLE_SOCKET;
+}
+
+bool NetLink::RollbackModeSelected() const {
+    return RollbackPossible() && server_rb_->isChecked() && mode_rollback_rb_->isChecked();
+}
+
 void NetLink::UpdateButtonsControls() {
     const bool srv = server_rb_->isChecked();
     const bool buttons = ButtonsModeSelected();
+    const bool two = buttons || RollbackModeSelected();
     // Also called from the constructor, through the Server radio.
     const bool gb2p = vbamApp().frame
         && vbamApp().frame->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET;
 
     link_mode_box_->setEnabled(srv);
+    mode_rollback_rb_->setEnabled(RollbackPossible());
     for (QWidget* w : {static_cast<QWidget*>(buttons_rom_label_),
                        static_cast<QWidget*>(buttons_rom_),
                        static_cast<QWidget*>(buttons_rom_browse_)})
         w->setEnabled(buttons);
 
-    if (buttons)
+    if (two)
         players_rb_[0]->setChecked(true);
-    players_rb_[1]->setEnabled(!gb2p && !buttons);
-    players_rb_[2]->setEnabled(!gb2p && !buttons);
+    players_rb_[1]->setEnabled(!gb2p && !two);
+    players_rb_[2]->setEnabled(!gb2p && !two);
 }
 
 bool NetLink::MakeButtonsHost(LinkButtonsHostConfig& host) {
@@ -260,7 +277,9 @@ void NetLink::OnDialogShown() {
     upnp_->setChecked(OPTION(kGBALinkUPnP));
 
     const bool buttons = OPTION(kGBALinkButtons);
-    mode_protocol_rb_->setChecked(!buttons);
+    const bool rollback = !buttons && RollbackPossible() && OPTION(kGBALinkRollback);
+    mode_protocol_rb_->setChecked(!buttons && !rollback);
+    mode_rollback_rb_->setChecked(rollback);
     mode_buttons_rb_->setChecked(buttons);
     buttons_rom_->setText(OPTION(kGBALinkButtonsRom));
     OnModeChanged();
@@ -402,8 +421,12 @@ bool NetLink::OnAccept() {
 
     // Button press mode: the server and its player 2, two players.
     const bool buttons = ButtonsModeSelected();
+    const bool rollback = RollbackModeSelected();
     if (server_) {
         OPTION(kGBALinkButtons) = buttons;
+        // Kept where this game cannot be linked that way.
+        if (RollbackPossible())
+            OPTION(kGBALinkRollback) = rollback;
         OPTION(kGBALinkButtonsRom) = buttons_rom_->text().trimmed();
     }
     LinkButtonsHostConfig buttons_host;
@@ -412,7 +435,10 @@ bool NetLink::OnAccept() {
             return false;
         n_players_ = 2;
     }
+    if (rollback)
+        n_players_ = 2;
     SetLinkButtonsHost(buttons ? &buttons_host : nullptr);
+    SetLinkRollback(rollback);
 
     gopts.link_num_players = n_players_;
     update_opts(); // save fast flag and client host
