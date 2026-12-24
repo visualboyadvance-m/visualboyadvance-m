@@ -457,7 +457,11 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
             COMMAND ${_link_rfu_test} --mode ${_m})
         add_test(NAME link.rfu.${_m}.pause
             COMMAND ${_link_rfu_test} --mode ${_m} --pause-ms 1500)
-        set_tests_properties(link.rfu.${_m} link.rfu.${_m}.pause PROPERTIES
+        # A room the second player opens, then one the first does.
+        add_test(NAME link.rfu.${_m}.swap
+            COMMAND ${_link_rfu_test} --mode ${_m} --swap --rounds 60)
+        set_tests_properties(link.rfu.${_m} link.rfu.${_m}.pause
+            link.rfu.${_m}.swap PROPERTIES
             LABELS "link" TIMEOUT 180)
     endforeach()
     add_test(NAME link.rfu.socket.latency

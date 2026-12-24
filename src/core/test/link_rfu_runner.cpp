@@ -2,6 +2,7 @@
 //
 // Usage: link_rfu_runner --mode ipc|socket [--latency-ms <ms>]
 //                        [--net <profile>] [--pause-ms <ms>] [--rounds <n>]
+//                        [--swap]
 //
 // Each process plays the part of a game's RFU library, word by word over
 // SIODATA32/SIOCNT as a game clocks them (the sequences of Pokémon
@@ -23,6 +24,10 @@
 // link_socket_runner, and --net the conditions of a profile
 // (link_latency_proxy.h: jitter, stalls, a rate limit, split and merged
 // reads, a path slower one way).
+//
+// --swap plays a session in a room the second process opens, then closes it
+// and plays another in one this process opens: a room closed has to be gone
+// for the other player, and the next has to be found, whoever opens it.
 //
 // A --net profile that breaks the path (cut, blackhole, idle) cannot let
 // the session finish; then what is checked is that the break is survived:
@@ -49,6 +54,7 @@ static const char* g_mode = "ipc";
 static NetProfile g_net;
 static unsigned g_pause_ms = 0;
 static int g_rounds = 240;
+static bool g_swap = false;
 static char g_namespace[16];
 static LatencyProxy g_latency_proxy;
 
@@ -169,7 +175,12 @@ static std::vector<uint32_t> cmd(uint8_t c, const std::vector<uint32_t>& data = 
 // The adapter's login (the NINTENDO handshake ends with this word), its
 // reset and setup.
 static void login() {
-    xfer(0xB0BB8001, kCntInternal);
+    // Once: from then on the adapter takes commands (--swap logs in again
+    // for each session).
+    static bool logged_in = false;
+    if (!logged_in)
+        xfer(0xB0BB8001, kCntInternal);
+    logged_in = true;
     cmd(0x10);
     cmd(0x17, { 0x00000C3C });
 }
@@ -385,9 +396,37 @@ static void close_link() {
         now_seconds() - t0);
 }
 
+// --swap: between the two sessions, both adapters are reset, and whoever
+// was the guest sees that the room is gone.
+static void swap_rooms(Barrier& b, bool was_host) {
+    b.sync();
+    login();
+    b.sync();
+    if (!was_host) {
+        const double deadline = now_seconds() + 10.0;
+        while (!cmd(0x1d).empty()) {
+            CHECK(now_seconds() < deadline, "the closed room is still there");
+            end_frame(g_ticks - 1);
+        }
+        fprintf(stderr, "the closed room is gone\n");
+    }
+    b.sync();
+}
+
+// The sessions of one side: the parent's and the child's part, or with
+// --swap the other's part first.
+static void run_sessions(Barrier& b, bool child) {
+    const char* who = child ? "child" : "parent";
+    if (g_swap) {
+        run_session(child ? parent_session : child_session, b, who);
+        swap_rooms(b, child);
+    }
+    run_session(child ? child_session : parent_session, b, who);
+}
+
 static void child_main(Barrier& b) {
     bring_up(b, true);
-    run_session(child_session, b, "child");
+    run_sessions(b, true);
     b.sync(); // both done; the barrier keeps the link's clock going
     close_link();
 }
@@ -412,6 +451,8 @@ int main(int argc, char** argv) {
             g_pause_ms = (unsigned)atoi(argv[++i]);
         else if (strcmp(argv[i], "--rounds") == 0 && i + 1 < argc)
             g_rounds = atoi(argv[++i]);
+        else if (strcmp(argv[i], "--swap") == 0)
+            g_swap = true;
         else
             RemotePeer::Get().ParseArg(argc, argv, &i);
     }
@@ -444,7 +485,7 @@ int main(int argc, char** argv) {
             "only --mode socket crosses hosts");
         char what[256];
         snprintf(what, sizeof(what),
-            "link_rfu_runner pause=%u rounds=%d net=%s", g_pause_ms, g_rounds,
+            "link_rfu_runner pause=%u rounds=%d swap=%d net=%s", g_pause_ms, g_rounds, g_swap,
             g_net.active() ? g_net.Spec().c_str() : "none");
         remote.Open(what);
     }
@@ -460,12 +501,15 @@ int main(int argc, char** argv) {
     const char* rounds_env = getenv("VBAM_LINK_TEST_ROUNDS");
     if (rounds_env && *rounds_env)
         g_rounds = atoi(rounds_env);
+    const char* swap_env = getenv("VBAM_LINK_TEST_SWAP");
+    if (swap_env && *swap_env)
+        g_swap = atoi(swap_env) != 0;
     RunChildIfAsked(argc, argv, kChildren, sizeof(kChildren) / sizeof(kChildren[0]));
 
     if (strcmp(g_mode, "ipc") != 0 && strcmp(g_mode, "socket") != 0) {
         fprintf(stderr, "usage: %s --mode ipc|socket [--latency-ms <ms>] "
                         "[--net <profile>] [--pause-ms <ms>] [--rounds <n>] "
-                        "[--remote-listen ADDR[:PORT] | "
+                        "[--swap] [--remote-listen ADDR[:PORT] | "
                         "--remote-connect HOST[:PORT]]\n",
             argv[0]);
         return 2;
@@ -478,6 +522,7 @@ int main(int argc, char** argv) {
     set_env("VBAM_LINK_TEST_PAUSE_MS", buf);
     snprintf(buf, sizeof(buf), "%d", g_rounds);
     set_env("VBAM_LINK_TEST_ROUNDS", buf);
+    set_env("VBAM_LINK_TEST_SWAP", g_swap ? "1" : "0");
     set_env("VBAM_LINK_TEST_NET", g_net.active() ? g_net.Spec().c_str() : "");
     snprintf(g_namespace, sizeof(g_namespace), "r%x", (unsigned)test_pid());
     set_env("VBAM_LINK_NAMESPACE", g_namespace);
@@ -486,7 +531,7 @@ int main(int argc, char** argv) {
     Child child = StartChild(b, "rfu_child", child_main);
     bring_up(b, false);
     const double started = now_seconds();
-    run_session(parent_session, b, "parent");
+    run_sessions(b, false);
     if (g_net.active()) {
         const double secs = now_seconds() - started;
         fprintf(stderr, "net: %.1f s, %.1f kbit/s up, %.1f kbit/s down\n", secs,

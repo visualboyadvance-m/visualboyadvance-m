@@ -698,8 +698,9 @@ client).
 
 A record list is a `uint8` count `n`, then `n + 1` records: the `n`
 records queued, and the record at the queue's next free place, whatever
-it holds. A receiver appends all `n + 1` at the back of its queue and
-then moves the back on by `n`, so the last one is not taken.
+it holds. A receiver appends the first `n` at the back of its queue and
+leaves the last. A queue holds 255 records; with that many unread it
+takes no more until the game has received some.
 
 ### Client to server
 
@@ -719,8 +720,8 @@ up:
 | records      | record list | the data the client queued for player p    |
 
 The server takes the request id and, when present, the broadcast data
-as the client's. A client that says it hosts becomes the server's
-current host. The client index and host flags of every other player
+as the client's; without it the client has no room open, and the first
+word of its broadcast data, which says so, becomes 0. The client index and host flags of every other player
 replace the server's. Records for player 0 join the server's own
 queue; records for another client join the server's queue for that
 client, and go to it in the server's next packet.
@@ -732,7 +733,7 @@ For a client c, the server sends, for each player p of the session from
 
 | Field        | Type        | When                | Meaning                        |
 |--------------|-------------|---------------------|--------------------------------|
-| is host      | bool        | p is not c          | p is the server's current host |
+| is host      | bool        | p is not c          | p has a room open              |
 | request id   | uint16      | p is not c          | p's `rfu_reqid`                |
 | broadcast    | 7 × uint32  | p is not c, is host | p's broadcast data             |
 | client index | uint16      | p is c              | `rfu_clientidx[c]`             |
@@ -749,8 +750,13 @@ The client takes the link time as its own. The server sets its link
 time to 0 at the start of every exchange, before it sends, so the
 field is always 0.
 
-The server's current host is player 0 until a client says it hosts,
-and from then on the last client that said so.
+A player has a room open while the first word of its broadcast data is
+not 0, and any number of them may. The client takes the data of those
+that have, and closes the rooms of the others: a game that looks for
+rooms is shown all there are. (Builds before 2026-12-24 sent the data of
+one player, the last client that had ever hosted, or the server when
+none had, so that a room the server opened after that was never seen by
+a client, and a room that was closed stayed.)
 
 ## Button press mode
 

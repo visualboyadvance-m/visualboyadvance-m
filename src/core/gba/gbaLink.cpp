@@ -607,7 +607,6 @@ private:
     sf::SocketSelector fdset;
     [[maybe_unused]] int counter;
     [[maybe_unused]] int done;
-    uint8_t current_host;
     // How many more frames this server has sent each slave than it has had
     // back from it (Send, Recv).
     int lead[5] = {};
@@ -5017,6 +5016,25 @@ void RFUReadQueued(sf::Packet& packet, rfu_datarec& rec, int from)
         rec.gbaid = (uint8_t)from;
 }
 
+// A record list, a count and one record more than it says (the sender's next
+// free place, not data), onto the back of a player's queue. A queue holds
+// 255: with that many unread, by a game that has stopped receiving, what
+// comes is dropped, where the back going round to the front lost them all.
+void RFUTakeRecords(sf::Packet& packet, int queue, int from)
+{
+    uint8_t count = 0;
+    packet >> count;
+    for (int j = 0; j <= count && packet; j++) {
+        rfu_datarec rec = {};
+        RFUReadQueued(packet, rec, from);
+        uint8_t& back = rfu_data.rfu_listback[queue];
+        if (j == count || !packet || (uint8_t)(back + 1) == rfu_data.rfu_listfront[queue])
+            continue;
+        rfu_data.rfu_datalist[queue][back] = rec;
+        back++;
+    }
+}
+
 // The most frames the server runs ahead of a slave, about four frames of
 // the game's: the exchanges come every 3000 cycles.
 static constexpr int RFU_SOCKET_MAX_LEAD = 4 * 280896 / 3000;
@@ -8701,18 +8719,20 @@ void Link::CableClient::Send()
 // Server
 Link::RFUServer::RFUServer(void)
 {
-    // Nobody has declared themselves host yet; without this the "is host"
-    // flag serialized to every client was an indeterminate stack value.
-    current_host = 0;
 }
 
 sf::Packet& Link::RFUServer::Serialize(sf::Packet& packet, int slave)
 {
     for (int i = 0; i < L->MaxClients(); i++) {
         if (i != slave) {
-            packet << (i == current_host);
+            // Every player with a room open, the server's own included: a
+            // game looking for rooms is shown them all. (It was only the
+            // last client that ever hosted: from then on no client saw a
+            // room the server opened.)
+            const bool open = L->rfu_data.rfu_broadcastdata[i][0] != 0;
+            packet << open;
             packet << L->rfu_data.rfu_reqid[i];
-            if (i == current_host) {
+            if (open) {
                 for (int j = 0; j < 7; j++)
                     packet << L->rfu_data.rfu_broadcastdata[i][j];
             }
@@ -8749,22 +8769,17 @@ void Link::RFUServer::DeSerialize(sf::Packet& packet, int slave)
     packet >> slave_is_host;
     packet >> L->rfu_data.rfu_reqid[slave];
     if (slave_is_host) {
-        current_host = (uint8_t)slave;
         for (int j = 0; j < 7; j++)
             packet >> L->rfu_data.rfu_broadcastdata[slave][j];
+    } else {
+        L->rfu_data.rfu_broadcastdata[slave][0] = 0; // its room is closed
     }
 
     for (int i = 0; i < L->MaxClients(); i++) {
         if (i != slave) {
-            uint8_t num_data_sent = 0;
             packet >> L->rfu_data.rfu_clientidx[i];
             packet >> L->rfu_data.rfu_is_host[i];
-            packet >> num_data_sent;
-
-            for (int j = L->rfu_data.rfu_listback[i]; j <= (L->rfu_data.rfu_listback[i] + num_data_sent); j++)
-                L->RFUReadQueued(packet, L->rfu_data.rfu_datalist[i][j & 0xff], slave);
-
-            L->rfu_data.rfu_listback[i] = (L->rfu_data.rfu_listback[i] + num_data_sent) & 0xff;
+            L->RFUTakeRecords(packet, i, slave);
         }
     }
 }
@@ -8866,27 +8881,23 @@ sf::Packet& Link::RFUClient::Serialize(sf::Packet& packet)
 
 void Link::RFUClient::DeSerialize(sf::Packet& packet)
 {
-    bool is_current_host = false;
+    bool is_host = false;
     for (int i = 0; i < L->MaxClients(); i++) {
         if (i != L->linkid) {
-            packet >> is_current_host;
+            packet >> is_host;
             packet >> L->rfu_data.rfu_reqid[i];
-            if (is_current_host) {
+            if (is_host) {
                 for (int j = 0; j < 7; j++)
                     packet >> L->rfu_data.rfu_broadcastdata[i][j];
+            } else {
+                L->rfu_data.rfu_broadcastdata[i][0] = 0; // no room open
             }
         }
 
         if (i == L->linkid) {
-            uint8_t num_data_sent = 0;
             packet >> L->rfu_data.rfu_clientidx[i];
             packet >> L->rfu_data.rfu_is_host[i];
-            packet >> num_data_sent;
-
-            for (int j = L->rfu_data.rfu_listback[i]; j <= (L->rfu_data.rfu_listback[i] + num_data_sent); j++)
-                L->RFUReadQueued(packet, L->rfu_data.rfu_datalist[i][j & 0xff], 0);
-
-            L->rfu_data.rfu_listback[i] = (L->rfu_data.rfu_listback[i] + num_data_sent) & 0xff;
+            L->RFUTakeRecords(packet, i, 0);
         }
     }
 
