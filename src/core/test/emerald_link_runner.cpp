@@ -747,10 +747,25 @@ static bool buttons_reconnect(double seconds) {
     return false;
 }
 
+// Frames the rollback link ran of its own, to catch up with the other side
+// (two in one call), that the script has not counted yet.
+static int64_t g_frames_ahead = 0;
+
 static void run_frames(long n) {
     for (long i = 0; i < n; ++i) {
         report_frames();
         keep_with_peer();
+        // A frame the game has run already: the script's frame is the
+        // game's, or its button presses, timed by the frame, land where
+        // the game no longer is (FFTA's link menu took a press meant for
+        // the dialogue before it, and one player asked for a mission and
+        // the other for a trade).
+        if (g_frames_ahead > 0) {
+            --g_frames_ahead;
+            ++g_frame;
+            check_watches();
+            continue;
+        }
         if (g_buttons_client) {
             pace_frame();
             // A lost connection: the frame again, once back.
@@ -772,6 +787,8 @@ static void run_frames(long n) {
         CurrentGBA().emuMain(TICKS_PER_FRAME);
         while (ran >= 0 && GetLinkRollbackStats(&rb) && rb.frames == ran)
             CurrentGBA().emuMain(TICKS_PER_FRAME);
+        if (ran >= 0 && GetLinkRollbackStats(&rb) && rb.frames > ran + 1)
+            g_frames_ahead += rb.frames - ran - 1;
         ++g_frame;
         if (g_trace)
             trace_sio();
