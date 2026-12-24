@@ -747,8 +747,17 @@ public:
     }
 
     // The server's game has stopped between frames for the player to come
-    // back: player 2's can stop too.
-    void Held() { held_ = true; }
+    // back: player 2's can stop too. Only while it waits: the server's
+    // thread asks after it read the state, and the player may have come
+    // back in between; held_ left set then would stop player 2's game the
+    // moment the next connection is lost, with the server's still running
+    // and perhaps waiting on it.
+    void Held()
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (status_.state == PlayerStatus::kWaiting)
+            held_ = true;
+    }
 
 private:
     void Report(PlayerStatus::State state, const std::string& text)
@@ -756,6 +765,8 @@ private:
         std::lock_guard<std::mutex> lock(mutex_);
         status_.state = state;
         status_.text = text;
+        if (state != PlayerStatus::kWaiting)
+            held_ = false;
     }
 
     void Run();
@@ -1318,6 +1329,10 @@ std::string Player::Play()
     }
     listener.close();
     link_upnp::OnServerClosed();
+    // For a test that failed here: where the session was.
+    if (socket && lockstep)
+        fprintf(stderr, "Player 2: closing after frame %u, %d steps waiting, %u bytes unsent\n",
+            (unsigned)frame_number, steps, (unsigned)out.pending());
 
     // ---- The end: the save, if the game wrote it since it last went, and
     // why ----
@@ -1727,6 +1742,17 @@ bool LinkButtonsClientPeek(uint32_t address, uint16_t length, uint8_t* out)
         return false;
     memcpy(out, client.peek.data(), length);
     return true;
+}
+
+std::string LinkButtonsClientState()
+{
+    char text[200];
+    snprintf(text, sizeof(text),
+        "%s%s, %d steps sent ahead, %u frames waiting, %u of %u answers, %u peeks with a step, round trip %.0f ms",
+        client.active ? "active" : "not active", client.gone ? ", connection gone" : "", client.ahead,
+        (unsigned)client.queue.size(), (unsigned)client.answers.size(), (unsigned)client.answers_due,
+        (unsigned)client.pattern.size(), client.step_ms);
+    return text;
 }
 
 uint64_t LinkButtonsClientSession()

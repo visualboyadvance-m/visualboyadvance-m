@@ -81,6 +81,8 @@ bool GetLinkButtonsClientStats(LinkButtonsClientStats* stats);
 void SetLinkButtonsClientLockstep(bool lockstep);
 bool LinkButtonsClientStep(Emulator& emu, uint32_t keys);
 bool LinkButtonsClientPeek(uint32_t address, uint16_t length, uint8_t* out);
+// Where a lockstep client is, for a test's failure message.
+std::string LinkButtonsClientState();
 // The session the server gave (0: none), and the connection cut as a
 // network would, with nothing said: CheckLinkConnection() then reconnects.
 uint64_t LinkButtonsClientSession();

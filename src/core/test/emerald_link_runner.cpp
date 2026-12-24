@@ -783,9 +783,13 @@ static void run_frames(long n) {
         if (g_buttons_client) {
             pace_frame();
             // A lost connection: the frame again, once back.
-            while (!LinkButtonsClientStep(CurrentGBA(), g_joy_mask))
+            while (!LinkButtonsClientStep(CurrentGBA(), g_joy_mask)) {
+                // Not gone: a step that got no frame. Say where it stood.
+                fprintf(stderr, "[P%d f%06ld] a step failed: %s\n", g_player, g_frame,
+                    LinkButtonsClientState().c_str());
                 if (!buttons_reconnect(60.0))
                     die("the button press server is gone");
+            }
             ++g_frame;
             check_watches();
             continue;
