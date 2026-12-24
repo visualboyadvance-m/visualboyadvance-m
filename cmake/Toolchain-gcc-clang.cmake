@@ -5,6 +5,16 @@ add_compile_options(
     -fdiagnostics-color=always
 )
 
+# An emulator object is zeroed by its operator new (core/base/system.h),
+# before the constructor. What an object holds then is indeterminate to C++,
+# so GCC drops the clearing as a dead store: the object kept what the heap
+# had there, which for the first one is mostly zeros, and for a second one
+# (player 2's in button press mode) whatever was freed. Level 1 leaves the
+# stores before a constructor alone. Clang does not do this.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-flifetime-dse=1>)
+endif()
+
 # Treat warnings as errors in CI
 if(ENABLE_WERROR AND NOT ANDROID)
     add_compile_options(-Werror)

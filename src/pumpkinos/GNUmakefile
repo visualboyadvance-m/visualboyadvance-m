@@ -147,6 +147,8 @@ INCLUDES = -I. -I$(VBAM_SRC) \
 OPT ?= -O2
 CXXFLAGS = -std=gnu++17 -Wall -Wno-unknown-pragmas -Wno-multichar -fsigned-char $(PICFLAG) \
            $(OPT) $(COREDEFS) $(PUMPDEFS) $(OSDEFS) $(INCLUDES)
+# See cmake/Toolchain-gcc-clang.cmake: GCC only, clang has no levels.
+CXXFLAGS += $(shell $(CXX) -flifetime-dse=1 -x c++ -fsyntax-only - </dev/null >/dev/null 2>&1 && echo -flifetime-dse=1)
 
 GLUE_SRCS = vbam_pumpkin.cpp sound_pumpkin.cpp
 
