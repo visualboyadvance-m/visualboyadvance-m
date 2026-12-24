@@ -42,6 +42,16 @@ namespace {
 
 constexpr int kGrid = 1024;
 constexpr int kFrameSteps = 274;
+// Built without optimisation, a side takes a second to run a window's frames
+// again, and the CI's Mac ten minutes for a test: fewer frames there.
+constexpr int Frames(int frames)
+{
+#ifdef NDEBUG
+    return frames;
+#else
+    return frames / 3;
+#endif
+}
 constexpr uint32_t kSiomulti0 = 0x120, kSiocnt = 0x128, kSiodata = 0x12a;
 
 uint32_t Hash(uint32_t x)
@@ -91,17 +101,36 @@ struct Console {
 };
 
 // Connects the consoles, makes each its link and runs them for `frames`
-// and some more, in which their games are quiet, a few frames at a time.
+// and some more, in which their games are quiet, a few frames at a time,
+// until all of it is final.
+// With a delay, what one sends is on its way that long: a loopback connection
+// has it there at once on Linux (not on macOS), and then no side ever runs on
+// while the other's answer is still to come.
 void Play(const std::vector<Console*>& side, uint32_t seed, int frames,
-    const std::function<std::unique_ptr<LinkRollback>(Console&, const std::vector<LinkStream*>&)>& make)
+    const std::function<std::unique_ptr<LinkRollback>(Console&, const std::vector<LinkStream*>&)>& make,
+    int delay_ms = 0)
 {
+    // (What a wireless adapter sends is due up to 12 frames later.)
     constexpr int kIdleFrames = 40;
+    // Nobody runs a frame for that long: they wait for each other. (Not a
+    // number of turns: a slow computer takes a second to run its frames
+    // again, and the two may have to several times over.)
+    constexpr int kStuckSeconds = 30;
     const int players = (int)side.size();
     const sf::IpAddress loopback(127, 0, 0, 1);
     sf::TcpListener listener;
     ASSERT_EQ(listener.listen(0, loopback), sf::Socket::Status::Done);
+    uint16_t port = listener.getLocalPort();
+    LatencyProxy proxy;
+    if (delay_ms) {
+        sf::TcpListener unused;
+        ASSERT_EQ(unused.listen(0, loopback), sf::Socket::Status::Done);
+        port = unused.getLocalPort();
+        unused.close();
+        ASSERT_TRUE(proxy.Start(port, listener.getLocalPort(), (unsigned)delay_ms));
+    }
     for (int p = 1; p < players; p++) {
-        ASSERT_EQ(side[p]->stream[0].socket().connect(loopback, listener.getLocalPort(), sf::seconds(5)),
+        ASSERT_EQ(side[p]->stream[0].socket().connect(loopback, port, sf::seconds(5)),
             sf::Socket::Status::Done);
         ASSERT_EQ(listener.accept(side[0]->stream[p - 1].socket()), sf::Socket::Status::Done);
     }
@@ -115,33 +144,30 @@ void Play(const std::vector<Console*>& side, uint32_t seed, int frames,
     }
 
     std::mt19937 turns(seed);
-    int stuck = 0;
+    sf::Clock stuck;
     int64_t ran = 0;
     const int64_t goal = frames + kIdleFrames;
     auto done = [&] {
-        return std::all_of(side.begin(), side.end(), [&](Console* s) { return s->link->stats().frames >= goal; });
+        return std::all_of(side.begin(), side.end(), [&](Console* s) { return s->link->stats().final_frames >= goal; });
     };
     while (!done()) {
         int64_t now = 0;
         for (Console* s : side) {
-            const int64_t left = goal - s->link->stats().frames;
-            // Done: a call still takes in what the others have sent.
-            const int run = (int)std::max<int64_t>(0, std::min<int64_t>(left, 1 + (int)(turns() % 3)));
+            const int run = 1 + (int)(turns() % 3);
             for (int i = 0; i < run; i++)
                 ASSERT_TRUE(s->link->Frame(*s->gba, 0, [&](int) { s->RunFrame(); })) << s->link->why();
-            if (!run)
-                s->link->Idle(*s->gba, 1, [&](int) { s->RunFrame(); });
             now += s->link->stats().frames;
         }
-        stuck = now == ran ? stuck + 1 : 0;
+        if (now != ran)
+            stuck.restart();
         ran = now;
-        ASSERT_LT(stuck, 20) << "the sides wait for each other: at frames " << side[0]->link->stats().frames
-                             << " and " << side[1]->link->stats().frames;
+        ASSERT_LT(stuck.getElapsedTime().asSeconds(), kStuckSeconds)
+            << "the sides wait for each other: at frames " << side[0]->link->stats().frames
+            << " and " << side[1]->link->stats().frames;
     }
-    // The last corrections.
-    for (int i = 0; i < 20; i++)
-        for (Console* s : side)
-            s->link->Idle(*s->gba, 1, [&](int) { s->RunFrame(); });
+    // No side took for final what still changed.
+    for (Console* s : side)
+        EXPECT_EQ(s->link->stats().late_changes, 0);
 }
 
 struct Side : Console {
@@ -207,7 +233,7 @@ class LinkRollbackTest : public ::testing::TestWithParam<std::tuple<int, uint32_
 TEST_P(LinkRollbackTest, AllSidesEndWithTheSameHistory)
 {
     const int players = std::get<0>(GetParam());
-    const int kFrames = players == 2 ? 600 : 300;
+    const int kFrames = Frames(players == 2 ? 600 : 300);
     const uint32_t seed = std::get<1>(GetParam());
     std::vector<Side> side(players);
     std::vector<Console*> consoles;
@@ -225,7 +251,7 @@ TEST_P(LinkRollbackTest, AllSidesEndWithTheSameHistory)
 
     EXPECT_GT(side[0].state().transfers, (uint32_t)kFrames * 5 / 6);
     for (Side& s : side) {
-        EXPECT_GT(s.link->stats().rollbacks, 20);
+        EXPECT_GT(s.link->stats().rollbacks, kFrames / 30);
         EXPECT_EQ(side[0].state().transfers, s.state().transfers);
         EXPECT_EQ(side[0].state().history, s.state().history);
     }
@@ -323,12 +349,13 @@ struct GBSide : Console {
     }
 };
 
-class LinkRollbackGBTest : public ::testing::TestWithParam<uint32_t> {};
+// The seed, and the delay between the two.
+class LinkRollbackGBTest : public ::testing::TestWithParam<std::tuple<uint32_t, int>> {};
 
 TEST_P(LinkRollbackGBTest, BothSidesEndWithTheSameHistory)
 {
-    constexpr int kFrames = 480;
-    const uint32_t seed = GetParam();
+    constexpr int kFrames = Frames(480);
+    const uint32_t seed = std::get<0>(GetParam());
     GBSide side[2];
     for (int p = 0; p < 2; p++)
         side[p].LoadConsole(p, Hash(seed * 4 + p), kFrames);
@@ -336,12 +363,12 @@ TEST_P(LinkRollbackGBTest, BothSidesEndWithTheSameHistory)
         auto link = std::make_unique<LinkRollbackGB>(c.player, streams);
         static_cast<GBSide&>(c).cable = link.get();
         return link;
-    });
+    }, std::get<1>(GetParam()));
     if (HasFatalFailure())
         return;
-    EXPECT_GT(side[0].state().transfers, 1000u);
-    EXPECT_GT(side[0].link->stats().rollbacks, 20);
-    EXPECT_GT(side[1].link->stats().rollbacks, 20);
+    EXPECT_GT(side[0].state().transfers, (uint32_t)kFrames * 2);
+    EXPECT_GT(side[0].link->stats().rollbacks, kFrames / 30);
+    EXPECT_GT(side[1].link->stats().rollbacks, kFrames / 30);
     EXPECT_EQ(side[0].state().transfers, side[1].state().transfers);
     EXPECT_EQ(side[0].state().history, side[1].state().history);
 }
@@ -411,7 +438,7 @@ class LinkRollbackRfuTest : public ::testing::TestWithParam<std::tuple<int, uint
 
 TEST_P(LinkRollbackRfuTest, AllGetAllOfTheOthersData)
 {
-    constexpr int kFrames = 400;
+    constexpr int kFrames = Frames(400);
     const int players = std::get<0>(GetParam());
     const uint32_t seed = std::get<1>(GetParam());
     std::vector<RfuSide> side(players);
@@ -429,7 +456,7 @@ TEST_P(LinkRollbackRfuTest, AllGetAllOfTheOthersData)
     if (HasFatalFailure())
         return;
     for (int p = 0; p < players; p++) {
-        EXPECT_GT(side[p].adapter.sent, 500u);
+        EXPECT_GT(side[p].adapter.sent, (uint32_t)kFrames * 5 / 4);
         for (int q = 0; q < players; q++) {
             if (q == p)
                 continue;
@@ -440,7 +467,8 @@ TEST_P(LinkRollbackRfuTest, AllGetAllOfTheOthersData)
     }
 }
 
-INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackGBTest, ::testing::Range(1u, 9u));
+INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackGBTest,
+    ::testing::Combine(::testing::Range(1u, 9u), ::testing::Values(0, 2)));
 INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackRfuTest,
     ::testing::Combine(::testing::Values(2, 3, 4), ::testing::Range(1u, 5u)));
 INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackTest,

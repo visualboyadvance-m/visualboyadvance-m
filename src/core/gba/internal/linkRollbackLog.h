@@ -46,6 +46,9 @@ protected:
     // The entries of `player` before this time are known: it is firm that
     // far with all that is known here of the others.
     int64_t Known(int player) const;
+    // How far `player` last said its log is firm: with all it had taken in
+    // then, which may be without the last changes made here.
+    int64_t SaidFirm(int player) const { return firm_[player]; }
     // How far this side's log goes by no open guess.
     virtual int64_t Firm() const { return Now(); }
 

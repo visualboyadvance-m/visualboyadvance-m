@@ -395,6 +395,7 @@ void LinkRollback::Idle(Emulator& emu, int ms, const RunFrameFn& run_frame)
         if (back_to_ != kRollbackNever && !Rollback(run_frame))
             return;
         LearnFinal();
+        learned_to_ = std::max(learned_to_, Confirmed());
     }
 }
 
@@ -465,6 +466,7 @@ bool LinkRollback::FrameBody(Emulator& emu, int ticks, const RunFrameFn& run_fra
         return false;
 
     LearnFinal();
+    learned_to_ = std::max(learned_to_, Confirmed());
 
     // Too far past the final history, or past the other side: wait for it.
     // The master's history is final while the games make no transfers,

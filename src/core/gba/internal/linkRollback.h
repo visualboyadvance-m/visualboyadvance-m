@@ -160,6 +160,8 @@ protected:
 
     void GoBack(int64_t when, const char* why);
     bool replaying() const { return replaying_; }
+    // How far the history was final when it was last learned from.
+    int64_t LearnedTo() const { return learned_to_; }
     uint32_t WallMs() const { return (uint32_t)wall_clock_.getElapsedTime().asMilliseconds() + 1; }
     // The oldest frame kept starts then; kRollbackNever: none is.
     int64_t OldestTime() const;
@@ -205,6 +207,7 @@ private:
     sf::Clock wall_clock_;
     // When a held up side last said where it is.
     uint32_t quiet_sent_ = 0;
+    int64_t learned_to_ = 0;
     bool held_up_ = false;
     uint32_t held_up_told_ = 0; // when it was said, 0: not yet
     // When the last status line went (VBAM_ROLLBACK_TRACE=3).

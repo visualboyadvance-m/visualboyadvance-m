@@ -114,7 +114,7 @@ if(TARGET link_rollback_tests AND (NOT CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPIL
         COMMAND link_rollback_tests --gtest_filter=*/0)
     set_tests_properties(link.rollback.dirty_heap PROPERTIES
         ENVIRONMENT "GLIBC_TUNABLES=glibc.malloc.perturb=85"
-        LABELS "link" TIMEOUT 120)
+        LABELS "link" TIMEOUT 600)
 endif()
 
 # link_guess_tests: how the rollback link's guesses (linkGuess.h) do on the

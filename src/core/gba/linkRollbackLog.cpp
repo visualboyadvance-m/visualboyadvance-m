@@ -159,6 +159,8 @@ bool LinkRollbackLog::Handle(int peer, const uint8_t* msg, size_t size)
         }
         return true;
     }
+    if (when < LearnedTo())
+        stats_.late_changes++;
     Log& log = log_[player];
     auto it = log.find(when);
     const Entry before = it != log.end() ? it->second : Entry();

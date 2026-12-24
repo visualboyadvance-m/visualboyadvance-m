@@ -203,7 +203,9 @@ the same out of them.
 
 A log is firm up to its side's present, or to its oldest guess that has
 not been confirmed, as that may yet change what it did. It is final as
-far as it is firm and has taken in the others' changes.
+far as it is firm and has taken in the others' changes. A guess that was
+right counts as open again once the other's log no longer agrees with it:
+the other side cannot tell, and would take that time for final.
 
 **Game Boy.** An entry is the serial port's state: armed on the external
 clock and with what byte, or a transfer it clocks and how long that takes.

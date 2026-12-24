@@ -56,13 +56,14 @@ private:
     struct Used {
         uint8_t mine = 0, theirs = 0xff;
         bool met = false;
-        bool open = false;   // guessed, and not known to be right
+        bool open = false;   // not as the other side's log here has it
         int64_t natural = 0; // their end, had the other side listened
         int64_t end = 0;     // when the game got the byte
         LinkGuess::Step step;
         LinkGuess::Votes votes;
     };
     uint8_t Guess(int64_t start, Used& used, bool* met);
+    bool Right(const Used& used, const Outcome& o) const;
 
     struct State {
         int64_t now = 0;

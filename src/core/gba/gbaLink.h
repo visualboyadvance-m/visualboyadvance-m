@@ -140,6 +140,8 @@ struct LinkRollbackStats {
     int64_t catch_ups = 0;       // frames run more (silently) to keep up with the other side
     int64_t transfers = 0;       // transfers the master started
     int64_t wrong_guesses = 0;   // the slave's words the master guessed wrong
+    // Changes that came for a time taken for final here: never any.
+    int64_t late_changes = 0;
     int64_t hints = 0;           // guesses changed for the slave's word in another history
     double rtt_ms = 0;           // the round trip, as measured
     int window = 0;              // frames it may run past the final history

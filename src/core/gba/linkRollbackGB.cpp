@@ -266,13 +266,21 @@ void LinkRollbackGB::Changed(int player, int64_t when, const Entry* before, cons
     FindIncoming();
 }
 
+bool LinkRollbackGB::Right(const Used& used, const Outcome& o) const
+{
+    // It ends at the first bit's edge after.
+    const bool late = o.end > used.natural ? used.end < o.end || used.end >= o.end + kRollbackFrameTicks / 8
+                                           : used.end >= used.natural + kRollbackFrameTicks / 8;
+    return o.met == used.met && o.byte == used.theirs && !late;
+}
+
 void LinkRollbackGB::Received()
 {
     const int64_t known = Known(1 - player_);
     // The final ones are right, and the log they went by may be gone.
     for (auto it = used_.upper_bound(learned_); it != used_.end() && it->first <= known; ++it) {
         const int64_t start = it->first;
-        Used& used = it->second;
+        const Used& used = it->second;
         const Outcome o = Resolve(player_, start, used.natural, known);
         if (!o.known) {
             // Going on yet, as far as is known: it is not over for the game.
@@ -282,17 +290,23 @@ void LinkRollbackGB::Received()
             }
             continue;
         }
-        // It ends at the first bit's edge after.
-        const bool late = o.end > used.natural ? used.end < o.end || used.end >= o.end + kRollbackFrameTicks / 8
-                                               : used.end >= used.natural + kRollbackFrameTicks / 8;
-        if (o.met == used.met && o.byte == used.theirs && !late) {
-            used.open = false;
+        if (Right(used, o))
             continue;
-        }
         stats_.wrong_guesses++;
         RB_TRACE("P%d transfer at %lld got %02x, not %02x\n", player_, (long long)start, o.byte, used.theirs);
         GoBack(std::min(used.end, o.end), "a wrong guess");
         break;
+    }
+    // What the game used goes by the other side's log as it is here now, or
+    // it is open, also where it was right before: the log may have changed
+    // since, too recently to go back for (the other side is not known to
+    // have what this one did before). It has no way to tell that from what
+    // this side says it has taken in, and took such a time for final: the
+    // game went back there later, and the two histories differed for good.
+    const int64_t said = SaidFirm(1 - player_);
+    for (auto it = used_.upper_bound(learned_); it != used_.end(); ++it) {
+        const Outcome o = Resolve(player_, it->first, it->second.natural, said);
+        it->second.open = !o.known || !Right(it->second, o);
     }
 }
 
