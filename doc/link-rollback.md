@@ -282,6 +282,25 @@ why each wait, `4` each wrong guess):
   (40 and 23), the lowest 5 s at 1-6, and the set with Advance Wars and
   FFTA's trade takes 934 s.
 
+- With the fixes below as well (the pins, the frame before a corrected
+  transfer, the clocks), in real time on one host, each session in a
+  network namespace whose loopback netem delays, average frames a second
+  of the two players:
+
+  | Session             | 45 ms ± 4, 0.3% loss | 100 ms ± 8, 1% loss |
+  |---------------------|----------------------|---------------------|
+  | Emerald trade       | 58.9, 59.1           | 56.0, 55.8          |
+  | Emerald battle      | 59.3, 59.3           | 53.0, 52.5          |
+  | Advance Wars versus | 58.6, 60.0           | 59.0, 60.0          |
+  | FFTA trade          | 60.0, 60.0           | 58.3, 57.9          |
+
+  The battle at 100 ms is the one below the target of 55, with about 20 s
+  of waits in 2 minutes and its lowest 5 s at 15 to 30. The window and
+  the slave's trailing do not change that: 3 round trips instead of 4
+  gave the same average, 5 and 7 (with a history to match) 45 to 52, and
+  a slave level with the master, half way or trailing in full 51 to 54,
+  which is what one run differs from the next.
+
 What is left of the waits is the games' own exchanges, where one side's
 packet answers the other's (a block request, the block's header, the
 block): nothing guesses those (of the slave's packets that differ from
