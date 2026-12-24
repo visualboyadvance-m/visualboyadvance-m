@@ -112,6 +112,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <deque>
+#include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <thread>
@@ -545,6 +547,11 @@ static double now_seconds() {
 
 static double g_next_frame_at = 0;
 
+// --mode rollback: the rollback link (doc/link-rollback.md).
+static bool g_rollback = false;
+// Frames it ran more to catch up, which the script has not counted yet.
+static int64_t g_frames_ahead = 0;
+
 #if !defined(_WIN32)
 // A parent that failed must not leave the forked child emulating until its
 // watchdog (Windows puts the child in a kill-on-close job instead).
@@ -561,8 +568,14 @@ static void pace_frame() {
         double now = now_seconds();
         if (g_next_frame_at <= 0)
             g_next_frame_at = now;
-        if (now < g_next_frame_at)
-            sleep_us((unsigned)((g_next_frame_at - now) * 1e6));
+        if (now < g_next_frame_at) {
+            const double ms = (g_next_frame_at - now) * 1e3;
+            if (LinkRollbackActive() && ms >= 1)
+                LinkRollbackIdle((int)ms); // the link uses the time
+            now = now_seconds();
+            if (now < g_next_frame_at)
+                sleep_us((unsigned)((g_next_frame_at - now) * 1e6));
+        }
         g_next_frame_at += 1.0 / (60.0 * g_speed);
         if (g_next_frame_at < now_seconds() - 0.25)
             g_next_frame_at = now_seconds();
@@ -633,6 +646,11 @@ static void run_frames(long n) {
     for (long i = 0; i < n; ++i) {
         report_frames();
         keep_with_peer();
+        if (g_frames_ahead > 0) {
+            --g_frames_ahead;
+            ++g_frame;
+            continue;
+        }
         if (g_buttons_client && g_live) {
             pace_frame();
             LinkButtonsClientFrame(CurrentGB(), true);
@@ -652,7 +670,17 @@ static void run_frames(long n) {
         if (server_left_alone())
             return;
         pace_frame();
+        // The rollback link may wait on the other side and run no frame, or
+        // run one more: a script's frame is the game's.
+        LinkRollbackStats rb;
+        const int64_t ran = GetLinkRollbackStats(&rb) ? rb.frames : -1;
         CurrentGB().emuMain(TICKS_PER_FRAME);
+        while (ran >= 0 && GetLinkRollbackStats(&rb) && rb.frames == ran)
+            CurrentGB().emuMain(TICKS_PER_FRAME);
+        if (ran >= 0 && GetLinkRollbackStats(&rb) && rb.frames > ran + 1)
+            g_frames_ahead += rb.frames - ran - 1;
+        if (g_rollback && !LinkRollbackActive() && !g_script_done)
+            die("the rollback link is over");
         ++g_frame;
         // What the frontends do after every frame of a Game Boy game.
         if (GetOpenLinkMode() != LINK_DISCONNECTED)
@@ -732,6 +760,14 @@ static void walk(const char* dir, long n) {
     PlayerPos last = start;
     g_joy_mask = key;
     while (done < n) {
+        if (g_rollback) {
+            // A step at a time, the key up well before its end: the link may
+            // run a frame more than the script sees, with the key down.
+            g_joy_mask = key;
+            run_frames(4);
+            g_joy_mask = 0;
+            run_frames(19);
+        }
         run_frames(1);
         if (in_battle()) {
             flee_battle();
@@ -766,7 +802,72 @@ static void walk(const char* dir, long n) {
         g_frame, dir, n, start.x, start.y, end.x, end.y);
 }
 
+// The rollback link's waits go by the history both sides confirm: what the
+// newest frames show can be a guess (emerald_link_runner's wait_final()).
+// Each frame, as it was last run, from the link's frame hook: whether the
+// awaited thing is so.
+static std::function<bool()> g_watch;
+static std::map<int64_t, bool> g_watch_seen;
+
+static void watch_frame(int64_t frame) {
+    if (g_watch)
+        g_watch_seen[frame] = g_watch();
+}
+
+// Until a frame run from now on is so and is final; tapping keys (5 frames
+// down, every period) meanwhile, each only once the last is final too.
+static bool wait_final(const std::function<bool()>& so, uint32_t keys, long period, long maxf, long* frames) {
+    LinkRollbackStats rb;
+    GetLinkRollbackStats(&rb);
+    int64_t next = rb.frames, tapped = -1;
+    g_watch = so;
+    g_watch_seen.clear();
+    SetLinkRollbackFrameHook(watch_frame);
+    // The frames before it are final when the present is, if it is so now.
+    bool found = false;
+    long i = 0, tap = 0;
+    for (WaitBudget budget(maxf); budget.left(); ++i) {
+        GetLinkRollbackStats(&rb);
+        for (; next < rb.final_frames && !found; ++next) {
+            auto it = g_watch_seen.find(next);
+            found = it != g_watch_seen.end() && it->second;
+        }
+        if (found)
+            break;
+        if (keys && tap > 0 && ++tap > 5) {
+            g_joy_mask = 0;
+            tapped = rb.frames;
+            tap = 0;
+        } else if (keys && !tap && !so()
+                   && (tapped < 0 || (rb.final_frames > tapped + 8 && rb.frames >= tapped + period - 5))) {
+            g_joy_mask = keys;
+            tap = 1;
+        }
+        run_frames(1);
+    }
+    g_watch = nullptr;
+    g_joy_mask = 0;
+    if (frames)
+        *frames = i;
+    return found;
+}
+
+// Until what the game shows now is final, or was corrected: before a script
+// looks at it.
+static void settle() {
+    if (!g_rollback)
+        return;
+    LinkRollbackStats rb;
+    GetLinkRollbackStats(&rb);
+    const int64_t now = rb.frames;
+    for (int i = 0; i < 3000 && GetLinkRollbackStats(&rb) && rb.final_frames < now; ++i)
+        run_frames(1);
+}
+
 static void waitmap(int group, int num, long max_frames) {
+    if (g_rollback)
+        wait_final([group, num] { const PlayerPos p = read_player(); return p.group == group && p.num == num; },
+            0, 60, std::max(max_frames, 600L), nullptr);
     for (WaitBudget budget(max_frames); budget.left();) {
         PlayerPos p = read_player();
         if (p.group == group && p.num == num) {
@@ -785,6 +886,11 @@ static void waitmap(int group, int num, long max_frames) {
 
 static void mashmap(const char* button, int group, int num, long max_frames) {
     const uint32_t key = parse_keys(button);
+    if (g_rollback) {
+        if (wait_final([group, num] { const PlayerPos p = read_player(); return p.group == group && p.num == num; },
+                key, 60, max_frames, nullptr))
+            max_frames = 1;
+    }
     WaitBudget budget(max_frames);
     for (long i = 0; budget.left(); ++i) {
         PlayerPos p = read_player();
@@ -1394,6 +1500,8 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
                 die("%s: bad address or byte list", cmd);
             const uint32_t key = mash ? parse_keys(arg1) : 0;
             long i = 0;
+            if (g_rollback && wait_final([&pat] { return pat.matches(); }, key, 30, maxf, &i))
+                maxf = 0;
             for (WaitBudget budget(maxf); budget.left() && !pat.matches(); ++i) {
                 if (mash)
                     g_joy_mask = (i % 30) < 5 ? key : 0;
@@ -1413,6 +1521,7 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             MemPattern pat;
             if (!pat.parse(p + used))
                 die("expect %s: bad address or byte list", name);
+            settle();
             if (!pat.matches()) {
                 char out[512];
                 snprintf(out, sizeof(out), "%s/p%d_%06ld_expect_%s.png", a.dump,
@@ -1443,6 +1552,7 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             }
             fprintf(stderr, "[P%d f%06ld] expectsave %s ok\n", g_player, g_frame, name);
         } else if (!strcmp(cmd, "where")) {
+            settle();
             PlayerPos q = read_player();
             fprintf(stderr, "[P%d f%06ld] where: map (%d,%d) at (%d,%d)\n",
                 g_player, g_frame, q.group, q.num, q.x, q.y);
@@ -1560,6 +1670,7 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
                 MemPattern pat;
                 if (!pat.parse(p + used))
                     die("includeif %s: bad address or byte list", arg1);
+                settle();
                 fprintf(stderr, "[P%d f%06ld] includeif %s: %s\n", g_player,
                     g_frame, arg1, pat.matches() ? "yes" : "no");
                 if (!pat.matches())
@@ -1656,6 +1767,16 @@ static void run_session(const Args& a, Barrier& b) {
         g_frames_barrier = &b;
     run_script_file(a, b, a.script[g_player], 0);
     g_frames_barrier = nullptr;
+    LinkRollbackStats rb;
+    if (GetLinkRollbackStats(&rb))
+        fprintf(stderr,
+            "[P%d] rollback: %lld frames, went back %lld times (%lld frames run again, "
+            "at most %lld at once), %lld waits (%lld ms), %lld frames run to catch up, "
+            "%lld transfers, %lld guessed wrong, round trip %.0f ms, window %d\n",
+            g_player, (long long)rb.frames, (long long)rb.rollbacks,
+            (long long)rb.frames_replayed, (long long)rb.max_depth, (long long)rb.waits,
+            (long long)rb.wait_ms, (long long)rb.catch_ups, (long long)rb.transfers,
+            (long long)rb.wrong_guesses, rb.rtt_ms, rb.window);
     if (!g_fps.Report(g_player))
         die("the game fell short of %.0f frames a second, or of %.0f on average", g_fps.Minimum(),
             g_fps.MinimumAverage());
@@ -1693,7 +1814,9 @@ static uint16_t latency_proxy_port() {
 }
 
 static void link_bringup(const Args& a, Barrier& b) {
-    const bool socket_mode = !strcmp(a.mode, "socket");
+    // Rollback mode: the socket link's, on the server's word.
+    const bool rollback = !strcmp(a.mode, "rollback");
+    const bool socket_mode = !strcmp(a.mode, "socket") || rollback;
     SetLinkTimeout(a.timeout_ms);
     if (a.no_link) {
         // Both players on their own: making fixtures.
@@ -1737,6 +1860,7 @@ static void link_bringup(const Args& a, Barrier& b) {
     } else if (socket_mode) {
         if (g_player == 0) {
             EnableLinkServer(true, 1);
+            SetLinkRollback(rollback);
             ConnectionState st = InitLink(LINK_GAMEBOY_SOCKET);
             if (st != LINK_NEEDS_UPDATE)
                 die("server InitLink returned %d", (int)st);
@@ -1773,6 +1897,9 @@ static void link_bringup(const Args& a, Barrier& b) {
                 die("InitLink returned %d", (int)st);
         }
     }
+    if (rollback && !LinkRollbackActive())
+        die("the link is not in rollback mode");
+    g_rollback = rollback;
     if (!a.no_link)
         fprintf(stderr, "[P%d] link up (player id %d, mode %s)\n", g_player,
             GetLinkPlayerId(), a.mode);
@@ -1915,8 +2042,9 @@ int main(int argc, char** argv) {
         fprintf(stderr, "--mode buttons plays the game: no --replay or --capture\n");
         return 1;
     }
-    if (a.net.active() && strcmp(a.mode, "socket") != 0 && strcmp(a.mode, "buttons") != 0) {
-        fprintf(stderr, "--latency-ms and --net need --mode socket or buttons\n");
+    const bool network = !strcmp(a.mode, "socket") || !strcmp(a.mode, "buttons") || !strcmp(a.mode, "rollback");
+    if (a.net.active() && !network) {
+        fprintf(stderr, "--latency-ms and --net need --mode socket, rollback or buttons\n");
         return 1;
     }
     g_dump_dir = a.dump;
@@ -1926,8 +2054,8 @@ int main(int argc, char** argv) {
     RemoteSetUpLinkAddress();
     if (RemotePeer::Get().active()) {
         RemotePeer& remote = RemotePeer::Get();
-        if (strcmp(a.mode, "socket") != 0 && strcmp(a.mode, "buttons") != 0) {
-            fprintf(stderr, "only --mode socket and --mode buttons cross hosts\n");
+        if (!network) {
+            fprintf(stderr, "only --mode socket, rollback and buttons cross hosts\n");
             return 1;
         }
         // What both must agree on: the session, by file name (the paths

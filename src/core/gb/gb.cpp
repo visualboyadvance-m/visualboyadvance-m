@@ -1536,6 +1536,12 @@ GB_ALWAYS_INLINE int GB::gbSoundAccessTime(void)
 void GB::gbSerialMasterEdge(void)
 {
     if (--gbSerialEdgesLeft <= 0) {
+#ifndef NO_LINK
+        if (LinkRollbackActive() && !gbLinkRollbackFinish(&gbSerialShiftIn)) {
+            gbSerialEdgesLeft = 1; // it goes on for a while
+            return;
+        }
+#endif
         gbSerialMasterWait = 0;
         gbMemory[0xff01] = gbSerialShiftIn;
         gbMemory[0xff02] &= 0x7f;
@@ -1688,7 +1694,10 @@ void GB::gbWriteMemory(uint16_t address, uint8_t value)
                     // embedder's serial hook sees every send), but SB
                     // shifts it in bit by bit at each serial-clock
                     // falling edge.
-                    if (gbSerialFunction) {
+                    const bool rollback = LinkRollbackActive();
+                    if (rollback) {
+                        gbSerialShiftIn = 0xff; // known at its end
+                    } else if (gbSerialFunction) {
                         gbLinkFlags().sio_sc = value;
                         gbSerialShiftIn = gbSerialFunction(gbMemory[0xff01]);
                     } else
@@ -1717,6 +1726,9 @@ void GB::gbWriteMemory(uint16_t address, uint8_t value)
                     if (gbSerialTicks <= 0)
                         gbSerialTicks = 1;
                     gbSerialMasterWait = 1;
+                    if (rollback)
+                        gbLinkRollbackStart(gbMemory[0xff01],
+                            (gbSerialTicks + 7 * gbSerialPeriodCycles) * (gbSpeed ? 1 : 2));
                 } else {
                     if (gbSerialFunction) {
                         gbLinkFlags().sio_sc = value;
@@ -4967,7 +4979,17 @@ void GB::gbEmulate(int ticksToStop)
         LinkButtonsClientFrame(*this, true);
         return;
     }
+    // Linked in rollback mode: the link runs the frame (and frames again).
+    if (LinkRollbackActive()) {
+        LinkRollbackFrame(*this, ticksToStop);
+        return;
+    }
 #endif
+    gbEmulateFrame(ticksToStop);
+}
+
+void GB::gbEmulateFrame(int ticksToStop)
+{
     gbRegister tempRegister;
     uint8_t tempValue;
     int8_t offset;
@@ -5723,8 +5745,20 @@ void GB::gbEmulate(int ticksToStop)
         // serial emulation
         gbSerialOn = (gbMemory[0xff02] & 0x80);
         // The socket link's lockstep keeps time in half machine cycles.
-        gbLinkTick(gbSpeed ? clockTicks : clockTicks * 2,
-            (gbMemory[0xff02] & 0x81) == 0x80);
+        const bool rollback = LinkRollbackActive();
+        if (rollback) {
+            uint8_t received;
+            if (gbLinkRollbackTick(gbSpeed ? clockTicks : clockTicks * 2,
+                    (gbMemory[0xff02] & 0x81) == 0x80, gbMemory[0xff01], &received)) {
+                gbMemory[0xff01] = received;
+                gbMemory[0xff02] &= 0x7f;
+                gbSerialOn = 0;
+                gbMemory[0xff0f] = register_IF |= 8;
+            }
+        } else {
+            gbLinkTick(gbSpeed ? clockTicks : clockTicks * 2,
+                (gbMemory[0xff02] & 0x81) == 0x80);
+        }
         if (gbSerialMasterWait) {
             gbSerialTicks -= clockTicks;
             while (gbSerialMasterWait && gbSerialTicks <= 0) {
@@ -5736,7 +5770,8 @@ void GB::gbEmulate(int ticksToStop)
         gbSioCounter++;
         if (gbSioCounter % 5)
             //Transfer Started
-            if (gbSerialOn && (GetLinkMode() == LINK_GAMEBOY_IPC || GetLinkMode() == LINK_GAMEBOY_SOCKET)) {
+            if (gbSerialOn && !rollback
+                && (GetLinkMode() == LINK_GAMEBOY_IPC || GetLinkMode() == LINK_GAMEBOY_SOCKET)) {
 #ifdef OLD_GB_LINK
                 if (linkConnected) {
                     gbSerialTicks -= clockTicks;

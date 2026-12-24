@@ -3,6 +3,7 @@
 
 #include <cstdint>
 
+class GB;
 class GBA;
 #include <string>
 
@@ -103,10 +104,10 @@ extern LinkMode GetOpenLinkMode();
 extern void EnableLinkServer(bool enable, int numSlaves);
 
 /**
- * The rollback link (doc/link-rollback.md): a server linking two players on
- * the GBA cable offers it in its banner, and a client takes it. Each game
- * then runs on its own machine without waiting for the other's transfers,
- * going back and running its frames again when it guessed one wrong.
+ * The rollback link (doc/link-rollback.md): a server on the network offers
+ * it in its banner, and the clients take it. Each game then runs on its own
+ * machine without waiting for the others' transfers, going back and running
+ * its frames again when it guessed one wrong.
  */
 extern void SetLinkRollback(bool enable);
 extern bool GetLinkRollback();
@@ -115,8 +116,10 @@ extern bool GetLinkRollback();
 extern bool LinkRollbackActive();
 
 // Runs a frame of a game linked in rollback mode, through the rollback link
-// (GBA::GBAEmulate() calls it): run_frame is GBA::GBAEmulateFrame().
+// (GBA::GBAEmulate() and GB::gbEmulate() call it), by the console's
+// GBAEmulateFrame() or gbEmulateFrame().
 extern void LinkRollbackFrame(GBA& gba, int ticks);
+extern void LinkRollbackFrame(GB& gb, int ticks);
 
 // A frontend with time to spare before the next frame of a game linked in
 // rollback mode (its pacing) spends it here instead of sleeping: the link
@@ -345,6 +348,12 @@ extern void gbLinkTick(int half_cycles, bool listening);
  * @return True if a transfer was taken
  */
 extern bool gbLinkListenNow(uint8_t b, uint8_t* out);
+// The same three in rollback mode: a transfer begins, its last bit is
+// through (false: it goes on for a while), and the time the game has run
+// (true: the other side clocked a byte in). internal/linkRollbackGB.h
+extern void gbLinkRollbackStart(uint8_t b, int half_cycles);
+extern bool gbLinkRollbackFinish(uint8_t* out);
+extern bool gbLinkRollbackTick(int half_cycles, bool listening, uint8_t b, uint8_t* out);
 extern void gbInitLinkIPC();
 extern uint8_t gbStartLinkIPC(uint8_t b);
 extern uint16_t gbLinkUpdateIPC(uint8_t b, int gbSerialOn);

@@ -225,12 +225,16 @@ typedef sem_t link_sem_t;
 #include "core/base/port.h"
 #include "core/base/thread_local.h"
 #include "core/base/version.h"
+#include "core/gb/gb.h"
 #include "core/gba/gba.h"
 #include "core/gba/gbaCpu.h"
 #include "core/gba/internal/gbaLinkStream.h"
 #include "core/gba/internal/linkBanner.h"
 #include "core/gba/internal/linkButtonsInternal.h"
 #include "core/gba/internal/linkRollback.h"
+#include "core/gba/internal/linkRollbackCable.h"
+#include "core/gba/internal/linkRollbackGB.h"
+#include "core/gba/internal/linkRollbackRfu.h"
 #include "core/gba/linkButtons.h"
 #include "core/gba/internal/gbaSockClient.h"
 #include "core/gba/linkUpnp.h"
@@ -2339,8 +2343,8 @@ void StartGPLink(GBA& gba, uint16_t value)
         GpIpcRcntWritten(value);
         break;
     case LINK_CABLE_SOCKET:
-        if (rollback_)
-            rollback_->PinsWritten(gba, value);
+        if (rollback_cable_)
+            rollback_cable_->PinsWritten(gba, value);
         else
             GpSocketRcntWritten(value);
         break;
@@ -2548,7 +2552,7 @@ void CloseLink(void)
 
     if (rollback_) {
         rollback_->Goodbye();
-        rollback_.reset();
+        EndRollback();
     }
     client_rollback = false;
 
@@ -3149,7 +3153,7 @@ bool gbLinkListenNow(uint8_t b, uint8_t* out)
         LinkObserveGB(LINK_OBSERVED_GB_RECEIVE, b, *out, true);
         return true;
     }
-    if (GetLinkMode() != LINK_GAMEBOY_SOCKET || lanlink.numslaves != 1)
+    if (GetLinkMode() != LINK_GAMEBOY_SOCKET || lanlink.numslaves != 1 || rollback_)
         return false;
     if (!GBLinkListen(b, out))
         return false;
@@ -3758,9 +3762,10 @@ ConnectionState ServerHandshake(LinkStream* slaves, char* const message, size_t 
             slave_hello[i] > 0 ? "can resume" : "cannot resume");
     }
     if (rollback) {
-        rollback_ = std::make_unique<LinkRollback>(0, slaves[1]);
-        rollback_->set_frame_hook(rollback_hook);
-        CableTrace("handshake: rollback link");
+        std::vector<LinkStream*> streams;
+        for (int i = 1; i <= lanlink.numslaves; i++)
+            streams.push_back(&slaves[i]);
+        BeginRollback(0, streams);
     }
     snprintf(message, size, N_("All players connected"));
     return LINK_OK;
@@ -3855,8 +3860,7 @@ ConnectionState ClientHandshake(char* const message, size_t size)
         link_server_resumable = false;
         lanlink.tcpsocket.Begin(false);
         ClientDatagrams();
-        rollback_ = std::make_unique<LinkRollback>(linkid, lanlink.tcpsocket);
-        rollback_->set_frame_hook(rollback_hook);
+        BeginRollback(linkid, { &lanlink.tcpsocket });
         snprintf(message, size, N_("All players joined."));
         return LINK_OK;
     }
@@ -3882,8 +3886,8 @@ ConnectionState ConnectUpdateSocket(char* const message, size_t size)
 
 void StartCableSocket(uint16_t value)
 {
-    if (rollback_) {
-        rollback_->Start(*g_linkGBA, value);
+    if (rollback_cable_) {
+        rollback_cable_->Start(*g_linkGBA, value);
         return;
     }
     switch (GetSIOMode(value, READ16LE(&LinkIoMem()[COMM_RCNT]))) {
@@ -4065,8 +4069,8 @@ bool LinkAheadThrottleStepSocket(bool* woke_by_data)
 
 void UpdateCableSocket(int ticks)
 {
-    if (rollback_) {
-        rollback_->Update(*g_linkGBA, ticks);
+    if (rollback_cable_) {
+        rollback_cable_->Update(*g_linkGBA, ticks);
         return;
     }
     if ((READ16LE(&LinkIoMem()[COMM_RCNT]) >> 14) == 2) {
@@ -5899,7 +5903,14 @@ void UpdateRFUSocket(int ticks)
     // validation and restarts the NINTENDO handshake forever.
     rfu_transfer_end -= ticks;
 
-    rfu_last_broadcast_time -= ticks;
+    if (rollback_rfu_) {
+        // The rollback link's exchanges, at its own time.
+        if (rollback_rfu_->Update(ticks))
+            linktime = 0;
+        rfu_last_broadcast_time = 0;
+    } else {
+        rfu_last_broadcast_time -= ticks;
+    }
 
     if (rfu_last_broadcast_time < 0) {
         if (linkid == 0) {
@@ -8492,48 +8503,315 @@ void CloseIPC()
 bool rollback_enabled = false; // the server offers it
 bool client_rollback = false;  // client: the server's banner said "rollback"
 std::unique_ptr<LinkRollback> rollback_;
+// What it is, by the link's type.
+LinkRollbackCable* rollback_cable_ = nullptr;
+LinkRollbackGB* rollback_gb_ = nullptr;
+LinkRollbackRfu* rollback_rfu_ = nullptr;
+// The game on it, and what runs a frame of it.
+Emulator* rollback_emu_ = nullptr;
+LinkRollback::RunFrameFn rollback_run_;
 
-// A server offers it linking two players on the cable.
+// ---- The Wireless Adapter on it (internal/linkRollbackRfu.h) ----
+
+// The adapter's own state, but for the queues.
+template <typename Visit>
+void RfuEachField(Visit visit)
+{
+    visit(rfu_data.rfu_proto);
+    visit(rfu_data.rfu_qid);
+    visit(rfu_data.rfu_q);
+    visit(rfu_data.rfu_signal);
+    visit(rfu_data.rfu_is_host);
+    visit(rfu_data.rfu_reqid);
+    visit(rfu_data.rfu_clientidx);
+    visit(rfu_data.rfu_linktime);
+    visit(rfu_data.rfu_broadcastdata);
+    visit(rfu_data.rfu_gdata);
+    visit(rfu_data.rfu_state);
+    visit(rfu_data.rfu_listfront);
+    visit(rfu_data.rfu_listback);
+    visit(rfu_cmd);
+    visit(rfu_qsend);
+    visit(rfu_qrecv_broadcast_data_len);
+    visit(rfu_state);
+    visit(rfu_polarity);
+    visit(rfu_counter);
+    visit(rfu_masterq);
+    visit(rfu_transfer_end);
+    visit(numtransfers);
+    visit(rfu_last_broadcast_time);
+    visit(rfu_masterdata);
+    visit(rfu_enabled);
+    visit(rfu_initialized);
+    visit(rfu_waiting);
+    visit(rfu_qsend2);
+    visit(rfu_cmd2);
+    visit(rfu_lastcmd);
+    visit(rfu_lastcmd2);
+    visit(rfu_id);
+    visit(rfu_idx);
+    visit(gbaid);
+    visit(gbaidx);
+    visit(rfu_ishost);
+    visit(rfu_cansend);
+    visit(rfu_lasttime);
+    visit(rfu_buf);
+    visit(PrevVAL);
+    visit(PrevCOM);
+    visit(PrevDAT);
+    visit(rfu_numclients);
+    visit(rfu_curclient);
+    visit(rfu_clientlist);
+    visit(rfu_socket_waited);
+    visit(linktime);
+    visit(transfer_direction);
+}
+
+void RfuPutRecord(std::vector<uint8_t>& out, const rfu_datarec& rec)
+{
+    RollbackPut<uint8_t>(out, rec.len);
+    RollbackPut<uint8_t>(out, rec.gbaid);
+    for (int i = 0; i < rec.len; i++)
+        RollbackPut<uint32_t>(out, rec.data[i]);
+}
+
+bool RfuGetRecord(const uint8_t*& p, const uint8_t* end, rfu_datarec& rec)
+{
+    if (end - p < 2)
+        return false;
+    rec.len = RollbackGet<uint8_t>(p);
+    rec.gbaid = RollbackGet<uint8_t>(p);
+    if (end - p < rec.len * 4)
+        return false;
+    for (int i = 0; i < rec.len; i++)
+        rec.data[i] = RollbackGet<uint32_t>(p);
+    return true;
+}
+
+// The records of a queue that count: from the front for this player's, all
+// since the last exchange for another's.
+int RfuQueueStart(int queue) const { return queue == linkid ? rfu_data.rfu_listfront[queue] : 0; }
+
+void RfuSaveState(std::vector<uint8_t>& out)
+{
+    RfuEachField([&out](auto& field) {
+        const auto* p = reinterpret_cast<const uint8_t*>(&field);
+        out.insert(out.end(), p, p + sizeof field);
+    });
+    for (int q = 0; q < rfu_data.numgbas; q++)
+        for (uint8_t i = (uint8_t)RfuQueueStart(q); i != rfu_data.rfu_listback[q]; i++)
+            RfuPutRecord(out, rfu_data.rfu_datalist[q][i]);
+}
+
+void RfuLoadState(const uint8_t* p, size_t size)
+{
+    const uint8_t* const end = p + size;
+    RfuEachField([&p, end](auto& field) {
+        if ((size_t)(end - p) >= sizeof field)
+            memcpy(&field, p, sizeof field);
+        p += std::min<size_t>(sizeof field, (size_t)(end - p));
+    });
+    for (int q = 0; q < rfu_data.numgbas; q++)
+        for (uint8_t i = (uint8_t)RfuQueueStart(q); i != rfu_data.rfu_listback[q]; i++)
+            if (!RfuGetRecord(p, end, rfu_data.rfu_datalist[q][i]))
+                return;
+}
+
+// What the others see of this player's adapter: whether it hosts, the room
+// it asked to join and those it has, its clients' places, its room's name;
+// and the data for each. (What the link mode's exchanges carry, but for the
+// parts of others' that those pass on.)
+void RfuCollect(std::vector<uint8_t>& state, std::vector<uint8_t>& data)
+{
+    const int players = rfu_data.numgbas;
+    RollbackPut<uint8_t>(state, rfu_ishost ? 1 : 0);
+    RollbackPut<uint16_t>(state, rfu_data.rfu_reqid[linkid]);
+    uint8_t joined = 0;
+    for (int i = 0; i < players; i++)
+        if (i != linkid && (rfu_data.rfu_is_host[i] & (1 << linkid)))
+            joined |= (uint8_t)(1 << i);
+    RollbackPut<uint8_t>(state, joined);
+    for (int i = 0; i < 4; i++)
+        RollbackPut<uint16_t>(state, rfu_data.rfu_clientidx[i]);
+    for (int i = 0; i <= kRfuBroadcastPayloadWords; i++)
+        RollbackPut<uint32_t>(state,
+            rfu_data.rfu_broadcastdata[linkid][0] ? rfu_data.rfu_broadcastdata[linkid][i] : 0);
+
+    // A host's data is the same for all: once, with who it is for.
+    uint8_t done = 0;
+    for (int q = 0; q < players; q++) {
+        const int count = rfu_data.rfu_listback[q];
+        if (q == linkid || !count || (done & (1 << q)))
+            continue;
+        std::vector<uint8_t> records;
+        for (int i = 0; i < count; i++)
+            RfuPutRecord(records, rfu_data.rfu_datalist[q][i]);
+        uint8_t to = (uint8_t)(1 << q);
+        for (int other = q + 1; other < players; other++) {
+            if (other == linkid || rfu_data.rfu_listback[other] != count)
+                continue;
+            std::vector<uint8_t> same;
+            for (int i = 0; i < count; i++)
+                RfuPutRecord(same, rfu_data.rfu_datalist[other][i]);
+            if (same == records)
+                to |= (uint8_t)(1 << other);
+        }
+        done |= to;
+        RollbackPut<uint8_t>(data, to);
+        RollbackPut<uint8_t>(data, (uint8_t)count);
+        data.insert(data.end(), records.begin(), records.end());
+    }
+    for (int q = 0; q < players; q++)
+        if (q != linkid)
+            rfu_data.rfu_listback[q] = 0;
+}
+
+void RfuTakeState(int from, const std::vector<uint8_t>& state)
+{
+    if (state.size() != 1 + 2 + 1 + 4 * 2 + (kRfuBroadcastPayloadWords + 1) * 4u)
+        return;
+    const uint8_t* p = state.data();
+    const bool host = RollbackGet<uint8_t>(p) != 0;
+    rfu_data.rfu_reqid[from] = RollbackGet<uint16_t>(p);
+    const uint8_t joined = RollbackGet<uint8_t>(p);
+    for (int i = 0; i < rfu_data.numgbas; i++) {
+        if (i == from)
+            continue;
+        const uint8_t bit = (uint8_t)(1 << from);
+        rfu_data.rfu_is_host[i] = (uint8_t)((rfu_data.rfu_is_host[i] & ~bit) | (joined & (1 << i) ? bit : 0));
+    }
+    for (int i = 0; i < 4; i++) {
+        const uint16_t place = RollbackGet<uint16_t>(p);
+        // Its clients' places are a host's to say: this player's, in its room.
+        if (host && i == linkid && rfu_data.rfu_reqid[linkid] == (from << 3) + 0x61f1)
+            rfu_data.rfu_clientidx[i] = place;
+    }
+    for (int i = 0; i <= kRfuBroadcastPayloadWords; i++)
+        rfu_data.rfu_broadcastdata[from][i] = RollbackGet<uint32_t>(p);
+}
+
+void RfuTakeData(int from, const uint8_t* p, size_t size)
+{
+    const uint8_t* const end = p + size;
+    while (end - p >= 2) {
+        const uint8_t to = RollbackGet<uint8_t>(p);
+        const int count = RollbackGet<uint8_t>(p);
+        for (int i = 0; i < count; i++) {
+            rfu_datarec rec = {};
+            if (!RfuGetRecord(p, end, rec))
+                return;
+            if (rec.gbaid >= rfu_data.numgbas)
+                rec.gbaid = (uint8_t)from;
+            uint8_t& back = rfu_data.rfu_listback[linkid];
+            // (A game that has stopped receiving: RFUTakeRecords().)
+            if (!(to & (1 << linkid)) || (uint8_t)(back + 1) == rfu_data.rfu_listfront[linkid])
+                continue;
+            rfu_data.rfu_datalist[linkid][back] = rec;
+            back++;
+        }
+    }
+}
+
+// The connections are up, and the rollback link's from here on.
+void BeginRollback(int player, const std::vector<LinkStream*>& streams)
+{
+    EndRollback();
+    const int players = lanlink.numslaves + 1;
+    if (linkDriver->mode == LINK_GAMEBOY_SOCKET) {
+        auto gb = std::make_unique<LinkRollbackGB>(player, streams);
+        rollback_gb_ = gb.get();
+        rollback_ = std::move(gb);
+    } else if (linkDriver->mode == LINK_RFU_SOCKET) {
+        LinkRollbackRfu::Adapter adapter;
+        adapter.save = [this](std::vector<uint8_t>& out) { RfuSaveState(out); };
+        adapter.load = [this](const uint8_t* p, size_t size) { RfuLoadState(p, size); };
+        adapter.collect = [this](std::vector<uint8_t>& state, std::vector<uint8_t>& data) {
+            RfuCollect(state, data);
+        };
+        adapter.take_state = [this](int from, const std::vector<uint8_t>& state) { RfuTakeState(from, state); };
+        adapter.take_data = [this](int from, const uint8_t* p, size_t size) { RfuTakeData(from, p, size); };
+        rfu_data.numgbas = (uint8_t)players;
+        auto rfu = std::make_unique<LinkRollbackRfu>(player, players, streams, std::move(adapter));
+        rollback_rfu_ = rfu.get();
+        rollback_ = std::move(rfu);
+    } else {
+        auto cable = std::make_unique<LinkRollbackCable>(player, players, streams);
+        rollback_cable_ = cable.get();
+        rollback_ = std::move(cable);
+    }
+    rollback_->set_frame_hook(rollback_hook);
+    CableTrace("handshake: rollback link, player %d of %d", player + 1, players);
+}
+
+void EndRollback()
+{
+    rollback_.reset();
+    rollback_cable_ = nullptr;
+    rollback_gb_ = nullptr;
+    rollback_rfu_ = nullptr;
+    rollback_emu_ = nullptr;
+    rollback_run_ = nullptr;
+}
+
 bool OffersRollback()
 {
-    return rollback_enabled && lanlink.numslaves == 1 && linkDriver
-        && linkDriver->mode == LINK_CABLE_SOCKET;
+    if (!rollback_enabled || !linkDriver)
+        return false;
+    if (linkDriver->mode == LINK_GAMEBOY_SOCKET)
+        return lanlink.numslaves == 1;
+    return (linkDriver->mode == LINK_CABLE_SOCKET || linkDriver->mode == LINK_RFU_SOCKET)
+        && lanlink.numslaves > 0;
 }
 
 void RollbackFrame(GBA& gba, int ticks)
 {
     g_linkGBA = &gba;
-    if (rollback_->Frame(gba, ticks, [&gba](int t) { gba.GBAEmulateFrame(t); })) {
+    if (RollbackRun(gba, ticks, [&gba](int t) { gba.GBAEmulateFrame(t); }))
+        return;
+    // A transfer in progress went with it, and would never end.
+    if (gba.g_ioMem)
+        WRITE16LE(&gba.g_ioMem[COMM_SIOCNT], (uint16_t)(READ16LE(&gba.g_ioMem[COMM_SIOCNT]) & ~0x80));
+}
+
+void RollbackFrame(GB& gb, int ticks)
+{
+    // (The Game Boy's transfer ends by itself.)
+    RollbackRun(gb, ticks, [&gb](int t) { gb.gbEmulateFrame(t); });
+}
+
+// false: the session is over.
+bool RollbackRun(Emulator& emu, int ticks, const LinkRollback::RunFrameFn& run_frame)
+{
+    rollback_emu_ = &emu;
+    rollback_run_ = run_frame;
+    if (rollback_->Frame(emu, ticks, run_frame)) {
         // The game stands still meanwhile: say why.
         if (rollback_->TakeHeldUp())
             systemScreenMessage(_("Waiting for the other player..."));
-        return;
+        return true;
     }
     // Over: the other player gone, the connection lost, or the two sides out
     // of step. It does not resume; it starts over, as the cable's session
     // does, and goes on trying until the link is closed.
     CableTrace("rollback: over: %s", rollback_->why());
     systemScreenMessage(rollback_->why());
-    rollback_.reset();
+    EndRollback();
     client_rollback = false;
-    // A transfer in progress went with it, and would never end.
-    if (gba.g_ioMem)
-        WRITE16LE(&gba.g_ioMem[COMM_SIOCNT], (uint16_t)(READ16LE(&gba.g_ioMem[COMM_SIOCNT]) & ~0x80));
     if (linkDriver && LinkModeReconnects(linkDriver->mode))
         BeginLinkReconnect();
     else
         CloseLink();
+    return false;
 }
 
 void RollbackIdle(int ms)
 {
-    GBA* gba = g_linkGBA;
-    if (!rollback_ || !gba) {
+    if (!rollback_ || !rollback_emu_) {
         if (ms > 0)
             sf::sleep(sf::milliseconds(ms));
         return;
     }
-    rollback_->Idle(*gba, ms, [gba](int t) { gba->GBAEmulateFrame(t); });
+    rollback_->Idle(*rollback_emu_, ms, rollback_run_);
 }
 
 LinkRollbackFrameHook rollback_hook = nullptr;
@@ -9108,6 +9386,22 @@ void SetLinkRollback(bool enable) { CurrentLink().rollback_enabled = enable; }
 bool GetLinkRollback() { return CurrentLink().rollback_enabled; }
 bool LinkRollbackActive() { return CurrentLink().rollback_ != nullptr; }
 void LinkRollbackFrame(GBA& gba, int ticks) { CurrentLink().RollbackFrame(gba, ticks); }
+void LinkRollbackFrame(GB& gb, int ticks) { CurrentLink().RollbackFrame(gb, ticks); }
+void gbLinkRollbackStart(uint8_t b, int half_cycles)
+{
+    if (LinkRollbackGB* gb = CurrentLink().rollback_gb_)
+        gb->Start(b, half_cycles);
+}
+bool gbLinkRollbackFinish(uint8_t* out)
+{
+    LinkRollbackGB* gb = CurrentLink().rollback_gb_;
+    return !gb || gb->Finish(out);
+}
+bool gbLinkRollbackTick(int half_cycles, bool listening, uint8_t b, uint8_t* out)
+{
+    LinkRollbackGB* gb = CurrentLink().rollback_gb_;
+    return gb && gb->Tick(half_cycles, listening, b, out);
+}
 void LinkRollbackIdle(int ms) { CurrentLink().RollbackIdle(ms); }
 bool GetLinkRollbackStats(LinkRollbackStats* stats) { return CurrentLink().RollbackStats(stats); }
 void SetLinkRollbackFrameHook(LinkRollbackFrameHook hook) { CurrentLink().SetRollbackFrameHook(hook); }

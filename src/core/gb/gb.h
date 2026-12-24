@@ -168,6 +168,8 @@ public:
     int size, int spriteNumber);
     void gbDrawSprites(bool draw);
     void gbEmulate(int ticksToStop);
+    // A frame, whatever the link (LinkRollbackFrame()).
+    void gbEmulateFrame(int ticksToStop);
     // The game's battery save, as the battery file holds it (the cartridge's RAM,
     // then its clock). Empty without a battery. gbSetBattery() returns false, and
     // changes nothing, if the save does not fit the game.

@@ -117,6 +117,20 @@ if(TARGET link_rollback_tests AND (NOT CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPIL
         LABELS "link" TIMEOUT 120)
 endif()
 
+# link_guess_tests: how the rollback link's guesses (linkGuess.h) do on the
+# recorded sessions.
+if(NOT COMPILE_ONLY AND NOT VBAM_TARGET_RETRO68)
+    add_executable(link_guess_tests link_guess_test.cpp)
+    target_link_libraries(link_guess_tests PRIVATE GTest::gtest_main ZLIB::ZLIB)
+    target_include_directories(link_guess_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_compile_definitions(link_guess_tests PRIVATE
+        LINK_TRACES="${CMAKE_CURRENT_SOURCE_DIR}/")
+
+    if(NOT CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPILING_EMULATOR)
+        vbam_gtest_discover_tests(link_guess_tests)
+    endif()
+endif()
+
 # link_playout_tests: button press mode's playout buffer and its sound,
 # which need nothing of the core.
 if(NOT COMPILE_ONLY AND NOT VBAM_TARGET_RETRO68)
@@ -138,6 +152,30 @@ target_link_libraries(suite_runner PRIVATE vbam-core)
 add_executable(pc_semantics_test pc_semantics_test.cpp)
 target_link_libraries(pc_semantics_test PRIVATE vbam-core)
 if(NOT CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPILING_EMULATOR)
+    # A session over the rollback link (doc/link-rollback.md): <name> as fast
+    # as it is played otherwise, <name>.latency at real time 40 ms each way,
+    # which must average 55 frames a second, and <name>.check going back 2
+    # frames every 2 on top of the link's own going back
+    # (VBAM_ROLLBACK_CHECK, linkRollback.cpp), which must leave the game
+    # exactly where it was.
+    function(vbam_link_rollback_tests name label)
+        foreach(_variant "" .latency .check)
+            set(_pace --speed 3)
+            if(_variant STREQUAL ".latency")
+                set(_pace --speed 1 --latency-ms 40 --min-avg-fps 55)
+            endif()
+            set(_dump "${CMAKE_CURRENT_BINARY_DIR}/${name}${_variant}")
+            file(MAKE_DIRECTORY "${_dump}")
+            add_test(NAME ${name}${_variant}
+                     COMMAND ${ARGN} --mode rollback --dump "${_dump}"
+                         ${_pace} --timeout 2000)
+        endforeach()
+        set_tests_properties(${name}.check PROPERTIES
+            ENVIRONMENT "VBAM_ROLLBACK_CHECK=2")
+        set_tests_properties(${name} ${name}.latency ${name}.check PROPERTIES
+            LABELS "link;${label};rollback" TIMEOUT 900)
+    endfunction()
+
     # MinGW: through the wrapper vbam_gtest_discover_tests() uses, which puts
     # the toolchain's bin directory first on PATH. Otherwise the runtime DLLs
     # (libwinpthread-1.dll) come from whatever is first on PATH -- another
@@ -1024,6 +1062,17 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID
                  --speed 0 --timeout 4000)
     set_tests_properties(link.emerald.battle.rfu.socket.latency100
         PROPERTIES LABELS "link;emerald" TIMEOUT 900)
+    # The wireless ones over the rollback link: as they are, 40 ms each way at
+    # real time, and with frames run again (VBAM_ROLLBACK_CHECK, below).
+    foreach(_scenario trade battle)
+        vbam_link_rollback_tests(link.emerald.${_scenario}.rfu.rollback emerald
+            emerald_link_runner --link rfu
+                --rom "${TEST_EMERALD_ROM}"
+                --sav0 "${_emerald_sav0}"
+                --sav1 "${_emerald_sav1}"
+                --script0 "${_emerald_scripts}/emerald_rfu_${_scenario}_p0.script"
+                --script1 "${_emerald_scripts}/emerald_rfu_${_scenario}_p1.script")
+    endforeach()
     # The cable sessions over the rollback link (doc/link-rollback.md): as
     # fast as they run, and at real time 40 ms each way, which must average
     # 55 frames a second; some seconds of a trade, which nothing can guess,
@@ -1396,6 +1445,15 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
                     LABELS "link;crystal" TIMEOUT 600)
             endforeach()
         endforeach()
+        foreach(_scenario trade battle)
+            vbam_link_rollback_tests(link.crystal.${_scenario}.rollback crystal
+                gb_link_runner
+                    --rom "${TEST_CRYSTAL_ROM}"
+                    --sav0 "${_crystal_sav0}"
+                    --sav1 "${_crystal_sav1}"
+                    --script0 "${_crystal_scripts}/crystal_${_scenario}_p0.script"
+                    --script1 "${_crystal_scripts}/crystal_${_scenario}_p1.script")
+        endforeach()
         message(STATUS "vbam-core test: link.crystal.* enabled")
     else()
         foreach(_scenario trade battle)
@@ -1467,12 +1525,11 @@ if(TARGET emerald_link_runner)
 endif()
 
 # The games run at full speed over 30 ms each way (link.fps.<game>.<mode>):
-# their sessions above at real time, over the rollback link and the wireless
-# adapter's network link, must average 57 frames a second of the console's
+# their sessions above at real time, over the rollback link (the cables, the
+# wireless adapter) and the wireless adapter's network link, must average 57 frames a second of the console's
 # 59.7, for both players; and in button press mode, both players' games on
 # the server, the client must be shown as many different pictures a second.
-# Not Crystal over the Game Boy cable's network link, which waits a round
-# trip for a byte and has no rollback: button press mode is for it. They
+# Not over the cables' network link, which waits a round trip for a byte. They
 # need the ROMs, and a machine that is not busy with something else.
 function(vbam_link_fps_test name runner rom sav0 sav1 script0 script1)
     set(_dump "${CMAKE_CURRENT_BINARY_DIR}/fps-${name}")
@@ -1500,6 +1557,11 @@ if(TEST link.emerald.trade.rollback)
             "${TEST_EMERALD_ROM}" "${_emerald_sav0}" "${_emerald_sav1}"
             "${_emerald_scripts}/emerald_rfu_${_scenario}_p0.script"
             "${_emerald_scripts}/emerald_rfu_${_scenario}_p1.script" ${_fps_rfu})
+        vbam_link_fps_test(emerald.${_scenario}.rfu.rollback emerald_link_runner
+            "${TEST_EMERALD_ROM}" "${_emerald_sav0}" "${_emerald_sav1}"
+            "${_emerald_scripts}/emerald_rfu_${_scenario}_p0.script"
+            "${_emerald_scripts}/emerald_rfu_${_scenario}_p1.script"
+            --mode rollback --link rfu --min-avg-fps 57)
     endforeach()
     vbam_link_fps_test(emerald.buttons emerald_link_runner
         "${TEST_EMERALD_ROM}" "${_emerald_sav0}" "${_emerald_sav1}"
@@ -1526,6 +1588,15 @@ if(TEST link.ffta.trade.rollback)
     vbam_link_fps_test(ffta.buttons emerald_link_runner
         "${TEST_FFTA_ROM}" "${_ffta_dir}/ffta_p0.sav" "${_ffta_dir}/ffta_p1.sav"
         ${_fps_scripts} ${_fps_buttons} --link cable --no-rtc)
+endif()
+if(TEST link.crystal.trade.rollback)
+    foreach(_scenario trade battle)
+        vbam_link_fps_test(crystal.${_scenario}.rollback gb_link_runner
+            "${TEST_CRYSTAL_ROM}" "${_crystal_sav0}" "${_crystal_sav1}"
+            "${_crystal_scripts}/crystal_${_scenario}_p0.script"
+            "${_crystal_scripts}/crystal_${_scenario}_p1.script"
+            --mode rollback --min-avg-fps 57)
+    endforeach()
 endif()
 if(TEST link.crystal.trade.buttons)
     vbam_link_fps_test(crystal.buttons gb_link_runner
