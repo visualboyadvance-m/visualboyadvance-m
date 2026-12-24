@@ -135,6 +135,7 @@ bool LinkRollback::TakeHeldUp()
 
 void LinkRollback::SendHorizon()
 {
+    unanswered_ = false;
     const uint32_t wall = WallMs();
     for (size_t i = 0; i < peers_.size(); i++) {
         const Peer& p = peers_[i];
@@ -246,6 +247,7 @@ bool LinkRollback::Receive()
             if (!(msg[0] == kMsgHorizon ? HandleHorizon((int)i, msg) : Handle((int)i, msg, (size_t)size)))
                 return false;
             stream.Consume((size_t)size);
+            unanswered_ = true;
         }
     }
     Received();
@@ -482,7 +484,12 @@ bool LinkRollback::FrameBody(Emulator& emu, int ticks, const RunFrameFn& run_fra
             if (RollbackTraceLevel() == 3 || RollbackTraceLevel() == 1)
                 TraceWait();
             held_up_ = QuietMs() >= kQuietMs;
-            if (!held_up_ || WallMs() - quiet_sent_ >= kQuietSendMs) {
+            // What came in is answered however long ago that was: it may
+            // have taken this side as long to run its frames again, and the
+            // other side has not stopped but waits for the answer. (Two slow
+            // computers each took the other for stopped so, and stood still
+            // for 5 seconds.)
+            if (!held_up_ || unanswered_ || WallMs() - quiet_sent_ >= kQuietSendMs) {
                 quiet_sent_ = WallMs();
                 SendHorizon();
                 if (!Flush())

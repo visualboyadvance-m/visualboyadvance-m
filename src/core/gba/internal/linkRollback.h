@@ -208,6 +208,8 @@ private:
     // When a held up side last said where it is.
     uint32_t quiet_sent_ = 0;
     int64_t learned_to_ = 0;
+    // Something came in since the others were last told where this side is.
+    bool unanswered_ = false;
     bool held_up_ = false;
     uint32_t held_up_told_ = 0; // when it was said, 0: not yet
     // When the last status line went (VBAM_ROLLBACK_TRACE=3).
