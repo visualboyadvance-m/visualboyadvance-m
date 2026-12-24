@@ -29,6 +29,7 @@
 //                       [--link-objs 0xADDR] [--capture <prefix>]
 //                       [--latency-ms <ms>] [--net <profile>]
 //                       [--min-fps <fps>] [--pace <x>]
+//                       [--live] [--buffer <frames>]
 //   emerald_link_runner --mode ipc|socket --replay <prefix>
 //                       [--session-transfers <n>] [--latency-ms <ms>]
 //                       [--net <profile>]
@@ -258,6 +259,11 @@ static const char* g_dump_dir = ".";
 // --mode buttons, player 1: the game runs on the server, in a thread of its own
 // (linkButtons.h); this process only steps it and reads its memory.
 static bool g_buttons_client = false;
+// --live: the button press client as the frontends run it, a frame of its
+// own for each of the server's as they come, not in lockstep; --buffer:
+// the frames it keeps waiting (SetLinkButtonsClientBuffer()).
+static bool g_live = false;
+static int g_buffer = -1;
 // --mode buttons, player 0: the server, with player 1's game in a thread.
 static bool g_buttons_server = false;
 
@@ -764,6 +770,14 @@ static void run_frames(long n) {
             --g_frames_ahead;
             ++g_frame;
             check_watches();
+            continue;
+        }
+        if (g_buttons_client && g_live) {
+            pace_frame();
+            LinkButtonsClientFrame(CurrentGBA(), false);
+            if (!LinkButtonsClientActive())
+                die("the button press server is gone");
+            ++g_frame;
             continue;
         }
         if (g_buttons_client) {
@@ -2325,6 +2339,19 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             if (!varied)
                 die("expectpicture: the screen is one colour");
             fprintf(stderr, "[P%d f%06ld] expectpicture ok\n", g_player, g_frame);
+        } else if (!strcmp(cmd, "playout")) {
+            // --live: what the client's playout did with the frames, and,
+            // with a number, that it showed at least that many.
+            LinkButtonsClientStats st;
+            if (!GetLinkButtonsClientStats(&st))
+                die("playout: not a live button press client");
+            fprintf(stderr,
+                "[P%d f%06ld] playout: shown %lld, shown again %lld, skipped %lld, keeps %d\n",
+                g_player, g_frame, (long long)st.shown, (long long)st.repeats,
+                (long long)st.skipped, st.kept);
+            long least = 0;
+            if (sscanf(p, "%*s %ld", &least) == 1 && st.shown < least)
+                die("playout: %lld frames shown, fewer than %ld", (long long)st.shown, least);
         } else if (!strcmp(cmd, "dump")) {
             if (sscanf(p, "%*s %255s", arg1) == 1) {
                 char out[512];
@@ -2671,7 +2698,9 @@ static void link_bringup(const Args& a, Barrier& b) {
             SetLinkServerHost(RemoteServerHost());
             if (a.net.active())
                 IP_LINK_PORT = latency_proxy_port();
-            SetLinkButtonsClientLockstep(true);
+            SetLinkButtonsClientLockstep(!g_live);
+            if (g_buffer >= 0)
+                SetLinkButtonsClientBuffer(g_buffer);
             ConnectionState st = InitLink(rfu ? LINK_RFU_SOCKET : LINK_CABLE_SOCKET);
             if (st != LINK_NEEDS_UPDATE)
                 die("client InitLink returned %d", (int)st);
@@ -2822,6 +2851,8 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--dump")) a.dump = next();
         else if (!strcmp(argv[i], "--bios")) a.bios = next();
         else if (!strcmp(argv[i], "--speed")) g_speed = atof(next());
+        else if (!strcmp(argv[i], "--live")) g_live = true;
+        else if (!strcmp(argv[i], "--buffer")) g_buffer = atoi(next());
         else if (!strcmp(argv[i], "--min-fps")) g_fps.SetMinimum(atof(next()));
         else if (!strcmp(argv[i], "--timeout")) a.timeout_ms = atoi(next());
         else if (!strcmp(argv[i], "--watchdog")) a.watchdog_s = (unsigned)atoi(next());

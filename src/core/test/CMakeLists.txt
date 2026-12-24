@@ -104,6 +104,17 @@ if(ENABLE_LINK AND NOT COMPILE_ONLY AND NOT VBAM_TARGET_RETRO68)
     endif()
 endif()
 
+# link_playout_tests: button press mode's playout buffer and its sound,
+# which need nothing of the core.
+if(NOT COMPILE_ONLY AND NOT VBAM_TARGET_RETRO68)
+    add_executable(link_playout_tests link_playout_test.cpp)
+    target_link_libraries(link_playout_tests PRIVATE GTest::gtest_main)
+    target_include_directories(link_playout_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    if(NOT CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPILING_EMULATOR)
+        vbam_gtest_discover_tests(link_playout_tests)
+    endif()
+endif()
+
 # suite_runner: headless driver for mGBA's suite.gba accuracy tests.
 add_executable(suite_runner suite_runner.cpp)
 target_link_libraries(suite_runner PRIVATE vbam-core)
@@ -825,6 +836,22 @@ if(TARGET emerald_link_runner)
         set_tests_properties(link.buttons.gba.${_variant} PROPERTIES
             LABELS "link" TIMEOUT 300)
     endforeach()
+
+    # The client in real time, as the frontends run it, over a path that
+    # holds the frames up now and then: they arrive, are shown, and the
+    # playout's counts are printed (link_playout_tests has its behaviour).
+    set(_dump "${CMAKE_CURRENT_BINARY_DIR}/buttons-gba-live")
+    file(MAKE_DIRECTORY "${_dump}")
+    add_test(NAME link.buttons.gba.live
+             COMMAND emerald_link_runner --mode buttons --link cable --live
+                 --net "up=20,down=20,jitter=10,stall=50/500"
+                 --rom "${CMAKE_CURRENT_SOURCE_DIR}/suite.gba"
+                 --savetype 2 --no-rtc --sav0 none --sav1 none
+                 --script0 "${CMAKE_CURRENT_SOURCE_DIR}/link_buttons_gba.script"
+                 --script1 "${CMAKE_CURRENT_SOURCE_DIR}/link_buttons_gba_live.script"
+                 --dump "${_dump}" --speed 1 --timeout 2000)
+    set_tests_properties(link.buttons.gba.live PROPERTIES
+        LABELS "link" TIMEOUT 300)
 
     # Player 1's battery save goes to the server and comes back (save); with
     # player 1's game patched into another one, it does neither (other); and

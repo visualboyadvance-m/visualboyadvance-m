@@ -942,9 +942,38 @@ little-endian, at the client's rate. The server drops a frame, picture
 and sound, while more than 512 KiB it sent are not yet taken by the
 connection, rather than fall further behind.
 
-The client keeps at most two frames waiting: the oldest ones' pictures
-are dropped and their sound played. When no frame has come it waits
-for one up to 12 ms, then shows the last picture again.
+The client shows one frame for each frame of its own. When none has
+come it waits for one up to 12 ms, then shows the last picture again;
+when more than it keeps are waiting, it shows the newest of those over
+and plays the sound of the ones it leaves out.
+
+How many it keeps follows the player's buttons (`linkPlayout.h`,
+`SetLinkButtonsClientBuffer()`). The frames come unevenly over a real
+network: a path that holds everything for 50 ms twice a second gives
+three pictures shown twice and then three frames at once, of which a
+client that keeps one waiting has to leave two out, every time. Kept
+waiting, the three would have covered the next hold; and a frame kept is
+a frame's delay between a press and what the game shows for it. But a
+player presses nothing most of the time. So while the buttons rest the
+client keeps as many frames as the arrivals fell behind its own frames
+by in the last four seconds (frames counted against frames, no clocks),
+up to four, and for 0.7 s from every change of the buttons it keeps one,
+as it would without any of this: the picture is even while the player
+watches, and a press is answered as soon as it can be. Frames are never
+waited for to fill the buffer: a late frame, which repeats a picture
+either way, is what leaves one more waiting. On an even path it keeps
+nothing more.
+
+Over a path of 110 ms each way with 25 ms of jitter and an 80 ms hold
+every 0.7 s, in thirty seconds with the buttons at rest: 135 pictures
+shown twice and 127 frames left out without it, 17 and 5 with it; with
+a press every 1.6 s, 171 and 162 against 84 and 75.
+
+The sound of the frames taken is played a frame's worth for each frame,
+resampled by up to a sixteenth faster or slower to stay with the
+picture, so the frames left out are heard, quickly, instead of cut.
+`VBAM_LINK_BUTTONS_BUFFER` in the environment sets the most frames kept
+(0 to 8; 0 is the client as it was).
 
 ### Lost connections
 

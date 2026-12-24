@@ -1,0 +1,9 @@
+# Button press mode's client as the frontends run it (--live): a frame of
+# its own for each the server sends, as they come over an uneven path, with
+# frames kept waiting while no button changes (link.buttons.gba.live).
+run 300
+expectpicture
+press A 5
+run 300
+expectpicture
+playout 400

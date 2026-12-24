@@ -51,6 +51,25 @@ bool LinkButtonsServerPlayerConnected();
 bool LinkButtonsClientActive();
 void LinkButtonsClientFrame(Emulator& emu, bool gb);
 
+// The frames reach the client unevenly over a real network. It keeps up to
+// `frames` of them waiting (0 to 8; 4 unless set, 0: none) while the
+// player's buttons rest, as many as the arrivals have been late by, so that
+// a late frame does not show the last picture again and the bunch after it
+// is not skipped; from a change of the buttons on, for most of a second, it
+// keeps no more than with 0: what the game shows for a press is shown as
+// soon as it ever was. The sound stays with the picture, played a little
+// faster or slower.
+void SetLinkButtonsClientBuffer(int frames);
+// A connected client's playout: frames shown, pictures shown again for
+// want of a frame, frames skipped, and the frames it keeps now.
+struct LinkButtonsClientStats {
+    int64_t shown;
+    int64_t repeats;
+    int64_t skipped;
+    int kept;
+};
+bool GetLinkButtonsClientStats(LinkButtonsClientStats* stats);
+
 // A client that loses the connection reconnects, paced, until the link is
 // closed (or another game is loaded); the last picture stays on the screen
 // meanwhile.

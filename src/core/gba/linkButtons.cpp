@@ -51,6 +51,7 @@
 #include "core/gba/gbaSound.h"
 #include "core/gba/internal/linkBanner.h"
 #include "core/gba/internal/linkButtonsInternal.h"
+#include "core/gba/internal/linkPlayout.h"
 #include "core/gba/linkUpnp.h"
 
 #if defined(ENABLE_NLS)
@@ -261,9 +262,22 @@ struct Client {
     // A step's round trip, ms, as last measured (negative: not yet).
     double step_ms = -1;
     int64_t steps_ahead = 0, steps_let_go = 0;
+    // The frames kept waiting while the buttons rest, and their sound
+    // (linkPlayout.h); not in lockstep, which shows every frame.
+    LinkPlayout playout;
+    LinkPlayoutSound playout_sound;
 };
 
 Client client;
+
+// Frames the client keeps waiting at most (SetLinkButtonsClientBuffer()).
+int client_buffer = 4;
+
+double NowMs()
+{
+    return std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now().time_since_epoch()).count();
+}
 
 // Seconds without a word from the server that a client takes for a lost
 // connection (the server sends every frame).
@@ -363,6 +377,7 @@ void ClientTake(sf::Packet& packet)
         }
         frame.sound.assign(data + picture, data + picture + sound);
         client.queue.push_back(std::move(frame));
+        client.playout.Arrived();
     } else if (type == kPeekReply) {
         uint32_t address = 0;
         uint16_t length = 0;
@@ -534,6 +549,45 @@ void ClientShowNext()
     client.queue.pop_front();
     client.shown = std::move(frame.pixels);
     ClientPlay(frame.sound);
+}
+
+// A frame's worth of the frames' sound to the driver, bent to stay with the
+// picture, of which `frames` frames wait.
+void ClientPlayEven(int frames)
+{
+    const size_t pairs = (size_t)(soundGetSampleRate() / 60);
+    if (pairs == 0)
+        return;
+    std::vector<uint16_t> wave(2 * pairs);
+    // One frame's worth for one frame; a second only where the frontend's
+    // frames come slower than the server's.
+    for (int i = 0; i < 2; i++) {
+        if (i == 1 && client.playout_sound.waiting() < (size_t)(frames + 4) * pairs)
+            break;
+        if (!client.playout_sound.Take(wave.data(), pairs, frames))
+            break;
+        if (!soundDriver)
+            continue;
+        if (soundPaused)
+            soundResume();
+        soundDriver->write(wave.data(), (int)(pairs * 4));
+        systemOnWriteDataToSoundBuffer(wave.data(), (int)(pairs * 4));
+    }
+}
+
+// Shows the frame the playout picks of those waiting, and plays the sound
+// of all it takes.
+void ClientShowEven()
+{
+    const int take = client.playout.Take(NowMs(), (int)client.queue.size());
+    for (int i = 0; i < take; i++) {
+        ClientFrame frame = std::move(client.queue.front());
+        client.queue.pop_front();
+        client.playout_sound.Add(frame.sound.data(), frame.sound.size());
+        if (i == take - 1)
+            client.shown = std::move(frame.pixels);
+    }
+    ClientPlayEven((int)client.queue.size());
 }
 
 void ClientPresent(Emulator& emu, bool gb)
@@ -1345,6 +1399,23 @@ void SetLinkButtonsClientLockstep(bool lockstep)
     client.lockstep_wanted = lockstep;
 }
 
+void SetLinkButtonsClientBuffer(int frames)
+{
+    client_buffer = frames;
+    client.playout.set_max_depth(frames);
+}
+
+bool GetLinkButtonsClientStats(LinkButtonsClientStats* stats)
+{
+    if (!client.active || client.lockstep)
+        return false;
+    stats->shown = client.playout.shown();
+    stats->repeats = client.playout.repeats();
+    stats->skipped = client.playout.skipped();
+    stats->kept = client.playout.Needed();
+    return true;
+}
+
 void LinkButtonsClientHello(sf::Packet& hello)
 {
     // Back to the session, after a lost connection, with the same game.
@@ -1386,6 +1457,9 @@ bool LinkButtonsClientBegin(sf::TcpSocket* socket, sf::Packet& ready, char* mess
     client.width = width;
     client.height = height;
     client.previous.assign((size_t)width * height, 0);
+    // VBAM_LINK_BUTTONS_BUFFER: the frames kept, for trying it out.
+    const char* buffer = getenv("VBAM_LINK_BUTTONS_BUFFER");
+    client.playout.set_max_depth(buffer && *buffer ? atoi(buffer) : client_buffer);
     // Coming back, the picture stays until the next frame.
     if (back && shown.size() == (size_t)width * height)
         client.shown = std::move(shown);
@@ -1430,6 +1504,8 @@ void LinkButtonsClientFrame(Emulator& emu, bool gb)
         packet << (uint8_t)kButtons << buttons;
         if (ClientSend(packet))
             client.buttons_sent = buttons;
+        // What the game shows for it is shown as it comes.
+        client.playout.Buttons(NowMs());
     }
     ClientPump(0);
     // The server sends a frame every frame: a long silence is a connection
@@ -1441,13 +1517,15 @@ void LinkButtonsClientFrame(Emulator& emu, bool gb)
     // last one again for every small delay.
     if (client.queue.empty() && !client.gone)
         ClientWait(false, 12);
-    // Stay close behind the server: frames that piled up (the frontend was
-    // held up) are not all shown, but their sound is played.
-    while (client.queue.size() > 2) {
-        ClientPlay(client.queue.front().sound);
-        client.queue.pop_front();
+    if (client.lockstep) {
+        ClientShowNext();
+    } else {
+        // Stay close behind the server: of frames that piled up (the
+        // frontend was held up, or the network) only as many wait as even
+        // the picture out while no button changes, and one once one does
+        // (linkPlayout.h); the sound of those not shown is played.
+        ClientShowEven();
     }
-    ClientShowNext();
     ClientPresent(emu, gb);
 }
 
