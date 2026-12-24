@@ -171,7 +171,6 @@
 #include <cstdarg>
 #include <chrono>
 #include <cstdint>
-#include <climits>
 #include <cstdio>
 #include <cstdlib>
 #include <map>
@@ -2368,22 +2367,31 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
                 die("usage: mashmap BUTTON GROUP NUM [MAXFRAMES]");
             mashmap(arg1, g, m, maxf);
         } else if (!strcmp(cmd, "caughtup")) {
-            // The rollback link has run at least so many frames, and at
-            // most so many, to keep up with the other side. One that takes
-            // all its time for its own frames runs none, rightly.
+            // The rollback link has run at least so many frames to keep up
+            // with the other side. One that takes all its time for its own
+            // frames runs none, rightly.
             LinkRollbackStats st;
             if (!GetLinkRollbackStats(&st))
                 die("caughtup: not linked in rollback mode");
-            long least = 0, most = LONG_MAX;
-            sscanf(p, "%*s %ld %ld", &least, &most);
+            long least = 0;
+            sscanf(p, "%*s %ld", &least);
             fprintf(stderr, "[P%d f%06ld] caughtup: %lld frames, %.1f ahead\n", g_player, g_frame,
                 (long long)st.catch_ups, st.ahead);
             if (st.catch_ups < least && !kept_pace())
                 fprintf(stderr, "[P%d f%06ld] caughtup: not judged, this host is too slow\n", g_player, g_frame);
             else if (st.catch_ups < least)
                 die("caughtup: fewer than %ld frames", least);
-            if (st.catch_ups > most)
-                die("caughtup: more than %ld frames", most);
+        } else if (!strcmp(cmd, "behind")) {
+            // The rollback link's other side is at most so many frames
+            // further on.
+            LinkRollbackStats st;
+            if (!GetLinkRollbackStats(&st))
+                die("behind: not linked in rollback mode");
+            long most = 0;
+            sscanf(p, "%*s %ld", &most);
+            fprintf(stderr, "[P%d f%06ld] behind: %.1f frames\n", g_player, g_frame, -st.ahead);
+            if (-st.ahead > most)
+                die("behind: more than %ld frames", most);
         } else if (!strcmp(cmd, "relink")) {
             // The path breaks (--net cut): the rollback link must notice,
             // and be up again, a new session, within so many frames.

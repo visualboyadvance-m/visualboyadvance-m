@@ -194,6 +194,8 @@ private:
     void Put(const uint8_t* msg, size_t size);
     void SendTransfer(uint32_t n, const MasterTransfer& t);
     void SendHorizon();
+    // When the last stop of either side ended, by this side's clock.
+    uint32_t stop_ended_ = 0;
     // How long the other side has said nothing.
     uint32_t QuietMs() const { return WallMs() - peer_wall_rx_; }
     // When a held up side last said where it is.

@@ -1,7 +1,8 @@
-# See link_rollback_pause_p0.script. Back, this side has no more to make up
-# for than the link's window (10 frames at this round trip), not the pause
-# (300).
+# See link_rollback_pause_p0.script. Back, this side is behind by the
+# link's window (10 frames at this round trip) and what the hosts' timing
+# adds, not by the pause (300 frames).
 run 120
 pause 5000
-run 400
-caughtup 0 40
+run 5
+behind 60
+run 300

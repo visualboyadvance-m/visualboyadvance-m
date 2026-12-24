@@ -789,11 +789,16 @@ bool LinkRollback::Handle(const uint8_t* msg)
         const uint32_t echo = GetLE<uint32_t>(msg);
         const uint32_t held = GetLE<uint32_t>(msg);
         const uint32_t wall = WallMs();
-        // After a stop of either side what comes first may have waited to
-        // be read for all of it, which is no round trip.
-        const bool stopped = wall - peer_wall_rx_ >= kQuietMs;
+        // What was sent before or during a stop of either side waited to
+        // be read until its end, which is no round trip: only what this
+        // side has sent since tells one. (Taken for one, each of the
+        // messages a pause of 5 seconds had held up put more than half a
+        // second on the estimate, and the window and the frames run to
+        // catch up went by that.)
+        if (wall - peer_wall_rx_ >= kQuietMs)
+            stop_ended_ = wall;
         peer_wall_rx_ = wall;
-        if (echo && !stopped) {
+        if (echo && (int32_t)(echo - stop_ended_) >= 0) {
             const double rtt = (double)(int32_t)(wall - echo - held);
             if (rtt >= 0 && rtt < 10000)
                 rtt_ms_ = rtt_ms_ > 0 ? rtt_ms_ * 0.875 + rtt * 0.125 : rtt;
