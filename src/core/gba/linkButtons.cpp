@@ -371,10 +371,13 @@ void ClientTake(sf::Packet& packet)
         }
         ClientFrame frame;
         frame.pixels.resize(pixels);
-        for (size_t i = 0; i < pixels; i++) {
-            client.previous[i] ^= ReadLe16(&raw[2 * i]);
-            frame.pixels[i] = client.previous[i];
-        }
+        // Plain pointers: a debug build checks every index of a vector, and
+        // this is every pixel of every frame.
+        const uint8_t* const delta = raw.data();
+        uint16_t* const previous = client.previous.data();
+        for (size_t i = 0; i < pixels; i++)
+            previous[i] ^= ReadLe16(delta + 2 * i);
+        std::copy(previous, previous + pixels, frame.pixels.data());
         frame.sound.assign(data + picture, data + picture + sound);
         client.queue.push_back(std::move(frame));
         client.playout.Arrived();
@@ -402,6 +405,11 @@ void ClientTake(sf::Packet& packet)
     }
 }
 
+// The longest the client takes in frames before it shows one, ms. Where a
+// frame takes as long to unpack as to come there is always another, and the
+// picture and the buttons would stop for good.
+constexpr double kClientPumpMs = 50;
+
 // Takes in what the server has sent; waits up to wait_ms for something when
 // nothing has come.
 void ClientPump(int wait_ms)
@@ -415,6 +423,7 @@ void ClientPump(int wait_ms)
             return;
     }
     client.socket->setBlocking(false);
+    const double since = NowMs();
     for (;;) {
         sf::Packet packet;
         const sf::Socket::Status st = client.socket->receive(packet);
@@ -422,6 +431,9 @@ void ClientPump(int wait_ms)
             client.heard = std::chrono::steady_clock::now();
             ClientTake(packet);
             if (client.gone)
+                return;
+            // Lockstep has no more to come than it asked for.
+            if (!client.lockstep && !client.queue.empty() && NowMs() - since >= kClientPumpMs)
                 return;
             continue;
         }
@@ -1305,10 +1317,13 @@ std::string Player::Play()
 
         CopyScreen(screen);
         delta.resize(screen.size() * 2);
-        for (size_t i = 0; i < screen.size(); i++) {
-            const uint16_t d = screen[i] ^ previous[i];
-            delta[2 * i] = (uint8_t)(d & 0xff);
-            delta[2 * i + 1] = (uint8_t)(d >> 8);
+        const uint16_t* const now = screen.data();
+        const uint16_t* const before = previous.data();
+        uint8_t* const out_delta = delta.data();
+        for (size_t i = 0, n = screen.size(); i < n; i++) {
+            const uint16_t d = now[i] ^ before[i];
+            out_delta[2 * i] = (uint8_t)(d & 0xff);
+            out_delta[2 * i + 1] = (uint8_t)(d >> 8);
         }
         previous = screen;
         uLongf packed_size = compressBound((uLong)delta.size());
