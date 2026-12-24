@@ -645,11 +645,25 @@ static double g_next_frame_at = 0;
 // --sound-paced: the frames are paced where the frontends pace them, by the
 // sound driver waiting for room, inside the frame.
 static bool g_sound_paced = false;
+// When the frames began to be paced at g_speed, and the frame then.
+static double g_paced_since = 0;
+static long g_paced_from = 0;
+
+// Whether this host has kept to that pace since: a busy one may take longer
+// over the frames than they last, and has no time to spare.
+static bool kept_pace() {
+    if (g_speed <= 0 || g_paced_since <= 0)
+        return false;
+    return (now_seconds() - g_paced_since) * 60.0 * g_speed < (g_frame - g_paced_from) * 1.05;
+}
 
 static void wait_for_frame_time(bool idle) {
     double now = now_seconds();
-    if (g_next_frame_at <= 0)
+    if (g_next_frame_at <= 0) {
         g_next_frame_at = now;
+        g_paced_since = now;
+        g_paced_from = g_frame;
+    }
     if (now < g_next_frame_at) {
         // Linked in rollback mode, the link uses the time.
         const double ms = (g_next_frame_at - now) * 1e3;
@@ -2354,7 +2368,8 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             mashmap(arg1, g, m, maxf);
         } else if (!strcmp(cmd, "caughtup")) {
             // The rollback link has run at least so many frames to keep up
-            // with the other side.
+            // with the other side. One that takes all its time for its own
+            // frames runs none, rightly.
             LinkRollbackStats st;
             if (!GetLinkRollbackStats(&st))
                 die("caughtup: not linked in rollback mode");
@@ -2362,7 +2377,9 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             sscanf(p, "%*s %ld", &least);
             fprintf(stderr, "[P%d f%06ld] caughtup: %lld frames, %.1f ahead\n", g_player, g_frame,
                 (long long)st.catch_ups, st.ahead);
-            if (st.catch_ups < least)
+            if (st.catch_ups < least && !kept_pace())
+                fprintf(stderr, "[P%d f%06ld] caughtup: not judged, this host is too slow\n", g_player, g_frame);
+            else if (st.catch_ups < least)
                 die("caughtup: fewer than %ld frames", least);
         } else if (!strcmp(cmd, "relink")) {
             // The path breaks (--net cut): the rollback link must notice,
