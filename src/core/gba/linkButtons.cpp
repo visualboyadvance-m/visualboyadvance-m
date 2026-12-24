@@ -1463,6 +1463,9 @@ bool LinkButtonsClientBegin(sf::TcpSocket* socket, sf::Packet& ready, char* mess
     const bool back = client.active && session != 0 && session == client.session;
     std::vector<uint16_t> shown = std::move(client.shown);
     client = Client();
+    // Still wanted when the connection is lost and made again: the hello
+    // of the reconnect asks for it too.
+    client.lockstep_wanted = lockstep;
     client.game = game;
     client.session = session;
     client.heard = std::chrono::steady_clock::now();

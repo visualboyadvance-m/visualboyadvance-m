@@ -103,10 +103,13 @@ public:
                 repeats_++;
             return 0;
         }
-        started_ = true;
         const int allowed = Allowed(now_ms);
         const int take = queued - 1 > allowed ? queued - allowed : 1;
-        skipped_ += take - 1;
+        // Not what waited before the first frame was shown: the server
+        // sends from the moment the client connects.
+        if (started_)
+            skipped_ += take - 1;
+        started_ = true;
         shown_++;
         return take;
     }
