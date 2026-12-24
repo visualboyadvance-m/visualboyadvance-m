@@ -386,3 +386,13 @@ in the second history again, waited for good on an answer already
 given (about one FFTA trade in nine over the Mumbai link, both sides at
 the end of their windows). A transfer begun again in the history the
 newest answer is to takes it.
+
+Going back to a time means going back to the newest frame that starts
+*before* it. A frame's snapshot is taken after the frame before it has
+run up to that very time, so what happened then is in it. Transfers
+start on a grid of 1024 ticks, and about one frame in a thousand starts
+on one of its lines: a transfer begun there that the master then moved,
+or whose word it had guessed wrong, was gone back to and not run again,
+the two histories differed for good, and both sides waited for each
+other without end. That was the FFTA battle that now and then never
+finished (`link_rollback_tests` has two consoles do little else).

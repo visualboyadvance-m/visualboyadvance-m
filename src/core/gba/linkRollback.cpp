@@ -543,8 +543,8 @@ void LinkRollback::GoBackForPins(int64_t when)
     // must agree on.
     if (history_ && !frames_.empty()) {
         auto it = frames_.find(history_->oldest());
-        if (it != frames_.end() && when < it->second.first)
-            when = it->second.first;
+        if (it != frames_.end() && when <= it->second.first)
+            when = it->second.first + 1;
     }
     GoBack(when, "the pins");
 }
@@ -824,10 +824,11 @@ bool LinkRollback::Receive()
 int64_t LinkRollback::FinalFrames() const
 {
     // A frame is final once the next one starts in the confirmed history
-    // (the newest frame's end is not known before it is run).
+    // (the newest frame's end is not known before it is run), before its
+    // end: what may still change at that time is in the frame before.
     const int64_t confirmed = Confirmed();
     for (auto it = frames_.rbegin(); it != frames_.rend(); ++it) {
-        if (it->second.first <= confirmed)
+        if (it->second.first < confirmed)
             return it->first; // frames before this one end by its start
     }
     return frames_.empty() ? 0 : frames_.begin()->first;
@@ -909,10 +910,15 @@ bool LinkRollback::Rollback(GBA& gba, const std::function<void(int)>& run_frame)
     (void)gba;
     const int64_t when = back_to_;
     back_to_ = kNever;
-    // The newest frame that starts at or before it.
+    // The newest frame that starts before it. Not one that starts at that
+    // very time: the frame before it ran up to then, so what happened then
+    // is in this one's snapshot already. Gone back to, it kept the transfer
+    // that was to be run again as it had been: the two sides' histories
+    // then differed for good, and each waited for the other without end
+    // (one frame in about a thousand starts on a line of the grid).
     int64_t frame = -1;
     for (auto it = frames_.rbegin(); it != frames_.rend(); ++it) {
-        if (it->second.first <= when) {
+        if (it->second.first < when) {
             frame = it->first;
             break;
         }
@@ -1191,7 +1197,7 @@ bool LinkRollback::CheckReplay(GBA& gba, const std::function<void(int)>& run_fra
     if (!gba.emuSnapshot(before))
         return true;
     const State link_before = st_;
-    GoBack(from, "the check");
+    GoBack(from + 1, "the check"); // to the frame that starts then
     if (!Rollback(gba, run_frame))
         return false;
     if (!gba.emuSnapshot(after))
