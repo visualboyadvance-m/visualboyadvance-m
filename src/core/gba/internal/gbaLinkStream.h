@@ -116,6 +116,15 @@ public:
     // In a session (Begin, until Close).
     bool active() const { return active_; }
 
+    // The connection counts as lost once what was sent has gone unanswered
+    // by the peer's system for so long, where this system can tell. The
+    // keepalive only looks at a connection with nothing on its way, and
+    // the system by itself goes on trying for minutes. A peer that has
+    // stopped (paused, a dialog) is not lost, as its system answers, but
+    // for one sent so much that it takes no more: only for a session that
+    // sends a stopped peer next to nothing.
+    void GiveUpAfter(int seconds);
+
     // Queues bytes for the peer and writes what the connection takes. False
     // once the session is lost (dropped); a suspended stream queues them
     // for after the resume.

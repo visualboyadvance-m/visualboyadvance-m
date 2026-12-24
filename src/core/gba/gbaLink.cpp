@@ -8503,8 +8503,12 @@ bool OffersRollback()
 void RollbackFrame(GBA& gba, int ticks)
 {
     g_linkGBA = &gba;
-    if (rollback_->Frame(gba, ticks, [&gba](int t) { gba.GBAEmulateFrame(t); }))
+    if (rollback_->Frame(gba, ticks, [&gba](int t) { gba.GBAEmulateFrame(t); })) {
+        // The game stands still meanwhile: say why.
+        if (rollback_->TakeHeldUp())
+            systemScreenMessage(_("Waiting for the other player..."));
         return;
+    }
     // Over: the other player gone, the connection lost, or the two sides out
     // of step. It does not resume; it starts over, as the cable's session
     // does, and goes on trying until the link is closed.

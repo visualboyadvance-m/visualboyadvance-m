@@ -55,6 +55,10 @@ public:
     // the other side sends as it comes and runs frames again for it.
     void Idle(GBA& gba, int ms, const std::function<void(int)>& run_frame);
 
+    // Held up by the other side, which has said nothing for a while: true
+    // once each time.
+    bool TakeHeldUp();
+
     // Tells the other side the session is over.
     void Goodbye();
 
@@ -189,6 +193,11 @@ private:
     void Put(const uint8_t* msg, size_t size);
     void SendTransfer(uint32_t n, const MasterTransfer& t);
     void SendHorizon();
+    // How long the other side has said nothing.
+    uint32_t QuietMs() const { return WallMs() - peer_wall_rx_; }
+    // When a held up side last said where it is.
+    uint32_t quiet_sent_ = 0;
+    bool held_up_ = false, held_up_told_ = false;
     bool Flush();
     bool End(const char* why);
     uint32_t WallMs() const { return (uint32_t)wall_.getElapsedTime().asMilliseconds() + 1; }

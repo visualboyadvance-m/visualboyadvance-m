@@ -1451,7 +1451,18 @@ if(TARGET emerald_link_runner)
                  --script0 "${CMAKE_CURRENT_SOURCE_DIR}/link_rollback_drift_p0.script"
                  --script1 "${CMAKE_CURRENT_SOURCE_DIR}/link_rollback_drift_p1.script"
                  --dump "${_dump}" --speed 1 --timeout 2000)
-    set_tests_properties(link.rollback.reconnect link.rollback.drift PROPERTIES
+    # One player pauses: the other waits, and does not run on without them.
+    set(_dump "${CMAKE_CURRENT_BINARY_DIR}/rollback-pause")
+    file(MAKE_DIRECTORY "${_dump}")
+    add_test(NAME link.rollback.pause
+             COMMAND emerald_link_runner --mode rollback --link cable
+                 --latency-ms 10
+                 --rom "${CMAKE_CURRENT_SOURCE_DIR}/suite.gba"
+                 --savetype 2 --no-rtc --sav0 none --sav1 none
+                 --script0 "${CMAKE_CURRENT_SOURCE_DIR}/link_rollback_pause_p0.script"
+                 --script1 "${CMAKE_CURRENT_SOURCE_DIR}/link_rollback_pause_p1.script"
+                 --dump "${_dump}" --speed 1 --timeout 2000)
+    set_tests_properties(link.rollback.reconnect link.rollback.drift link.rollback.pause PROPERTIES
         LABELS "link;rollback" TIMEOUT 120)
 endif()
 

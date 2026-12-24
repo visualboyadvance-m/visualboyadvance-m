@@ -77,6 +77,31 @@ void KeepAlive(sf::TcpSocket& sock)
     (void)kKeepProbes;
 }
 
+void SetGiveUp(sf::TcpSocket& sock, int seconds)
+{
+    const sf::SocketHandle fd = sock.getNativeHandle();
+#if defined(_WIN32)
+    if (fd == INVALID_SOCKET)
+        return;
+    constexpr int kTcpMaxRt = 5; // TCP_MAXRT, in seconds (Vista on)
+    DWORD value = (DWORD)seconds;
+    setsockopt(fd, IPPROTO_TCP, kTcpMaxRt, (const char*)&value, sizeof(value));
+#elif defined(TCP_USER_TIMEOUT) // Linux
+    if (fd < 0)
+        return;
+    unsigned value = (unsigned)seconds * 1000;
+    setsockopt(fd, IPPROTO_TCP, TCP_USER_TIMEOUT, (const char*)&value, sizeof(value));
+#elif defined(TCP_RXT_CONNDROPTIME) // macOS
+    if (fd < 0)
+        return;
+    int value = seconds;
+    setsockopt(fd, IPPROTO_TCP, TCP_RXT_CONNDROPTIME, (const char*)&value, sizeof(value));
+#else
+    (void)fd;
+    (void)seconds;
+#endif
+}
+
 // A datagram: "VBLD", the session's key, the sender's and the receiver's
 // player numbers, the number in the session of its first byte, and bytes.
 constexpr uint8_t kDatagramMagic[4] = { 'V', 'B', 'L', 'D' };
@@ -448,6 +473,11 @@ void LinkStream::Flush()
         Lost();
         return;
     }
+}
+
+void LinkStream::GiveUpAfter(int seconds)
+{
+    SetGiveUp(sock_, seconds);
 }
 
 bool LinkStream::Send(const void* data, size_t size)

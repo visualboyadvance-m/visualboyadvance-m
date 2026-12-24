@@ -28,6 +28,15 @@ constexpr int64_t kTransferTicks[4] = { 72527, 18132, 12088, 6044 };
 // Waiting on the other side, a frame call gives up after this long and runs
 // no frame, so that the frontend stays responsive.
 constexpr int kWaitMs = 17;
+// A side that has said nothing for this long has stopped (paused, a dialog,
+// a window being moved) or is gone.
+constexpr uint32_t kQuietMs = 1000;
+// It is told where this side is only this often, so that what it has not
+// read never fills its connection however long it is stopped: a full one
+// counts as gone (LinkStream::GiveUpAfter()).
+constexpr uint32_t kQuietSendMs = 5000;
+// And its system has this long to answer for it, or it is gone.
+constexpr int kGoneSeconds = 15;
 // Transfers further apart than this (a quarter of a frame) are in two
 // bursts.
 constexpr int64_t kBurstGap = 280896 / 4;
@@ -180,6 +189,15 @@ LinkRollback::LinkRollback(int player, LinkStream& stream)
     , back_to_(kNever)
 {
     st_.chain = kChainStart;
+    stream_.GiveUpAfter(kGoneSeconds);
+}
+
+bool LinkRollback::TakeHeldUp()
+{
+    if (!held_up_ || held_up_told_)
+        return false;
+    held_up_told_ = true;
+    return true;
 }
 
 LinkRollback::~LinkRollback() = default;
@@ -769,8 +787,11 @@ bool LinkRollback::Handle(const uint8_t* msg)
         const uint32_t echo = GetLE<uint32_t>(msg);
         const uint32_t held = GetLE<uint32_t>(msg);
         const uint32_t wall = WallMs();
+        // After a stop of either side what comes first may have waited to
+        // be read for all of it, which is no round trip.
+        const bool stopped = wall - peer_wall_rx_ >= kQuietMs;
         peer_wall_rx_ = wall;
-        if (echo) {
+        if (echo && !stopped) {
             const double rtt = (double)(int32_t)(wall - echo - held);
             if (rtt >= 0 && rtt < 10000)
                 rtt_ms_ = rtt_ms_ > 0 ? rtt_ms_ * 0.875 + rtt * 0.125 : rtt;
@@ -1034,7 +1055,7 @@ bool LinkRollback::Frame(GBA& gba, int ticks, const std::function<void(int)>& ru
 {
     const uint32_t called = WallMs();
     if (returned_ms_)
-        idle_ms_ += ((double)(called - returned_ms_) + sound_ms_ - idle_ms_) * 0.05;
+        idle_ms_ += (std::min((double)(called - returned_ms_) + sound_ms_, 100.0) - idle_ms_) * 0.05;
     const double sound = gba.emuSoundWaitMs;
     const bool ok = FrameBody(gba, ticks, run_frame);
     sound_ms_ = gba.emuSoundWaitMs - sound;
@@ -1093,18 +1114,26 @@ bool LinkRollback::FrameBody(GBA& gba, int ticks, const std::function<void(int)>
 
     LearnFinal();
 
-    // Too far past the final history: wait for the other side.
+    // Too far past the final history, or past the other side: wait for it.
+    // The master's history is final while the games make no transfers,
+    // however far behind the slave is, and a master that ran on past a
+    // paused slave stood still at the next transfer until the slave had
+    // run all that time (two thirds of the pause).
     sf::Clock waited;
     bool waiting = false;
-    while (st_.now - Confirmed() > (int64_t)Window() * kFrameTicks) {
+    while (st_.now - std::min(Confirmed(), peer_now_) > (int64_t)Window() * kFrameTicks) {
         if (!waiting) {
             waiting = true;
             stats_.waits++;
             if (TraceLevel() == 3 || TraceLevel() == 1)
                 TraceWait();
-            SendHorizon();
-            if (!Flush())
-                return false;
+            held_up_ = QuietMs() >= kQuietMs;
+            if (!held_up_ || WallMs() - quiet_sent_ >= kQuietSendMs) {
+                quiet_sent_ = WallMs();
+                SendHorizon();
+                if (!Flush())
+                    return false;
+            }
         }
         stats_.unconfirmed = (double)(st_.now - Confirmed()) / kFrameTicks;
         stats_.final_frames = FinalFrames();
@@ -1123,6 +1152,7 @@ bool LinkRollback::FrameBody(GBA& gba, int ticks, const std::function<void(int)>
     }
     if (waiting)
         stats_.wait_ms += waited.getElapsedTime().asMilliseconds();
+    held_up_ = held_up_told_ = false;
 
     // Keep the clocks together: a side well behind the other, latency
     // allowed for, runs a frame more now and then, silently (as a frame

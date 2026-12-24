@@ -407,6 +407,21 @@ cable's does (`doc/link-protocol.md`), the server taking its player back
 and the client connecting again until the link is closed. The games run
 unlinked meanwhile.
 
+A side also waits when it is more than the window ahead of the other
+side's time, whatever is final: the master's history is final while the
+games make no transfers, and a master that ran on past a paused slave
+stood still at the next transfer until the slave had caught up. So a
+pause of one player holds the other after the window
+(`link.rollback.pause`), with "Waiting for the other player..." after a
+second. The one waiting then says where it is only every 5 seconds: a
+paused program reads nothing, and must not find its connection full.
+
+A player who is gone without a word (a laptop shut, the network lost) is
+told from a paused one by the system, which answers for a paused program:
+the connection is lost once what was sent has gone unanswered for 15
+seconds (`LinkStream::GiveUpAfter()`: `TCP_USER_TIMEOUT`, Windows'
+`TCP_MAXRT`, macOS' `TCP_RXT_CONNDROPTIME`), and the session starts over.
+
 A state the player loads between two frames, a rewind and a reset are
 part of this side's history: a frame that starts with one starts in that
 state when it is run again as well, whatever the frames before it now

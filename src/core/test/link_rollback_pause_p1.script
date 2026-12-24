@@ -1,0 +1,7 @@
+# See link_rollback_pause_p0.script. Back, this side has no more to make up
+# for than the link's window (10 frames at this round trip), not the pause
+# (300).
+run 120
+pause 5000
+run 400
+caughtup 0 40
