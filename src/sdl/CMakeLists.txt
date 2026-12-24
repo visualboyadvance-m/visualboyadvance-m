@@ -32,6 +32,11 @@ target_sources(vbam
     inputSDL.h
     SDL.cpp
 )
+# Functions the libraries import and Windows XP does not have.
+if(WINXP)
+    target_sources(vbam PRIVATE ${CMAKE_SOURCE_DIR}/src/winxp/registry-compat.c)
+endif()
+
 if(ENABLE_SDL3)
     target_compile_definitions(vbam PRIVATE ENABLE_SDL3)
 endif()

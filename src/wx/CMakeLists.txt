@@ -2363,7 +2363,12 @@ endfunction()
 #
 # Before the signing and zipping below, so a binary that cannot start is not
 # signed and not published.
+#
+# Where the library cannot do without, winxp/registry-compat.c defines the
+# function in its place.
 if(WINXP)
+    target_sources(visualboyadvance-m PRIVATE
+        ${CMAKE_SOURCE_DIR}/src/winxp/registry-compat.c)
     add_custom_command(
         TARGET visualboyadvance-m
         POST_BUILD
