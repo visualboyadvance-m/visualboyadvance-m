@@ -153,7 +153,7 @@ public:
         XRCCTRL(*dlg, "Link4P", wxRadioButton)->Enable(!gb2p);
 
         const bool buttons = OPTION(kGBALinkButtons);
-        const bool rollback = !buttons && !gb2p && OPTION(kGBALinkRollback);
+        const bool rollback = !buttons && OPTION(kGBALinkRollback);
         XRCCTRL(*dlg, "LinkModeProtocol", wxRadioButton)->SetValue(!buttons && !rollback);
         XRCCTRL(*dlg, "LinkModeRollback", wxRadioButton)->SetValue(rollback);
         XRCCTRL(*dlg, "LinkModeButtons", wxRadioButton)->SetValue(buttons);
@@ -173,15 +173,10 @@ public:
             && XRCCTRL(*dlg, "LinkModeButtons", wxRadioButton)->GetValue();
     }
 
-    // Rollback mode (doc/link-rollback.md) is the server's choice too, for
-    // two players on the GBA cable.
-    static bool RollbackPossible()
-    {
-        return wxGetApp().frame->GetConfiguredLinkMode() == LINK_CABLE_SOCKET;
-    }
+    // Rollback mode (doc/link-rollback.md) is the server's choice too.
     bool RollbackModeSelected() const
     {
-        return RollbackPossible() && XRCCTRL(*dlg, "Server", wxRadioButton)->GetValue()
+        return XRCCTRL(*dlg, "Server", wxRadioButton)->GetValue()
             && XRCCTRL(*dlg, "LinkModeRollback", wxRadioButton)->GetValue();
     }
 
@@ -189,22 +184,21 @@ public:
     {
         const bool srv = XRCCTRL(*dlg, "Server", wxRadioButton)->GetValue();
         const bool buttons = ButtonsModeSelected();
-        const bool two = buttons || RollbackModeSelected();
         const bool gb2p =
             wxGetApp().frame->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET;
 
         XRCCTRL(*dlg, "LinkModeLab", wxStaticText)->Enable(srv);
         XRCCTRL(*dlg, "LinkModeProtocol", wxRadioButton)->Enable(srv);
-        XRCCTRL(*dlg, "LinkModeRollback", wxRadioButton)->Enable(srv && RollbackPossible());
+        XRCCTRL(*dlg, "LinkModeRollback", wxRadioButton)->Enable(srv);
         XRCCTRL(*dlg, "LinkModeButtons", wxRadioButton)->Enable(srv);
         XRCCTRL(*dlg, "ButtonsRomLab", wxStaticText)->Enable(buttons);
         XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->Enable(buttons);
 
-        if (two) {
+        if (buttons) {
             XRCCTRL(*dlg, "Link2P", wxRadioButton)->SetValue(true);
         }
-        XRCCTRL(*dlg, "Link3P", wxRadioButton)->Enable(srv && !gb2p && !two);
-        XRCCTRL(*dlg, "Link4P", wxRadioButton)->Enable(srv && !gb2p && !two);
+        XRCCTRL(*dlg, "Link3P", wxRadioButton)->Enable(srv && !gb2p && !buttons);
+        XRCCTRL(*dlg, "Link4P", wxRadioButton)->Enable(srv && !gb2p && !buttons);
     }
 
     void OnModeRadio(wxCommandEvent& ev)
@@ -453,9 +447,7 @@ public:
         const bool rollback = RollbackModeSelected();
         if (server) {
             OPTION(kGBALinkButtons) = buttons;
-            // Kept where this game cannot be linked that way.
-            if (RollbackPossible())
-                OPTION(kGBALinkRollback) = rollback;
+            OPTION(kGBALinkRollback) = rollback;
             OPTION(kGBALinkButtonsRom) =
                 XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->GetPath();
         }
@@ -465,8 +457,6 @@ public:
                 return;
             n_players = 2;
         }
-        if (rollback)
-            n_players = 2;
         SetLinkButtonsHost(buttons ? &buttons_host : nullptr);
         SetLinkRollback(rollback);
 

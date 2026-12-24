@@ -60,7 +60,7 @@
             <border>5</border>
             <object class="wxRadioButton" name="LinkModeRollback">
               <label>Rollback</label>
-              <tooltip>Each player runs the game on their own computer, without waiting for the other's: a wrong guess of what the other sent is corrected by going back and running those frames again. For two players and GBA games</tooltip>
+              <tooltip>Each player runs the game on their own computer, without waiting for the others: a wrong guess of what another sent is corrected by going back and running those frames again</tooltip>
             </object>
           </object>
           <object class="sizeritem">
@@ -77,7 +77,7 @@
         <flag>wxLEFT|wxRIGHT|wxBOTTOM|wxEXPAND</flag>
         <border>5</border>
         <object class="wxStaticText" name="LinkModeNote">
-          <label>If the game runs slowly, use Rollback, or Button press mode where it is not available. The server chooses the mode.</label>
+          <label>If the game runs slowly, use Rollback, or Button press mode if that is still slow. The server chooses the mode.</label>
           <wrap>300</wrap>
         </object>
       </object>

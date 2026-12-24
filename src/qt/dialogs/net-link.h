@@ -47,8 +47,7 @@ private:
     // What player 2 runs, from the dialog; false, after saying why, when it
     // cannot run.
     bool MakeButtonsHost(LinkButtonsHostConfig& host);
-    // Rollback mode, for two players on the GBA cable.
-    static bool RollbackPossible();
+    // Rollback mode (doc/link-rollback.md).
     bool RollbackModeSelected() const;
     void PopulateLocalAddresses();
 

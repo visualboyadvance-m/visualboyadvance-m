@@ -687,7 +687,7 @@ const std::array<OptionData, kNbOptions + 1> kAllOptionsData = {
     OptionData{"GBA/LinkButtonsROM", "",
                _("Player 2's ROM in button press mode (empty: the game loaded here)")},
     OptionData{"GBA/LinkRollback", "",
-               _("Network link server: link two players' GBA games in rollback mode, "
+               _("Network link server: link the players' games in rollback mode, "
                  "without waiting for the network")},
     OptionData{
         "GBA/LinkFast",
