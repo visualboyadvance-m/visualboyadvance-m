@@ -221,7 +221,9 @@ the other's last word (plus half the round trip) runs a frame more, one
 in 8 (in 2 when 6 behind), silently: it shows and plays nothing
 (`Emulator::emuSilent`), so it takes no time a frontend's pacing, by the
 clock or by the sound, would make up, as it does a frame the side ahead
-lets go. Only a side whose host waits 5 ms or more on average between a
+lets go. Time the sound driver keeps a frame waiting for room, which is
+how the wx and Qt ports pace theirs, counts as the host's
+(`Emulator::emuSoundWaitMs`). Only a side whose host waits 5 ms or more on average between a
 frame call's return and the next does: one run flat out has no time to
 spare (the spacing of the calls themselves would count its waits for the
 other side, and took one for paced).

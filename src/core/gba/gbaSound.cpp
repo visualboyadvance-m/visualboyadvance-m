@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <iterator>
 #include <cstring>
 
@@ -549,7 +550,14 @@ void flush_samples(Emulator& emu, Multi_Buffer* buffer)
         if (soundPaused)
             soundResume();
 
-        soundDriver->write(soundFinalWave, soundBufferLen);
+        if (emu.emuTape) {
+            const auto before = std::chrono::steady_clock::now();
+            soundDriver->write(soundFinalWave, soundBufferLen);
+            emu.emuSoundWaitMs += std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now() - before).count();
+        } else {
+            soundDriver->write(soundFinalWave, soundBufferLen);
+        }
         emu.host()->OnWriteDataToSoundBuffer(soundFinalWave, soundBufferLen);
     }
 }

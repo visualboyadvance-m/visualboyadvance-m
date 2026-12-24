@@ -67,6 +67,9 @@
 // game, over any few seconds, ran fewer frames a second than that, and
 // --min-avg-fps when it did on average (link_fps_meter.h).
 //
+// --sound-paced paces the frames in the sound driver, as the frontends do,
+// instead of between them.
+//
 // --link rfu drives the wireless-adapter (RFU) transport instead of the
 // cable (the link.emerald.*.rfu.* tests); combine with VBAM_TRACE_RFU=1
 // for per-transfer adapter traces.
@@ -292,7 +295,7 @@ class NullSoundDriver : public SoundDriver {
     void pause() override {}
     void reset() override {}
     void resume() override {}
-    void write(uint16_t*, int) override {}
+    void write(uint16_t*, int) override;
     void setThrottle(unsigned short) override {}
 };
 } // namespace
@@ -639,6 +642,35 @@ static double now_seconds() {
 }
 
 static double g_next_frame_at = 0;
+// --sound-paced: the frames are paced where the frontends pace them, by the
+// sound driver waiting for room, inside the frame.
+static bool g_sound_paced = false;
+
+static void wait_for_frame_time(bool idle) {
+    double now = now_seconds();
+    if (g_next_frame_at <= 0)
+        g_next_frame_at = now;
+    if (now < g_next_frame_at) {
+        // Linked in rollback mode, the link uses the time.
+        const double ms = (g_next_frame_at - now) * 1e3;
+        if (idle && LinkRollbackActive() && ms >= 1)
+            LinkRollbackIdle((int)ms);
+        now = now_seconds();
+        if (now < g_next_frame_at)
+            sleep_us((unsigned)((g_next_frame_at - now) * 1e6));
+    }
+    g_next_frame_at += 1.0 / (60.0 * g_speed);
+    // Never build up a backlog after a blocking link wait.
+    if (g_next_frame_at < now_seconds() - 0.25)
+        g_next_frame_at = now_seconds();
+}
+
+namespace {
+void NullSoundDriver::write(uint16_t*, int) {
+    if (g_sound_paced && g_speed > 0)
+        wait_for_frame_time(false);
+}
+}  // namespace
 
 #if !defined(_WIN32)
 // The forked child's parent: a parent that failed (any die()) must not
@@ -656,24 +688,8 @@ static void pace_frame() {
         die("parent process vanished");
 #endif
     g_fps.Frame();
-    if (g_speed > 0) {
-        double now = now_seconds();
-        if (g_next_frame_at <= 0)
-            g_next_frame_at = now;
-        if (now < g_next_frame_at) {
-            // Linked in rollback mode, the link uses the time.
-            const double ms = (g_next_frame_at - now) * 1e3;
-            if (LinkRollbackActive() && ms >= 1)
-                LinkRollbackIdle((int)ms);
-            now = now_seconds();
-            if (now < g_next_frame_at)
-                sleep_us((unsigned)((g_next_frame_at - now) * 1e6));
-        }
-        g_next_frame_at += 1.0 / (60.0 * g_speed);
-        // Never build up a backlog after a blocking link wait.
-        if (g_next_frame_at < now_seconds() - 0.25)
-            g_next_frame_at = now_seconds();
-    }
+    if (g_speed > 0 && !g_sound_paced)
+        wait_for_frame_time(true);
 }
 
 // What the frontends do while a dropped connection is being resumed: run no
@@ -2336,6 +2352,18 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             if (sscanf(p, "%*s %255s %d %d %ld", arg1, &g, &m, &maxf) < 3)
                 die("usage: mashmap BUTTON GROUP NUM [MAXFRAMES]");
             mashmap(arg1, g, m, maxf);
+        } else if (!strcmp(cmd, "caughtup")) {
+            // The rollback link has run at least so many frames to keep up
+            // with the other side.
+            LinkRollbackStats st;
+            if (!GetLinkRollbackStats(&st))
+                die("caughtup: not linked in rollback mode");
+            long least = 0;
+            sscanf(p, "%*s %ld", &least);
+            fprintf(stderr, "[P%d f%06ld] caughtup: %lld frames, %.1f ahead\n", g_player, g_frame,
+                (long long)st.catch_ups, st.ahead);
+            if (st.catch_ups < least)
+                die("caughtup: fewer than %ld frames", least);
         } else if (!strcmp(cmd, "relink")) {
             // The path breaks (--net cut): the rollback link must notice,
             // and be up again, a new session, within so many frames.
@@ -2881,6 +2909,7 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--bios")) a.bios = next();
         else if (!strcmp(argv[i], "--speed")) g_speed = atof(next());
         else if (!strcmp(argv[i], "--live")) g_live = true;
+        else if (!strcmp(argv[i], "--sound-paced")) g_sound_paced = true;
         else if (!strcmp(argv[i], "--buffer")) g_buffer = atoi(next());
         else if (!strcmp(argv[i], "--min-fps")) g_fps.SetMinimum(atof(next()));
         else if (!strcmp(argv[i], "--min-avg-fps")) g_fps.SetMinimumAverage(atof(next()));

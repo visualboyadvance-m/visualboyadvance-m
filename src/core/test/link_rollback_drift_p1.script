@@ -1,0 +1,4 @@
+# See link_rollback_drift_p0.script.
+speed 0.97
+run 1164
+caughtup 20

@@ -1440,7 +1440,18 @@ if(TARGET emerald_link_runner)
                  --script0 "${CMAKE_CURRENT_SOURCE_DIR}/link_rollback_relink.script"
                  --script1 "${CMAKE_CURRENT_SOURCE_DIR}/link_rollback_relink.script"
                  --dump "${_dump}" --speed 1 --timeout 2000)
-    set_tests_properties(link.rollback.reconnect PROPERTIES
+    # Paced as the frontends pace it, by the sound, on clocks that differ.
+    set(_dump "${CMAKE_CURRENT_BINARY_DIR}/rollback-drift")
+    file(MAKE_DIRECTORY "${_dump}")
+    add_test(NAME link.rollback.drift
+             COMMAND emerald_link_runner --mode rollback --link cable
+                 --latency-ms 10 --sound-paced
+                 --rom "${CMAKE_CURRENT_SOURCE_DIR}/suite.gba"
+                 --savetype 2 --no-rtc --sav0 none --sav1 none
+                 --script0 "${CMAKE_CURRENT_SOURCE_DIR}/link_rollback_drift_p0.script"
+                 --script1 "${CMAKE_CURRENT_SOURCE_DIR}/link_rollback_drift_p1.script"
+                 --dump "${_dump}" --speed 1 --timeout 2000)
+    set_tests_properties(link.rollback.reconnect link.rollback.drift PROPERTIES
         LABELS "link;rollback" TIMEOUT 120)
 endif()
 

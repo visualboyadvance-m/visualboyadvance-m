@@ -1,0 +1,4 @@
+# Two computers' clocks differ (link.rollback.drift): player 1's console
+# runs 3% slower than this one, 36 frames in 20 seconds, and keeps up by
+# running a frame more now and then.
+run 1200

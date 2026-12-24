@@ -50,8 +50,8 @@ constexpr double kCatchUpFrames = 1.5;
 // the estimate's error again, so that a transfer is seldom late.
 constexpr double kSlaveLagFrames = 1.5;
 constexpr double kFrameMs = 1000.0 / 59.7275;
-// A host that waits this long on average (ms) between frame calls paces
-// them.
+// A host that waits this long on average (ms) between frame calls, or in
+// its sound driver, paces them.
 constexpr double kPacedIdleMs = 5.0;
 constexpr int64_t kNever = INT64_MAX;
 
@@ -1034,8 +1034,10 @@ bool LinkRollback::Frame(GBA& gba, int ticks, const std::function<void(int)>& ru
 {
     const uint32_t called = WallMs();
     if (returned_ms_)
-        idle_ms_ += ((double)(called - returned_ms_) - idle_ms_) * 0.05;
+        idle_ms_ += ((double)(called - returned_ms_) + sound_ms_ - idle_ms_) * 0.05;
+    const double sound = gba.emuSoundWaitMs;
     const bool ok = FrameBody(gba, ticks, run_frame);
+    sound_ms_ = gba.emuSoundWaitMs - sound;
     returned_ms_ = WallMs();
     return ok;
 }
@@ -1131,7 +1133,10 @@ bool LinkRollback::FrameBody(GBA& gba, int ticks, const std::function<void(int)>
     // fast as it goes (the tests, a fast-forward) would only fall further
     // behind doing it. The host's pacing is the time it takes between a
     // frame call's return and the next call (the calls' own spacing
-    // counts this side's waits too).
+    // counts this side's waits too), and the time the sound driver holds
+    // the frame up, which is all of it in the wx and Qt ports: not counted,
+    // two players' computers whose clocks differ drifted apart there until
+    // the one ahead waited for every frame.
     bool catch_up = false;
     // The other side's time as it last said, plus the way here: not run on
     // by the clock since, which would take it for running at the

@@ -229,9 +229,11 @@ private:
     uint32_t status_at_ = 0;
     // The frame from which the clocks may let a frame go again.
     int64_t next_skip_ = 0;
-    // The wall clock as the last frame call returned, and the host's
-    // average time between a return and the next call.
+    // The wall clock as the last frame call returned, how long that call
+    // waited in the sound driver, and the time the host has to spare on
+    // average: that and what it takes between a return and the next call.
     uint32_t returned_ms_ = 0;
+    double sound_ms_ = 0;
     double idle_ms_ = 0;
 
     std::vector<uint8_t> out_;

@@ -126,6 +126,9 @@ public:
     // host nothing, so it takes no time of the host's (its pacing, by the
     // clock or by the sound, would only make it up).
     bool emuSilent = false;
+    // With a tape: how long the sound driver has kept it, in milliseconds.
+    // The drivers make a frontend's pace, waiting there for room.
+    double emuSoundWaitMs = 0;
     // A snapshot is being restored (emuRestore()): all of it, the battery
     // too, whatever the frontend's option to keep the battery over a state
     // load says. A frame run again must find the save chip as the frame
