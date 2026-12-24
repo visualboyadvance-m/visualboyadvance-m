@@ -217,6 +217,7 @@ private:
     // Closes the main window when a quit signal came (QuitSignalHandler(),
     // wxvbam.cpp). Unused on Windows, which has none.
     wxTimer quit_signal_timer_;
+    int quit_signal_ticks_ = 0; // since the signal
 
     // Main configuration file.
     wxFileName config_file_;

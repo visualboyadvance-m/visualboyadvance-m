@@ -1493,10 +1493,24 @@ bool wxvbamApp::OnInit() {
         sigaction(sig, &sa, nullptr);
     }
     quit_signal_timer_.Bind(wxEVT_TIMER, [this](wxTimerEvent&) {
-        if (g_quit_signal && frame) {
-            quit_signal_timer_.Stop();
-            frame->Close(false);
+        if (!g_quit_signal || !frame)
+            return;
+        // A modal dialog runs from inside the frame's code, which goes on
+        // when the dialog is done: the frame cannot go before that (it
+        // crashed, before the settings were written). End the newest one,
+        // and look again at the next tick; not for ever, for one that does
+        // not end.
+        if (++quit_signal_ticks_ <= 20) {
+            for (auto node = wxTopLevelWindows.GetLast(); node; node = node->GetPrevious()) {
+                wxDialog* dialog = wxDynamicCast(node->GetData(), wxDialog);
+                if (dialog && dialog->IsModal()) {
+                    dialog->EndModal(wxID_CANCEL);
+                    return;
+                }
+            }
         }
+        quit_signal_timer_.Stop();
+        frame->Close(false);
     });
     quit_signal_timer_.Start(250);
 #endif
