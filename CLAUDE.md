@@ -485,7 +485,12 @@ Debug output requires `-DCMAKE_BUILD_TYPE=Debug`.
 
 ## Code Standards
 
-- C++17 standard (enforced by CMake)
+- C++14 with `nonstd` extensions (enforced by CMake): `nonstd::optional` and
+  `nonstd::variant` (`third_party/include/nonstd`), `ghc::filesystem`, and
+  `VBAM_MAYBE_UNUSED` (`core/base/maybe_unused.h`); no `if constexpr`, inline
+  variables, structured bindings or `if` with an initializer. Only the Qt port
+  (`src/qt`), for Qt 6, and the tests that use GoogleTest are C++17, so what
+  their sources include must compile as both
 - C11 standard for C code
 - Use `nullptr` not `NULL`
 - Follow existing code style in each subsystem

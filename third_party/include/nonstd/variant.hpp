@@ -205,8 +205,10 @@ struct index_tag_t {};
 template< std::size_t K >
 inline void index_tag ( index_tag_t<K> = index_tag_t<K>() ) { }
 
-#define variant_index_tag_t(K)  void(&)( nonstd::variants::detail::index_tag_t<K> )
-#define variant_index_tag(K)    nonstd::variants::detail::index_tag<K>
+// Not the address of index_tag<K>() as upstream has it: the debug information
+// of clang refers to that, but nothing has it emitted, and it does not link.
+#define variant_index_tag_t(K)  nonstd::variants::detail::index_tag_t<K> *
+#define variant_index_tag(K)    nullptr
 
 } // namespace detail
 } // namespace variants

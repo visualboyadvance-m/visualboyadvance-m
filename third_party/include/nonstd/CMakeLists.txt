@@ -9,18 +9,10 @@ target_sources(nonstd-lib INTERFACE
     variant.hpp
 )
 
-# For C++, default to nonstd::optional and nonstd::variant for now due to mac
-# build issues.
-if(APPLE)
-    target_compile_definitions(nonstd-lib
-        INTERFACE
-        optional_CONFIG_SELECT_OPTIONAL=optional_OPTIONAL_NONSTD
-        variant_CONFIG_SELECT_VARIANT=variant_VARIANT_NONSTD
-    )
-else()
-    target_compile_definitions(nonstd-lib
-        INTERFACE
-        optional_CONFIG_SELECT_OPTIONAL=optional_OPTIONAL_STD
-        variant_CONFIG_SELECT_VARIANT=variant_VARIANT_STD
-    )
-endif()
+# Never the std:: ones, also where a target is C++17 (the Qt port, the tests):
+# it shares headers and objects with C++14 ones, whose types would differ.
+target_compile_definitions(nonstd-lib
+    INTERFACE
+    optional_CONFIG_SELECT_OPTIONAL=optional_OPTIONAL_NONSTD
+    variant_CONFIG_SELECT_VARIANT=variant_VARIANT_NONSTD
+)

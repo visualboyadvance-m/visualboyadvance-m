@@ -74,7 +74,7 @@ if(X86_64 OR ARM64)
 cmake_minimum_required(VERSION 3.15)
 project(vbam-rpi-host C CXX)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Use static CRT linking to avoid conflicts with plugins that use different CRT versions

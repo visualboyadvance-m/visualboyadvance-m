@@ -47,6 +47,8 @@ add_compile_options(
     /W4
     /GR
     /EHsc
+    # A constant condition: C++14 has no "if constexpr" to write those with.
+    $<$<COMPILE_LANGUAGE:CXX>:/wd4127>
 )
 
 # Treat warnings as errors in CI
@@ -99,8 +101,6 @@ if(CMAKE_VERSION VERSION_LESS "3.25")
         message(FATAL_ERROR "Unknown value for CMAKE_MSVC_DEBUG_INFORMATION_FORMAT: ${CMAKE_MSVC_DEBUG_INFORMATION_FORMAT}")
     endif()
 endif()
-
-add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/std:c++17>)
 
 # UPSTREAM_RELEASE optimizations: Core2 architecture with SSE3
 if(UPSTREAM_RELEASE)

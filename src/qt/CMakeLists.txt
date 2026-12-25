@@ -8,6 +8,9 @@ endif()
 #
 # Do not use this file directly. Always use the top level CMakeLists.txt file.
 
+# Qt 6 needs C++17; the rest of the tree is C++14.
+set(CMAKE_CXX_STANDARD 17)
+
 add_compile_definitions(${VBAM_FRONTEND_DEFINITIONS})
 
 set(CMAKE_AUTOMOC ON)
