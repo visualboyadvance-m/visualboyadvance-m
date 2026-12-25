@@ -181,7 +181,7 @@ QWidget* DisplayConfig::CreateBasicTab() {
     interframe_selector_ = new QComboBox(filters_group);
     interframe_selector_->addItems(widgets::InterframeLabels());
     connect(interframe_selector_, QOverload<int>::of(&QComboBox::activated), this,
-            [this](int index) {
+            [](int index) {
                 // Applied live.
                 if (index >= 0 && static_cast<size_t>(index) < config::kNbInterframes) {
                     OPTION(kDispIFB) = static_cast<config::Interframe>(index);

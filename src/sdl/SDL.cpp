@@ -242,8 +242,6 @@ static int saveSlotPosition = 0; // default is the slot from normal F1
 // internal slot number for undoing the last save
 #define SLOT_POS_SAVE_BACKUP 9
 
-static int sdlOpenglScale = 1;
-// will scale window on init by this much
 static int sdlSoundToggledOff = 0;
 
 extern int autoFireMaxCount;
@@ -2287,7 +2285,6 @@ int main(int argc, char** argv)
         batteryDir = NULL;
 
     sdlSaveKeysSwitch = (ReadPrefHex("saveKeysSwitch"));
-    sdlOpenglScale = (ReadPrefHex("openGLscale"));
 
     if (optPrintUsage) {
         usage(argv[0]);

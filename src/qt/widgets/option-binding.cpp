@@ -592,7 +592,7 @@ QWidget* WrapSliderWithValueLabel(QSlider* slider,
     auto* label = new QLabel(container);
     label->setMinimumWidth(label->fontMetrics().horizontalAdvance(QStringLiteral("10000%")));
     label->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    auto update_label = [label, slider, suffix](int value) {
+    auto update_label = [label, suffix](int value) {
         label->setText(QString::number(value) + suffix);
     };
     update_label(slider->value());

@@ -12255,7 +12255,6 @@ static PFN_vkGetInstanceProcAddr vkGetInstanceProcAddr = nullptr;
     F(vkQueueWaitIdle) \
     F(vkResetCommandBuffer) \
     F(vkResetFences) \
-    F(vkSetHdrMetadataEXT) \
     F(vkUnmapMemory) \
     F(vkUpdateDescriptorSets) \
     F(vkWaitForFences)
