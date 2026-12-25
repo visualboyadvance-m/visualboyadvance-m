@@ -111,6 +111,7 @@ static inline int link_sem_post(link_sem_t* s)
 #include <fcntl.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
+#include <poll.h>
 #include <semaphore.h>
 #include <sys/file.h>
 #include <sys/mman.h>
@@ -3622,6 +3623,19 @@ bool ClientConnectPending(sf::TcpSocket& sock, char* const message, size_t size)
         client_handshake_connected = true;
         LinkSetNoDelay(sock);
     }
+#if !defined(macintosh)
+    else {
+        // An attempt still in flight is not writable; one that is, and has
+        // no peer, is over: refused, timed out, or connected and reset
+        // since the last look. The receive below tells only the first of
+        // those, and the others were waited for without end.
+        struct pollfd pf = {};
+        pf.fd = sock.getNativeHandle();
+        pf.events = POLLOUT;
+        if (poll(&pf, 1, 0) > 0 && !sock.getRemoteAddress().has_value())
+            connect_attempt_failed = true;
+    }
+#endif
 #endif
     if (!client_handshake_connected) {
         // No deadline here: the user is watching a cancellable

@@ -488,12 +488,18 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
         add_test(NAME link.socket.resume.${_t}.recut
             COMMAND ${_link_socket_test} --test resume_${_t}
                 --net delay=20,cut=1500,recut=30)
+        # Or at once, before the player has seen it connect.
+        add_test(NAME link.socket.resume.${_t}.recut_early
+            COMMAND ${_link_socket_test} --test resume_${_t} --rounds 100
+                --net delay=20,cut=1000,recut=1)
         set_tests_properties(link.socket.resume.${_t}
             link.socket.resume.${_t}.recut
+            link.socket.resume.${_t}.recut_early
             link.socket.resume.${_t}.internet PROPERTIES
             LABELS "link" TIMEOUT 360)
         set_tests_properties(link.socket.resume.${_t}
             link.socket.resume.${_t}.recut
+            link.socket.resume.${_t}.recut_early
             link.socket.resume.${_t}.internet PROPERTIES
             ENVIRONMENT "VBAM_TRACE_CABLE=1")
     endforeach()
