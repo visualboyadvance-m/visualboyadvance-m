@@ -6,6 +6,7 @@
 #include <libretro.h>
 
 #include "SoundRetro.h"
+#include "core/base/maybe_unused.h"
 #include "libretro_core_options.h"
 #include "scrc32.h"
 
@@ -1868,7 +1869,7 @@ bool retro_serialize(void* data, size_t size)
     return false;
 }
 
-bool retro_unserialize(const void* data, [[maybe_unused]] size_t size)
+bool retro_unserialize(const void* data, VBAM_MAYBE_UNUSED size_t size)
 {
     if (!core)
         return false;
@@ -1890,7 +1891,7 @@ void retro_cheat_reset(void)
     ((code[cursor] >= 'A') && (code[cursor] <= 'F')) || \
     (code[cursor] == '-') \
 
-void retro_cheat_set(unsigned index, [[maybe_unused]] bool enabled, const char* code)
+void retro_cheat_set(unsigned index, VBAM_MAYBE_UNUSED bool enabled, const char* code)
 {
     // 2018-11-30 - retrowertz
     // added support GB/GBC multiline 6/9 digit Game Genie codes and Game Shark

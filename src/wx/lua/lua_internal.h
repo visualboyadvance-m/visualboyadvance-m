@@ -10,7 +10,7 @@ class LuaEngine;
 
 namespace lua_internal {
 
-inline constexpr const char* kEnginePtr = "vbam.engineptr";
+constexpr const char* kEnginePtr = "vbam.engineptr";
 
 LuaEngine* EngineFromState(lua_State* L);
 

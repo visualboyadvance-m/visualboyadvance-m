@@ -1,4 +1,5 @@
 #include "background-input.h"
+#include "core/base/maybe_unused.h"
 
 #include <atomic>
 #include <unordered_map>
@@ -497,7 +498,7 @@ protected:
     virtual wxThread::ExitCode CheckKeyboard();
     virtual void Cleanup();
 private:
-    [[maybe_unused]] wxEvtHandler *handler;
+    VBAM_MAYBE_UNUSED wxEvtHandler *handler;
 #if defined(__WXMSW__)
     SHORT previousState[0xFF];
 #elif defined(__WXMAC__) || defined(__WXQT__) || defined(__WXRETRO68__)

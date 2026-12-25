@@ -25,6 +25,7 @@
 #endif
 
 #include "core/base/ringbuffer.h"
+#include "core/base/maybe_unused.h"
 #include "core/base/sound_driver.h"
 
 class SoundSDL final : public SoundDriver {
@@ -67,7 +68,7 @@ private:
         SDL_semaphore* data_read;
 #endif
 
-        [[maybe_unused]] SDL_AudioSpec audio_spec;
+        VBAM_MAYBE_UNUSED SDL_AudioSpec audio_spec;
 
         unsigned short current_rate;
 

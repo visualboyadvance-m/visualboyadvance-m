@@ -7,6 +7,7 @@
 #endif
 
 #include "core/gba/gba.h"
+#include "core/base/maybe_unused.h"
 #include "core/gba/gbaCpu.h"
 #include "core/gba/gbaInline.h"
 #include "core/gba/gbaGlobals.h"
@@ -31,7 +32,7 @@
 #endif
 
 
-INSN_REGPARM void GBA::thumbUnknownInsn([[maybe_unused]] uint32_t opcode)
+INSN_REGPARM void GBA::thumbUnknownInsn(VBAM_MAYBE_UNUSED uint32_t opcode)
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_UNDEFINED)
@@ -1891,7 +1892,7 @@ INSN_REGPARM void GBA::thumbE0(uint32_t opcode)
     busPrefetchFrac = 0;
 }
 
-INSN_REGPARM void GBA::thumbE8([[maybe_unused]] uint32_t opcode)
+INSN_REGPARM void GBA::thumbE8(VBAM_MAYBE_UNUSED uint32_t opcode)
 {
 #ifdef GBA_LOGGING
     // TODO: This is (erroneously) used by some Wii U VC ROMs. We should have a configuration

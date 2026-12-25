@@ -487,4 +487,4 @@ uint Unpack::DecodeNum(uint Num,uint StartPos,uint *DecTab,uint *PosTab)
 #endif
 
 // Dummy symbol to suppress ranlib "has no symbols" warning
-[[maybe_unused]] void vbam_dummy_symbol_unpack15() {}
+void vbam_dummy_symbol_unpack15() {}

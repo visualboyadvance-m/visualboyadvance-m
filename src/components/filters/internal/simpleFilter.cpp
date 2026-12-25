@@ -38,14 +38,16 @@ void SimpleScalar(const uint8_t* srcPtr, uint32_t srcPitch, uint8_t* dstPtr, uin
 
 template <typename Pixel, int kScale>
 VBAM_SIMD_INLINE void StoreRep(Pixel* p, V a) {
-    if constexpr (sizeof(Pixel) == 4) {
-        if constexpr (kScale == 2) store_rep2_u32(p, a);
-        else if constexpr (kScale == 3) store_rep3_u32(p, a);
-        else store_rep4_u32(p, a);
+    if (sizeof(Pixel) == 4) {
+        uint32_t* const p32 = reinterpret_cast<uint32_t*>(p);
+        if (kScale == 2) store_rep2_u32(p32, a);
+        else if (kScale == 3) store_rep3_u32(p32, a);
+        else store_rep4_u32(p32, a);
     } else {
-        if constexpr (kScale == 2) store_rep2_u16(p, a);
-        else if constexpr (kScale == 3) store_rep3_u16(p, a);
-        else store_rep4_u16(p, a);
+        uint16_t* const p16 = reinterpret_cast<uint16_t*>(p);
+        if (kScale == 2) store_rep2_u16(p16, a);
+        else if (kScale == 3) store_rep3_u16(p16, a);
+        else store_rep4_u16(p16, a);
     }
 }
 

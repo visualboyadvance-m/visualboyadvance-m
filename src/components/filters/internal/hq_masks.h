@@ -277,18 +277,18 @@ inline void NotEqualMasks(const Pixel* s0, const Pixel* s1, const Pixel* s2, int
         V bits = zero();
         for (int k = 0; k < 8; k++) {
             const V p = load(n[k]);
-            if constexpr (sizeof(Pixel) == 4)
+            if (sizeof(Pixel) == 4)
                 bits = or_(bits, andnot(cmpeq_u32(p, c), set1_u32(1u << k)));
             else
                 bits = or_(bits, andnot(cmpeq_u16(p, c), set1_u16(static_cast<uint16_t>(1 << k))));
         }
         V packed;
-        if constexpr (sizeof(Pixel) == 4)
+        if (sizeof(Pixel) == 4)
             packed = packus_s16_u8(pack_u32_u16(bits, zero()), zero());
         else
             packed = packus_s16_u8(bits, zero());
         if (x + kLanes <= count) {
-            if constexpr (sizeof(Pixel) == 4)
+            if (sizeof(Pixel) == 4)
                 store32(masks + x, packed);
             else
                 store64(masks + x, packed);
@@ -399,7 +399,7 @@ private:
         if (Enabled()) {
             for (; x + 4 <= n; x += 4) {
                 V r, g, b;
-                if constexpr (sizeof(Pixel) == 4)
+                if (sizeof(Pixel) == 4)
                     Channels32(load(p + x), r, g, b);
                 else
                     Channels16(load64(p + x), rgb555, r, g, b);
@@ -407,10 +407,10 @@ private:
             }
         }
         for (; x < n; x++) {
-            if constexpr (sizeof(Pixel) == 4)
+            if (sizeof(Pixel) == 4)
                 out[x] = RgbToYuv32(p[x]);
             else
-                out[x] = RgbToYuv16(p[x], rgb555);
+                out[x] = RgbToYuv16(static_cast<uint16_t>(p[x]), rgb555);
         }
     }
 
@@ -427,14 +427,14 @@ private:
                 const uint32_t* ny[8];
                 Neighbours(y0, y1, y2, x, ny);
                 V c, cyuv = load(y1 + x);
-                if constexpr (sizeof(Pixel) == 4)
+                if (sizeof(Pixel) == 4)
                     c = load(c0 + x);
                 else
                     c = unpacklo_u16(load64(c0 + x), zero());
                 V bits = zero();
                 for (int k = 0; k < 8; k++) {
                     V p;
-                    if constexpr (sizeof(Pixel) == 4)
+                    if (sizeof(Pixel) == 4)
                         p = load(n[k]);
                     else
                         p = unpacklo_u16(load64(n[k]), zero());

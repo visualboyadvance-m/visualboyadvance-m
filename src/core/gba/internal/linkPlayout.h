@@ -40,7 +40,7 @@ public:
     static constexpr int kWindow = 240;
 
     // 0: the frames are shown as they come (at most one waiting).
-    void set_max_depth(int frames) { max_depth_ = std::max(0, std::min(frames, kDepthLimit)); }
+    void set_max_depth(int frames) { max_depth_ = std::max(0, std::min(frames, int(kDepthLimit))); }
     int max_depth() const { return max_depth_; }
 
     void Reset()
@@ -178,7 +178,7 @@ public:
         }
         // What stays once this frame's worth is out, against the picture.
         const double over = ((double)waiting() - (double)pairs) / (double)pairs - (double)frames;
-        const double bend = std::max(-kMaxBend, std::min(kBendPerFrame * over, kMaxBend));
+        const double bend = std::max(-kMaxBend, std::min(kBendPerFrame * over, double(kMaxBend)));
         const double step = 1.0 + bend;
         // The last pair read is the one after the last position.
         if (pos_ + step * (double)(pairs - 1) + 1 >= (double)(pairs_.size() / 2))

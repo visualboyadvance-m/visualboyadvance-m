@@ -6,6 +6,7 @@
 // viewer dialogs are not commonly used, so they are initialized on demand
 
 #include "wx/wxvbam.h"
+#include "core/base/maybe_unused.h"
 
 #if defined(__ANDROID__)
 #include <android/log.h>
@@ -1933,7 +1934,7 @@ T* SafeXRCCTRL(wxWindow* parent, const wxString& name)
 ///Get an object, and set the appropriate validator
 //T is the object type, and V is the validator type
 template <typename T, typename V>
-T* GetValidatedChild(wxWindow* parent, const char* name, V validator)
+T* GetValidatedChild(wxWindow* parent, const char* name, const V& validator)
 {
     T* child = SafeXRCCTRL<T>(parent, name);
     child->SetValidator(validator);
@@ -2430,10 +2431,10 @@ wxDialog* MainFrame::LoadDialog(const wxString& name)
     wxTextCtrl* tc = nullptr;
     wxSpinCtrl* sc = nullptr;
     wxChoice* ch = nullptr;
-    [[maybe_unused]] wxFilePickerCtrl* fp = nullptr;
-    [[maybe_unused]] wxBoolEnValidator* benval = nullptr;
-    [[maybe_unused]] wxBoolEnHandler* ben = nullptr;
-    [[maybe_unused]] wxBoolRevEnValidator* brenval = nullptr;
+    VBAM_MAYBE_UNUSED wxFilePickerCtrl* fp = nullptr;
+    VBAM_MAYBE_UNUSED wxBoolEnValidator* benval = nullptr;
+    VBAM_MAYBE_UNUSED wxBoolEnHandler* ben = nullptr;
+    VBAM_MAYBE_UNUSED wxBoolRevEnValidator* brenval = nullptr;
 
 #define getlab(n) lab = SafeXRCCTRL<wxControl>(d, n)
 #define getrbo(name, option_id, value)                             \

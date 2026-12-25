@@ -141,10 +141,10 @@ XBRZ_SIMD_INLINE uint32_t packPixel(Pix16 a)
 
 template <unsigned int N> XBRZ_SIMD_INLINE __m128i div16(__m128i x) //exact x / N for 0 <= x < 32768
 {
-    if constexpr ((N & (N - 1)) == 0)
+    if ((N & (N - 1)) == 0)
     {
         constexpr int shift = N == 2 ? 1 : N == 4 ? 2 : N == 8 ? 3 : N == 16 ? 4 : N == 32 ? 5 : N == 64 ? 6 : 7;
-        static_assert(N == (1u << shift));
+        static_assert((N & (N - 1)) != 0 || N == (1u << shift), "a power of two up to 128");
         return _mm_srli_epi16(x, shift);
     }
     else
@@ -160,7 +160,7 @@ template <unsigned int N> XBRZ_SIMD_INLINE __m128i div16(__m128i x) //exact x / 
 //per channel: (front * M + back * (N - M) + N / 2) / N
 template <unsigned int M, unsigned int N> XBRZ_SIMD_INLINE Pix16 gradient(Pix16 front, Pix16 back)
 {
-    static_assert(0 < M && M < N && N <= 128); //255 * N + N / 2 must fit a signed 16-bit lane
+    static_assert(0 < M && M < N && N <= 128, "a gradient between the two"); //255 * N + N / 2 must fit a signed 16-bit lane
     const __m128i num = _mm_add_epi16(_mm_add_epi16(_mm_mullo_epi16(front.v, _mm_set1_epi16(static_cast<short>(M))),
                                                     _mm_mullo_epi16(back.v,  _mm_set1_epi16(static_cast<short>(N - M)))),
                                       _mm_set1_epi16(static_cast<short>(N / 2)));
@@ -246,10 +246,10 @@ XBRZ_SIMD_INLINE uint32_t packPixel(Pix16 a)
 
 template <unsigned int N> XBRZ_SIMD_INLINE uint16x4_t div16(uint16x4_t x) //exact x / N for 0 <= x < 32768
 {
-    if constexpr ((N & (N - 1)) == 0)
+    if ((N & (N - 1)) == 0)
     {
         constexpr int shift = N == 2 ? 1 : N == 4 ? 2 : N == 8 ? 3 : N == 16 ? 4 : N == 32 ? 5 : N == 64 ? 6 : 7;
-        static_assert(N == (1u << shift));
+        static_assert((N & (N - 1)) != 0 || N == (1u << shift), "a power of two up to 128");
         return vshr_n_u16(x, shift);
     }
     else
@@ -263,7 +263,7 @@ template <unsigned int N> XBRZ_SIMD_INLINE uint16x4_t div16(uint16x4_t x) //exac
 
 template <unsigned int M, unsigned int N> XBRZ_SIMD_INLINE Pix16 gradient(Pix16 front, Pix16 back)
 {
-    static_assert(0 < M && M < N && N <= 128);
+    static_assert(0 < M && M < N && N <= 128, "a gradient between the two");
     uint16x4_t num = vmul_n_u16(front.v, static_cast<uint16_t>(M));
     num = vmla_n_u16(num, back.v, static_cast<uint16_t>(N - M));
     num = vadd_u16(num, vdup_n_u16(static_cast<uint16_t>(N / 2)));
@@ -348,7 +348,7 @@ XBRZ_SIMD_INLINE uint32_t packPixel(Pix16 a)
 
 template <unsigned int M, unsigned int N> XBRZ_SIMD_INLINE Pix16 gradient(Pix16 front, Pix16 back)
 {
-    static_assert(0 < M && M < N && N <= 128);
+    static_assert(0 < M && M < N && N <= 128, "a gradient between the two");
     Pix16 r;
     for (int i = 0; i < 4; ++i)
         r.v[i] = static_cast<uint16_t>((front.v[i] * M + back.v[i] * (N - M) + N / 2) / N);

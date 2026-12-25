@@ -32,7 +32,8 @@ bool KdeHdrDisabled() {
     // display is actually in HDR mode right now. Reading the saved config is
     // simpler and more reliable than the async color-management surface feedback.
     std::string path;
-    if (const char* xdg = std::getenv("XDG_CONFIG_HOME"); xdg && *xdg)
+    const char* xdg = std::getenv("XDG_CONFIG_HOME");
+    if (xdg && *xdg)
         path = std::string(xdg) + "/kwinoutputconfig.json";
     else if (const char* home = std::getenv("HOME"))
         path = std::string(home) + "/.config/kwinoutputconfig.json";

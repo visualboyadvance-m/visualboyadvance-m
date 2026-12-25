@@ -86,17 +86,17 @@ enum Encoding : uint8_t {
 };
 
 // The buttons the client sends: the console's ten.
-inline constexpr uint32_t kButtonMask = 0x3ff;
+constexpr uint32_t kButtonMask = 0x3ff;
 
 // A peek reads at most this much.
-inline constexpr uint16_t kMaxPeek = 4096;
+constexpr uint16_t kMaxPeek = 4096;
 
 // While a game keeps writing its battery save, the server sends it at least
 // this often (ten seconds): it otherwise waits for the writes to stop.
-inline constexpr int kSaveEveryFrames = 600;
+constexpr int kSaveEveryFrames = 600;
 
 // More than any cartridge's battery save and clock.
-inline constexpr uint32_t kMaxSave = 1024 * 1024;
+constexpr uint32_t kMaxSave = 1024 * 1024;
 
 // The loaded game, by its console and its ROM header's title (and code):
 // empty with none. Of the frontend's emulators, or of the ones given (one

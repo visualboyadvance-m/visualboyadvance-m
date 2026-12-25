@@ -1,4 +1,5 @@
 #include "core/base/internal/file_util_internal.h"
+#include "core/base/maybe_unused.h"
 
 #if defined(_WIN32)
 #include <windows.h>
@@ -26,4 +27,4 @@ std::wstring ToUTF16(const char* utf8) {
 }  // namespace core
 
 // Dummy symbol to suppress ranlib "has no symbols" warning
-[[maybe_unused]] void vbam_dummy_symbol_file_util_internal() {}
+VBAM_MAYBE_UNUSED void vbam_dummy_symbol_file_util_internal() {}

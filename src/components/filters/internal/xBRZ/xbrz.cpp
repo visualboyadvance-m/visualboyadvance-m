@@ -85,7 +85,7 @@ uint32_t gradientRGB(uint32_t pixFront, uint32_t pixBack)
 template <unsigned int M, unsigned int N> inline
 uint32_t gradientARGB(uint32_t pixFront, uint32_t pixBack)
 {
-    static_assert(0 < M && M < N && N <= 1000);
+    static_assert(0 < M && M < N && N <= 1000, "0 < M && M < N && N <= 1000");
 
     const unsigned int weightFront = getAlpha(pixFront) * M;
     const unsigned int weightBack  = getAlpha(pixBack) * (N - M);
@@ -211,7 +211,7 @@ F32x4 distYCbCr4(const Channels& pix1, const Channels& pix2)
     //we skip division by 255 to have similar range like other distance functions
     F32x4 d = fsqrt(fadd(fadd(fmul(y, y), fmul(c_b, c_b)), fmul(c_r, c_r)));
 
-    if constexpr (withAlpha)
+    if (withAlpha)
     {
         /*  Requirements for a color distance handling alpha channel: with a1, a2 in [0, 1]
 
@@ -398,7 +398,7 @@ inline BlendType getBottomL(unsigned char b) { return static_cast<BlendType>(0x3
 
 inline bool blendingNeeded(unsigned char b)
 {
-    static_assert(BLEND_NONE == 0);
+    static_assert(BLEND_NONE == 0, "BLEND_NONE == 0");
     return b != 0;
 }
 
@@ -640,7 +640,7 @@ struct OobReaderDuplicate
 {
     static void padRow(const uint32_t* src, int srcWidth, int srcHeight, int srcPitch, int y, uint32_t* row /*column 0*/)
     {
-        const uint32_t* srcRow = src + srcPitch * std::clamp(y, 0, srcHeight - 1);
+        const uint32_t* srcRow = src + srcPitch * std::max(0, std::min(y, srcHeight - 1));
         std::memcpy(row, srcRow, srcWidth * sizeof(uint32_t));
         std::fill(row - PAD_LEFT, row, srcRow[0]);
         std::fill(row + srcWidth, row + srcWidth + PAD_RIGHT, srcRow[srcWidth - 1]);
@@ -658,12 +658,12 @@ void fillBlock(uint32_t* trg, int trgWidth, uint32_t col)
         int x = 0;
         for (; x + 4 <= blockSize; x += 4)
             storeu(trg + x, col4);
-        if constexpr (blockSize % 4 >= 2)
+        if (blockSize % 4 >= 2)
         {
             storeu2(trg + x, col4);
             x += 2;
         }
-        if constexpr (blockSize % 2 == 1)
+        if (blockSize % 2 == 1)
             trg[x] = col;
     }
 }
@@ -673,7 +673,8 @@ void fillBlock(uint32_t* trg, int trgWidth, uint32_t col)
 template <int blockSize, int... J> FORCE_INLINE
 void blockRowVectors(U32x4* row, U32x4 pix, std::integer_sequence<int, J...>)
 {
-    ((row[J] = simd::lanes<(4 * J) / blockSize, (4 * J + 1) / blockSize, (4 * J + 2) / blockSize, (4 * J + 3) / blockSize>(pix)), ...);
+    const int each[] = { (row[J] = simd::lanes<(4 * J) / blockSize, (4 * J + 1) / blockSize, (4 * J + 2) / blockSize, (4 * J + 3) / blockSize>(pix), 0)... };
+    (void)each;
 }
 
 //fill the blocks of four consecutive source pixels
@@ -1434,7 +1435,7 @@ void xbrz::scale(size_t factor, const uint32_t* src, uint32_t* trg, int srcWidth
         return;
     }
 
-    static_assert(SCALE_FACTOR_MAX == 9);
+    static_assert(SCALE_FACTOR_MAX == 9, "SCALE_FACTOR_MAX == 9");
     switch (factor)
     {
         case 2: return scaleImageFmt<Scaler2x>(colFmt, src, trg, srcWidth, srcHeight, srcPitchPixels, trgPitchPixels, cfg, yFirst, yLast);

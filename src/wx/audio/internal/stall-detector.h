@@ -21,6 +21,9 @@ public:
     // Call once per write(). True when the previous write() was longer ago than a
     // stall; false on the first write after construction.
     bool Stalled() {
+        // Several frames even at the slowest the emulator runs while playing (a slow frame
+        // with DLSS NR is 17-70 ms), and less than a resize or the fullscreen animation.
+        constexpr std::chrono::milliseconds kStall{100};
         const auto now = std::chrono::steady_clock::now();
         const bool stalled = seen_ && now - last_ > kStall;
         last_ = now;
@@ -29,10 +32,6 @@ public:
     }
 
 private:
-    // Several frames even at the slowest the emulator runs while playing (a slow frame
-    // with DLSS NR is 17-70 ms), and less than a resize or the fullscreen animation.
-    static constexpr std::chrono::milliseconds kStall{100};
-
     std::chrono::steady_clock::time_point last_;
     bool seen_ = false;
 };

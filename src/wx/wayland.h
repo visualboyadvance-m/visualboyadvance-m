@@ -1,6 +1,7 @@
 #ifndef VBAM_WX_WAYLAND_H_
 #define VBAM_WX_WAYLAND_H_
 
+#include "core/base/maybe_unused.h"
 #include <cstdint>
 
 #include <wx/config.h>
@@ -125,15 +126,15 @@ void WaylandSetOutputsChangedHandler(void (*handler)());
 #else
 constexpr bool IsWayland() { return false; }
 constexpr bool KdeHdrDisabled() { return false; }
-inline void WaylandTrackSurfaceOutputs([[maybe_unused]] struct wl_surface* surface) {}
-inline void WaylandUntrackSurfaceOutputs([[maybe_unused]] struct wl_surface* surface) {}
-inline void WaylandSetOutputsChangedHandler([[maybe_unused]] void (*handler)()) {}
+inline void WaylandTrackSurfaceOutputs(VBAM_MAYBE_UNUSED struct wl_surface* surface) {}
+inline void WaylandUntrackSurfaceOutputs(VBAM_MAYBE_UNUSED struct wl_surface* surface) {}
+inline void WaylandSetOutputsChangedHandler(VBAM_MAYBE_UNUSED void (*handler)()) {}
 #endif
 
 #ifdef WAYLAND_MOVE_SUBSURFACE_BACKPORT
 void MoveWaylandSubsurface(wxGLCanvasEGL* win);
 #else
-inline void MoveWaylandSubsurface([[maybe_unused]] wxGLCanvas* win) {}
+inline void MoveWaylandSubsurface(VBAM_MAYBE_UNUSED wxGLCanvas* win) {}
 #endif
 
 // ----------------------------------------------------------------------------
@@ -188,15 +189,15 @@ uint32_t WaylandDisplayPeakNits(void* gdk_window);
 float WaylandDisplayMinNits(void* gdk_window);
 #else
 constexpr bool WaylandHdrPqSupported() { return false; }
-inline bool WaylandSetWlSurfaceHdrPq([[maybe_unused]] struct wl_surface* surface,
-                                     [[maybe_unused]] float ref_white_nits,
-                                     [[maybe_unused]] float peak_nits) { return false; }
-inline void WaylandClearWlSurfaceColor([[maybe_unused]] struct wl_surface* surface) {}
-inline bool WaylandWindowOutputs([[maybe_unused]] void* gdk_window,
-                                 [[maybe_unused]] std::vector<WaylandOutputColor>* out) { return false; }
+inline bool WaylandSetWlSurfaceHdrPq(VBAM_MAYBE_UNUSED struct wl_surface* surface,
+                                     VBAM_MAYBE_UNUSED float ref_white_nits,
+                                     VBAM_MAYBE_UNUSED float peak_nits) { return false; }
+inline void WaylandClearWlSurfaceColor(VBAM_MAYBE_UNUSED struct wl_surface* surface) {}
+inline bool WaylandWindowOutputs(VBAM_MAYBE_UNUSED void* gdk_window,
+                                 VBAM_MAYBE_UNUSED std::vector<WaylandOutputColor>* out) { return false; }
 constexpr bool WaylandAnyOutputHdr() { return false; }
-constexpr uint32_t WaylandDisplayPeakNits([[maybe_unused]] void* gdk_window) { return 0; }
-constexpr float WaylandDisplayMinNits([[maybe_unused]] void* gdk_window) { return 0.0f; }
+constexpr uint32_t WaylandDisplayPeakNits(VBAM_MAYBE_UNUSED void* gdk_window) { return 0; }
+constexpr float WaylandDisplayMinNits(VBAM_MAYBE_UNUSED void* gdk_window) { return 0.0f; }
 #endif
 
 #ifdef HAVE_WAYLAND_HDR
@@ -205,10 +206,10 @@ constexpr float WaylandDisplayMinNits([[maybe_unused]] void* gdk_window) { retur
 bool WaylandSetSurfaceHdrPq(wxGLCanvasEGL* canvas, float ref_white_nits, float peak_nits);
 void WaylandClearSurfaceColor(wxGLCanvasEGL* canvas);
 #else
-inline bool WaylandSetSurfaceHdrPq([[maybe_unused]] wxGLCanvasEGL* canvas,
-                                   [[maybe_unused]] float ref_white_nits,
-                                   [[maybe_unused]] float peak_nits) { return false; }
-inline void WaylandClearSurfaceColor([[maybe_unused]] wxGLCanvasEGL* canvas) {}
+inline bool WaylandSetSurfaceHdrPq(VBAM_MAYBE_UNUSED wxGLCanvasEGL* canvas,
+                                   VBAM_MAYBE_UNUSED float ref_white_nits,
+                                   VBAM_MAYBE_UNUSED float peak_nits) { return false; }
+inline void WaylandClearSurfaceColor(VBAM_MAYBE_UNUSED wxGLCanvasEGL* canvas) {}
 #endif
 
 #endif // VBAM_WX_WAYLAND_H_

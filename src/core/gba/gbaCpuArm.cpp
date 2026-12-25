@@ -1,4 +1,5 @@
 #include "core/gba/gba.h"
+#include "core/base/maybe_unused.h"
 
 #include "core/gba/gbaCpu.h"
 #include "core/gba/gbaInline.h"
@@ -36,7 +37,7 @@ uint32_t GBA::blockXferSramLowBits(uint32_t address, uint32_t base) {
 #endif
 
 
-INSN_REGPARM void GBA::armUnknownInsn([[maybe_unused]] uint32_t opcode)
+INSN_REGPARM void GBA::armUnknownInsn(VBAM_MAYBE_UNUSED uint32_t opcode)
 {
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_UNDEFINED) {
@@ -1310,7 +1311,7 @@ uint32_t GBA::arm7_mull_c_flag(uint32_t rm, uint32_t rs, bool sign_rs) {
     uint32_t mull_c_flag = 0; maybe_unused(mull_c_flag);               \
     OP;                                                                \
     SETCOND;                                                           \
-    if constexpr (IS_SIGNED != 0) {                                    \
+    if (IS_SIGNED != 0) {                                              \
         if ((int32_t)rs < 0)                                           \
             rs = ~rs;                                                  \
     }                                                                  \

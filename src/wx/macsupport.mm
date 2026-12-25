@@ -19,6 +19,7 @@ typedef __darwin_uuid_string_t uuid_string_t;
 #include <wx/log.h>
 
 #include "wx/drawing.h"
+#include "core/base/maybe_unused.h"
 #include "wx/config/option-id.h"
 #include "wx/config/option-proxy.h"
 #include "wx/config/option.h"
@@ -1260,7 +1261,7 @@ bool Quartz2DDrawingPanel::SupportsHdr() const
     return screen.maximumExtendedDynamicRangeColorComponentValue > 1.0;
 }
 
-void Quartz2DDrawingPanel::DrawImage([[maybe_unused]] wxWindowDC& dc, wxImage* im)
+void Quartz2DDrawingPanel::DrawImage(VBAM_MAYBE_UNUSED wxWindowDC& dc, wxImage* im)
 {
     NSView *view = (NSView *)GetWindow()->GetHandle();
     size_t w    = std::ceil(width  * scale);

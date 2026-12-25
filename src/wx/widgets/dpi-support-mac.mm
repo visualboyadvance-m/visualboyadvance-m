@@ -9,6 +9,7 @@ typedef __darwin_uuid_string_t uuid_string_t;
 #endif
 
 #include "wx/widgets/dpi-support.h"
+#include "core/base/maybe_unused.h"
 
 #include <cmath>
 
@@ -40,7 +41,7 @@ int FromDIP(int value, wxWindow* window) {
 #endif  // wxCHECK_VERSION(3, 1, 0)
 }
 
-void RequestHighResolutionOpenGlSurfaceForWindow([[maybe_unused]] wxWindow* window) {
+void RequestHighResolutionOpenGlSurfaceForWindow(VBAM_MAYBE_UNUSED wxWindow* window) {
 #if !WX_HAS_NATIVE_HI_DPI_SUPPORT
     NSView* view = (NSView*)(window->GetHandle());
 

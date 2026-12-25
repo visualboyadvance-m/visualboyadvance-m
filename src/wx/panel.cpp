@@ -3,6 +3,7 @@
 #endif
 
 #include "wx/wxvbam.h"
+#include "core/base/maybe_unused.h"
 
 #include <algorithm>
 #include <chrono>
@@ -179,7 +180,7 @@ constexpr int kFilterContextRadius = 2;
 constexpr int kSeamMarginRows = 1;
 
 // Total source rows to process for each seam band (above + below seam)
-[[maybe_unused]] constexpr int kSeamBandSourceRows = (kFilterContextRadius + kSeamMarginRows) * 2;
+VBAM_MAYBE_UNUSED constexpr int kSeamBandSourceRows = (kFilterContextRadius + kSeamMarginRows) * 2;
 
 // Serialize direct (non-proxy) RPI plugin calls. Most RPI plugins have
 // non-thread-safe global state — the 64-bit proxy host already serializes calls
@@ -7668,7 +7669,7 @@ void GLDrawingPanel::DrawArea(wxWindowDC& dc)
     //    bound wx's surface; texture/viewport bindings are context state and
     //    survive the surface switch since the EGLContext is unchanged.
     const bool hdr     = HdrActive() && panel_color_depth_ == 32;
-    [[maybe_unused]] const bool hdr_egl = hdr && hdr_egl_surface_;
+    VBAM_MAYBE_UNUSED const bool hdr_egl = hdr && hdr_egl_surface_;
 #ifdef HAVE_WAYLAND_EGL
     if (hdr_egl)
         eglMakeCurrent(GetEGLDisplay(), static_cast<EGLSurface>(hdr_egl_surface_),
@@ -13350,12 +13351,10 @@ bool VKDrawingPanel::CreateSwapchain()
         extent = caps.currentExtent;
     } else {
         wxSize sz = GetClientSize();
-        extent.width  = std::clamp((uint32_t)sz.GetWidth(),
-                                   caps.minImageExtent.width,
-                                   caps.maxImageExtent.width);
-        extent.height = std::clamp((uint32_t)sz.GetHeight(),
-                                   caps.minImageExtent.height,
-                                   caps.maxImageExtent.height);
+        extent.width  = std::max(caps.minImageExtent.width,
+                                 std::min((uint32_t)sz.GetWidth(), caps.maxImageExtent.width));
+        extent.height = std::max(caps.minImageExtent.height,
+                                 std::min((uint32_t)sz.GetHeight(), caps.maxImageExtent.height));
     }
  
     uint32_t img_count = caps.minImageCount + 1;

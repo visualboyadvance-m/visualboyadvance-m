@@ -1,4 +1,5 @@
 #include "core/gba/gba.h"
+#include "core/base/maybe_unused.h"
 #include "core/apu/Multi_Buffer.h"
 
 #include <cmath>
@@ -5361,12 +5362,12 @@ void GBA::CPULoop(int ticks)
                     // was_halted is captured BEFORE the holdState clear below
                     // so the trace can show whether this dispatch was waking
                     // the CPU from halt or running with it already alive.
-                    // [[maybe_unused]] is belt-and-suspenders: the macro stub
+                    // VBAM_MAYBE_UNUSED is belt-and-suspenders: the macro stub
                     // for vbam_dbg_trace already references its arguments in
                     // an unevaluated sizeof context (see gbaInline.h), so the
                     // attribute is technically redundant, but keeps the
                     // build robust against future macro refactors.
-                    [[maybe_unused]] bool was_halted = holdState;
+                    VBAM_MAYBE_UNUSED bool was_halted = holdState;
                     holdState = false;
                     stopState = false;
                     holdType  = 0;

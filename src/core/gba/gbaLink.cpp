@@ -1,4 +1,5 @@
 #include "core/gba/gbaLink.h"
+#include "core/base/maybe_unused.h"
 
 // This file was written by denopqrihg
 // with major changes by tjm
@@ -346,7 +347,7 @@ bool speedhack = true;
 #if (defined __WIN32__ || defined _WIN32)
 HANDLE link_doorbell[4];
 #else
-[[maybe_unused]] link_sem_t* link_doorbell[4];
+VBAM_MAYBE_UNUSED link_sem_t* link_doorbell[4];
 #endif
 int link_doorbell_self = -1;
 
@@ -607,10 +608,10 @@ public:
     Link* L = nullptr;
 
 private:
-    [[maybe_unused]] int numbytes;
+    VBAM_MAYBE_UNUSED int numbytes;
     sf::SocketSelector fdset;
-    [[maybe_unused]] int counter;
-    [[maybe_unused]] int done;
+    VBAM_MAYBE_UNUSED int counter;
+    VBAM_MAYBE_UNUSED int done;
     // How many more frames this server has sent each slave than it has had
     // back from it (Send, Recv).
     int lead[5] = {};
@@ -654,7 +655,7 @@ public:
 };
 
 // RFU crap (except for numtransfers note...should probably check that out)
-[[maybe_unused]] LINKDATA* linkmem = NULL;
+VBAM_MAYBE_UNUSED LINKDATA* linkmem = NULL;
 LINKDATA rfu_data;
 uint8_t rfu_cmd, rfu_qsend, rfu_qrecv_broadcast_data_len;
 int rfu_state, rfu_polarity, rfu_counter, rfu_masterq;
@@ -774,7 +775,7 @@ private:
     uint16_t* uint16_tinbuffer;
     int32_t* intoutbuffer;
     uint16_t* uint16_toutbuffer;
-    [[maybe_unused]] int done;
+    VBAM_MAYBE_UNUSED int done;
 
 public:
     LinkStream tcpsocket[4];
@@ -798,7 +799,7 @@ private:
     uint16_t* uint16_tinbuffer;
     int32_t* intoutbuffer;
     uint16_t* uint16_toutbuffer;
-    [[maybe_unused]] int numbytes;
+    VBAM_MAYBE_UNUSED int numbytes;
 
 public:
     sf::IpAddress serveraddr{0};
@@ -843,7 +844,7 @@ bool IsValidClientTopology(uint16_t playerId, uint16_t numSlaves)
 
 // time to end of single GBA's transfer, in 16.78 MHz clock ticks
 // first index is GBA #
-[[maybe_unused]] static constexpr int trtimedata[4][4] = {
+VBAM_MAYBE_UNUSED static constexpr int trtimedata[4][4] = {
     // 9600 38400 57600 115200
     { 34080, 8520, 5680, 2840 },
     { 65536, 16384, 10923, 5461 },
@@ -1039,7 +1040,7 @@ uint16_t linkid = 0;
 #if (defined __WIN32__ || defined _WIN32)
 HANDLE linksync[4];
 #else
-[[maybe_unused]] link_sem_t* linksync[4];
+VBAM_MAYBE_UNUSED link_sem_t* linksync[4];
 #endif
 int transfer_start_time_from_master = 0;
 // The socket slave's lead on the master's transfer stream, kept from one
@@ -1049,7 +1050,7 @@ int sock_slave_lead = 0;
 #if (defined __WIN32__ || defined _WIN32)
 HANDLE mmf = NULL;
 #else
-[[maybe_unused]] int mmf = -1;
+VBAM_MAYBE_UNUSED int mmf = -1;
 #endif
 // Interprocess lock guarding *structural* mutations of the shared linkmem
 // metadata: slot allocation in InitIPC, the linkflags/numgbas connection
@@ -1659,7 +1660,7 @@ void LinkAliveRelease()
 {
 }
 
-[[maybe_unused]] bool LinkPeerAlive(int)
+VBAM_MAYBE_UNUSED bool LinkPeerAlive(int)
 {
     return true;
 }
@@ -5321,7 +5322,7 @@ void StartRFUSocket(uint16_t value)
                             rfu_numclients = 0;
                             rfu_data.rfu_is_host[linkid] = 0; //to prevent both GBAs from acting as Host and thinking both of them have Client?
                             rfu_data.rfu_q[linkid] = 0; //to prevent leftover data from previous session received immediately in the new session
-                            [[fallthrough]];
+                            // fallthrough
                         case 0x1d: // no visible difference
                             rfu_data.rfu_is_host[linkid] = 0;
                             memset(rfu_masterdata, 0, sizeof(rfu_data.rfu_broadcastdata[linkid]));
@@ -5445,7 +5446,7 @@ void StartRFUSocket(uint16_t value)
                             rfu_data.rfu_listfront[linkid] = 0;
                             rfu_data.rfu_listback[linkid] = 0;
                             rfu_data.rfu_q[linkid] = 0; //to prevent leftover data from previous session received immediately in the new session
-                            [[fallthrough]];
+                            // fallthrough
                         case 0x1b: //host, might reset some data? may be used in the middle of host<->client communication w/o causing clients to dc?
                             rfu_data.rfu_broadcastdata[linkid][0] = 0; //0 may cause player unable to join in pokemon union room?
                             rfu_cmd ^= 0x80;
@@ -5476,7 +5477,7 @@ void StartRFUSocket(uint16_t value)
 
                         case 0x3d: // init/reset rfu data
                             rfu_initialized = false;
-                            [[fallthrough]];
+                            // fallthrough
                         case 0x10: // init/reset rfu data
                             if (linkid != gbaid) { //(rfu_data.numgbas >= 2)
                                 rfu_data.rfu_is_host[gbaid] &= ~(1 << linkid); //rfu_data.rfu_request[gbaid] = 0;
@@ -5622,7 +5623,7 @@ void StartRFUSocket(uint16_t value)
                             } else {
                                 log("IgnoredSend[%02X] %d\n", rfu_cmd, rfu_qsend2);
                             }
-                            [[fallthrough]];
+                            // fallthrough
                         //TODO: there is still a chance for 0x25 to be used at the same time on both GBA (both GBAs acting as client but keep sending & receiving using 0x25 & 0x26 for infinity w/o updating the screen much)
                         //Waiting here for previous data to be received might be too late! as new data already sent before finalization cmd
                         case 0x27: // wait for data ?
@@ -5815,7 +5816,7 @@ void StartRFUSocket(uint16_t value)
 
         if (rfu_polarity)
             value ^= 4; // sometimes it's the other way around
-        [[fallthrough]];
+        // fallthrough
     default:
         UPDATE_REG(COMM_SIOCNT, value);
         return;
@@ -6047,7 +6048,7 @@ uint16_t gbLinkUpdate(uint8_t b, int gbSerialOn) //used on external clock
 // the structural lock, so callers must NOT hold a LinkMemGuard when passing
 // release_slot = true. The creator tears the whole session down (it is the
 // only member); a joiner only detaches.
-void AbortIPCInit([[maybe_unused]] bool firstone, bool release_slot)
+void AbortIPCInit(VBAM_MAYBE_UNUSED bool firstone, bool release_slot)
 {
     if (release_slot && linkmem != NULL) {
         LinkMemGuard guard(this);
@@ -7192,7 +7193,7 @@ void StartRFU(uint16_t value)
                             rfu_numclients = 0;
                             linkmem->rfu_is_host[vbaid] = 0; //to prevent both GBAs from acting as Host and thinking both of them have Client?
                             linkmem->rfu_q[vbaid] = 0; //to prevent leftover data from previous session received immediately in the new session
-                            [[fallthrough]];
+                            // fallthrough
                         case 0x1d: // no visible difference
                             linkmem->rfu_is_host[vbaid] = 0;
                             memset(rfu_masterdata, 0, sizeof(linkmem->rfu_broadcastdata[vbaid]));
@@ -7376,7 +7377,7 @@ void StartRFU(uint16_t value)
                             linkmem->rfu_q[vbaid] = 0; //to prevent leftover data from previous session received immediately in the new session
                             //DATALIST.clear();
                             //c_s.Unlock();
-                            [[fallthrough]];
+                            // fallthrough
                         case 0x1b: //host, might reset some data? may be used in the middle of host<->client communication w/o causing clients to dc?
                             //linkmem->rfu_request[vbaid] = 0; //to prevent both GBAs from acting as Client and thinking one of them is a Host?
                             linkmem->rfu_broadcastdata[vbaid][0] = 0; //0 may cause player unable to join in pokemon union room?
@@ -7427,7 +7428,7 @@ void StartRFU(uint16_t value)
 
                         case 0x3d: // init/reset rfu data
                             rfu_initialized = false;
-                            [[fallthrough]];
+                            // fallthrough
                         case 0x10: // init/reset rfu data
                             if (vbaid != gbaid) { //(linkmem->numgbas >= 2)
                                 //linkmem->rfu_signal[gbaid] = 0;
@@ -7665,7 +7666,7 @@ void StartRFU(uint16_t value)
                             //linktime = 0; //may not be needed here? //need to zeroed when sending? //0 might cause slowdown in performance
                             //TODO: there is still a chance for 0x25 to be used at the same time on both GBA (both GBAs acting as client but keep sending & receiving using 0x25 & 0x26 for infinity w/o updating the screen much)
                             //Waiting here for previous data to be received might be too late! as new data already sent before finalization cmd
-                            [[fallthrough]];
+                            // fallthrough
                         case 0x27: // wait for data ?
                         case 0x37: // wait for data ?
                             //numtransfers++; //not needed, just to keep track
@@ -7901,7 +7902,7 @@ void StartRFU(uint16_t value)
             value ^= 4; // sometimes it's the other way around
         /*value &= 0xfffb;
 		value |= (value & 1)<<2;*/
-        [[fallthrough]];
+        // fallthrough
     default:
         UPDATE_REG(COMM_SIOCNT, value);
         return;
@@ -8351,7 +8352,7 @@ void CloseIPC()
     LinkInitLock init_lock(LinkInitLockName());
 #endif
 
-    [[maybe_unused]] int f = 0;
+    VBAM_MAYBE_UNUSED int f = 0;
     {
         // Clearing our slot and recomputing the peer count is a
         // read-modify-write on the shared topology; serialize it.
@@ -9295,6 +9296,11 @@ const Link::LinkDriver Link::linkDrivers[7] = {
     { LINK_GAMECUBE_DOLPHIN, &Link::JoyBusConnect, nullptr, nullptr, &Link::JoyBusUpdate, &Link::JoyBusShutdown, false },
     { LINK_GAMEBOY_SOCKET, &Link::InitSocket, &Link::ConnectUpdateSocket, nullptr, nullptr, &Link::CloseSocket, true },
 };
+
+// C++14 has these defined outside the class too, where they are used.
+constexpr int Link::trtimedata[4][4];
+constexpr int Link::trtimeend[3][4];
+constexpr int Link::kGpPeerPin[4];
 
 // ---- The links ---------------------------------------------------------
 

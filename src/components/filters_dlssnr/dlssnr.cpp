@@ -49,7 +49,7 @@ struct SharedModel {
     // a model open -- seconds, on a driver that compiles pipelines slowly.
     std::mutex mutex;
     std::condition_variable cv;  // `owner` changed
-    std::shared_mutex use;
+    std::shared_timed_mutex use;
     nr_frame* frame = nullptr;
     // Bumped whenever the model closes, so a frame claimed on the old one is
     // dropped instead of meeting a graph that never saw its features.
@@ -104,7 +104,7 @@ std::atomic<ImageLoader> g_image_loader{nullptr};
 // Closes the model and releases the device libxmx holds (its own, or a shared
 // one back to its renderer), after the calls in flight. Caller holds `mutex`.
 void CloseLocked(SharedModel& s) {
-    std::unique_lock<std::shared_mutex> use(s.use);
+    std::unique_lock<std::shared_timed_mutex> use(s.use);
     if (s.frame) {
         nr_frame_close(s.frame);
         s.frame = nullptr;
@@ -2958,7 +2958,7 @@ struct Filter::Impl {
 
     bool Claim(Packet* p, std::string* why);
     void Unclaim(Packet* p);
-    nr_frame* Borrow(Packet* p, std::shared_lock<std::shared_mutex>* use, bool prepare);
+    nr_frame* Borrow(Packet* p, std::shared_lock<std::shared_timed_mutex>* use, bool prepare);
     void Unprepare(const Packet* p);
 
     void ConvertColour(Packet* p);
@@ -3080,7 +3080,7 @@ void Filter::Impl::Unclaim(Packet* p) {
 // nullptr if the model closed (a renderer lent or withdrew its device) since `p` was
 // claimed; the frame is then dropped. `prepare` records that the call prepares the graph
 // for `p`'s extent.
-nr_frame* Filter::Impl::Borrow(Packet* p, std::shared_lock<std::shared_mutex>* use,
+nr_frame* Filter::Impl::Borrow(Packet* p, std::shared_lock<std::shared_timed_mutex>* use,
                                bool prepare) {
     SharedModel& s = Shared();
     std::lock_guard<std::mutex> lock(s.mutex);
@@ -3090,7 +3090,7 @@ nr_frame* Filter::Impl::Borrow(Packet* p, std::shared_lock<std::shared_mutex>* u
         s.prepared_width = p->filter_width;
         s.prepared_height = p->filter_height;
     }
-    *use = std::shared_lock<std::shared_mutex>(s.use);
+    *use = std::shared_lock<std::shared_timed_mutex>(s.use);
     return s.frame;
 }
 
@@ -3216,7 +3216,7 @@ void Filter::Impl::ReleaseHistory(Packet* p) {
 }
 
 bool Filter::Impl::BuildFeatures(Packet* p) {
-    std::shared_lock<std::shared_mutex> use;
+    std::shared_lock<std::shared_timed_mutex> use;
     nr_frame* frame = Borrow(p, &use, true);
     if (!frame)
         return false;
@@ -3238,7 +3238,7 @@ bool Filter::Impl::RunNetwork(Packet* p) {
     p->wide.resize(static_cast<size_t>(p->network_height) * W * 4);
     p->head.resize(static_cast<size_t>(p->filter_width) * p->filter_height * 4);
     {
-        std::shared_lock<std::shared_mutex> use;
+        std::shared_lock<std::shared_timed_mutex> use;
         nr_frame* frame = Borrow(p, &use, false);
         if (!frame)
             return false;
@@ -3262,7 +3262,7 @@ bool Filter::Impl::Compose(Packet* p) {
     p->output.resize(filter_count);
     p->neural.resize(filter_count);
     {
-        std::shared_lock<std::shared_mutex> use;
+        std::shared_lock<std::shared_timed_mutex> use;
         nr_frame* frame = Borrow(p, &use, false);
         if (!frame)
             return false;

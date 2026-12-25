@@ -54,6 +54,7 @@
 #endif
 
 #include "core/base/sound_driver.h"
+#include "core/base/maybe_unused.h"
 #include "core/base/system.h"
 #include "core/gba/gba.h"
 #include "core/gba/gbaGlobals.h"
@@ -632,7 +633,7 @@ static double now_seconds() {
 // nothing of it may remain: no lock, liveness or backing files in the link
 // directory, and (Linux, the BSDs) no named shared memory or semaphores.
 // Windows needs no check: its named objects die with their last handle.
-[[maybe_unused]] static void expect_no_ipc_leftovers(const char* ns) {
+VBAM_MAYBE_UNUSED static void expect_no_ipc_leftovers(const char* ns) {
     const char* env_dir = getenv("VBAM_LINK_DIR");
     const std::string dir = env_dir && *env_dir ? env_dir : "/tmp";
     const std::string prefix = std::string("vbam-link") + ns + ".";

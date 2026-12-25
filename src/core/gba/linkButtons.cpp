@@ -320,7 +320,8 @@ void ClientTakeSave(sf::Packet& packet, bool delta)
     if (!SetBattery(battery, true))
         return;
     // At the frontend's next look, rather than the usual while after.
-    if (GB* gb = gbCurrent(); gb && gb->gbRom)
+    GB* gb = gbCurrent();
+    if (gb && gb->gbRom)
         gb->systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED + 1;
     else if (GBA* gba = gbaCurrent())
         gba->systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED + 1;

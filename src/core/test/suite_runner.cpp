@@ -20,7 +20,7 @@
 #include <cstring>
 #include <string>
 #include <vector>
-#include <filesystem>
+#include <filesystem.hpp>
 
 #include "core/base/system.h"
 #include "core/base/sound_driver.h"
@@ -828,9 +828,9 @@ int main(int argc, char** argv) {
     auto probe_bios = [](const char* p) -> bool {
         if (!p || !*p) return false;
         std::error_code ec;
-        const auto path = std::filesystem::path(p);
-        return std::filesystem::is_regular_file(path, ec) &&
-               std::filesystem::file_size(path, ec) == 16384 &&
+        const auto path = ghc::filesystem::path(p);
+        return ghc::filesystem::is_regular_file(path, ec) &&
+               ghc::filesystem::file_size(path, ec) == 16384 &&
                !ec;
     };
     const char* bios_path = nullptr;

@@ -62,15 +62,15 @@ public:
     wxObject* Clone() const override = 0;
 
     // Returns true if the value held by GetWindow() is valid.
-    [[nodiscard]] virtual bool IsWindowValueValid() = 0;
+    virtual bool IsWindowValueValid() = 0;
 
     // Updates the GetWindow() value, from the option() value.
     // Returns true on success, false on failure.
-    [[nodiscard]] virtual bool WriteToWindow() = 0;
+    virtual bool WriteToWindow() = 0;
 
     // Updates the option() value, from the GetWindow() value.
     // Returns true on success, false on failure.
-    [[nodiscard]] virtual bool WriteToOption() = 0;
+    virtual bool WriteToOption() = 0;
 
 private:
     // wxValidator implementation.

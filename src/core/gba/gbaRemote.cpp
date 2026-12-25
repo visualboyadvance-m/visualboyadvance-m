@@ -959,7 +959,7 @@ void debuggerDoSearch()
                 end = g_debuggerGBA->g_rom + 0x01FFFFFF;
                 break;
             }
-            [[fallthrough]];
+            // fallthrough
         default: {
             snprintf(monbuf, sizeof(monbuf), "Search completed.\n");
             monprintf(monbuf);

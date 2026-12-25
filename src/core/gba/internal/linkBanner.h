@@ -26,23 +26,23 @@
 // (linkButtons.cpp) both send it.
 namespace link_banner {
 
-inline constexpr char kName[] = "VBA-M link";
-inline constexpr uint32_t kVersion = 4;
+constexpr char kName[] = "VBA-M link";
+constexpr uint32_t kVersion = 4;
 
 // The hello a client answers the banner with: the magic, the version, then
 // what it has of a session to resume (doc/link-protocol.md).
-inline constexpr uint32_t kHelloMagic = 0x56424d32; // "VBM2"
+constexpr uint32_t kHelloMagic = 0x56424d32; // "VBM2"
 
 // The modes a server links in: "link", each player's game on its own machine
 // with the link's transfers on the network; "buttons", both games on the
 // server, the other player sending buttons and receiving the picture and
 // sound (linkButtons.h).
-inline constexpr char kModeLink[] = "link";
-inline constexpr char kModeButtons[] = "buttons";
+constexpr char kModeLink[] = "link";
+constexpr char kModeButtons[] = "buttons";
 // "rollback2": each player's game on its own machine, each running on
 // without waiting for the others' transfers (doc/link-rollback.md). The
 // number is the version of what the sides then tell each other.
-inline constexpr char kModeRollback[] = "rollback2";
+constexpr char kModeRollback[] = "rollback2";
 
 // What the server links: the game's link port as it does it.
 enum Port : uint8_t {

@@ -15,6 +15,12 @@
 namespace vbam {
 namespace core {
 
+// C++14 has these defined outside the class too, where they are used.
+constexpr int SdlMotion::kTiltMin;
+constexpr int SdlMotion::kTiltMax;
+constexpr int SdlMotion::kGyroMax;
+constexpr int SdlMotion::kGyroMin;
+
 namespace {
 
 // SDL exposes accel data in m/s², with gravity ≈ 9.80665 along the
@@ -174,8 +180,8 @@ void SdlMotion::Poll() {
                     + kTiltCenter;
             int y = static_cast<int>(ay * kAccelToTilt * impl_->tilt_scale)
                     + kTiltCenter;
-            impl_->tilt_x = std::clamp(x, kTiltMin, kTiltMax);
-            impl_->tilt_y = std::clamp(y, kTiltMin, kTiltMax);
+            impl_->tilt_x = std::max(kTiltMin, std::min(x, kTiltMax));
+            impl_->tilt_y = std::max(kTiltMin, std::min(y, kTiltMax));
         }
     }
 
@@ -185,8 +191,7 @@ void SdlMotion::Poll() {
             // Yaw axis is the controller's "Y" in SDL's convention
             // (the axis pointing up out of the face buttons).
             float gz = g[1] * impl_->gyro_scale * kGyroToZ;
-            impl_->gyro_z = std::clamp(static_cast<int>(gz),
-                                       kGyroMin, kGyroMax);
+            impl_->gyro_z = std::max(kGyroMin, std::min(static_cast<int>(gz), kGyroMax));
         }
     }
 }

@@ -412,14 +412,14 @@ void load_opts(bool first_time_launch) {
         OPTION(kGenIniVersion) = ini_version;
         switch (ini_version) {
             case 0: { // up to 2.1.5 included.
-                [[fallthrough]];
             }
+            // fallthrough
             case 1: { // up to 2.2.2 included.
                 // Previous defaults were false.
                 OPTION(kGBALCDFilter) = true;
                 OPTION(kGBLCDFilter)  = true;
-                [[fallthrough]];
             }
+            // fallthrough
             case 2: { // new default for 2.3.0 and later.
 #if !defined(WINXP)
                 // Previous default was no filter. WINXP builds keep none, as
@@ -454,8 +454,8 @@ void load_opts(bool first_time_launch) {
                 // OpenGL choice that just became Metal is re-evaluated too.
                 MacApplyIntelOpenGLRenderDefault();
 #endif
-                [[fallthrough]];
             }
+            // fallthrough
             case 3: { // new default for Android: the GLES renderer.
 #if defined(VBAM_ENABLE_GLES) && defined(__ANDROID__)
                 // Android gained an explicit "gles" render method; before it,
@@ -472,8 +472,8 @@ void load_opts(bool first_time_launch) {
                     OPTION(kDispRenderMethod) = config::RenderMethod::kGLES;
                 }
 #endif
-                [[fallthrough]];
             }
+            // fallthrough
             case 4: { // new default for the sound buffer count.
                 // Each buffer is a frame of audio, so the count is latency:
                 // the previous default of 10 was 167ms. Only move a config that

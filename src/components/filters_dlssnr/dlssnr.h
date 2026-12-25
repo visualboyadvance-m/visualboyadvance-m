@@ -122,7 +122,7 @@ using ImageLoader = bool (*)(const std::string& path, int* width, int* height,
 void SetImageLoader(ImageLoader loader);
 
 // True when the filter is compiled into this build.
-inline constexpr bool Available() {
+constexpr bool Available() {
 #ifdef VBAM_ENABLE_DLSS_NR
     return true;
 #else

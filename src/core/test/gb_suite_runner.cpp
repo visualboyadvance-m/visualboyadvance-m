@@ -46,7 +46,11 @@
 #include <vector>
 #include <algorithm>
 #include <memory>
-#include <filesystem>
+// Before filesystem.hpp, which brings windows.h.
+#if defined(_WIN32) && !defined(NO_LINK)
+#include <winsock2.h>
+#endif
+#include <filesystem.hpp>
 
 #ifndef NO_LINK
 #include <cerrno>
@@ -1151,7 +1155,7 @@ static bool contains(const std::string& s, const char* sub) {
 
 static bool file_exists(const std::string& p) {
     std::error_code ec;
-    return std::filesystem::exists(p, ec);
+    return ghc::filesystem::exists(p, ec);
 }
 
 // Expand one ROM path into test cases, appended to `out`.
@@ -1277,7 +1281,7 @@ static void make_cases(const std::string& rom, const std::string& root,
         std::string dir = rom.substr(0, rom.rfind('/'));
         std::string stem = base.substr(base.rfind('/') + 1);
         for (const auto& entry :
-             std::filesystem::directory_iterator(dir, ec)) {
+             ghc::filesystem::directory_iterator(dir, ec)) {
             std::string name = entry.path().filename().string();
             if (name.size() < stem.size() + 5) continue;
             if (name.compare(0, stem.size(), stem) != 0) continue;
@@ -2135,7 +2139,7 @@ static bool ends_with_ci(const std::string& s, const char* suffix) {
 }
 
 static void collect_roms(const std::string& path, std::vector<std::string>& out) {
-    namespace fs = std::filesystem;
+    namespace fs = ghc::filesystem;
     std::error_code ec;
     auto status = fs::status(path, ec);
     if (ec) return;

@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "core/base/system.h"
+#include "core/base/maybe_unused.h"
 #if defined(__LIBRETRO__)
 // zlib's, for the members that are not built for libretro.
 typedef struct gzFile_s* gzFile;
@@ -1259,7 +1260,7 @@ public:
     void armE80(uint32_t opcode);
     int armExecute();
     void armF00(uint32_t opcode);
-    void armUnknownInsn([[maybe_unused]] uint32_t opcode);
+    void armUnknownInsn(VBAM_MAYBE_UNUSED uint32_t opcode);
     uint32_t blockXferSramLowBits(uint32_t address, uint32_t base);
     int busPrefetchAbortStall(uint32_t dataAddr, int elapsed);
     int busPrefetchRomFloor(int legacy, int pure, int halfwords, bool cartData);
@@ -1573,12 +1574,12 @@ public:
     void thumbDD(uint32_t opcode);
     void thumbDF(uint32_t opcode);
     void thumbE0(uint32_t opcode);
-    void thumbE8([[maybe_unused]] uint32_t opcode);
+    void thumbE8(VBAM_MAYBE_UNUSED uint32_t opcode);
     int thumbExecute();
     void thumbF0(uint32_t opcode);
     void thumbF4(uint32_t opcode);
     void thumbF8(uint32_t opcode);
-    void thumbUnknownInsn([[maybe_unused]] uint32_t opcode);
+    void thumbUnknownInsn(VBAM_MAYBE_UNUSED uint32_t opcode);
     void tileFillEntries(TileEntry &t, uint16_t value);
     int timerFreezeOffset();
     int timerPhaseBias();

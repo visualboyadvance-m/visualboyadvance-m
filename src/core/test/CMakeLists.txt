@@ -144,7 +144,7 @@ endif()
 
 # suite_runner: headless driver for mGBA's suite.gba accuracy tests.
 add_executable(suite_runner suite_runner.cpp)
-target_link_libraries(suite_runner PRIVATE vbam-core)
+target_link_libraries(suite_runner PRIVATE vbam-core ghc-filesystem)
 
 # pc_semantics_test: ARM7TDMI PC-write semantics (bit-1 retention on
 # ARM-state PC writes, BX state select, Thumb PC writes) plus the
@@ -320,7 +320,7 @@ set_tests_properties(emulator.threads PROPERTIES TIMEOUT 600)
 # gb_suite_runner: headless driver for Blargg's Game Boy / Game Boy Color
 # test ROMs. Captures pass/fail via the GB serial port (SB/SC).
 add_executable(gb_suite_runner gb_suite_runner.cpp)
-target_link_libraries(gb_suite_runner PRIVATE vbam-core)
+target_link_libraries(gb_suite_runner PRIVATE vbam-core ghc-filesystem)
 if(ENABLE_LINK)
     # Across hosts (link_remote.h): the latency proxy's thread and the
     # barrier's socket.

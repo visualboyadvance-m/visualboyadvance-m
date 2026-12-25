@@ -358,9 +358,11 @@ void LinkRollbackCable::ReadPins(GBA& gba, bool interrupt)
         return;
     pins_read_ = std::max(pins_read_, st_.now);
     std::vector<uint16_t> peers;
-    for (const auto& pins : pins_in_)
-        if (auto it = pins.upper_bound(st_.now); it != pins.begin())
+    for (const auto& pins : pins_in_) {
+        auto it = pins.upper_bound(st_.now);
+        if (it != pins.begin())
             peers.push_back(std::prev(it)->second);
+    }
     const uint16_t merged = MergePins(rcnt, peers);
     if (merged != rcnt)
         SetReg(gba, COMM_RCNT, merged);
@@ -643,9 +645,12 @@ bool LinkRollbackCable::HandlePins(int peer, const uint8_t* msg, bool set)
         RB_TRACE("P%d pins of P%d %04x at %lld (now %lld)\n", player_, player, rcnt, (long long)when,
             (long long)st_.now);
         GoBackForPins(when);
-    } else if (auto it = pins.lower_bound(when); it != pins.end()) {
-        GoBackForPins(it->first);
-        pins.erase(it, pins.end());
+    } else {
+        auto it = pins.lower_bound(when);
+        if (it != pins.end()) {
+            GoBackForPins(it->first);
+            pins.erase(it, pins.end());
+        }
     }
     // The clients hear of each other from the server.
     if (player_ == 0 && players_ > 2) {
@@ -695,7 +700,8 @@ int64_t LinkRollbackCable::Confirmed() const
     // final as far as the others have run: what they write to them next
     // has a later time.
     const int64_t now = in_pins_ && PeersDrivePins() ? std::min(st_.now, PeersNow()) : st_.now;
-    for (const auto& [n, t] : mx_) {
+    for (const auto& each : mx_) {
+        const auto& t = each.second;
         if (!t.started)
             break;
         if (!t.used)
@@ -710,7 +716,9 @@ void LinkRollbackCable::DescribeWait() const
 {
     if (player_ != 0)
         return;
-    for (const auto& [n, t] : mx_) {
+    for (const auto& each : mx_) {
+        const uint32_t n = each.first;
+        const auto& t = each.second;
         if (!t.started || !t.used || Confirmed(t))
             continue;
         for (int s = 1; s < players_; s++) {

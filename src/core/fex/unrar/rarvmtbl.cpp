@@ -57,4 +57,4 @@ static byte VM_CmdFlags[]=
 #endif
 
 // Dummy symbol to suppress ranlib "has no symbols" warning
-[[maybe_unused]] void vbam_dummy_symbol_rarvmtbl() {}
+void vbam_dummy_symbol_rarvmtbl() {}

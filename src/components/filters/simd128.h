@@ -58,14 +58,20 @@ constexpr bool kHaveSimd = true;
 #endif
 
 // Tests set this to run the scalar kernels on a SIMD build and compare.
-inline bool g_force_scalar = false;
+// (A template's static member: C++14 has no inline variables.)
+template <typename T>
+struct ForceScalarFlag {
+    static bool value;
+};
+template <typename T>
+bool ForceScalarFlag<T>::value = false;
 
-inline void ForceScalar(bool force) { g_force_scalar = force; }
+inline void ForceScalar(bool force) { ForceScalarFlag<void>::value = force; }
 
 // True when the vector kernels should run: a SIMD backend is compiled in and
 // nothing asked for the scalar kernels. On a scalar build this folds to false
 // and the vector kernels are dead code.
-VBAM_SIMD_INLINE bool Enabled() { return kHaveSimd && !g_force_scalar; }
+VBAM_SIMD_INLINE bool Enabled() { return kHaveSimd && !ForceScalarFlag<void>::value; }
 
 inline const char* BackendName() {
 #if defined(VBAM_SIMD_SSE2)
@@ -328,12 +334,12 @@ VBAM_SIMD_INLINE V mulhi_u16(V a, V b)
     return VBAM_FROM_U16(vuzp2q_u16(vreinterpretq_u16_u32(lo), vreinterpretq_u16_u32(hi)));
 }
 
-template <int N> VBAM_SIMD_INLINE V srl_u16(V a) { if constexpr (N == 0) return a; else return VBAM_FROM_U16(vshrq_n_u16(VBAM_U16(a), N)); }
-template <int N> VBAM_SIMD_INLINE V sll_u16(V a) { if constexpr (N == 0) return a; else return VBAM_FROM_U16(vshlq_n_u16(VBAM_U16(a), N)); }
-template <int N> VBAM_SIMD_INLINE V srl_u32(V a) { if constexpr (N == 0) return a; else return VBAM_FROM_U32(vshrq_n_u32(VBAM_U32(a), N)); }
-template <int N> VBAM_SIMD_INLINE V sll_u32(V a) { if constexpr (N == 0) return a; else return VBAM_FROM_U32(vshlq_n_u32(VBAM_U32(a), N)); }
-template <int N> VBAM_SIMD_INLINE V sra_s16(V a) { if constexpr (N == 0) return a; else return VBAM_FROM_S16(vshrq_n_s16(VBAM_S16(a), N)); }
-template <int N> VBAM_SIMD_INLINE V sra_s32(V a) { if constexpr (N == 0) return a; else return VBAM_FROM_S32(vshrq_n_s32(VBAM_S32(a), N)); }
+template <int N> VBAM_SIMD_INLINE V srl_u16(V a) { if (N == 0) return a; return VBAM_FROM_U16(vshrq_n_u16(VBAM_U16(a), N ? N : 1)); }
+template <int N> VBAM_SIMD_INLINE V sll_u16(V a) { if (N == 0) return a; return VBAM_FROM_U16(vshlq_n_u16(VBAM_U16(a), N ? N : 1)); }
+template <int N> VBAM_SIMD_INLINE V srl_u32(V a) { if (N == 0) return a; return VBAM_FROM_U32(vshrq_n_u32(VBAM_U32(a), N ? N : 1)); }
+template <int N> VBAM_SIMD_INLINE V sll_u32(V a) { if (N == 0) return a; return VBAM_FROM_U32(vshlq_n_u32(VBAM_U32(a), N ? N : 1)); }
+template <int N> VBAM_SIMD_INLINE V sra_s16(V a) { if (N == 0) return a; return VBAM_FROM_S16(vshrq_n_s16(VBAM_S16(a), N ? N : 1)); }
+template <int N> VBAM_SIMD_INLINE V sra_s32(V a) { if (N == 0) return a; return VBAM_FROM_S32(vshrq_n_s32(VBAM_S32(a), N ? N : 1)); }
 VBAM_SIMD_INLINE V srl_u16_var(V a, int n)
 {
     n = ClampShift(n, 16);
@@ -360,15 +366,15 @@ VBAM_SIMD_INLINE V sll_u32_var(V a, int n)
 }
 template <int N> VBAM_SIMD_INLINE V bsrl(V a)
 {
-    if constexpr (N == 0) return a;
-    else if constexpr (N >= 16) return zero();
-    else return {vextq_u8(a.v, vdupq_n_u8(0), N)};
+    if (N == 0) return a;
+    if (N >= 16) return zero();
+    return {vextq_u8(a.v, vdupq_n_u8(0), N & 15)};
 }
 template <int N> VBAM_SIMD_INLINE V bsll(V a)
 {
-    if constexpr (N == 0) return a;
-    else if constexpr (N >= 16) return zero();
-    else return {vextq_u8(vdupq_n_u8(0), a.v, 16 - N)};
+    if (N == 0) return a;
+    if (N >= 16) return zero();
+    return {vextq_u8(vdupq_n_u8(0), a.v, (16 - N) & 15)};
 }
 
 VBAM_SIMD_INLINE V cmpeq_u8(V a, V b) { return {vceqq_u8(a.v, b.v)}; }

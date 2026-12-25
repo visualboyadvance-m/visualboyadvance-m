@@ -282,7 +282,8 @@ private:
                 if (best)
                     return *hint;
             }
-            if (auto it = after_.find(Context(v, step)); it != after_.end()) {
+            const auto it = after_.find(Context(v, step));
+            if (it != after_.end()) {
                 int best = 0;
                 for (int i = 1; i < 3; i++)
                     if (it->second.count[i] > it->second.count[best])
@@ -562,9 +563,10 @@ private:
             vote(kSoFarMineNeg, (uint16_t)-sm);
         }
         Phase(view, step.time, v);
-        if (auto it = runs_.find(RunKey(view)); it != runs_.end() && it->second >= first_) {
+        const auto run = runs_.find(RunKey(view));
+        if (run != runs_.end() && run->second >= first_) {
             // How far back the two runs are the same.
-            const size_t next = (size_t)(it->second - first_);
+            const size_t next = (size_t)(run->second - first_);
             if (next < history_.size()) {
                 size_t same = 0;
                 while (same < 32 && same < next && same < view.size()

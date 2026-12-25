@@ -7,6 +7,7 @@
 
 #include <wx/checkbox.h>
 #include "wx/dialogs/base-dialog.h"
+#include "core/base/maybe_unused.h"
 #include <wx/spinctrl.h>
 #include <wx/validate.h>
 
@@ -20,7 +21,7 @@ public:
     bool TransferToWindow() override;
     bool TransferFromWindow() override;
 
-    bool Validate([[maybe_unused]]wxWindow* parent) override { return true; }
+    bool Validate(VBAM_MAYBE_UNUSED wxWindow* parent) override { return true; }
 
 private:
     wxObject* Clone() const override { return new SpeedupConfigValidator(); }

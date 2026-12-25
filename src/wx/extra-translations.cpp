@@ -3,10 +3,11 @@
 //
 // Please sort.
 
+#include "core/base/maybe_unused.h"
 #include <wx/string.h>
 #include <wx/translation.h>
 
-[[maybe_unused]] void f()
+VBAM_MAYBE_UNUSED void f()
 {
 	wxString s;
 

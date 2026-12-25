@@ -302,6 +302,8 @@ private:
     // Disable copy and assignment. Every individual option is unique.
     Option(const Option&) = delete;
     Option& operator=(const Option&) = delete;
+    // Only for All()'s array, which C++14 initializes by moving.
+    Option(Option&&) = default;
 
     explicit Option(OptionID id);
     Option(OptionID id, bool* option);

@@ -28,8 +28,8 @@ class Emulator;
 class LinkStream;
 
 // The session's time is in the GBA's cycles (16.78 MHz), whatever the game.
-inline constexpr int64_t kRollbackFrameTicks = 280896;
-inline constexpr int64_t kRollbackNever = INT64_MAX;
+constexpr int64_t kRollbackFrameTicks = 280896;
+constexpr int64_t kRollbackNever = INT64_MAX;
 
 // VBAM_ROLLBACK_TRACE=1: what the rollback link does, to stderr; 2: only
 // what became final, which must be the same on all sides; 3: a status now

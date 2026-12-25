@@ -35,6 +35,7 @@
 // failed and GameArea falls back to the next renderer.
 
 #include "wx/wxvbam.h"
+#include "core/base/maybe_unused.h"
 
 #include <algorithm>
 #include <cmath>
@@ -217,7 +218,7 @@ EGLDisplay GetDisplay(EGLenum platform, void* native) {
     return dpy;
 }
 
-[[maybe_unused]] bool HasEglExtension(EGLDisplay dpy, const char* name) {
+VBAM_MAYBE_UNUSED bool HasEglExtension(EGLDisplay dpy, const char* name) {
     const char* exts = eglQueryString(dpy, EGL_EXTENSIONS);
     return exts && std::strstr(exts, name);
 }

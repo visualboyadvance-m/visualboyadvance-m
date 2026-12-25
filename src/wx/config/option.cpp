@@ -1,4 +1,5 @@
 #include "wx/config/option.h"
+#include "core/base/maybe_unused.h"
 
 #include <cstring>
 
@@ -649,13 +650,13 @@ wxString Option::ToHelperString() const {
 
 void Option::AddObserver(Observer* observer) {
     VBAM_CHECK(observer);
-    [[maybe_unused]] const auto pair = observers_.emplace(observer);
+    VBAM_MAYBE_UNUSED const auto pair = observers_.emplace(observer);
     VBAM_CHECK(pair.second);
 }
 
 void Option::RemoveObserver(Observer* observer) {
     VBAM_CHECK(observer);
-    [[maybe_unused]] const size_t removed = observers_.erase(observer);
+    VBAM_MAYBE_UNUSED const size_t removed = observers_.erase(observer);
     VBAM_CHECK(removed == 1u);
 }
 

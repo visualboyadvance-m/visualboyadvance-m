@@ -15,6 +15,7 @@
 #include <wx/string.h>
 
 #include "wx/audio/internal/faudio.h"
+#include "core/base/maybe_unused.h"
 #include "wx/audio/internal/stall-detector.h"
 
 #include <atomic>
@@ -395,7 +396,7 @@ void FAudio_Output::write(uint16_t* finalWave, int) {
                         FAudioBuffer quiet = buf;
                         quiet.AudioBytes = sound_buffer_len_;
                         quiet.pAudioData = silence_.data();
-                        [[maybe_unused]] uint32_t hr = FAudioSourceVoice_SubmitSourceBuffer(sVoice, &quiet, NULL);
+                        VBAM_MAYBE_UNUSED uint32_t hr = FAudioSourceVoice_SubmitSourceBuffer(sVoice, &quiet, NULL);
                         VBAM_CHECK(hr == 0);
                     }
                 }
@@ -423,7 +424,7 @@ void FAudio_Output::write(uint16_t* finalWave, int) {
     buf.pAudioData = &buffers_[currentBuffer * sound_buffer_len_];
     currentBuffer++;
     currentBuffer %= (buffer_count_ + 1);  // + 1 because we need one temporary buffer
-    [[maybe_unused]] uint32_t hr = FAudioSourceVoice_SubmitSourceBuffer(sVoice, &buf, NULL);
+    VBAM_MAYBE_UNUSED uint32_t hr = FAudioSourceVoice_SubmitSourceBuffer(sVoice, &buf, NULL);
     VBAM_CHECK(hr == 0);
 }
 
@@ -432,7 +433,7 @@ void FAudio_Output::pause() {
         return;
 
     if (playing) {
-        [[maybe_unused]] uint32_t hr = FAudioSourceVoice_Stop(sVoice, 0, FAUDIO_COMMIT_NOW);
+        VBAM_MAYBE_UNUSED uint32_t hr = FAudioSourceVoice_Stop(sVoice, 0, FAUDIO_COMMIT_NOW);
         VBAM_CHECK(hr == 0);
         playing = false;
     }
@@ -443,7 +444,7 @@ void FAudio_Output::resume() {
         return;
 
     if (!playing) {
-        [[maybe_unused]] uint32_t hr = FAudioSourceVoice_Start(sVoice, 0, FAUDIO_COMMIT_NOW);
+        VBAM_MAYBE_UNUSED uint32_t hr = FAudioSourceVoice_Start(sVoice, 0, FAUDIO_COMMIT_NOW);
         VBAM_CHECK(hr == 0);
         playing = true;
     }
@@ -454,11 +455,11 @@ void FAudio_Output::reset() {
         return;
 
     if (playing) {
-        [[maybe_unused]] uint32_t hr = FAudioSourceVoice_Stop(sVoice, 0, FAUDIO_COMMIT_NOW);
+        VBAM_MAYBE_UNUSED uint32_t hr = FAudioSourceVoice_Stop(sVoice, 0, FAUDIO_COMMIT_NOW);
         VBAM_CHECK(hr == 0);
     }
 
-    [[maybe_unused]] uint32_t hr = FAudioSourceVoice_FlushSourceBuffers(sVoice);
+    VBAM_MAYBE_UNUSED uint32_t hr = FAudioSourceVoice_FlushSourceBuffers(sVoice);
     VBAM_CHECK(hr == 0);
     hr = FAudioSourceVoice_Start(sVoice, 0, FAUDIO_COMMIT_NOW);
     VBAM_CHECK(hr == 0);
@@ -472,7 +473,7 @@ void FAudio_Output::setThrottle(unsigned short throttle_) {
     if (throttle_ == 0)
         throttle_ = 100;
 
-    [[maybe_unused]] uint32_t hr =
+    VBAM_MAYBE_UNUSED uint32_t hr =
         FAudioSourceVoice_SetFrequencyRatio(sVoice, (float)throttle_ / 100.0f, FAUDIO_COMMIT_NOW);
     VBAM_CHECK(hr == 0);
 }

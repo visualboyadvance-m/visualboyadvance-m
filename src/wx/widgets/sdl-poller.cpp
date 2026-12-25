@@ -1,6 +1,7 @@
 #include "wx/widgets/sdl-poller.h"
 
 #include <map>
+#include <unordered_map>
 
 #include <wx/timer.h>
 #include <wx/toplevel.h>
