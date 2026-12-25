@@ -2831,6 +2831,13 @@ static constexpr int32_t kGBWindowIdle = 30 * kGBFrameTicks;
 static constexpr int32_t kGBActiveSpan = 120 * kGBFrameTicks;
 static constexpr int32_t kGBNotListening = 2 * kGBFrameTicks;
 static constexpr int kGBDryMs = 250;
+// A game that runs as fast as it can (fast forward, a peer gone quiet) would
+// tell its time thousands of times a second and fill a slow connection with
+// it, behind which its answers then waited for seconds: at most
+// kGBTimesASecond, four times what a game at the console's speed tells, and
+// kGBTimesAtOnce at once, since a frontend runs a frame in a burst.
+static constexpr int kGBTimesASecond = 1000;
+static constexpr int kGBTimesAtOnce = 32;
 
 struct {
     uint8_t seq;            // our last request's number
@@ -2849,6 +2856,9 @@ struct {
     bool lockstep;
     uint32_t time;          // our link time
     uint32_t sent_time;     // the last time we told the peer
+    double time_credit;     // times it may tell now (see GBLinkTimeDue)
+    sf::Clock credit_clock; // since that was worked out
+    uint32_t pumped_time;   // when what the peer sent was last taken in
     uint32_t active_until;  // the link is in use until this time
     bool peer_known;        // the peer has told us its time
     bool rebase;            // a quiet peer let us run on (see gbLinkTick)
@@ -2911,6 +2921,8 @@ void GBLinkReset()
     gb_link.lockstep = false;
     gb_link.time = 0;
     gb_link.sent_time = 0;
+    gb_link.pumped_time = 0;
+    gb_link.time_credit = kGBTimesAtOnce;
     gb_link.active_until = 0;
     gb_link.peer_known = false;
     gb_link.rebase = false;
@@ -2973,6 +2985,19 @@ void GBLinkSendTime()
                                (uint8_t)(t >> 16), (uint8_t)(t >> 24) };
     LinkSend(GBLinkSocket(), frame, sizeof(frame));
     gb_link.sent_time = gb_link.time;
+}
+
+// Whether the time may be told again already (see kGBTimesASecond). Where
+// this side stops to wait it tells it all the same.
+bool GBLinkTimeDue()
+{
+    gb_link.time_credit += gb_link.credit_clock.restart().asSeconds() * kGBTimesASecond;
+    if (gb_link.time_credit > kGBTimesAtOnce)
+        gb_link.time_credit = kGBTimesAtOnce;
+    if (gb_link.time_credit < 1)
+        return false;
+    gb_link.time_credit -= 1;
+    return true;
 }
 
 // How far our time is past the peer's (negative: behind).
@@ -3219,8 +3244,11 @@ void gbLinkTick(int half_cycles, bool listening)
     if (!gb_link.lockstep || GetLinkMode() != LINK_GAMEBOY_SOCKET)
         return;
     gb_link.time += (uint32_t)half_cycles;
-    if ((int32_t)(gb_link.time - gb_link.sent_time) >= kGBTimeQuantum) {
-        GBLinkSendTime();
+    if ((int32_t)(gb_link.time - gb_link.sent_time) >= kGBTimeQuantum
+        && (int32_t)(gb_link.time - gb_link.pumped_time) >= kGBTimeQuantum) {
+        if (GBLinkTimeDue())
+            GBLinkSendTime();
+        gb_link.pumped_time = gb_link.time;
         // And take in the peer's, so its time is never one that waited.
         if (!GBLinkPump()) {
             GBLinkDropped();
@@ -8270,7 +8298,14 @@ bool GBIpcPut(uint8_t kind, uint8_t seq, uint8_t data, uint32_t deadline,
         ResetEvent(linksync[linkid]);
     }
     linkmem->linkdata[linkid] = (uint16_t)(data | (gap << 8));
-    linkmem->linkcmd[linkid] = (uint16_t)((kind << 8) | seq);
+    // The byte first: the other side reads it once it sees the command, and
+    // an ARM processor may show it the two in the other order.
+    const uint16_t cmd = (uint16_t)((kind << 8) | seq);
+#if defined(_MSC_VER)
+    _InterlockedExchange16((volatile short*)&linkmem->linkcmd[linkid], (short)cmd);
+#else
+    __atomic_store_n(&linkmem->linkcmd[linkid], cmd, __ATOMIC_RELEASE);
+#endif
     SetEvent(linksync[linkid]);
     return true;
 }
