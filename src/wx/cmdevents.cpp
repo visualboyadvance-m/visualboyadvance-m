@@ -1670,7 +1670,7 @@ EVT_HANDLER(CheatsAutoSaveLoad, "Auto save/load cheats (toggle)")
 
 // was CheatsDisable
 // changed for convenience to match internal variable functionality
-EVT_HANDLER(CheatsEnable, "Enable cheats (toggle)")
+EVT_HANDLER_MASK(CheatsEnable, "Enable cheats (toggle)", CMDEN_LINK_OFF)
 {
     bool menuPress = false;
     GetMenuOptionBool("CheatsEnable", &menuPress);
@@ -2812,23 +2812,23 @@ EVT_HANDLER(PauseWhenInactive, "Pause game when main window loses focus")
     GetMenuOptionConfig("PauseWhenInactive", config::OptionID::kPrefPauseWhenInactive);
 }
 
-EVT_HANDLER(RTC, "Enable RTC (vba-over.ini override is rtcEnabled")
+EVT_HANDLER_MASK(RTC, "Enable RTC (vba-over.ini override is rtcEnabled", CMDEN_LINK_OFF)
 {
     GetMenuOptionInt("RTC", &coreOptions.rtcEnabled, 1);
     update_opts();
 }
 
-EVT_HANDLER(SkipIntro, "Skip BIOS initialization")
+EVT_HANDLER_MASK(SkipIntro, "Skip BIOS initialization", CMDEN_LINK_OFF)
 {
     GetMenuOptionConfig("SkipIntro", config::OptionID::kPrefSkipBios);
 }
 
-EVT_HANDLER(BootRomEn, "Use the specified BIOS file for GBA")
+EVT_HANDLER_MASK(BootRomEn, "Use the specified BIOS file for GBA", CMDEN_LINK_OFF)
 {
     GetMenuOptionConfig("BootRomEn", config::OptionID::kPrefUseBiosGBA);
 }
 
-EVT_HANDLER(BootRomGB, "Use the specified BIOS file for GB")
+EVT_HANDLER_MASK(BootRomGB, "Use the specified BIOS file for GB", CMDEN_LINK_OFF)
 {
     GetMenuOptionConfig("BootRomGB", config::OptionID::kPrefUseBiosGB);
     if (OPTION(kPrefUseBiosGB) && OPTION(kGBColorizerHack)) {
@@ -2838,7 +2838,7 @@ EVT_HANDLER(BootRomGB, "Use the specified BIOS file for GB")
     }
 }
 
-EVT_HANDLER(BootRomGBC, "Use the specified BIOS file for GBC")
+EVT_HANDLER_MASK(BootRomGBC, "Use the specified BIOS file for GBC", CMDEN_LINK_OFF)
 {
     GetMenuOptionConfig("BootRomGBC", config::OptionID::kPrefUseBiosGBC);
 }

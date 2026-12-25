@@ -93,6 +93,8 @@ GeneralConfig::GeneralConfig(QWidget* parent) : BaseDialog(parent, "GeneralConfi
     for (const BoolEntry& entry : emulation_entries) {
         auto* check = new QCheckBox(entry.label, emulation);
         bindings().BindCheckBox(check, entry.id);
+        if (entry.id == config::OptionID::kPrefSkipBios)
+            DisableWhileLinked(check);
         emulation_layout->addWidget(check);
     }
     layout->addWidget(emulation);

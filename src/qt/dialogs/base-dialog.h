@@ -55,6 +55,10 @@ protected:
     // The option bindings of this dialog (see widgets/option-binding.h).
     widgets::OptionBindings& bindings() { return bindings_; }
 
+    // Greys the widget out while a link session is active: an option both
+    // players' games read as they run, which a change would pull apart.
+    void DisableWhileLinked(QWidget* widget);
+
     // Creates the standard OK / Cancel button box wired to accept()/reject().
     QDialogButtonBox* CreateOkCancel();
 

@@ -1475,19 +1475,27 @@ void MainWindow::OnPauseWhenInactive() {
 }
 
 void MainWindow::OnRtc() {
+    if (!(cmd_enable & (CMDEN_LINK_OFF)))
+        return;
     GetMenuOptionInt(cmd::kRtc, &coreOptions.rtcEnabled, 1);
     update_opts();
 }
 
 void MainWindow::OnSkipIntro() {
+    if (!(cmd_enable & (CMDEN_LINK_OFF)))
+        return;
     GetMenuOptionConfig(cmd::kSkipIntro, config::OptionID::kPrefSkipBios);
 }
 
 void MainWindow::OnBootRomEn() {
+    if (!(cmd_enable & (CMDEN_LINK_OFF)))
+        return;
     GetMenuOptionConfig(cmd::kBootRomEn, config::OptionID::kPrefUseBiosGBA);
 }
 
 void MainWindow::OnBootRomGB() {
+    if (!(cmd_enable & (CMDEN_LINK_OFF)))
+        return;
     GetMenuOptionConfig(cmd::kBootRomGB, config::OptionID::kPrefUseBiosGB);
     if (OPTION(kPrefUseBiosGB) && OPTION(kGBColorizerHack)) {
         vbam::LogError(tr("Cannot use Game Boy BIOS when Colorizer Hack is enabled."));
@@ -1497,6 +1505,8 @@ void MainWindow::OnBootRomGB() {
 }
 
 void MainWindow::OnBootRomGBC() {
+    if (!(cmd_enable & (CMDEN_LINK_OFF)))
+        return;
     GetMenuOptionConfig(cmd::kBootRomGBC, config::OptionID::kPrefUseBiosGBC);
 }
 

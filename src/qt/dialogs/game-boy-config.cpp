@@ -86,6 +86,7 @@ QWidget* GameBoyConfig::CreateSystemTab() {
                       QStringLiteral("Super Game Boy"), QStringLiteral("Game Boy"),
                       QStringLiteral("Game Boy Advance"), QStringLiteral("Super Game Boy 2")});
     bindings().BindComboBoxInt(system, config::OptionID::kPrefEmulatorType);
+    DisableWhileLinked(system);
     form->addRow(tr("Emulated system:"), system);
 
     // The borders selector controls kPrefBorderOn and kPrefBorderAutomatic.
@@ -152,6 +153,7 @@ QWidget* GameBoyConfig::CreateBootRomTab() {
     form->addRow(tr("Game Boy Boot ROM file:"), gb_bios_picker_);
     auto* use_gb = new QCheckBox(tr("Use the Game Boy Boot ROM"), page);
     bindings().BindCheckBox(use_gb, config::OptionID::kPrefUseBiosGB);
+    DisableWhileLinked(use_gb);
     form->addRow(use_gb);
 
     gbc_bios_picker_ = new widgets::PathPicker(page, /*dir=*/false, filter);
@@ -159,6 +161,7 @@ QWidget* GameBoyConfig::CreateBootRomTab() {
     form->addRow(tr("Game Boy Color Boot ROM file:"), gbc_bios_picker_);
     auto* use_gbc = new QCheckBox(tr("Use the Game Boy Color Boot ROM"), page);
     bindings().BindCheckBox(use_gbc, config::OptionID::kPrefUseBiosGBC);
+    DisableWhileLinked(use_gbc);
     form->addRow(use_gbc);
 
     gb_bios_label_ = new QLabel(tr("(None)"), page);

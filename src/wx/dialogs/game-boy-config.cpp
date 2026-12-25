@@ -16,6 +16,9 @@
 #include <wx/xrc/xmlres.h>
 
 #include "core/base/check.h"
+#ifndef NO_LINK
+#include "core/gba/gbaLink.h"
+#endif
 #include "wx/config/option-observer.h"
 #include "wx/config/option-proxy.h"
 #include "wx/dialogs/base-dialog.h"
@@ -403,8 +406,15 @@ bool GameBoyConfig::LoadLazyTab(int index) {
 }
 
 void GameBoyConfig::InitSystemTab() {
-    GetValidatedChild("System")->SetValidator(
+    wxWindow* system = GetValidatedChild("System");
+    system->SetValidator(
         widgets::OptionChoiceValidator(config::OptionID::kPrefEmulatorType));
+#ifndef NO_LINK
+    // Both players' games read it as they run.
+    system->Bind(wxEVT_UPDATE_UI, [](wxUpdateUIEvent& event) {
+        event.Enable(GetOpenLinkMode() == LINK_DISCONNECTED);
+    });
+#endif
     GetValidatedChild("Borders")->SetValidator(BorderSelectorValidator());
 }
 

@@ -369,6 +369,8 @@ void MainWindow::OnCheatsAutoSaveLoad() {
 // was CheatsDisable; changed for convenience to match internal variable
 // functionality
 void MainWindow::OnCheatsEnable() {
+    if (!(cmd_enable & (CMDEN_LINK_OFF)))
+        return;
     bool menuPress = false;
     GetMenuOptionBool(cmd::kCheatsEnable, &menuPress);
     toggleBitVar(&menuPress, &coreOptions.cheatsEnabled, 1);

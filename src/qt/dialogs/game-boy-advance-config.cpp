@@ -103,6 +103,7 @@ QWidget* GameBoyAdvanceConfig::CreateSaveTypeTab() {
     auto* options_layout = new QVBoxLayout(options);
     auto* rtc = new QCheckBox(tr("Enable the real time clock"), options);
     bindings().BindCheckBoxIntMask(rtc, config::OptionID::kPrefRTCEnabled, 1);
+    DisableWhileLinked(rtc);
     options_layout->addWidget(rtc);
     auto* agb_print = new QCheckBox(tr("Enable AGB printer output"), options);
     bindings().BindCheckBox(agb_print, config::OptionID::kPrefAgbPrint);
@@ -127,6 +128,7 @@ QWidget* GameBoyAdvanceConfig::CreateBootRomTab() {
 
     auto* use_bios = new QCheckBox(tr("Use the BIOS file"), page);
     bindings().BindCheckBox(use_bios, config::OptionID::kPrefUseBiosGBA);
+    DisableWhileLinked(use_bios);
     form->addRow(use_bios);
 
     bios_label_ = new QLabel(tr("(None)"), page);

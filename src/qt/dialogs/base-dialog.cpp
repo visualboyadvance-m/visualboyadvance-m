@@ -9,6 +9,9 @@
 #include <QWindow>
 
 #include "core/base/check.h"
+#ifndef NO_LINK
+#include "core/gba/gbaLink.h"
+#endif
 #include "qt/android-compat.h"
 #include "qt/app.h"
 #include "qt/config/option-proxy.h"
@@ -34,6 +37,15 @@ BaseDialog::BaseDialog(QWidget* parent, const QString& name)
 }
 
 BaseDialog::~BaseDialog() = default;
+
+void BaseDialog::DisableWhileLinked(QWidget* widget) {
+#ifndef NO_LINK
+    bindings().Add([widget] { widget->setEnabled(GetOpenLinkMode() == LINK_DISCONNECTED); },
+                   [] { return true; });
+#else
+    (void)widget;
+#endif
+}
 
 QDialogButtonBox* BaseDialog::CreateOkCancel() {
     auto* box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
