@@ -258,6 +258,9 @@ little-endian fields:
 | P    | all    | player, time, RCNT                               | its game wrote RCNT then (see below)  |
 | Q    | all    | player, time                             | the P's for that time and later are void |
 
+A byte that is no type, or a message for another player than the one it
+came to, is passed over.
+
 The key is a hash of every transfer before `index` (start time, master's
 word) and of `index`'s start time, so a master takes a reply only for
 the history it has; a reply for another one (a transfer the master since

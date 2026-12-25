@@ -203,6 +203,8 @@ private:
 
     std::vector<uint8_t> rx_;
     size_t rx_off_ = 0;
+    uint64_t skip_ = 0; // what is left of a packet to pass over
+    int test_junk_ = 0, test_sends_ = 0;
     uint64_t rx_total_ = 0;
     // The session's byte the connection brings next: behind rx_total_ by
     // what the datagrams brought first, which is skipped as it comes.

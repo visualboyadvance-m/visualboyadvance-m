@@ -13,14 +13,16 @@
 
 #include "core/gba/internal/gbaLinkStream.h"
 
+#include <algorithm>
+#include <cstdlib>
 #include <cstring>
 
 namespace {
 
 // How much is read from the socket at a time.
 constexpr size_t kReadChunk = 4096;
-// The longest SFML packet taken: anything longer is not one of ours (a
-// stream out of step), and waiting for it would wait forever.
+// The longest SFML packet taken: anything longer is not one of ours, and is
+// passed over as it comes in.
 constexpr uint32_t kMaxPacketBytes = 1024 * 1024;
 
 // TCP keepalive on the session's connections: the system probes one that
@@ -330,6 +332,11 @@ void LinkStream::Begin(bool resumable)
 {
     active_ = true;
     resumable_ = resumable;
+    skip_ = 0;
+    // VBAM_LINK_TEST_JUNK=N in the environment: every Nth send comes with
+    // bytes that are no message, which the peer has to pass over.
+    const char* junk = getenv("VBAM_LINK_TEST_JUNK");
+    test_junk_ = junk ? atoi(junk) : 0;
     suspended_ = false;
     dropped_ = false;
     log_.clear();
@@ -484,7 +491,19 @@ bool LinkStream::Send(const void* data, size_t size)
 {
     if (dropped_)
         return false;
-    LogAppend((const uint8_t*)data, size);
+    if (test_junk_ > 0 && ++test_sends_ % test_junk_ == 0) {
+        // As a packet, one that is none of the link's; to the links without
+        // packets, 68 bytes that begin no message of theirs.
+        uint8_t junk[68];
+        memset(junk, 0xff, sizeof(junk));
+        junk[0] = junk[1] = junk[2] = 0;
+        junk[3] = sizeof(junk) - 4;
+        LogAppend(junk, sizeof(junk));
+        LogAppend((const uint8_t*)data, size);
+        size += sizeof(junk);
+    } else {
+        LogAppend((const uint8_t*)data, size);
+    }
     // What has come in is taken first: a send to a peer that has closed the
     // connection is answered with a reset, and on Windows a reset throws
     // away what had arrived and was not read yet -- the peer's goodbye.
@@ -595,14 +614,26 @@ LinkStream::Result LinkStream::ReceivePacket(sf::Packet& packet)
 {
     if (Buffered() < 4 && !Pump())
         return Result::Dropped;
-    if (Buffered() >= 4) {
+    for (;;) {
+        if (skip_ > 0) {
+            // The rest of a packet that is none of ours.
+            if (Buffered() == 0 && !Pump())
+                return Result::Dropped;
+            const size_t n = (size_t)std::min<uint64_t>(skip_, Buffered());
+            Consume(n);
+            skip_ -= n;
+            if (skip_ > 0)
+                break;
+        }
+        if (Buffered() < 4)
+            break;
         const uint8_t* d = Data();
         const uint32_t size = ((uint32_t)d[0] << 24) | ((uint32_t)d[1] << 16)
             | ((uint32_t)d[2] << 8) | d[3];
         if (size > kMaxPacketBytes) {
-            dropped_ = true;
-            sock_.disconnect();
-            return Result::Dropped;
+            Consume(4);
+            skip_ = size;
+            continue;
         }
         if (Buffered() < 4 + (size_t)size) {
             if (!Pump())
@@ -615,6 +646,7 @@ LinkStream::Result LinkStream::ReceivePacket(sf::Packet& packet)
             Consume(4 + (size_t)size);
             return Result::Ok;
         }
+        break;
     }
     return suspended_ ? Result::Suspended : Result::Timeout;
 }

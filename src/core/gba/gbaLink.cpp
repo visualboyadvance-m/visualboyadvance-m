@@ -2662,24 +2662,50 @@ RecvResult ToRecvResult(LinkStream::Result r)
 // How long the rest of a frame may take once its length byte is in.
 static constexpr int kLinkFrameRestMs = 1000;
 
+// Whether a frame of the cable protocol starts with these two bytes: the
+// goodbye and a General-Purpose-mode state, 4 bytes either way; a transfer
+// from the master, whose length is the number of players' and whose second
+// byte is its speed; or a slave's word, whose second byte is its number.
+bool CableFrameValid(uint8_t len, uint8_t kind, bool from_master) const
+{
+    if (len == 4 && (kind == kLinkGoodbyeByte || kind == kLinkGpByte))
+        return true;
+    if (from_master)
+        return len == 6 + 2 * lanlink.numslaves && kind <= 3;
+    return len == 4 && (kind & ~0x0c) == 0 && kind != 0;
+}
+
 // One frame of the cable protocol, length byte first: a slave's (always 4
 // bytes) or the master's (4, 8, 10 or 12; any_length). The length byte may
 // take up to first_ms, the rest up to rest_ms. A frame is taken whole or not
 // at all: one that is not all in yet stays in the stream for the next call
 // (a timeout mid-frame used to leave the stream misaligned, and counted as
-// a dropped player). Dropped also covers a length byte that is no frame's:
-// the stream is out of step.
+// a dropped player). What is no frame is passed over, to where one begins.
 RecvResult ReceiveCableFrame(LinkStream& sock, char* buf, bool any_length,
     int first_ms, int rest_ms)
 {
-    LinkStream::Result r = sock.Fill(1, first_ms);
+    LinkStream::Result r = LinkStream::Result::Ok;
+    uint8_t len = 0;
+    int skipped = 0;
+    for (;;) {
+        r = sock.Fill(1, first_ms);
+        if (r != LinkStream::Result::Ok)
+            break;
+        len = sock.Data()[0];
+        if (len == 4 || (any_length && (len == 8 || len == 10 || len == 12))) {
+            r = sock.Fill(2, rest_ms);
+            if (r != LinkStream::Result::Ok)
+                break;
+            if (CableFrameValid(len, sock.Data()[1], any_length))
+                break;
+        }
+        sock.Consume(1);
+        skipped++;
+    }
+    if (skipped)
+        CableTrace("sock[%d] passed over %d bytes that are no frame", linkid, skipped);
     if (r != LinkStream::Result::Ok)
         return ToRecvResult(r);
-    const uint8_t len = sock.Data()[0];
-    const bool valid = len == 4
-        || (any_length && (len == 8 || len == 10 || len == 12));
-    if (!valid)
-        return RecvResult::Dropped;
     r = sock.Fill(len, rest_ms);
     if (r != LinkStream::Result::Ok)
         return ToRecvResult(r);
@@ -2957,8 +2983,7 @@ int32_t GBLinkAhead()
 
 // Takes in every frame that has arrived: the peer's time, its request (for
 // this game to answer when it listens), an answer to one of ours. False
-// once the peer is gone, has stopped the link, or sent something that is no
-// frame (a peer speaking another protocol, an older build). The listening
+// once the peer is gone or has stopped the link. The listening
 // side runs this at every serial tick while it has a transfer armed --
 // some 55 times a frame -- so it costs a non-blocking receive: it used to
 // go through the selector with its minimal 1 ms wait, which Windows rounds
@@ -2979,8 +3004,10 @@ bool GBLinkPump()
         const uint8_t kind = d[0];
         if (kind < kGBFrameRequest || kind > kGBFrameTime
             || (!gb_link.lockstep && kind > kGBFrameBusy)) {
+            // No frame: passed over, to where one begins.
             CableTrace("gb pump: bad frame %02x", kind);
-            return false;
+            sock.Consume(1);
+            continue;
         }
         const size_t len = kind == kGBFrameTime ? 5 : 3;
         if (sock.Buffered() < len)
@@ -4002,7 +4029,7 @@ bool GpSocketDrainOne(LinkStream& sock, int peer_index)
 {
     for (;;) {
         char buf[16];
-        RecvResult r = ReceiveCableFrame(sock, buf, true, 0, 50);
+        RecvResult r = ReceiveCableFrame(sock, buf, linkid != 0, 0, 50);
         if (r == RecvResult::Timeout || r == RecvResult::Suspended)
             return true; // nothing (whole) yet; drained again next poll
         if (r == RecvResult::Dropped || (uint8_t)buf[1] == kLinkGoodbyeByte) {
@@ -5065,6 +5092,47 @@ void JoyBusShutdown()
 #define MAX_CLIENTS (lanlink.numslaves + 1)
 int MaxClients() const { return MAX_CLIENTS; }
 
+// Whether a frame of the adapter's is whole: what it says of itself fits in
+// it. One that is not is left out, rather than taken in as far as it goes
+// with zeros for the rest. `own` is the player the records in it are for (a
+// server's frame) or from (a client's).
+bool RFUFrameValid(sf::Packet packet, int own, bool from_server) const
+{
+    auto room = [&packet] {
+        bool open = false;
+        uint16_t reqid = 0;
+        uint32_t word = 0;
+        packet >> open >> reqid;
+        for (int j = 0; open && j < 7; j++)
+            packet >> word;
+    };
+    auto records = [&packet] {
+        uint16_t clientidx = 0;
+        uint8_t is_host = 0, count = 0, len = 0, id = 0;
+        uint32_t word = 0;
+        packet >> clientidx >> is_host >> count;
+        for (int j = 0; j <= count && packet; j++) {
+            packet >> len;
+            for (int k = 0; k < len && packet; k++)
+                packet >> word;
+            packet >> id;
+        }
+    };
+    if (!from_server)
+        room();
+    for (int i = 0; i < MAX_CLIENTS && packet; i++) {
+        if (from_server ? i == own : i != own)
+            records();
+        else if (from_server)
+            room();
+    }
+    if (from_server) {
+        int32_t time = 0;
+        packet >> time;
+    }
+    return (bool)packet;
+}
+
 // One queued packet of a peer's, into the receive ring. The sender's id
 // indexes the five-player tables when the game takes the packet (0x26), so
 // one out of range from a broken or hostile peer is given its own player's:
@@ -5120,7 +5188,9 @@ int RFUClientTakeFrames(RFUClient& client)
         }
         if (r != LinkStream::Result::Ok)
             return frames; // partial / not ready / suspended: nothing more yet
-        client.DeSerialize(packet);
+        // One that is not whole counts as an exchange all the same.
+        if (RFUFrameValid(packet, linkid, true))
+            client.DeSerialize(packet);
         frames++;
     }
 }
@@ -9181,7 +9251,8 @@ void Link::RFUServer::Recv(void)
             // DeSerialize even on a partial/failed receive, writing
             // garbage over rfu_data for that slave.
             if (r == LinkStream::Result::Ok) {
-                DeSerialize(packet, i);
+                if (L->RFUFrameValid(packet, i, false))
+                    DeSerialize(packet, i);
                 if (lead[i] > 0)
                     lead[i]--;
                 continue;

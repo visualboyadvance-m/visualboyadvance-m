@@ -6,4 +6,4 @@ expectpicture
 press A 5
 run 300
 expectpicture
-playout 400
+playout 300

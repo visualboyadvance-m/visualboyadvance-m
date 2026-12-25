@@ -138,8 +138,13 @@ SFML's packet format (`third_party/sfml/src/SFML/Network/Packet.cpp`):
 
 A packet with no data (the four bytes `00 00 00 00`) is a valid packet;
 the Wireless Adapter uses it as its goodbye. In the session stream a
-receiver refuses a packet longer than 1 MiB (`kMaxPacketBytes`) and
-treats the connection as lost for good.
+receiver passes over a packet longer than 1 MiB (`kMaxPacketBytes`), as
+it comes in, and reads the one after it.
+
+What a receiver cannot make sense of during a session never ends it: a
+packet whose fields are cut short, of a type it does not know, or
+otherwise invalid is left out, and in the streams without packets it goes
+on to the next byte that starts a frame.
 
 The GBA cable and the Game Boy cable do not use SFML packets after the
 handshake. Their frames are raw bytes, and their multi-byte fields are
@@ -421,9 +426,11 @@ The second byte tells the 4-byte frames apart:
 | 0xe1       | General-Purpose state (`kLinkGpByte`)    |
 
 A client takes a frame of length 4, 8, 10 or 12 from the server; the
-server takes only length 4 from a client. Any other length means the
-stream is out of step: the connection is dropped, and the session
-starts over. A side takes a frame only once all of it is in; a frame
+server takes only length 4 from a client. A frame of length 4 must
+have the second byte of a goodbye, a General-Purpose state or (to the
+server) a reply; a longer one must be of the length for the session's
+players, with a second byte of at most 3, the speed. A byte that starts
+no such frame is passed over. A side takes a frame only once all of it is in; a frame
 partly in stays in the stream for the next read.
 
 ### Transfer start (server to client)
@@ -593,9 +600,8 @@ Every frame begins with its kind:
 | 0x05 | time    | 5      | the sender's link time, uint32 little-endian |
 
 Kinds 4 and 5 are sent and accepted only on a resumable connection
-(the lockstep, below). A frame of any other kind, or of kind 4 or 5 on
-a connection that is not resumable, means the peer speaks another
-protocol: the connection is dropped and the session starts over.
+(the lockstep, below). A byte that is no frame's kind, or is 4 or 5 on
+a connection that is not resumable, is passed over.
 
 ### Transfers
 
@@ -686,7 +692,8 @@ it has sent beyond those it has received; past 374
 (`RFU_SOCKET_MAX_LEAD`, about four frames) it waits up to 166 ms for
 one. A client runs one exchange for each server packet: with none in
 hand it waits up to 166 ms for one, and runs the exchange without one
-if none comes.
+if none comes. A packet that says more of itself than it holds counts for
+this, and is otherwise left out.
 
 ### Data record
 
@@ -901,6 +908,7 @@ The client sends:
 | 2    | step    | uint32 buttons          | lockstep: run one frame with them     |
 | 3    | peek    | uint32 address, uint16 n| read n (at most 4096) bytes of memory |
 | 4    | quit    |                         | the client is leaving                 |
+| 5    | resend save |                     | a save could not be read: send all of it (a server of an older build does not) |
 
 The buttons are the console's ten, in KEYINPUT's order (A, B, Select,
 Start, Right, Left, Up, Down, R, L; set means held), for either console.
@@ -915,6 +923,11 @@ The server sends:
 | 3    | goodbye    | string why                              |
 | 4    | save       | save: the battery save, as the game wrote it |
 | 5    | save delta | save: the battery save XORed with the client's |
+
+A client shows the last picture again for a frame it cannot read. For a
+save it cannot read it asks for the whole of it, and leaves out the save
+deltas that come before that, which are changes to a save it does not
+have.
 
 Without lockstep the server runs player 2's game at the console's own
 rate, 59.73 frames a second, with the buttons last received, and sends

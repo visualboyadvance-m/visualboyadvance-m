@@ -516,7 +516,7 @@ bool LinkRollbackCable::Handle(int peer, const uint8_t* msg, size_t size)
     case kMsgPinsVoid:
         return HandlePins(peer, msg, type == kMsgPins);
     }
-    return End("The link's other side broke the protocol.");
+    return true; // not one this side is sent: left out
 }
 
 bool LinkRollbackCable::HandleTransfer(const uint8_t* msg)
@@ -636,7 +636,7 @@ bool LinkRollbackCable::HandlePins(int peer, const uint8_t* msg, bool set)
     if (player_ == 0)
         player = peers()[peer].player;
     if (player == player_ || player >= players_)
-        return End("The link's other side broke the protocol.");
+        return true;
     std::map<int64_t, uint16_t>& pins = pins_in_[player];
     const int64_t when = RollbackGet<int64_t>(msg);
     if (set) {

@@ -239,8 +239,10 @@ bool LinkRollback::Receive()
             else
                 size = MessageSize(msg, have);
             if (size < 0) {
+                // No message: passed over, to where one begins.
                 RB_TRACE("P%d unknown message %02x (%zu bytes in)\n", player_, msg[0], have);
-                return End("The link's other side broke the protocol.");
+                stream.Consume(1);
+                continue;
             }
             if (size == 0 || have < (size_t)size)
                 break;

@@ -507,6 +507,16 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
             ENVIRONMENT "VBAM_TRACE_CABLE=1")
     endforeach()
 
+    # Bytes and packets among the link's that are none of it: passed over,
+    # and the session goes on (VBAM_LINK_TEST_JUNK, gbaLinkStream.cpp).
+    foreach(_t cable gb gp pause)
+        add_test(NAME link.socket.junk.${_t}
+            COMMAND ${_link_socket_test} --test ${_t})
+        set_tests_properties(link.socket.junk.${_t} PROPERTIES
+            LABELS "link" TIMEOUT 120
+            ENVIRONMENT "VBAM_LINK_TEST_JUNK=2;VBAM_TRACE_CABLE=1")
+    endforeach()
+
     # The Wireless Adapter without a ROM (link_rfu_runner): a parent and a
     # child that speak the adapter's protocol as a game's RFU library does
     # meet in a room and swap numbered packets every frame, and every
@@ -522,6 +532,12 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
     foreach(_m ipc socket)
         add_test(NAME link.rfu.${_m}
             COMMAND ${_link_rfu_test} --mode ${_m})
+        if(_m STREQUAL "socket")
+            add_test(NAME link.rfu.socket.junk
+                COMMAND ${_link_rfu_test} --mode socket)
+            set_tests_properties(link.rfu.socket.junk PROPERTIES
+                LABELS "link" TIMEOUT 120 ENVIRONMENT "VBAM_LINK_TEST_JUNK=3")
+        endif()
         add_test(NAME link.rfu.${_m}.pause
             COMMAND ${_link_rfu_test} --mode ${_m} --pause-ms 1500)
         # A room the second player opens, then one the first does.
@@ -1482,6 +1498,19 @@ if(TARGET emerald_link_runner)
                  --script0 "${CMAKE_CURRENT_SOURCE_DIR}/link_rollback_drift_p0.script"
                  --script1 "${CMAKE_CURRENT_SOURCE_DIR}/link_rollback_drift_p1.script"
                  --dump "${_dump}" --speed 1 --timeout 2000)
+    # Bytes that are no message among them (VBAM_LINK_TEST_JUNK).
+    set(_dump "${CMAKE_CURRENT_BINARY_DIR}/rollback-junk")
+    file(MAKE_DIRECTORY "${_dump}")
+    add_test(NAME link.rollback.junk
+             COMMAND emerald_link_runner --mode rollback --link cable
+                 --latency-ms 10
+                 --rom "${CMAKE_CURRENT_SOURCE_DIR}/suite.gba"
+                 --savetype 2 --no-rtc --sav0 none --sav1 none
+                 --script0 "${CMAKE_CURRENT_SOURCE_DIR}/link_rollback_drift_p0.script"
+                 --script1 "${CMAKE_CURRENT_SOURCE_DIR}/link_rollback_drift_p1.script"
+                 --dump "${_dump}" --speed 1 --timeout 2000)
+    set_tests_properties(link.rollback.junk PROPERTIES
+        LABELS "link;rollback" TIMEOUT 120 ENVIRONMENT "VBAM_LINK_TEST_JUNK=3")
     # One player pauses: the other waits, and does not run on without them.
     set(_dump "${CMAKE_CURRENT_BINARY_DIR}/rollback-pause")
     file(MAKE_DIRECTORY "${_dump}")

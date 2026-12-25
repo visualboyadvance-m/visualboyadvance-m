@@ -213,6 +213,8 @@ struct Client {
     // Over for good: another game was loaded. Otherwise a lost connection
     // is reconnected (gbaLink.cpp's BeginLinkReconnect()).
     bool ended = false;
+    // A save the server sent could not be read: the whole was asked for.
+    bool save_unknown = false;
     // The session the server gave, which a reconnect goes back to; 0: none
     // yet (or an older server).
     uint64_t session = 0;
@@ -284,37 +286,6 @@ void ClientLost(const char* why)
         systemScreenMessage(why);
 }
 
-// The save as the server's game has just written it: into the game loaded
-// here, for the frontend to write to its battery file.
-// A kSaveDelta's (delta) is XORed into the save the game has.
-void ClientTakeSave(sf::Packet& packet, bool delta)
-{
-    std::vector<uint8_t> battery;
-    if (!ReadSave(packet, battery) || battery.empty()) {
-        ClientLost(_("Invalid link server response."));
-        return;
-    }
-    if (GameId(client_gb, client_gba) != client.game)
-        return;
-    if (delta) {
-        const std::vector<uint8_t> had = GetBattery(client_gb, client_gba);
-        if (had.size() != battery.size()) {
-            ClientLost(_("Invalid link server response."));
-            return;
-        }
-        for (size_t i = 0; i < battery.size(); i++)
-            battery[i] ^= had[i];
-    }
-    if (!SetBattery(client_gb, client_gba, battery, true))
-        return;
-    // At the frontend's next look, rather than the usual while after.
-    if (client_gb && client_gb->gbRom)
-        client_gb->systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED + 1;
-    else if (client_gba)
-        client_gba->systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED + 1;
-    restart_game = client.game;
-}
-
 bool ClientSend(sf::Packet& packet)
 {
     if (!client.socket || client.gone)
@@ -329,44 +300,98 @@ bool ClientSend(sf::Packet& packet)
     return true;
 }
 
+// The save as the server's game has just written it: into the game loaded
+// here, for the frontend to write to its battery file.
+// A kSaveDelta's (delta) is XORed into the save the game has.
+void ClientTakeSave(sf::Packet& packet, bool delta)
+{
+    // A save that cannot be read is left out, and the whole of it asked for:
+    // the changes that come after it are to what it was.
+    auto ask_again = [] {
+        client.save_unknown = true;
+        sf::Packet ask;
+        ask << (uint8_t)kResendSave;
+        (void)ClientSend(ask);
+    };
+    std::vector<uint8_t> battery;
+    if (!ReadSave(packet, battery) || battery.empty()) {
+        ask_again();
+        return;
+    }
+    if (GameId(client_gb, client_gba) != client.game)
+        return;
+    if (delta) {
+        if (client.save_unknown)
+            return; // the whole of it is on its way
+        const std::vector<uint8_t> had = GetBattery(client_gb, client_gba);
+        if (had.size() != battery.size()) {
+            ask_again();
+            return;
+        }
+        for (size_t i = 0; i < battery.size(); i++)
+            battery[i] ^= had[i];
+    }
+    client.save_unknown = false;
+    if (!SetBattery(client_gb, client_gba, battery, true))
+        return;
+    // At the frontend's next look, rather than the usual while after.
+    if (client_gb && client_gb->gbRom)
+        client_gb->systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED + 1;
+    else if (client_gba)
+        client_gba->systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED + 1;
+    restart_game = client.game;
+}
+
 uint16_t ReadLe16(const uint8_t* p)
 {
     return (uint16_t)(p[0] | (p[1] << 8));
 }
 
 // One message from the server, taken in.
+// The server's frame; false, with the picture left as it was, if it is not
+// one.
+bool ClientReadFrame(sf::Packet& packet, ClientFrame& frame)
+{
+    uint32_t number = 0, picture = 0, sound = 0;
+    uint8_t encoding = 0;
+    packet >> number >> encoding >> picture >> sound;
+    const size_t at = packet.getReadPosition();
+    if (!packet || encoding != kDeltaDeflate
+        || (uint64_t)at + picture + sound > packet.getDataSize())
+        return false;
+    const uint8_t* data = (const uint8_t*)packet.getData() + at;
+    const size_t pixels = (size_t)client.width * client.height;
+    std::vector<uint8_t> raw(pixels * 2);
+    uLongf raw_size = (uLongf)raw.size();
+    if (uncompress(raw.data(), &raw_size, data, (uLong)picture) != Z_OK
+        || raw_size != raw.size())
+        return false;
+    frame.pixels.resize(pixels);
+    // Plain pointers: a debug build checks every index of a vector, and
+    // this is every pixel of every frame.
+    const uint8_t* const delta = raw.data();
+    uint16_t* const previous = client.previous.data();
+    for (size_t i = 0; i < pixels; i++)
+        previous[i] ^= ReadLe16(delta + 2 * i);
+    std::copy(previous, previous + pixels, frame.pixels.data());
+    frame.sound.assign(data + picture, data + picture + sound);
+    return true;
+}
+
 void ClientTake(sf::Packet& packet)
 {
     uint8_t type = 0;
     packet >> type;
+    if (!packet)
+        return;
     if (type == kFrame) {
-        uint32_t number = 0, picture = 0, sound = 0;
-        uint8_t encoding = 0;
-        packet >> number >> encoding >> picture >> sound;
-        const size_t at = packet.getReadPosition();
-        if (!packet || encoding != kDeltaDeflate || at + picture + sound > packet.getDataSize()) {
-            ClientLost(_("Invalid link server response."));
-            return;
-        }
-        const uint8_t* data = (const uint8_t*)packet.getData() + at;
-        const size_t pixels = (size_t)client.width * client.height;
-        std::vector<uint8_t> raw(pixels * 2);
-        uLongf raw_size = (uLongf)raw.size();
-        if (uncompress(raw.data(), &raw_size, data, (uLong)picture) != Z_OK
-            || raw_size != raw.size()) {
-            ClientLost(_("Invalid link server response."));
-            return;
-        }
+        // A frame that cannot be read is the last picture once more, with no
+        // sound: a frame came, and a lockstep client counts them.
         ClientFrame frame;
-        frame.pixels.resize(pixels);
-        // Plain pointers: a debug build checks every index of a vector, and
-        // this is every pixel of every frame.
-        const uint8_t* const delta = raw.data();
-        uint16_t* const previous = client.previous.data();
-        for (size_t i = 0; i < pixels; i++)
-            previous[i] ^= ReadLe16(delta + 2 * i);
-        std::copy(previous, previous + pixels, frame.pixels.data());
-        frame.sound.assign(data + picture, data + picture + sound);
+        if (!ClientReadFrame(packet, frame)) {
+            frame.pixels = client.previous;
+            frame.sound.clear();
+        }
         client.queue.push_back(std::move(frame));
         client.playout.Arrived();
     } else if (type == kPeekReply) {
@@ -1205,12 +1230,14 @@ std::string Player::Play()
             if (st == sf::Socket::Status::Done) {
                 uint8_t type = 0;
                 packet >> type;
-                if (type == kButtons) {
-                    packet >> host_.buttons;
-                    host_.buttons &= kButtonMask;
-                } else if (type == kStep) {
-                    packet >> host_.buttons;
-                    host_.buttons &= kButtonMask;
+                if (type == kButtons || type == kStep) {
+                    uint32_t buttons = 0;
+                    packet >> buttons;
+                    // One without its buttons leaves them as they are.
+                    if (packet)
+                        host_.buttons = buttons & kButtonMask;
+                    if (type == kButtons)
+                        continue;
                     steps++;
                     break; // one frame for each step, with its buttons
                 } else if (type == kPeek) {
@@ -1223,6 +1250,11 @@ std::string Player::Play()
                     if (m)
                         reply.append(m, length);
                     out.Queue(reply);
+                } else if (type == kResendSave) {
+                    // It could not read one: all of it, as it is now.
+                    synced_.clear();
+                    if (save == kSaveUsed)
+                        QueueSave(out);
                 } else if (type == kQuit) {
                     quit = true;
                     break;

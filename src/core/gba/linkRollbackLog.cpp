@@ -137,7 +137,7 @@ bool LinkRollbackLog::Handle(int peer, const uint8_t* msg, size_t size)
     const int player = RollbackGet<uint8_t>(msg);
     // A client speaks for itself; the server for all but this one.
     if (player >= players_ || player == player_ || (player_ == 0 && player != peers()[peer].player))
-        return End("The link's other side broke the protocol.");
+        return true; // not one this side is sent: left out
     // The clients hear of each other from the server.
     if (player_ == 0 && players_ > 2)
         Post(std::vector<uint8_t>(whole, whole + size), peer);

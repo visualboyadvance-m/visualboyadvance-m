@@ -76,6 +76,8 @@ enum ClientMessage : uint8_t {
     kPeek = 3,
     // The client is closing the connection.
     kQuit = 4,
+    // A save the server sent could not be read: send all of it (kSave).
+    kResendSave = 5,
 };
 
 // How a frame's picture is sent: width x height 16-bit colours (the

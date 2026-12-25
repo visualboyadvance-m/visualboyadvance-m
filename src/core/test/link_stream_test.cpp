@@ -206,6 +206,39 @@ TEST(LinkStreamTest, WithoutThePeersDatagrams)
     EXPECT_EQ(p.server.datagram_bytes(), 0u);
 }
 
+// A packet too long to be one of the link's is passed over, and the ones
+// after it are read.
+TEST(LinkStreamTest, SkipsAnOverlongPacket)
+{
+    Pair p;
+    p.Start(1, false);
+    if (HasFatalFailure())
+        return;
+    const uint32_t size = 3 * 1024 * 1024;
+    std::string sent;
+    for (int shift = 24; shift >= 0; shift -= 8)
+        sent += (char)(size >> shift);
+    sent.append(size, 'x');
+    sent += std::string("\0\0\0\3abc", 7);
+    size_t at = 0;
+    std::string got;
+    const double until = Now() + 20;
+    while (got.empty() && Now() < until) {
+        const size_t n = std::min<size_t>(16384, sent.size() - at);
+        if (n) {
+            ASSERT_TRUE(p.client.Send(sent.data() + at, n));
+            at += n;
+        }
+        ASSERT_TRUE(p.client.Pump());
+        sf::Packet packet;
+        const LinkStream::Result r = p.server.ReceivePacket(packet);
+        ASSERT_NE(r, LinkStream::Result::Dropped);
+        if (r == LinkStream::Result::Ok)
+            got.assign((const char*)packet.getData(), packet.getDataSize());
+    }
+    EXPECT_EQ(got, "abc");
+}
+
 // A connection lost and resumed, with bytes sent while it was gone: the new
 // connection goes on from what each end has, however it came.
 TEST(LinkStreamTest, ResumeWithDatagrams)
