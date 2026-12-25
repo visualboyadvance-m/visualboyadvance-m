@@ -4571,7 +4571,6 @@ bool GB::gbReadSaveState(gzFile gzFile)
 
 bool GB::emuSnapshot(std::vector<uint8_t>& out)
 {
-    out.clear();
     gzFile file = utilRawMemOpenWrite(out);
     const bool ok = gbWriteSaveState(file);
     utilGzClose(file);

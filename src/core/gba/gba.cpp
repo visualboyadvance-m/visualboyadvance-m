@@ -6336,7 +6336,6 @@ bool GBA::emuWriteMemState(char* data, int available, long& reserved)
 
 bool GBA::emuSnapshot(std::vector<uint8_t>& out)
 {
-    out.clear();
     gzFile file = utilRawMemOpenWrite(out);
     const bool ok = CPUWriteState(file);
     utilGzClose(file);

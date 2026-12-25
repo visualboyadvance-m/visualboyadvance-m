@@ -235,7 +235,15 @@ int ZEXPORT rawmemwrite(gzFile file, const voidp buffer, unsigned int len) {
     if (!m->out)
         return 0;
     const uint8_t* p = (const uint8_t*)buffer;
-    m->out->insert(m->out->end(), p, p + len);
+    // Over what is there of the last state: emptied first and filled again a
+    // byte at a time, as a debug build of some C++ libraries does both, each
+    // took most of the time of a rollback.
+    const size_t have = m->out->size() - m->pos;
+    const size_t over = len < have ? len : have;
+    if (over)
+        memcpy(m->out->data() + m->pos, p, over);
+    if (over < len)
+        m->out->insert(m->out->end(), p + over, p + len);
     m->pos += len;
     return (int)len;
 }
@@ -251,7 +259,10 @@ int ZEXPORT rawmemread(gzFile file, voidp buffer, unsigned int len) {
 }
 
 int ZEXPORT rawmemclose(gzFile file) {
-    delete (RawMem*)file;
+    RawMem* m = (RawMem*)file;
+    if (m->out)
+        m->out->resize(m->pos);
+    delete m;
     return Z_OK;
 }
 
