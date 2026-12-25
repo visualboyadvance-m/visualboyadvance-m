@@ -5,29 +5,29 @@
 #include "core/gba/gba.h"
 #include "core/gba/gbaGlobals.h"
 
-extern GBA* g_debuggerGBA;
-
 #include <string>
 #include <map>
 
 unsigned int dexp_result = 0;
-extern int dexp_error(const char *);
+extern int dexp_error(GBA&, const char *);
 extern int dexp_lex();
 extern char *dexp_text;
 
 std::map<std::string, uint32_t> dexp_vars;
 
 #define readWord(addr) \
-  READ32LE((&g_debuggerGBA->map[(addr)>>24].address[(addr) & g_debuggerGBA->map[(addr)>>24].mask]))
+  READ32LE((&gba.map[(addr)>>24].address[(addr) & gba.map[(addr)>>24].mask]))
 
 #define readHalfWord(addr) \
-  READ16LE((&g_debuggerGBA->map[(addr)>>24].address[(addr) & g_debuggerGBA->map[(addr)>>24].mask]))
+  READ16LE((&gba.map[(addr)>>24].address[(addr) & gba.map[(addr)>>24].mask]))
 
 #define readByte(addr) \
-  g_debuggerGBA->map[(addr)>>24].address[(addr) & g_debuggerGBA->map[(addr)>>24].mask]
+  gba.map[(addr)>>24].address[(addr) & gba.map[(addr)>>24].mask]
 
 
 %}
+
+%parse-param {class GBA& gba}
 
 %token TOK_PLUS TOK_MINUS 
 %token TOK_DIVIDE TOK_MULTIPLY TOK_LSHIFT TOK_RSHIFT
@@ -78,7 +78,7 @@ exp: TOK_NUMBER           { $$ = $1; }
 | exp TOK_AND exp { $$ = $1 & $3;}
 | exp TOK_OR exp { $$ = $1 | $3;}
 | exp TOK_XOR exp { $$ = $1 ^ $3; }
-| TOK_REGISTER { $$ = g_debuggerGBA->reg[$1].I; }
+| TOK_REGISTER { $$ = gba.reg[$1].I; }
 | TOK_BBRACKET exp TOK_RBRACKET { $$ = readByte($2); }
 | TOK_HBRACKET exp TOK_RBRACKET { $$ = readHalfWord($2); }
 | TOK_WBRACKET exp TOK_RBRACKET { $$ = readWord($2); }
@@ -86,11 +86,7 @@ exp: TOK_NUMBER           { $$ = $1; }
 ;
 %%
 
-// The GBA being debugged (see gbaRemote.h); here because this parser is
-// built with or without the debugger.
-GBA* g_debuggerGBA = nullptr;
-
-bool dexp_eval(char *expr, uint32_t *result)
+bool dexp_eval(GBA& gba, char *expr, uint32_t *result)
 {
   extern void dexp_flush();
   extern char *dexprString;
@@ -102,7 +98,7 @@ bool dexp_eval(char *expr, uint32_t *result)
   dexprString = expr;
   dexprCol = 0;
     
-  if(!dexp_parse()) {
+  if(!dexp_parse(gba)) {
     *result = dexp_result;
     return true;
   } else {
@@ -110,7 +106,7 @@ bool dexp_eval(char *expr, uint32_t *result)
   }    
 }
 
-int dexp_error(const char *)
+int dexp_error(GBA&, const char *)
 {
   return 0;
 }

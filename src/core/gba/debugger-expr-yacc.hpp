@@ -99,7 +99,7 @@ typedef union YYSTYPE YYSTYPE;
 extern YYSTYPE dexp_lval;
 
 
-int dexp_parse (void);
+int dexp_parse (class GBA& gba);
 
 
 #endif /* !YY_DEXP_DEBUGGER_EXPR_YACC_HPP_INCLUDED  */

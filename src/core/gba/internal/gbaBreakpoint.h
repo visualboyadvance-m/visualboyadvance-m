@@ -7,6 +7,8 @@
 
 #include <cstdint>
 
+class GBA;
+
 #define readWord(addr) \
     ((map[(addr) >> 24].address[(addr)&map[(addr) >> 24].mask]) + ((map[(addr + 1) >> 24].address[(addr + 1) & map[(addr + 1) >> 24].mask]) << 8) + ((map[(addr + 2) >> 24].address[(addr + 2) & map[(addr + 2) >> 24].mask]) << 16) + ((map[(addr + 3) >> 24].address[(addr + 3) & map[(addr + 3) >> 24].mask]) << 24))
 
@@ -40,13 +42,13 @@ extern struct ConditionalBreak* conditionals[16];
 // case 'r':	flag = 0x2;	break; // mem read
 // case 'w':	flag = 0x1;	break; // mem write
 // case 'i':	flag = 0x3;	break;
-struct ConditionalBreak* addConditionalBreak(uint32_t address, uint8_t flag);
+struct ConditionalBreak* addConditionalBreak(GBA& gba, uint32_t address, uint8_t flag);
 
-int removeConditionalBreakNo(uint32_t address, uint8_t number);
-int removeFlagFromConditionalBreakNo(uint32_t address, uint8_t number, uint8_t flag);
-int removeConditionalWithAddress(uint32_t address);
-int removeConditionalWithFlag(uint8_t flag, bool orMode);
-int removeConditionalWithAddressAndFlag(uint32_t address, uint8_t flag, bool orMode);
+int removeConditionalBreakNo(GBA& gba, uint32_t address, uint8_t number);
+int removeFlagFromConditionalBreakNo(GBA& gba, uint32_t address, uint8_t number, uint8_t flag);
+int removeConditionalWithAddress(GBA& gba, uint32_t address);
+int removeConditionalWithFlag(GBA& gba, uint8_t flag, bool orMode);
+int removeConditionalWithAddressAndFlag(GBA& gba, uint32_t address, uint8_t flag, bool orMode);
 // void freeConditionalBreak(struct ConditionalBreak* toFree);
 
 void addCondition(struct ConditionalBreak* base, struct ConditionalBreakNode* toAdd);
@@ -55,11 +57,11 @@ void addCondition(struct ConditionalBreak* base, struct ConditionalBreakNode* to
 
 void freeConditionalNode(struct ConditionalBreakNode* toDel);
 
-void parseAndCreateConditionalBreaks(uint32_t address, uint8_t flags, char** exp, int n);
+void parseAndCreateConditionalBreaks(GBA& gba, uint32_t address, uint8_t flags, char** exp, int n);
 
 bool isCorrectBreak(struct ConditionalBreak* toTest, uint8_t accessType);
-bool doesBreak(uint32_t address, uint8_t allowedFlags);
-bool doBreak(struct ConditionalBreak* toTest);
+bool doesBreak(GBA& gba, uint32_t address, uint8_t allowedFlags);
+bool doBreak(GBA& gba, struct ConditionalBreak* toTest);
 
 // printing the structure(AKA list Breaks)
 // void printConditionalBreak(struct ConditionalBreak* toPrint, bool printAddress);

@@ -113,7 +113,7 @@ sw, sword, int32_t, int                 --> signed word
 #define sscanf sscanf_s
 #endif
 
-extern bool dexp_eval(char*, uint32_t*);
+extern bool dexp_eval(GBA& gba, char*, uint32_t*);
 
 //struct intToString{
 //	int value;
@@ -157,11 +157,11 @@ struct intToString compareFlagMapping[] = {
 //case 'r':	flag = 0x2;	break; // mem read
 //case 'w':	flag = 0x1;	break; // mem write
 //case 'i':	flag = 0x3;	break;
-struct ConditionalBreak* addConditionalBreak(uint32_t address, uint8_t flag)
+struct ConditionalBreak* addConditionalBreak(GBA& gba, uint32_t address, uint8_t flag)
 {
     uint8_t condIndex = address >> 24;
     struct ConditionalBreak* cond = NULL;
-    BreakSet((&g_debuggerGBA->map[condIndex])->breakPoints, address & (&g_debuggerGBA->map[condIndex])->mask, ((flag & 0xf) | (flag >> 4)));
+    BreakSet((&gba.map[condIndex])->breakPoints, address & (&gba.map[condIndex])->mask, ((flag & 0xf) | (flag >> 4)));
     if (flag & 0xf0) {
         struct ConditionalBreak* base = conditionals[condIndex];
         struct ConditionalBreak* prev = conditionals[condIndex];
@@ -399,7 +399,7 @@ int removeAllConditions(uint32_t address, uint8_t flags){
 	return true;
 }*/
 
-void recountFlagsForAddress(uint32_t address)
+void recountFlagsForAddress(GBA& gba, uint32_t address)
 {
     struct ConditionalBreak* base = conditionals[address >> 24];
     uint8_t flags = 0;
@@ -410,19 +410,19 @@ void recountFlagsForAddress(uint32_t address)
             if (base->break_address == address) {
                 flags |= base->type_flags;
             } else {
-                BreakClear((&g_debuggerGBA->map[address >> 24])->breakPoints, address & (&g_debuggerGBA->map[address >> 24])->mask, 0xff);
-                BreakSet((&g_debuggerGBA->map[address >> 24])->breakPoints, address & (&g_debuggerGBA->map[address >> 24])->mask, ((flags >> 4) | (flags & 0x8)));
+                BreakClear((&gba.map[address >> 24])->breakPoints, address & (&gba.map[address >> 24])->mask, 0xff);
+                BreakSet((&gba.map[address >> 24])->breakPoints, address & (&gba.map[address >> 24])->mask, ((flags >> 4) | (flags & 0x8)));
                 return;
             }
             base = base->next;
         }
     }
-    BreakClear((&g_debuggerGBA->map[address >> 24])->breakPoints, address & (&g_debuggerGBA->map[address >> 24])->mask, 0xff);
-    BreakSet((&g_debuggerGBA->map[address >> 24])->breakPoints, address & (&g_debuggerGBA->map[address >> 24])->mask, ((flags >> 4) | (flags & 0x8)));
+    BreakClear((&gba.map[address >> 24])->breakPoints, address & (&gba.map[address >> 24])->mask, 0xff);
+    BreakSet((&gba.map[address >> 24])->breakPoints, address & (&gba.map[address >> 24])->mask, ((flags >> 4) | (flags & 0x8)));
 }
 
 //Removers
-int removeConditionalBreakNo(uint32_t addrNo, uint8_t number)
+int removeConditionalBreakNo(GBA& gba, uint32_t addrNo, uint8_t number)
 {
     if (conditionals[addrNo >> 24]) {
         struct ConditionalBreak* base = conditionals[addrNo >> 24];
@@ -440,7 +440,7 @@ int removeConditionalBreakNo(uint32_t addrNo, uint8_t number)
                     base->next = curr->next;
                     freeConditionalBreak(curr);
                 }
-                recountFlagsForAddress(addrNo);
+                recountFlagsForAddress(gba, addrNo);
                 return 0;
             } else {
                 int count = 1;
@@ -448,7 +448,7 @@ int removeConditionalBreakNo(uint32_t addrNo, uint8_t number)
                     if (count == number) {
                         base->next = curr->next;
                         freeConditionalBreak(curr);
-                        recountFlagsForAddress(addrNo);
+                        recountFlagsForAddress(gba, addrNo);
                         return 1;
                     }
                     count++;
@@ -462,7 +462,7 @@ int removeConditionalBreakNo(uint32_t addrNo, uint8_t number)
     return -2;
 }
 
-int removeFlagFromConditionalBreakNo(uint32_t addrNo, uint8_t number, uint8_t flag)
+int removeFlagFromConditionalBreakNo(GBA& gba, uint32_t addrNo, uint8_t number, uint8_t flag)
 {
     if (conditionals[addrNo >> 24]) {
         struct ConditionalBreak* base = conditionals[addrNo >> 24];
@@ -483,7 +483,7 @@ int removeFlagFromConditionalBreakNo(uint32_t addrNo, uint8_t number, uint8_t fl
                         freeConditionalBreak(curr);
                     }
                 }
-                recountFlagsForAddress(addrNo);
+                recountFlagsForAddress(gba, addrNo);
                 return 0;
             } else {
                 int count = 1;
@@ -493,10 +493,10 @@ int removeFlagFromConditionalBreakNo(uint32_t addrNo, uint8_t number, uint8_t fl
                         if (!curr->type_flags) {
                             base->next = curr->next;
                             freeConditionalBreak(curr);
-                            recountFlagsForAddress(addrNo);
+                            recountFlagsForAddress(gba, addrNo);
                             return 1;
                         }
-                        recountFlagsForAddress(addrNo);
+                        recountFlagsForAddress(gba, addrNo);
                         return 0;
                     }
                     count++;
@@ -510,7 +510,7 @@ int removeFlagFromConditionalBreakNo(uint32_t addrNo, uint8_t number, uint8_t fl
     return -2;
 }
 
-int removeConditionalWithAddress(uint32_t address)
+int removeConditionalWithAddress(GBA& gba, uint32_t address)
 {
     uint8_t addrNo = address >> 24;
     if (conditionals[addrNo] != NULL) {
@@ -530,13 +530,13 @@ int removeConditionalWithAddress(uint32_t address)
                 curr = curr->next;
             }
         }
-        BreakClear((&g_debuggerGBA->map[address >> 24])->breakPoints, address & (&g_debuggerGBA->map[address >> 24])->mask, ((flags & 0xf) | (flags >> 4)));
+        BreakClear((&gba.map[address >> 24])->breakPoints, address & (&gba.map[address >> 24])->mask, ((flags & 0xf) | (flags >> 4)));
         return count;
     }
     return -2;
 }
 
-int removeConditionalWithFlag(uint8_t flag, bool orMode)
+int removeConditionalWithFlag(GBA& gba, uint8_t flag, bool orMode)
 {
     for (uint8_t addrNo = 0; addrNo < 16; addrNo++) {
         if (conditionals[addrNo] != NULL) {
@@ -546,7 +546,7 @@ int removeConditionalWithFlag(uint8_t flag, bool orMode)
             while (curr) {
                 if (((curr->type_flags & flag) == curr->type_flags) || (orMode && (curr->type_flags & flag))) {
                     curr->type_flags &= ~flag;
-                    BreakClear((&g_debuggerGBA->map[addrNo])->breakPoints, curr->break_address & (&g_debuggerGBA->map[addrNo])->mask, ((flag & 0xf) | (flag >> 4)));
+                    BreakClear((&gba.map[addrNo])->breakPoints, curr->break_address & (&gba.map[addrNo])->mask, ((flag & 0xf) | (flag >> 4)));
                     if (curr->type_flags == 0) {
                         if (base == conditionals[addrNo]) {
                             conditionals[addrNo] = curr->next;
@@ -573,7 +573,7 @@ int removeConditionalWithFlag(uint8_t flag, bool orMode)
     return -2;
 }
 
-int removeConditionalWithAddressAndFlag(uint32_t address, uint8_t flag, bool orMode)
+int removeConditionalWithAddressAndFlag(GBA& gba, uint32_t address, uint8_t flag, bool orMode)
 {
     uint8_t addrNo = address >> 24;
     if (conditionals[addrNo] != NULL) {
@@ -583,7 +583,7 @@ int removeConditionalWithAddressAndFlag(uint32_t address, uint8_t flag, bool orM
         while (curr && address >= curr->break_address) {
             if ((curr->break_address == address) && (((curr->type_flags & flag) == curr->type_flags) || (orMode && (curr->type_flags & flag)))) {
                 curr->type_flags &= ~flag;
-                BreakClear((&g_debuggerGBA->map[address >> 24])->breakPoints, curr->break_address & (&g_debuggerGBA->map[address >> 24])->mask, ((flag & 0xf) | (flag >> 4)));
+                BreakClear((&gba.map[address >> 24])->breakPoints, curr->break_address & (&gba.map[address >> 24])->mask, ((flag & 0xf) | (flag >> 4)));
                 if (curr->type_flags == 0) {
                     if (curr == conditionals[addrNo]) {
                         conditionals[addrNo] = curr->next;
@@ -616,9 +616,9 @@ int removeConditionalWithAddressAndFlag(uint32_t address, uint8_t flag, bool orM
 //<expType is optional, and always assumes int-compare as default.
 uint8_t parseExpressionType(char* type);
 uint8_t parseConditionOperand(char* type);
-void parseAndCreateConditionalBreaks(uint32_t address, uint8_t flags, char** exp, int n)
+void parseAndCreateConditionalBreaks(GBA& gba, uint32_t address, uint8_t flags, char** exp, int n)
 {
-    struct ConditionalBreak* workBreak = addConditionalBreak(address, flags);
+    struct ConditionalBreak* workBreak = addConditionalBreak(gba, address, flags);
     flags &= 0xf;
     if (!flags)
         return;
@@ -656,7 +656,7 @@ void parseAndCreateConditionalBreaks(uint32_t address, uint8_t flags, char** exp
         now->value = strdup(exp[i]);
         i++;
         uint32_t val;
-        if (!dexp_eval(now->value, &val) || !dexp_eval(now->address, &val)) {
+        if (!dexp_eval(gba, now->value, &val) || !dexp_eval(gba, now->address, &val)) {
             printf("Invalid expression.\n");
             if (workBreak)
                 removeConditionalBreak(workBreak);
@@ -669,7 +669,7 @@ void parseAndCreateConditionalBreaks(uint32_t address, uint8_t flags, char** exp
             } else if (strcmp(exp[i], "||") == 0) {
                 addCondition(workBreak, toAdd);
                 printf("Added break on address %08x, with condition:\n%s %s %s\n", address, now->address, operandName, now->value);
-                workBreak = addConditionalBreak(address, flags);
+                workBreak = addConditionalBreak(gba, address, flags);
                 now = (struct ConditionalBreakNode*)malloc(sizeof(struct ConditionalBreakNode));
                 toAdd = now;
             }
@@ -796,10 +796,10 @@ uint8_t parseConditionOperand(char* type)
     return flag;
 }
 
-uint32_t calculateFinalValue(char* expToEval, uint8_t type_of_flags)
+uint32_t calculateFinalValue(GBA& gba, char* expToEval, uint8_t type_of_flags)
 {
     uint32_t val;
-    if (!dexp_eval(expToEval, &val)) {
+    if (!dexp_eval(gba, expToEval, &val)) {
         printf("Invalid expression.\n");
         return 0;
     }
@@ -831,15 +831,15 @@ bool isCorrectBreak(struct ConditionalBreak* toTest, uint8_t accessType)
     return (toTest->type_flags & accessType);
 }
 
-bool doBreak(struct ConditionalBreak* toTest)
+bool doBreak(GBA& gba, struct ConditionalBreak* toTest)
 {
     struct ConditionalBreakNode* toExamine = toTest->firstCond;
 
     bool globalVeredict = true;
     bool veredict = false;
     while (toExamine && globalVeredict) {
-        uint32_t address = calculateFinalValue(toExamine->address, toExamine->exp_type_flags & 0xf);
-        uint32_t value = calculateFinalValue(toExamine->value, toExamine->exp_type_flags >> 4);
+        uint32_t address = calculateFinalValue(gba, toExamine->address, toExamine->exp_type_flags & 0xf);
+        uint32_t value = calculateFinalValue(gba, toExamine->value, toExamine->exp_type_flags >> 4);
         if ((toExamine->cond_flags & 0x7) != 0) {
             veredict = veredict || ((toExamine->cond_flags & 1) ? (address == value) : false);
             veredict = veredict || ((toExamine->cond_flags & 4) ? ((toExamine->cond_flags & 8) ? ((int)address < (int)value) : (address < value)) : false);
@@ -851,7 +851,7 @@ bool doBreak(struct ConditionalBreak* toTest)
     return globalVeredict;
 }
 
-bool doesBreak(uint32_t address, uint8_t allowedFlags)
+bool doesBreak(GBA& gba, uint32_t address, uint8_t allowedFlags)
 {
     uint8_t addrNo = address >> 24;
     if (conditionals[addrNo]) {
@@ -863,7 +863,7 @@ bool doesBreak(uint32_t address, uint8_t allowedFlags)
             if (base->type_flags & allowedFlags & 0xf0) {
                 return true;
             }
-            if (isCorrectBreak(base, allowedFlags) && doBreak(base)) {
+            if (isCorrectBreak(base, allowedFlags) && doBreak(gba, base)) {
                 return true;
             }
             base = base->next;

@@ -9,10 +9,9 @@
 
 class GBA;
 
-// The GBA the debugger and the GDB stub act on: every entry point below
-// that takes a GBA makes it the target. One GBA is debugged at a time.
-// Defined with the expression parser (debugger-expr.y).
-extern GBA* g_debuggerGBA;
+// The debugger and the GDB stub act on the GBA they are given. Their own
+// state (the breakpoint lists, the connection to GDB) is the process's: one
+// GBA is debugged at a time.
 
 #define BitSet(array, bit) ((uint8_t*)(array))[(bit) >> 3] |= (1 << ((bit)&7))
 
@@ -38,7 +37,7 @@ extern GBA* g_debuggerGBA;
 #define BreakCheck(array, addr, flag) \
     ((uint8_t*)(array))[(addr) >> 1] & ((addr & 1) ? (flag << 4) : (flag & 0xf))
 
-extern bool dexp_eval(char*, uint32_t*);
+extern bool dexp_eval(GBA& gba, char*, uint32_t*);
 extern void dexp_setVar(char*, uint32_t);
 extern void dexp_listVars();
 extern void dexp_saveVars(char*);
@@ -72,7 +71,7 @@ extern void breakReg_check(GBA& gba, int i);
 
 struct regBreak* getFromBreakRegList(uint8_t regnum, int location);
 
-void clearBreakRegList(GBA& gba);
+void clearBreakRegList();
 void clearParticularRegListBreaks(int reg);
 void deleteFromBreakRegList(uint8_t regnum, int location);
 

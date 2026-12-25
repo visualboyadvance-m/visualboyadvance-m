@@ -82,26 +82,24 @@
 #include "core/gba/gba.h"
 #include "core/gba/gbaGlobals.h"
 
-extern GBA* g_debuggerGBA;
-
 #include <string>
 #include <map>
 
 unsigned int dexp_result = 0;
-extern int dexp_error(const char *);
+extern int dexp_error(GBA&, const char *);
 extern int dexp_lex();
 extern char *dexp_text;
 
 std::map<std::string, uint32_t> dexp_vars;
 
 #define readWord(addr) \
-  READ32LE((&g_debuggerGBA->map[(addr)>>24].address[(addr) & g_debuggerGBA->map[(addr)>>24].mask]))
+  READ32LE((&gba.map[(addr)>>24].address[(addr) & gba.map[(addr)>>24].mask]))
 
 #define readHalfWord(addr) \
-  READ16LE((&g_debuggerGBA->map[(addr)>>24].address[(addr) & g_debuggerGBA->map[(addr)>>24].mask]))
+  READ16LE((&gba.map[(addr)>>24].address[(addr) & gba.map[(addr)>>24].mask]))
 
 #define readByte(addr) \
-  g_debuggerGBA->map[(addr)>>24].address[(addr) & g_debuggerGBA->map[(addr)>>24].mask]
+  gba.map[(addr)>>24].address[(addr) & gba.map[(addr)>>24].mask]
 
 
 
@@ -716,7 +714,7 @@ enum { YYENOMEM = -2 };
       }                                                           \
     else                                                          \
       {                                                           \
-        yyerror (YY_("syntax error: cannot back up")); \
+        yyerror (gba, YY_("syntax error: cannot back up")); \
         YYERROR;                                                  \
       }                                                           \
   while (0)
@@ -909,7 +907,7 @@ int yynerrs;
 `----------*/
 
 int
-yyparse (void)
+yyparse (class GBA& gba)
 {
     yy_state_fast_t yystate = 0;
     /* Number of tokens to shift before error messages enabled.  */
@@ -1249,7 +1247,7 @@ yyreduce:
 
   case 17: /* exp: TOK_REGISTER  */
 #line 80 "debugger-expr.y"
-               { (yyval.number) = g_debuggerGBA->reg[(yyvsp[0].number)].I; }
+               { (yyval.number) = gba.reg[(yyvsp[0].number)].I; }
 #line 1253 "debugger-expr-yacc.cpp"
     break;
 
@@ -1325,7 +1323,7 @@ yyerrlab:
   if (!yyerrstatus)
     {
       ++yynerrs;
-      yyerror (YY_("syntax error"));
+      yyerror (gba, YY_("syntax error"));
     }
 
   if (yyerrstatus == 3)
@@ -1436,7 +1434,7 @@ yyabortlab:
 | yyexhaustedlab -- YYNOMEM (memory exhaustion) comes here.  |
 `-----------------------------------------------------------*/
 yyexhaustedlab:
-  yyerror (YY_("memory exhausted"));
+  yyerror (gba, YY_("memory exhausted"));
   yyresult = 2;
   goto yyreturnlab;
 
@@ -1474,11 +1472,7 @@ yyreturnlab:
 #line 86 "debugger-expr.y"
 
 
-// The GBA being debugged (see gbaRemote.h); here because this parser is
-// built with or without the debugger.
-GBA* g_debuggerGBA = nullptr;
-
-bool dexp_eval(char *expr, uint32_t *result)
+bool dexp_eval(GBA& gba, char *expr, uint32_t *result)
 {
   extern void dexp_flush();
   extern char *dexprString;
@@ -1490,7 +1484,7 @@ bool dexp_eval(char *expr, uint32_t *result)
   dexprString = expr;
   dexprCol = 0;
     
-  if(!dexp_parse()) {
+  if(!dexp_parse(gba)) {
     *result = dexp_result;
     return true;
   } else {
@@ -1498,7 +1492,7 @@ bool dexp_eval(char *expr, uint32_t *result)
   }    
 }
 
-int dexp_error(const char *)
+int dexp_error(GBA&, const char *)
 {
   return 0;
 }

@@ -1922,7 +1922,7 @@ void GBA::SetMapMasks()
             }
         }
     }
-    clearBreakRegList(*this);
+    clearBreakRegList();
 #endif
 }
 
