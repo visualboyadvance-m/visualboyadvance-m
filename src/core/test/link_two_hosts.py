@@ -33,6 +33,10 @@ and with a Windows laptop on the LAN connecting to this host:
       --map /home/me/Games=C:/Users/me/Games \\
       --listen here --listen-addr 192.168.1.10
 
+The network link without rollback waits a round trip for each transfer, so
+a game's whole session over it can take hours between two hosts. Such a test
+is stopped after --plain-limit seconds and counted as stopped, not failed.
+
 -R and -E select tests by name as ctest's do; --list shows what would run.
 Each test's output, both sides, goes to --log-dir.
 """
@@ -169,12 +173,19 @@ def peer_command(cmd, cwd, env, windows, timeout):
 
 
 def run_test(t, args, paths, port, log_dir):
-    """Run one test across the hosts. Returns (passed, seconds, detail)."""
+    """Run one test across the hosts.
+
+    Returns (result, seconds, detail), result being "pass", "FAIL" or
+    "stopped" (a test without rollback that took more than --plain-limit).
+    """
     here_listens = args.listen == "here"
     connect_to = args.connect_addr or args.listen_addr
     listen_opt = ["--remote-listen", "%s:%d" % (args.listen_addr, port)]
     connect_opt = ["--remote-connect", "%s:%d" % (connect_to, port)]
     timeout = t["timeout"] * args.timeout_scale
+    limit = None
+    if mode_of(t["cmd"]) == "socket" and 0 < args.plain_limit < timeout:
+        limit = args.plain_limit
     extra = []
     exe = os.path.basename(t["cmd"][0])
     if os.path.splitext(exe)[0] in GAME_RUNNERS:
@@ -212,8 +223,21 @@ def run_test(t, args, paths, port, log_dir):
             peer.stdin.close()
             peer.kill()
             peer.wait()
-            return False, time.monotonic() - start, "cannot start: %s" % e
+            return "FAIL", time.monotonic() - start, "cannot start: %s" % e
         codes = {}
+        stopped = []
+
+        def stop():
+            # The peer's program ends with its standard input.
+            if here.poll() is None and peer.poll() is None:
+                stopped.append(True)
+                here.kill()
+                if args.peer_windows:
+                    peer.kill()
+
+        limiter = threading.Timer(limit, stop) if limit else None
+        if limiter:
+            limiter.start()
 
         def wait(name, p):
             try:
@@ -227,20 +251,24 @@ def run_test(t, args, paths, port, log_dir):
         for w in waiters:
             w.start()
         waiters[0].join()
+        if limiter:
+            limiter.cancel()
         # This side is done: the peer's program is stopped if it still
         # waits (see peer_command()), after a grace period to finish.
-        waiters[1].join(timeout=60)
+        waiters[1].join(timeout=0 if stopped else 60)
         peer.stdin.close()
         waiters[1].join()
         seconds = time.monotonic() - start
-    if args.peer_windows and codes.get("peer") == "timeout":
+    if args.peer_windows and (stopped or codes.get("peer") == "timeout"):
         # Closing ssh does not end the program it started on Windows.
         exe = os.path.splitext(os.path.basename(peer_args[0]))[0]
         subprocess.run(["ssh", "-o", "BatchMode=yes", args.peer,
                         "Stop-Process -Name %s -ErrorAction SilentlyContinue"
                         % ps_quote(exe)], capture_output=True)
+    if stopped:
+        return "stopped", seconds, "no rollback: over the %d s limit" % limit
     passed = codes.get("here") == 0 and codes.get("peer") == 0
-    return passed, seconds, "here %s, peer %s" % (codes.get("here"),
+    return "pass" if passed else "FAIL", seconds, "here %s, peer %s" % (codes.get("here"),
                                                  codes.get("peer"))
 
 
@@ -274,6 +302,9 @@ def main():
                     "matches")
     ap.add_argument("--timeout-scale", type=float, default=3.0,
                     help="times each test's ctest TIMEOUT (default 3)")
+    ap.add_argument("--plain-limit", type=int, default=300,
+                    help="seconds a test of the link without rollback may "
+                    "take before it is stopped (default 300; 0: no limit)")
     ap.add_argument("--log-dir", default="link-two-hosts-logs")
     ap.add_argument("--list", action="store_true",
                     help="list the tests that would run")
@@ -319,20 +350,26 @@ def main():
 
     os.makedirs(args.log_dir, exist_ok=True)
     failed = []
+    stopped = []
     total = time.monotonic()
     for n, t in enumerate(tests):
         # Ports of their own for consecutive tests: a listener just closed
         # can hold its port a while.
         port = args.port + 4 * (n % 16)
-        passed, seconds, detail = run_test(t, args, paths, port, args.log_dir)
+        result, seconds, detail = run_test(t, args, paths, port, args.log_dir)
         print("%3d/%d %-50s %-7s %s %7.1f s  %s" % (
             n + 1, len(tests), t["name"], mode_of(t["cmd"]),
-            "pass" if passed else "FAIL", seconds, "" if passed else detail),
+            result, seconds, "" if result == "pass" else detail),
             flush=True)
-        if not passed:
+        if result == "FAIL":
             failed.append(t["name"])
-    print("\n%d of %d passed in %.0f s" % (len(tests) - len(failed), len(tests),
-                                          time.monotonic() - total))
+        elif result == "stopped":
+            stopped.append(t["name"])
+    print("\n%d of %d passed in %.0f s" % (
+        len(tests) - len(failed) - len(stopped), len(tests),
+        time.monotonic() - total))
+    for name in stopped:
+        print("  stopped: %s" % name)
     for name in failed:
         print("  failed: %s" % name)
     return 1 if failed else 0

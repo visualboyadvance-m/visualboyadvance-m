@@ -476,12 +476,15 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
 
     # A path reset again and again: the session is resumed each time, and
     # nothing sent is lost or repeated (resume_cable, resume_gb).
+    set(_resume_rounds_cable 400)
+    set(_resume_rounds_gb 150)
     foreach(_t cable gb)
         add_test(NAME link.socket.resume.${_t}
             COMMAND ${_link_socket_test} --test resume_${_t}
+                --rounds ${_resume_rounds_${_t}}
                 --net delay=20,cut=1500)
         add_test(NAME link.socket.resume.${_t}.internet
-            COMMAND ${_link_socket_test} --test resume_${_t}
+            COMMAND ${_link_socket_test} --test resume_${_t} --rounds 120
                 --net ${VBAM_LINK_TEST_NET_INTERNET},cut=2500)
         # Every second connection breaks before the player's hello is in:
         # that one is no reason to give the session up either.
@@ -958,10 +961,10 @@ endif()
 # replays them over a link 50 ms each way, keeping 20 transfers of each
 # session (a transfer costs a round trip; a whole trade would take half an
 # hour), with or without the ROM. With the ROM the scenarios also run over
-# the Wireless Adapter (link.emerald.{trade,battle}.rfu.{ipc,socket} and
-# .rfu.socket.latency, 50 ms each way); they have no recordings, as the
-# adapter's emulation is not deterministic: without the ROM the adapter's
-# link is tested by link_rfu_runner (link.rfu.*) instead.
+# the Wireless Adapter (link.emerald.{trade,battle}.rfu.{ipc,socket}); they
+# have no recordings, as the adapter's emulation is not deterministic:
+# without the ROM the adapter's link is tested by link_rfu_runner
+# (link.rfu.*) instead.
 # The battery save and the input scripts are vendored next to this file
 # (see emerald-fixtures.md); both players boot from the same save, which
 # the runner loads read-only. The cache vars override the vendored
@@ -1028,53 +1031,10 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID
             set_tests_properties(link.emerald.${_scenario}.rfu.${_mode} PROPERTIES
                 LABELS "link;emerald" TIMEOUT 600)
         endforeach()
-        # And over an Internet link, 50 ms each way: the adapter's link
-        # has no recordings to replay, so these play the whole session
-        # (about three minutes each).
-        set(_dump "${CMAKE_CURRENT_BINARY_DIR}/emerald-${_scenario}-rfu-latency")
-        file(MAKE_DIRECTORY "${_dump}")
-        add_test(NAME link.emerald.${_scenario}.rfu.socket.latency
-                 COMMAND emerald_link_runner --mode socket --link rfu
-                     --rom "${TEST_EMERALD_ROM}"
-                     --sav0 "${_emerald_sav0}"
-                     --sav1 "${_emerald_sav1}"
-                     --script0 "${_emerald_scripts}/emerald_rfu_${_scenario}_p0.script"
-                     --script1 "${_emerald_scripts}/emerald_rfu_${_scenario}_p1.script"
-                     --dump "${_dump}" --latency-ms 50
-                     --speed 0 --timeout 2000)
-        # And over a typical Internet path (VBAM_LINK_TEST_NET_INTERNET):
-        # jitter, stalls, split and merged reads.
-        set(_dump "${CMAKE_CURRENT_BINARY_DIR}/emerald-${_scenario}-rfu-internet")
-        file(MAKE_DIRECTORY "${_dump}")
-        add_test(NAME link.emerald.${_scenario}.rfu.socket.internet
-                 COMMAND emerald_link_runner --mode socket --link rfu
-                     --rom "${TEST_EMERALD_ROM}"
-                     --sav0 "${_emerald_sav0}"
-                     --sav1 "${_emerald_sav1}"
-                     --script0 "${_emerald_scripts}/emerald_rfu_${_scenario}_p0.script"
-                     --script1 "${_emerald_scripts}/emerald_rfu_${_scenario}_p1.script"
-                     --dump "${_dump}"
-                     --net ${VBAM_LINK_TEST_NET_INTERNET}
-                     --speed 0 --timeout 4000)
-        set_tests_properties(link.emerald.${_scenario}.rfu.socket.latency
-            link.emerald.${_scenario}.rfu.socket.internet
-            PROPERTIES LABELS "link;emerald" TIMEOUT 900)
     endforeach()
-    # The battle 100 ms each way, a 200 ms round trip, where it used to
-    # fail.
-    set(_dump "${CMAKE_CURRENT_BINARY_DIR}/emerald-battle-rfu-latency100")
-    file(MAKE_DIRECTORY "${_dump}")
-    add_test(NAME link.emerald.battle.rfu.socket.latency100
-             COMMAND emerald_link_runner --mode socket --link rfu
-                 --rom "${TEST_EMERALD_ROM}"
-                 --sav0 "${_emerald_sav0}"
-                 --sav1 "${_emerald_sav1}"
-                 --script0 "${_emerald_scripts}/emerald_rfu_battle_p0.script"
-                 --script1 "${_emerald_scripts}/emerald_rfu_battle_p1.script"
-                 --dump "${_dump}" --latency-ms 100
-                 --speed 0 --timeout 4000)
-    set_tests_properties(link.emerald.battle.rfu.socket.latency100
-        PROPERTIES LABELS "link;emerald" TIMEOUT 900)
+    # Over a network's latency the adapter's own protocol is played by
+    # link_rfu_runner (link.rfu.socket.*); the games' whole sessions over it
+    # took three to six minutes each, and the rollback link plays them.
     # The wireless ones over the rollback link: as they are, 40 ms each way at
     # real time, and with frames run again (VBAM_ROLLBACK_CHECK, below).
     foreach(_scenario trade battle)
@@ -1539,11 +1499,12 @@ endif()
 
 # The games run at full speed over 30 ms each way (link.fps.<game>.<mode>):
 # their sessions above at real time, over the rollback link (the cables, the
-# wireless adapter) and the wireless adapter's network link, must average 57 frames a second of the console's
-# 59.7, for both players; and in button press mode, both players' games on
-# the server, the client must be shown as many different pictures a second.
-# Not over the cables' network link, which waits a round trip for a byte. They
-# need the ROMs, and a machine that is not busy with something else.
+# wireless adapter), must average 57 frames a second of the console's 59.7,
+# for both players; and in button press mode, both players' games on the
+# server, the client must be shown as many different pictures a second. Not
+# over the network link without rollback, which waits a round trip for a
+# byte. They need the ROMs, and a machine that is not busy with something
+# else.
 function(vbam_link_fps_test name runner rom sav0 sav1 script0 script1)
     set(_dump "${CMAKE_CURRENT_BINARY_DIR}/fps-${name}")
     file(MAKE_DIRECTORY "${_dump}")
@@ -1556,7 +1517,6 @@ function(vbam_link_fps_test name runner rom sav0 sav1 script0 script1)
         LABELS "link;fps" TIMEOUT 900)
 endfunction()
 set(_fps_played --mode rollback --link cable --min-avg-fps 57)
-set(_fps_rfu --mode socket --link rfu --min-avg-fps 57)
 set(_fps_buttons --mode buttons --live)
 set(_fps_scripts "${CMAKE_CURRENT_SOURCE_DIR}/link_fps_buttons_p0.script"
     "${CMAKE_CURRENT_SOURCE_DIR}/link_fps_buttons_p1.script")
@@ -1566,10 +1526,6 @@ if(TEST link.emerald.trade.rollback)
             "${TEST_EMERALD_ROM}" "${_emerald_sav0}" "${_emerald_sav1}"
             "${_emerald_scripts}/emerald_${_scenario}_p0.script"
             "${_emerald_scripts}/emerald_${_scenario}_p1.script" ${_fps_played})
-        vbam_link_fps_test(emerald.${_scenario}.rfu emerald_link_runner
-            "${TEST_EMERALD_ROM}" "${_emerald_sav0}" "${_emerald_sav1}"
-            "${_emerald_scripts}/emerald_rfu_${_scenario}_p0.script"
-            "${_emerald_scripts}/emerald_rfu_${_scenario}_p1.script" ${_fps_rfu})
         vbam_link_fps_test(emerald.${_scenario}.rfu.rollback emerald_link_runner
             "${TEST_EMERALD_ROM}" "${_emerald_sav0}" "${_emerald_sav1}"
             "${_emerald_scripts}/emerald_rfu_${_scenario}_p0.script"

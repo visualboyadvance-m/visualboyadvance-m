@@ -46,8 +46,8 @@ start: CONTINUE, walk to the Cable Club desk and open its menu.
 
 Each scenario runs over the cable and over the Wireless Adapter, on the
 IPC link and the socket link (`link.emerald.<scenario>.<ipc|socket>`,
-`link.emerald.<scenario>.rfu.<ipc|socket>`), and over the adapter on a
-socket link 50 ms each way (`link.emerald.<scenario>.rfu.socket.latency`).
+`link.emerald.<scenario>.rfu.<ipc|socket>`), and over the rollback link
+(`.rollback` and its variants) with a network's latency.
 The way to the room is all that differs:
 
 - over the cable (`emerald_<scenario>_p0/p1.script`) the desk's menu

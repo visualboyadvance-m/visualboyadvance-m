@@ -1051,7 +1051,8 @@ static int run_path_break_gb() {
 // again. The session must survive each: the connection is resumed, nothing
 // sent is lost or repeated, and the link never reports a drop. Both sides
 // hold while it resumes, as the frontends do (IsLinkResuming).
-static const int kResumeCableRounds = 400;
+// Values and bytes that cross; --rounds N for both (a slow path).
+static int g_resume_cable_rounds = 400;
 // The time the resume tests may take on top of the others': over a typical
 // Internet path each of the values is two round trips (the master's and the
 // one that brings the slave's answer back), and the path is reset every few
@@ -1066,7 +1067,7 @@ static const double kResumeStallSeconds = 60.0;
 static int ResumeLinkTimeout() {
     return RemotePeer::Get().active() ? 5000 : 2000;
 }
-static const int kResumeGbBytes = 300;
+static int g_resume_gb_bytes = 300;
 
 // Counts the resumes one side has been through.
 struct ResumeCounter {
@@ -1097,7 +1098,7 @@ static void resume_cable_slave(Barrier& b) {
     io_write16(COMM_SIODATA8, 0xBFFF);
     StartLink(TestGBA(), 0x2000);
     double deadline = now_seconds() + 90.0;
-    while (last < kResumeCableRounds) {
+    while (last < g_resume_cable_rounds) {
         CHECK(now_seconds() < deadline, "slave stuck after value %d", last);
         CHECK(GetLinkMode() == LINK_CABLE_SOCKET, "slave: link dropped after value %d",
             last);
@@ -1130,12 +1131,12 @@ static int run_resume_cable() {
     establish(b, false, LINK_CABLE_SOCKET, 0);
     SetLinkTimeout(ResumeLinkTimeout());
     ResumeCounter rc;
-    for (int k = 0; k <= kResumeCableRounds; k++) {
+    for (int k = 0; k <= g_resume_cable_rounds; k++) {
         io_write16(COMM_SIODATA8, (uint16_t)(0xA000 + k));
         const double deadline = now_seconds() + 30.0;
         // The last value only tells the slave to stop: it never answers.
         const double stop_at = now_seconds() + 0.5;
-        while (k == kResumeCableRounds ? now_seconds() < stop_at
+        while (k == g_resume_cable_rounds ? now_seconds() < stop_at
                                        : io_read16(COMM_SIOMULTI1) != 0xB000 + k) {
             CHECK(now_seconds() < deadline, "master: value %d not answered: 0x%04x", k,
                 io_read16(COMM_SIOMULTI1));
@@ -1148,7 +1149,7 @@ static int run_resume_cable() {
             CheckLinkConnection();
         }
     }
-    fprintf(stderr, "master: %d values, %d resumes\n", kResumeCableRounds, rc.count);
+    fprintf(stderr, "master: %d values, %d resumes\n", g_resume_cable_rounds, rc.count);
     // The master resumes inside the transfer the break cut off, so it may
     // never be seen resuming between two; the proxy counts the breaks.
     CHECK(rc.count + g_latency_proxy.Broken() >= 2,
@@ -1167,7 +1168,7 @@ static void resume_gb_slave(Barrier& b) {
     int received = 0;
     const double start = now_seconds();
     double deadline = start + 90.0;
-    while (received < kResumeGbBytes) {
+    while (received < g_resume_gb_bytes) {
         CHECK(now_seconds() < deadline, "slave stuck after %d bytes", received);
         CHECK(GetLinkMode() == LINK_GAMEBOY_SOCKET, "slave: link dropped after %d bytes",
             received);
@@ -1208,7 +1209,7 @@ static int run_resume_gb() {
     SetLinkTimeout(ResumeLinkTimeout());
     SetLinkObserver(observe_gb);
     ResumeCounter rc;
-    for (int i = 0; i < kResumeGbBytes; i++) {
+    for (int i = 0; i < g_resume_gb_bytes; i++) {
         while (rc.Hold("master")) {
         }
         CHECK(GetLinkMode() == LINK_GAMEBOY_SOCKET, "master: link dropped at byte %d",
@@ -1222,7 +1223,7 @@ static int run_resume_gb() {
         CheckLinkConnection();
     }
     SetLinkObserver(nullptr);
-    fprintf(stderr, "master: %d bytes, %d resumes\n", kResumeGbBytes, rc.count);
+    fprintf(stderr, "master: %d bytes, %d resumes\n", g_resume_gb_bytes, rc.count);
     b.sync();
     CloseLink();
     expect_child_success(child);
@@ -1667,6 +1668,8 @@ int main(int argc, char** argv) {
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--test") == 0 && i + 1 < argc)
             test = argv[++i];
+        else if (strcmp(argv[i], "--rounds") == 0 && i + 1 < argc)
+            set_env("VBAM_LINK_TEST_ROUNDS", argv[++i]);
         else if (strcmp(argv[i], "--latency-ms") == 0 && i + 1 < argc) {
             g_net.SetDelay((unsigned)atoi(argv[++i]));
             set_env("VBAM_LINK_TEST_NET", g_net.Spec().c_str());
@@ -1677,6 +1680,10 @@ int main(int argc, char** argv) {
             set_env("VBAM_LINK_TEST_NET", g_net.Spec().c_str());
         } else
             RemotePeer::Get().ParseArg(argc, argv, &i);
+    }
+    if (const char* n = getenv("VBAM_LINK_TEST_ROUNDS")) {
+        if (atoi(n) > 0)
+            g_resume_cable_rounds = g_resume_gb_bytes = atoi(n);
     }
     // The child takes the path from its parent.
     if (const char* n = getenv("VBAM_LINK_TEST_NET")) {
@@ -1760,7 +1767,7 @@ int main(int argc, char** argv) {
             "pause|idle_overflow|gb|gb_late|gb_collide|disconnect|"
             "disconnect_goodbye|"
             "bind_conflict|gp|banner|path_break_cable|path_break_gb|resume_cable|resume_gb> "
-            "[--latency-ms <ms>] [--net <profile>] "
+            "[--latency-ms <ms>] [--net <profile>] [--rounds <n>] "
             "[--remote-listen ADDR[:PORT] | --remote-connect HOST[:PORT]]\n",
             argv[0]);
         return 2;
