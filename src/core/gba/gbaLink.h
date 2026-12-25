@@ -2,10 +2,10 @@
 #define VBAM_CORE_GBA_GBALINK_H_
 
 #include <cstdint>
+#include <string>
 
 class GB;
 class GBA;
-#include <string>
 
 #if defined(NO_LINK)
 #error "This file should not be included with NO_LINK."
@@ -53,9 +53,12 @@ enum ConnectionState { LINK_OK,
  * Initialize GBA linking
  *
  * @param mode Device to emulate, plugged to the GBA link port.
+ * @param gb, gba The emulators whose game this is a link of, which stay until
+ *        it is closed: whichever has a game loaded. A button press client
+ *        needs them, to send their game's battery save and take it back.
  * @return success
  */
-extern ConnectionState InitLink(LinkMode mode);
+extern ConnectionState InitLink(LinkMode mode, GB* gb = nullptr, GBA* gba = nullptr);
 
 /**
  * Update a link connection request

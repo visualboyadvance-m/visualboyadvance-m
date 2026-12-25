@@ -6260,27 +6260,14 @@ void GBA::GBAEmulateFrame(int ticks)
     psoundTickfn();
 }
 
-namespace {
-GBA* g_current_gba = nullptr;
-}  // namespace
-
 #ifdef __LIBRETRO__
 // libretro builds no ELF loading (gbaElf.cpp), so a GBA never holds a
 // reader there.
 void ElfReaderDeleter::operator()(ELFIO::elfio*) const {}
 #endif
 
-GBA* gbaCurrent()
-{
-    return g_current_gba;
-}
-
 GBA::GBA(EmulatorHost* host) : Emulator(host)
 {
-    // The frontend's, made before any other: one made beside it (button
-    // press mode's player 2) is not current.
-    if (!g_current_gba)
-        g_current_gba = this;
     for (int i = 0; i < 2; i++) {
         pcm[i].gba = this;
         pcm[i].pcm.gba = this;
@@ -6300,8 +6287,6 @@ GBA::~GBA()
         CPUCleanUp();
     delete stereo_buffer;
     delete gb_apu;
-    if (g_current_gba == this)
-        g_current_gba = nullptr;
 }
 
 void GBA::emuMain(int ticks) { GBAEmulate(ticks); }

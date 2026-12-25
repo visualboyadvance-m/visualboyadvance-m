@@ -6545,18 +6545,8 @@ bool GB::gbReadSaveState(const uint8_t* data)
 }
 #endif /* __LIBRETRO__ */
 
-static GB* g_current_gb = nullptr;
-
-GB* gbCurrent()
-{
-    return g_current_gb;
-}
-
 GB::GB(EmulatorHost* host) : Emulator(host)
 {
-    // As gbaCurrent()'s: the first made that still exists.
-    if (!g_current_gb)
-        g_current_gb = this;
     emuHasDebugger = false;
 #ifdef FINAL_VERSION
     emuCount = 72000;
@@ -6574,8 +6564,6 @@ GB::~GB()
         gbCleanUp();
     delete stereo_buffer;
     delete gb_apu;
-    if (g_current_gb == this)
-        g_current_gb = nullptr;
 }
 
 // The save state tables of gb.cpp: where each field is, in this object.

@@ -929,10 +929,6 @@ public:
     variable_desc gb_state[22];
 };
 
-// The first GB object created that still exists (the frontend's), for
-// button press mode's client. Null when there is none.
-GB* gbCurrent();
-
 inline bool GB::gbBorderVisible() { return gbBorderOn || gbBorderShown; }
 
 #endif // VBAM_CORE_GB_GB_H_

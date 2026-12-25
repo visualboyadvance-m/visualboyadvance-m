@@ -309,7 +309,7 @@ bool MainWindow::BindControls() {
         }
     }
 
-    ConnectionState linkState = InitLink(link_mode);
+    ConnectionState linkState = InitLink(link_mode, &CurrentGB(), &CurrentGBA());
 
     if (linkState != LINK_OK) {
         CloseLink();

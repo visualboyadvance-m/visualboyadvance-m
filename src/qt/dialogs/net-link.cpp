@@ -452,7 +452,7 @@ bool NetLink::OnAccept() {
     }
 
     // Init link
-    ConnectionState state = InitLink(mf->GetConfiguredLinkMode());
+    ConnectionState state = InitLink(mf->GetConfiguredLinkMode(), &CurrentGB(), &CurrentGBA());
     const bool init_failed = state == LINK_ERROR;
 
     // Display a progress dialog while the connection is establishing

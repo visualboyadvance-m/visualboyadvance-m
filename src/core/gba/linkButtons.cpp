@@ -67,12 +67,6 @@ extern std::unique_ptr<SoundDriver> soundDriver;
 
 namespace link_buttons {
 
-std::string GameId()
-{
-    // The frontend's: one game is loaded at a time, of either console.
-    return GameId(gbCurrent(), gbaCurrent());
-}
-
 std::string GameId(GB* gb, GBA* gba)
 {
     if (gb && gb->gbRom)
@@ -80,11 +74,6 @@ std::string GameId(GB* gb, GBA* gba)
     if (gba && gba->g_rom)
         return "GBA " + std::string((const char*)gba->g_rom + 0xa0, 16);
     return std::string();
-}
-
-std::vector<uint8_t> GetBattery()
-{
-    return GetBattery(gbCurrent(), gbaCurrent());
 }
 
 std::vector<uint8_t> GetBattery(GB* gb, GBA* gba)
@@ -109,11 +98,6 @@ std::vector<uint8_t> GetBattery(GB* gb, GBA* gba)
     if (type == GBA_SAVE_SRAM)
         return std::vector<uint8_t>(gba->flashSaveMemory, gba->flashSaveMemory + SIZE_SRAM);
     return {};
-}
-
-bool SetBattery(const std::vector<uint8_t>& battery, bool in_use)
-{
-    return SetBattery(gbCurrent(), gbaCurrent(), battery, in_use);
 }
 
 bool SetBattery(GB* gb, GBA* gba, const std::vector<uint8_t>& battery, bool in_use)
@@ -270,6 +254,10 @@ struct Client {
 
 Client client;
 
+// The emulators the client's game is loaded in (LinkButtonsClientSetGame()).
+GB* client_gb = nullptr;
+GBA* client_gba = nullptr;
+
 // Frames the client keeps waiting at most (SetLinkButtonsClientBuffer()).
 int client_buffer = 4;
 
@@ -306,10 +294,10 @@ void ClientTakeSave(sf::Packet& packet, bool delta)
         ClientLost(_("Invalid link server response."));
         return;
     }
-    if (GameId() != client.game)
+    if (GameId(client_gb, client_gba) != client.game)
         return;
     if (delta) {
-        const std::vector<uint8_t> had = GetBattery();
+        const std::vector<uint8_t> had = GetBattery(client_gb, client_gba);
         if (had.size() != battery.size()) {
             ClientLost(_("Invalid link server response."));
             return;
@@ -317,14 +305,13 @@ void ClientTakeSave(sf::Packet& packet, bool delta)
         for (size_t i = 0; i < battery.size(); i++)
             battery[i] ^= had[i];
     }
-    if (!SetBattery(battery, true))
+    if (!SetBattery(client_gb, client_gba, battery, true))
         return;
     // At the frontend's next look, rather than the usual while after.
-    GB* gb = gbCurrent();
-    if (gb && gb->gbRom)
-        gb->systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED + 1;
-    else if (GBA* gba = gbaCurrent())
-        gba->systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED + 1;
+    if (client_gb && client_gb->gbRom)
+        client_gb->systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED + 1;
+    else if (client_gba)
+        client_gba->systemSaveUpdateCounter = SYSTEM_SAVE_NOT_UPDATED + 1;
     restart_game = client.game;
 }
 
@@ -1447,16 +1434,22 @@ bool GetLinkButtonsClientStats(LinkButtonsClientStats* stats)
     return true;
 }
 
+void LinkButtonsClientSetGame(GB* gb, GBA* gba)
+{
+    client_gb = gb;
+    client_gba = gba;
+}
+
 void LinkButtonsClientHello(sf::Packet& hello)
 {
     // Back to the session, after a lost connection, with the same game.
-    const bool back = client.active && client.session != 0 && GameId() == client.game;
-    client.game = GameId();
+    const bool back = client.active && client.session != 0 && GameId(client_gb, client_gba) == client.game;
+    client.game = GameId(client_gb, client_gba);
     if (!back)
         restart_game.clear();
     hello << (uint32_t)soundGetSampleRate() << (uint8_t)(client.lockstep_wanted ? 1 : 0)
           << client.game;
-    WriteSave(hello, GetBattery());
+    WriteSave(hello, GetBattery(client_gb, client_gba));
     hello << (uint64_t)(back ? client.session : 0);
 }
 
@@ -1519,7 +1512,7 @@ void LinkButtonsClientFrame(Emulator& emu, bool gb)
 {
     if (!client.active)
         return;
-    if (!client.gone && GameId() != client.game) {
+    if (!client.gone && GameId(client_gb, client_gba) != client.game) {
         // The save the server sends back would have no game to go to.
         sf::Packet packet;
         packet << (uint8_t)kQuit;
@@ -1601,15 +1594,15 @@ void LinkButtonsClientRestartGame()
 {
     const std::string game = std::move(restart_game);
     restart_game.clear();
-    if (game.empty() || !emulating || GameId() != game)
+    if (game.empty() || !emulating || GameId(client_gb, client_gba) != game)
         return;
     // A reset forgets that there is a save to write.
-    GB* gb = gbCurrent();
+    GB* const gb = client_gb;
     if (gb && gb->gbRom) {
         const int save_counter = gb->systemSaveUpdateCounter;
         gb->emuReset();
         gb->systemSaveUpdateCounter = save_counter;
-    } else if (GBA* gba = gbaCurrent()) {
+    } else if (GBA* const gba = client_gba) {
         const int save_counter = gba->systemSaveUpdateCounter;
         gba->CPUReset();
         gba->systemSaveUpdateCounter = save_counter;

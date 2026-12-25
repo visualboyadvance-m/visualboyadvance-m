@@ -99,19 +99,15 @@ constexpr int kSaveEveryFrames = 600;
 constexpr uint32_t kMaxSave = 1024 * 1024;
 
 // The loaded game, by its console and its ROM header's title (and code):
-// empty with none. Of the frontend's emulators, or of the ones given (one
-// of them null).
-std::string GameId();
+// empty with none. Of the emulators given (one of them, or both, null).
 std::string GameId(GB* gb, GBA* gba);
 
 // The loaded game's battery save, as its battery file holds it: empty for a
 // game without one.
-std::vector<uint8_t> GetBattery();
 std::vector<uint8_t> GetBattery(GB* gb, GBA* gba);
 // false, and nothing changed, if it is not a save for the loaded game. With
 // in_use, the save is one the game has been using, which the cores' battery
 // writer needs to know to write EEPROM.
-bool SetBattery(const std::vector<uint8_t>& battery, bool in_use);
 bool SetBattery(GB* gb, GBA* gba, const std::vector<uint8_t>& battery, bool in_use);
 
 // A save in a packet: its size (uint32), its compressed size (uint32), and
@@ -122,6 +118,9 @@ bool ReadSave(sf::Packet& packet, std::vector<uint8_t>& battery);
 }  // namespace link_buttons
 
 // The client (linkButtons.cpp).
+// The emulators its game is loaded in, from InitLink(): the client sends that
+// game's battery save, and puts what comes back into it.
+void LinkButtonsClientSetGame(GB* gb, GBA* gba);
 void LinkButtonsClientHello(sf::Packet& hello);
 bool LinkButtonsClientBegin(sf::TcpSocket* socket, sf::Packet& ready, char* message, size_t size);
 void LinkButtonsClientEnd();

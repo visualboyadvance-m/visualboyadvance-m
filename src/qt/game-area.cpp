@@ -656,7 +656,7 @@ void GameArea::LoadGame(const QString& load_path)
             if (ipc_swap) {
                 CloseLink();
 
-                if (InitLink(wanted) != LINK_OK)
+                if (InitLink(wanted, &CurrentGB(), &CurrentGBA()) != LINK_OK)
                     CloseLink();
                 else if (wanted == LINK_GAMEBOY_IPC)
                     gbInitLink(); // gbReset already ran above

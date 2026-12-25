@@ -2811,16 +2811,4 @@ public:
     CompileUnit * elfCurrentUnit = NULL;
 };
 
-// The first GBA constructed that still exists (the frontend's), for code
-// that is not yet part of the object (button press mode's client).
-GBA* gbaCurrent();
-
-// That GBA's I/O registers; null when there is no GBA or it has no game,
-// which the sound and link code shared with the Game Boy check for.
-inline uint8_t* gbaCurrentIoMem()
-{
-    GBA* gba = gbaCurrent();
-    return gba ? gba->g_ioMem : nullptr;
-}
-
 #endif  // VBAM_CORE_GBA_GBA_H_

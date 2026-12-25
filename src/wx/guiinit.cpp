@@ -484,7 +484,7 @@ public:
         }
 
         // Init link
-        ConnectionState state = InitLink(mf->GetConfiguredLinkMode());
+        ConnectionState state = InitLink(mf->GetConfiguredLinkMode(), &CurrentGB(), &CurrentGBA());
         const bool init_failed = state == LINK_ERROR;
 
         // Display a progress dialog while the connection is establishing
@@ -2386,7 +2386,7 @@ bool MainFrame::BindControls()
         }
     }
 
-    ConnectionState linkState = InitLink(link_mode);
+    ConnectionState linkState = InitLink(link_mode, &CurrentGB(), &CurrentGBA());
 
     if (linkState != LINK_OK) {
         CloseLink();

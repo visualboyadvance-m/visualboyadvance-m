@@ -290,25 +290,20 @@ uint8_t* LinkIoMem()
 #define UPDATE_REG(address, value) WRITE16LE(((uint16_t*)&LinkIoMem()[address]), value)
 
 int vbaid = 0;
+// What MakeInstanceFilename() returned last.
+std::string instance_filename;
 const char* MakeInstanceFilename(const char* Input)
 {
     if (vbaid == 0) {
         return Input;
     }
 
-    static char* result = NULL;
-    if (result != NULL) {
-        free(result);
-    }
-
-    const size_t len = strlen(Input) + 16;
-    result = (char*)malloc(len);
-    const char* p = strrchr(Input, '.');
-    if (p != NULL)
-        snprintf(result, len, "%.*s-%d.%s", (int)(p - Input), Input, vbaid + 1, p + 1);
-    else
-        snprintf(result, len, "%s-%d", Input, vbaid + 1);
-    return result;
+    const std::string input = Input;
+    const size_t dot = input.rfind('.');
+    instance_filename = input.substr(0, dot) + "-" + std::to_string(vbaid + 1);
+    if (dot != std::string::npos)
+        instance_filename += input.substr(dot);
+    return instance_filename.c_str();
 }
 
 enum {
@@ -2135,7 +2130,7 @@ void BootLink(int m_type, const char* hostAddr, bool m_hacks, int m_numplayers)
 // Probably from here down needs to be replaced with SFML goodness :)
 // tjm: what SFML goodness?  SFML for network, yes, but not for IPC
 
-ConnectionState InitLink(LinkMode mode)
+ConnectionState InitLink(LinkMode mode, GB* gb = nullptr, GBA* gba = nullptr)
 {
     if (mode == LINK_DISCONNECTED)
         return LINK_ABORT;
@@ -2145,6 +2140,9 @@ ConnectionState InitLink(LinkMode mode)
         systemMessage(0, N_("Error, link already connected"));
         return LINK_ERROR;
     }
+
+    if (!buttons_host)
+        LinkButtonsClientSetGame(gb, gba);
 
     // A button press server: both games run here, linked over IPC, and
     // player 2's thread takes the network player (linkButtons.cpp).
@@ -9379,7 +9377,7 @@ void BootLink(int m_type, const char* host, bool m_hacks, int m_numplayers)
 {
     CurrentLink().BootLink(m_type, host, m_hacks, m_numplayers);
 }
-ConnectionState InitLink(LinkMode mode) { return CurrentLink().InitLink(mode); }
+ConnectionState InitLink(LinkMode mode, GB* gb, GBA* gba) { return CurrentLink().InitLink(mode, gb, gba); }
 ConnectionState ConnectLinkUpdate(char* const message, size_t size) { return CurrentLink().ConnectLinkUpdate(message, size); }
 bool LinkOwnsNormalSio(GBA& gba, uint16_t siocnt) { return CurrentLink().LinkOwnsNormalSio(gba, siocnt); }
 void SetLinkObserver(LinkObserver observer) { CurrentLink().SetLinkObserver(observer); }

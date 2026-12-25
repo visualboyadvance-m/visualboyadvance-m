@@ -2951,7 +2951,7 @@ static bool RestartLinkSession()
 
     EnableSpeedHacks(OPTION(kGBALinkFast));
 
-    if (InitLink(configured) != LINK_OK) {
+    if (InitLink(configured, &CurrentGB(), &CurrentGBA()) != LINK_OK) {
         // InitIPC already reported the specific failure.
         CloseLink();
         return false;

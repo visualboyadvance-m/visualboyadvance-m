@@ -2296,7 +2296,7 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             unsigned long at = 0;
             if (sscanf(p, "%*s %63s %lx%n", name, &at, &used) != 2)
                 die("usage: expectsave NAME OFFSET HH [HH...]");
-            const std::vector<uint8_t> battery = link_buttons::GetBattery();
+            const std::vector<uint8_t> battery = link_buttons::GetBattery(nullptr, &CurrentGBA());
             unsigned want = 0;
             int more = 0;
             for (const char* q = p + used; sscanf(q, "%x%n", &want, &more) == 1; q += more, ++at) {
@@ -2765,7 +2765,7 @@ static void link_bringup(const Args& a, Barrier& b) {
             SetLinkButtonsHost(&host);
             g_buttons_server = true;
             EnableLinkServer(true, 1);
-            ConnectionState st = InitLink(rfu ? LINK_RFU_SOCKET : LINK_CABLE_SOCKET);
+            ConnectionState st = InitLink(rfu ? LINK_RFU_SOCKET : LINK_CABLE_SOCKET, nullptr, &CurrentGBA());
             if (st != LINK_NEEDS_UPDATE)
                 die("server InitLink returned %d", (int)st);
             wait_buttons_listening();
@@ -2787,7 +2787,7 @@ static void link_bringup(const Args& a, Barrier& b) {
             SetLinkButtonsClientLockstep(!g_live);
             if (g_buffer >= 0)
                 SetLinkButtonsClientBuffer(g_buffer);
-            ConnectionState st = InitLink(rfu ? LINK_RFU_SOCKET : LINK_CABLE_SOCKET);
+            ConnectionState st = InitLink(rfu ? LINK_RFU_SOCKET : LINK_CABLE_SOCKET, nullptr, &CurrentGBA());
             if (st != LINK_NEEDS_UPDATE)
                 die("client InitLink returned %d", (int)st);
             pump_connect("client");
@@ -2799,7 +2799,7 @@ static void link_bringup(const Args& a, Barrier& b) {
         if (g_player == 0) {
             EnableLinkServer(true, 1);
             SetLinkRollback(rollback);
-            ConnectionState st = InitLink(rfu ? LINK_RFU_SOCKET : LINK_CABLE_SOCKET);
+            ConnectionState st = InitLink(rfu ? LINK_RFU_SOCKET : LINK_CABLE_SOCKET, nullptr, &CurrentGBA());
             if (st != LINK_NEEDS_UPDATE)
                 die("server InitLink returned %d", (int)st);
             if (a.net.active()) {
@@ -2817,7 +2817,7 @@ static void link_bringup(const Args& a, Barrier& b) {
             SetLinkServerHost(RemoteServerHost());
             if (a.net.active())
                 IP_LINK_PORT = latency_proxy_port();
-            ConnectionState st = InitLink(rfu ? LINK_RFU_SOCKET : LINK_CABLE_SOCKET);
+            ConnectionState st = InitLink(rfu ? LINK_RFU_SOCKET : LINK_CABLE_SOCKET, nullptr, &CurrentGBA());
             if (st != LINK_NEEDS_UPDATE)
                 die("client InitLink returned %d", (int)st);
             pump_connect("client");
@@ -2825,13 +2825,13 @@ static void link_bringup(const Args& a, Barrier& b) {
     } else {
         // Deterministic role assignment: parent inits first.
         if (g_player == 0) {
-            ConnectionState st = InitLink(rfu ? LINK_RFU_IPC : LINK_CABLE_IPC);
+            ConnectionState st = InitLink(rfu ? LINK_RFU_IPC : LINK_CABLE_IPC, nullptr, &CurrentGBA());
             if (st != LINK_OK)
                 die("InitLink returned %d", (int)st);
             b.sync();
         } else {
             b.sync();
-            ConnectionState st = InitLink(rfu ? LINK_RFU_IPC : LINK_CABLE_IPC);
+            ConnectionState st = InitLink(rfu ? LINK_RFU_IPC : LINK_CABLE_IPC, nullptr, &CurrentGBA());
             if (st != LINK_OK)
                 die("InitLink returned %d", (int)st);
         }
