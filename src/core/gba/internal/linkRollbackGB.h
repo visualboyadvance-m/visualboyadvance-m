@@ -46,7 +46,7 @@ private:
         bool known = false;
         bool met = false; // the other side was listening
         uint8_t byte = 0xff;
-        int64_t end = 0;
+        int64_t end = 0; // where not known: it goes on until then at least
     };
     // The transfer `player` starts at `start`, by the other side's log,
     // which is known up to `known`.
@@ -57,8 +57,10 @@ private:
         uint8_t mine = 0, theirs = 0xff;
         bool met = false;
         bool open = false;   // not as the other side's log here has it
+        int64_t firm = 0;    // where open: it is known up to then
         int64_t natural = 0; // their end, had the other side listened
         int64_t end = 0;     // when the game got the byte
+        int64_t polled = 0;  // when it was last told to go on
         LinkGuess::Step step;
         LinkGuess::Votes votes;
     };
@@ -70,6 +72,7 @@ private:
         int64_t handled = -1; // the other side's transfers up to then are done
         bool busy = false;    // a transfer of this side's, from `start` on
         int64_t start = 0, end = 0;
+        int64_t polled = 0; // when the game was last told that it goes on
         uint8_t mine = 0;
         bool armed = false; // the port, as in the log
         uint8_t byte = 0;

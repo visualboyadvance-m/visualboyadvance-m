@@ -207,11 +207,26 @@ far as it is firm and has taken in the others' changes. A guess that was
 right counts as open again once the other's log no longer agrees with it:
 the other side cannot tell, and would take that time for final.
 
+What a side says is firm holds for the others' logs as it has them, so
+whatever it worked out from them must come out the same when its frames
+run again, unless one of those logs changed. The Game Boy's cable goes by
+the furthest the other side ever said its log was firm for that, not by
+what is known of it, which is less while the other side has yet to take
+in this one's last changes. An entry that comes for a time already taken
+for final ends the link: the games would go on with different data
+otherwise, and nobody be told.
+
 **Game Boy.** An entry is the serial port's state: armed on the external
 clock and with what byte, or a transfer it clocks and how long that takes.
 Both sides work out from the two logs what becomes of a transfer. One that
 meets a listener brings each the other's byte; the clocking side guesses
 the listener's where its log is not known that far.
+
+A transfer that meets nobody goes on for up to two frames while the other
+game listens on and off. It is known to go on as far as the other's log
+is known, and is firm that far: two sides that both clocked at about the
+same time, each firm only up to its own transfer's end, waited for each
+other for good.
 
 A game that waits at a link club listens for a moment, then clocks a
 transfer, over and over, and two games meet where one clocks as the other

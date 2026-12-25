@@ -97,21 +97,23 @@ LinkRollbackGB::Outcome LinkRollbackGB::Resolve(int player, int64_t start, int64
     const int64_t last = start + kStretch;
     for (; it != other.end() && it->first < last; ++it) {
         const Port port = Read(it->second);
+        if (it->first > known)
+            break;
         if (port.start && player != 0) {
-            o.known = it->first <= known;
+            o.known = true;
             o.end = std::max(end, it->first);
             return o;
         }
         if (port.armed) {
-            o.known = it->first <= known;
-            o.met = true;
+            o.known = o.met = true;
             o.byte = port.byte;
             o.end = it->first + (end - start);
             return o;
         }
     }
-    o.end = last;
+    // It goes on for as long as is known, and what comes then is open.
     o.known = known >= last;
+    o.end = o.known ? last : std::max(end, known);
     return o;
 }
 
@@ -119,7 +121,7 @@ void LinkRollbackGB::Start(uint8_t byte, int half_cycles)
 {
     stats_.transfers += replaying() ? 0 : 1;
     st_.busy = true;
-    st_.start = st_.now;
+    st_.start = st_.polled = st_.now;
     st_.end = st_.now + half_cycles * kHalfCycle;
     st_.mine = byte;
     st_.armed = false;
@@ -160,10 +162,20 @@ bool LinkRollbackGB::Finish(uint8_t* byte)
     used.mine = st_.mine;
     used.natural = st_.end;
     used.step = st_.step;
-    const Outcome o = Resolve(player_, st_.start, st_.end, Known(1 - player_));
+    used.polled = st_.polled;
+    // By the other side's log as it is here, up to where it was ever said to
+    // be firm, and not only as far as it is known: run again, this comes out
+    // as it did unless that log changed. By what is known, which is less
+    // while the other side has yet to take in what this one did, a time said
+    // to be firm came out another way when the game went back for something
+    // else, and the other side had taken it for final.
+    const Outcome o = Resolve(player_, st_.start, st_.end, SaidFirm(1 - player_));
+    // It goes on that long at least, whatever comes then.
+    if (st_.now < o.end) {
+        st_.polled = st_.now;
+        return false;
+    }
     if (o.known) {
-        if (st_.now < o.end)
-            return false;
         used.met = o.met;
         used.theirs = o.byte;
         // The votes on it all the same, to learn from.
@@ -171,11 +183,13 @@ bool LinkRollbackGB::Finish(uint8_t* byte)
         (void)Guess(st_.start, used, &met);
     } else {
         used.theirs = Guess(st_.start, used, &used.met);
-        used.open = true;
     }
     RB_TRACE("P%d transfer at %lld (now %lld) %02x got %02x (%s, %s)\n", player_, (long long)st_.start,
         (long long)st_.now, used.mine, used.theirs, used.met ? "met" : "alone", o.known ? "known" : "guessed");
     used.end = st_.now;
+    // (A game that waited on while the other side's log changed is late.)
+    used.open = !o.known || !Right(used, o);
+    used.firm = std::min(used.end, o.end);
     used_[st_.start] = used;
     st_.busy = false;
     *byte = used.theirs;
@@ -268,10 +282,8 @@ void LinkRollbackGB::Changed(int player, int64_t when, const Entry* before, cons
 
 bool LinkRollbackGB::Right(const Used& used, const Outcome& o) const
 {
-    // It ends at the first bit's edge after.
-    const bool late = o.end > used.natural ? used.end < o.end || used.end >= o.end + kRollbackFrameTicks / 8
-                                           : used.end >= used.natural + kRollbackFrameTicks / 8;
-    return o.met == used.met && o.byte == used.theirs && !late;
+    // It ends the first time the game asks from then on.
+    return o.met == used.met && o.byte == used.theirs && used.polled < o.end && used.end >= o.end;
 }
 
 void LinkRollbackGB::Received()
@@ -284,7 +296,7 @@ void LinkRollbackGB::Received()
         const Outcome o = Resolve(player_, start, used.natural, known);
         if (!o.known) {
             // Going on yet, as far as is known: it is not over for the game.
-            if (known >= used.natural && used.end < known) {
+            if (used.end < o.end) {
                 GoBack(used.end, "a transfer that waits");
                 break;
             }
@@ -307,6 +319,7 @@ void LinkRollbackGB::Received()
     for (auto it = used_.upper_bound(learned_); it != used_.end(); ++it) {
         const Outcome o = Resolve(player_, it->first, it->second.natural, said);
         it->second.open = !o.known || !Right(it->second, o);
+        it->second.firm = std::min(it->second.end, o.end);
     }
 }
 
@@ -314,7 +327,13 @@ int64_t LinkRollbackGB::Firm() const
 {
     for (auto it = used_.upper_bound(learned_); it != used_.end(); ++it)
         if (it->second.open)
-            return it->second.natural;
+            return it->second.firm;
+    // One that goes on past its end does by the other side's log too, which
+    // may have changed since: it may be over already. Not to say how far it
+    // is known to go on, but only where it began to, had two sides that both
+    // clocked wait for each other for good.
+    if (st_.busy && st_.now > st_.end)
+        return std::min(st_.now, Resolve(player_, st_.start, st_.end, SaidFirm(1 - player_)).end);
     return st_.now;
 }
 
@@ -351,8 +370,8 @@ bool LinkRollbackGB::Settled(int64_t from) const
     if (st_.busy)
         return false;
     const int64_t known = Known(1 - player_);
-    for (const auto& [start, used] : used_)
-        if (used.end >= from && !Resolve(player_, start, used.natural, known).known)
+    for (const auto& u : used_)
+        if (u.second.end >= from && !Resolve(player_, u.first, u.second.natural, known).known)
             return false;
     return true;
 }

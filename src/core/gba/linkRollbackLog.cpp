@@ -144,6 +144,7 @@ bool LinkRollbackLog::Handle(int peer, const uint8_t* msg, size_t size)
     const int64_t when = RollbackGet<int64_t>(msg);
     if (type == kMsgStatus) {
         firm_[player] = when;
+        said_firm_[player] = std::max(said_firm_[player], when);
         for (int p = 0; p < kMaxPlayers; p++) {
             const uint32_t seen = RollbackGet<uint32_t>(msg);
             if (p < players_)
@@ -159,8 +160,12 @@ bool LinkRollbackLog::Handle(int peer, const uint8_t* msg, size_t size)
         }
         return true;
     }
-    if (when < LearnedTo())
+    if (when < LearnedTo()) {
+        // What was final is not: the two games would go on with different
+        // data from there, and neither player be told.
         stats_.late_changes++;
+        return End("The link fell out of step with the other player.");
+    }
     Log& log = log_[player];
     auto it = log.find(when);
     const Entry before = it != log.end() ? it->second : Entry();

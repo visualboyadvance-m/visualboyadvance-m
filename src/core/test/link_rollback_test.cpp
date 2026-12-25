@@ -373,6 +373,113 @@ TEST_P(LinkRollbackGBTest, BothSidesEndWithTheSameHistory)
     EXPECT_EQ(side[0].state().history, side[1].state().history);
 }
 
+// Two games that look for each other at a link club: each listens for a moment
+// now and then, and one clocks a transfer, or both do. One that meets nobody
+// goes on until the other game listens (kStretch in linkRollbackGB.cpp), as
+// far as is known of that, which may change while it waits.
+struct GBClubSide : Console {
+    LinkRollbackGB* cable = nullptr;
+    struct State {
+        uint32_t steps, wait;
+        uint32_t busy;   // steps left of its transfer
+        uint32_t armed;  // steps left to listen
+        uint32_t byte;
+        uint32_t history;
+        uint32_t met, received;
+    };
+    static constexpr int kHalfCycles = 128, kTransferSteps = 16;
+    static constexpr uint32_t kMost = 16000;
+
+    State& state() { return *reinterpret_cast<State*>(gba->g_workRAM); }
+    // Its transfers that met the other side, and the ones it received: this
+    // side's byte and the other's.
+    uint16_t* met() { return reinterpret_cast<uint16_t*>(gba->g_workRAM + 1024); }
+    uint16_t* received() { return met() + kMost; }
+
+    void Next(uint32_t got)
+    {
+        State& g = state();
+        g.history = Hash(g.history ^ got ^ g.byte << 8);
+        g.wait = 1 + g.history % 200;
+        const uint32_t buttons = Hash(seed + g.steps / kFrameSteps);
+        g.byte = (buttons % 8 ? g.met + g.received : g.history >> 8) & 0x7f;
+    }
+
+    void RunFrame() override
+    {
+        for (int i = 0; i < kFrameSteps; i++) {
+            State& g = state();
+            g.steps++;
+            uint8_t got;
+            if (cable->Tick(kHalfCycles, g.armed != 0, (uint8_t)g.byte, &got)) {
+                if (g.received < kMost)
+                    received()[g.received++] = (uint16_t)(got << 8 | g.byte);
+                g.armed = 0;
+                Next(got);
+            } else if (g.busy && --g.busy == 0) {
+                if (!cable->Finish(&got)) {
+                    g.busy = 1;
+                } else {
+                    if (got != 0xff && g.met < kMost)
+                        met()[g.met++] = (uint16_t)(g.byte << 8 | got);
+                    Next(got);
+                }
+            } else if (g.armed) {
+                if (--g.armed == 0) {
+                    Next(0x100);
+                    // Not with another byte before a transfer that met it
+                    // with this one is through.
+                    g.wait += kTransferSteps + 2;
+                }
+            } else if (g.wait) {
+                g.wait--;
+            } else if (!g.busy && g.steps < last_frame * kFrameSteps) {
+                // Player 1 clocks less often, or both would all the time.
+                if (g.history % (player ? 6 : 2) == 0) {
+                    cable->Start((uint8_t)g.byte, kTransferSteps * kHalfCycles);
+                    g.busy = kTransferSteps;
+                } else {
+                    g.armed = 8 + (g.history >> 16) % 40;
+                }
+            }
+        }
+    }
+};
+
+class LinkRollbackGBClubTest : public ::testing::TestWithParam<std::tuple<uint32_t, int>> {};
+
+TEST_P(LinkRollbackGBClubTest, BothSidesEndWithTheSameHistory)
+{
+    constexpr int kFrames = Frames(480);
+    const uint32_t seed = std::get<0>(GetParam());
+    GBClubSide side[2];
+    for (int p = 0; p < 2; p++) {
+        side[p].LoadConsole(p, Hash(seed * 4 + p), kFrames);
+        memset(side[p].gba->g_workRAM, 0, 1024 + 4 * GBClubSide::kMost);
+    }
+    Play({ &side[0], &side[1] }, seed, kFrames, [](Console& c, const std::vector<LinkStream*>& streams) {
+        auto link = std::make_unique<LinkRollbackGB>(c.player, streams);
+        static_cast<GBClubSide&>(c).cable = link.get();
+        return link;
+    }, std::get<1>(GetParam()));
+    if (HasFatalFailure())
+        return;
+    for (int p = 0; p < 2; p++) {
+        GBClubSide& from = side[p];
+        GBClubSide& to = side[1 - p];
+        EXPECT_GT(from.link->stats().rollbacks, kFrames / 30);
+        EXPECT_GT(to.state().received, (uint32_t)(p ? kFrames / 60 : kFrames / 8));
+        // One that stops listening in the middle of a transfer does not get
+        // it, but all it gets the other side sent, for the byte it had.
+        uint32_t at = 0;
+        for (uint32_t i = 0; i < to.state().received; i++, at++) {
+            while (at < from.state().met && from.met()[at] != to.received()[i])
+                at++;
+            ASSERT_LT(at, from.state().met) << "player " << 1 - p << "'s " << i << " of " << to.state().received;
+        }
+    }
+}
+
 // The Wireless Adapter: each player's sends the others data now and then,
 // which depends on all it had from them. Each must get all of the others',
 // once and in order.
@@ -469,6 +576,8 @@ TEST_P(LinkRollbackRfuTest, AllGetAllOfTheOthersData)
 
 INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackGBTest,
     ::testing::Combine(::testing::Range(1u, 9u), ::testing::Values(0, 2)));
+INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackGBClubTest,
+    ::testing::Combine(::testing::Range(1u, 9u), ::testing::Values(0, 2, 10)));
 INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackRfuTest,
     ::testing::Combine(::testing::Values(2, 3, 4), ::testing::Range(1u, 5u)));
 INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackTest,

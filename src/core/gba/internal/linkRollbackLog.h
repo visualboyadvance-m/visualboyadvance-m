@@ -46,9 +46,11 @@ protected:
     // The entries of `player` before this time are known: it is firm that
     // far with all that is known here of the others.
     int64_t Known(int player) const;
-    // How far `player` last said its log is firm: with all it had taken in
-    // then, which may be without the last changes made here.
-    int64_t SaidFirm(int player) const { return firm_[player]; }
+    // The furthest `player` ever said its log is firm: with all it had taken
+    // in then, which may be without the last changes made here. It never goes
+    // down, so what is worked out from the log up to there changes only where
+    // the log does.
+    int64_t SaidFirm(int player) const { return said_firm_[player]; }
     // How far this side's log goes by no open guess.
     virtual int64_t Firm() const { return Now(); }
 
@@ -89,6 +91,7 @@ private:
     std::array<std::deque<Change>, kMaxPlayers> open_;
     std::array<std::array<uint32_t, kMaxPlayers>, kMaxPlayers> seen_{};
     std::array<int64_t, kMaxPlayers> firm_{};
+    std::array<int64_t, kMaxPlayers> said_firm_{}; // the furthest of each
 };
 
 #endif  // VBAM_CORE_GBA_INTERNAL_LINKROLLBACKLOG_H_
