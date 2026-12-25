@@ -617,7 +617,7 @@ static bool start_link(LinkMode mode, const char* peer_rom, PeerPipes& pipes,
     snprintf(buf, sizeof(buf), "gbm%d", proc_id() % 100000);
     putenv_str("VBAM_LINK_NAMESPACE", buf);
     // Below every platform's ephemeral-port floor (see link_socket_runner).
-    IP_LINK_PORT = (uint16_t)(20000 + (proc_id() % 10000));
+    IP_LINK_PORT = FreeLinkTestPort(proc_id());
     snprintf(buf, sizeof(buf), "%u", (unsigned)IP_LINK_PORT);
     putenv_str("VBAM_LINK_TEST_PORT", buf);
 

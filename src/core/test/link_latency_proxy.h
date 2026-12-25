@@ -101,6 +101,55 @@ static inline bool ParseIPv4(const char* text, in_addr* addr) {
     return true;
 }
 
+// Whether 127.0.0.1:port can be bound, for TCP (type SOCK_STREAM) or UDP.
+static inline bool LoopbackPortFree(uint16_t port, int type) {
+    proxy_socket_t s = socket(AF_INET, type, 0);
+    if (s == kProxyNoSocket)
+        return false;
+#if defined(_WIN32)
+    // Without it Windows lets a second socket share a port in use.
+    int one = 1;
+    setsockopt(s, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char*)&one, sizeof(one));
+#endif
+    sockaddr_in a = {};
+    a.sin_family = AF_INET;
+    a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    a.sin_port = htons(port);
+    const bool free = bind(s, (sockaddr*)&a, sizeof(a)) == 0;
+    proxy_close(s);
+    return free;
+}
+
+// The link's port for a test run by process pid: one in 20000-29999, below
+// every system's ephemeral ports and clear of the well-known services, that
+// is free for TCP and UDP, with the port 10000 below it free for the latency
+// proxy. The pid keeps tests that run at once apart, but alone it is not
+// enough: pids 10000 apart give the same port, and another program (or, on
+// Windows, a reserved range) can have it.
+static inline uint16_t FreeLinkTestPort(int pid) {
+#if defined(_WIN32)
+    WSADATA wsa;
+    const bool started = WSAStartup(MAKEWORD(2, 2), &wsa) == 0;
+#endif
+    const unsigned first = (unsigned)pid % 10000;
+    unsigned port = 20000 + first;
+    for (unsigned i = 0; i < 200; ++i) {
+        // Far from the ports the next pids start with.
+        const unsigned p = 20000 + (first + i * 3331) % 10000;
+        if (LoopbackPortFree((uint16_t)p, SOCK_STREAM)
+            && LoopbackPortFree((uint16_t)p, SOCK_DGRAM)
+            && LoopbackPortFree((uint16_t)(p - 10000), SOCK_STREAM)) {
+            port = p;
+            break;
+        }
+    }
+#if defined(_WIN32)
+    if (started)
+        WSACleanup();
+#endif
+    return (uint16_t)port;
+}
+
 // The conditions of the path; all zero is a plain loopback relay.
 struct NetProfile {
     unsigned up_ms = 0;        // client -> server

@@ -2905,7 +2905,7 @@ int main(int argc, char** argv) {
     if (port_env && *port_env) {
         IP_LINK_PORT = (uint16_t)atoi(port_env);
     } else {
-        IP_LINK_PORT = (uint16_t)(20000 + proc_pid() % 10000);
+        IP_LINK_PORT = FreeLinkTestPort(proc_pid());
         char buf[8];
         snprintf(buf, sizeof(buf), "%u", (unsigned)IP_LINK_PORT);
         set_env("VBAM_LINK_TEST_PORT", buf);
