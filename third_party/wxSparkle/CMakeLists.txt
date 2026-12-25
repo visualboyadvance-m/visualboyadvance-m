@@ -58,7 +58,12 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Build type" FORCE)
 endif()
 
-set(CMAKE_CXX_STANDARD 17)
+# C++14 will do with a parent project's ghc::filesystem target (src/fs.h).
+if(TARGET ghc-filesystem)
+    set(CMAKE_CXX_STANDARD 14)
+else()
+    set(CMAKE_CXX_STANDARD 17)
+endif()
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(WXSPARKLE_RETRO68)
     # newlib only declares POSIX functions used by wxWidgets' headers (strdup,
@@ -784,7 +789,7 @@ if(WXSPARKLE_RETRO68)
     endif()
 endif()
 
-# For macOS deployment targets before 10.15, which have no std::filesystem
+# C++14 has no std::filesystem, nor do macOS deployment targets before 10.15
 # (src/fs.h): a parent project's ghc::filesystem target.
 if(TARGET ghc-filesystem)
     target_link_libraries(wxsparkle PRIVATE ghc-filesystem)
@@ -825,6 +830,8 @@ if(WXSPARKLE_BUILD_TOOL)
     add_executable(winsparkle-tool tools/winsparkle-tool.cpp $<TARGET_OBJECTS:wxsparkle_ed25519>)
     target_include_directories(winsparkle-tool PRIVATE
         include src 3rdparty/ed25519/src 3rdparty/argparse/include)
+    # argparse needs it
+    set_target_properties(winsparkle-tool PROPERTIES CXX_STANDARD 17)
     if(WIN32)
         target_compile_definitions(winsparkle-tool PRIVATE UNICODE _UNICODE NOMINMAX)
     endif()

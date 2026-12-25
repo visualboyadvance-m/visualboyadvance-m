@@ -33,7 +33,7 @@ namespace
 
 std::vector<unsigned char> ReadWholeFile(const std::wstring& filename)
 {
-    std::ifstream f(PathFromWide(filename), std::ios::binary | std::ios::ate);
+    PathIfstream f(PathFromWide(filename), std::ios::binary | std::ios::ate);
     if ( !f )
         throw std::runtime_error("Failed to open file " + ToUtf8(filename));
 
@@ -100,7 +100,7 @@ public:
 
     void hashFile(const std::wstring& filename)
     {
-        std::ifstream f(PathFromWide(filename), std::ios::binary);
+        PathIfstream f(PathFromWide(filename), std::ios::binary);
         if ( !f )
             throw std::runtime_error("Failed to open file " + ToUtf8(filename));
 

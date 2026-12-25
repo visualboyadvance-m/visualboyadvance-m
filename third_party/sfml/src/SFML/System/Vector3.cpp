@@ -65,4 +65,4 @@ T Vector3<T>::length() const
 //template class sf::Vector3<long double>;
 
 // Dummy symbol to suppress ranlib "has no symbols" warning
-[[maybe_unused]] void vbam_dummy_symbol_vector3() {}
+void vbam_dummy_symbol_vector3() {}

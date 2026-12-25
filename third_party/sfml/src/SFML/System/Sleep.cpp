@@ -39,6 +39,8 @@
 
 namespace sf
 {
+constexpr Time Time::Zero;
+
 ////////////////////////////////////////////////////////////
 void sleep(Time duration)
 {

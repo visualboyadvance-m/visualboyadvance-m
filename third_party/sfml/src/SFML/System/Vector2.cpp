@@ -32,6 +32,8 @@
 
 namespace sf
 {
+constexpr Angle Angle::Zero;
+
 ////////////////////////////////////////////////////////////
 template <typename T>
 Vector2<T> Vector2<T>::normalized() const

@@ -77,7 +77,8 @@ TLS-intercepting proxies.
 
 ## Building
 
-Requirements: CMake ≥ 3.16, a C++17 compiler, wxWidgets ≥ 3.2 (with
+Requirements: CMake ≥ 3.16, a C++14 compiler (C++17, or
+ghc::filesystem, for the filesystem library), wxWidgets ≥ 3.2 (with
 `webview` for HTML release notes and `net` for wxWebRequest, both optional),
 libcurl ≥ 7.77 (where it is used, see above), expat, and
 optionally OpenSSL (legacy DSA signatures) and gettext's `msgfmt`

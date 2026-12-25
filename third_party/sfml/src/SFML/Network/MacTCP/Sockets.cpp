@@ -1010,7 +1010,7 @@ int connect(int fd, const struct sockaddr* addr, socklen_t len)
                 return fail(EALREADY);
             if (s->state == TcpState::Connected)
                 return fail(EISCONN);
-            [[fallthrough]];
+            // fallthrough
         case TcpState::Failed:
         {
             const int err   = s->pendingError ? s->pendingError : ECONNREFUSED;

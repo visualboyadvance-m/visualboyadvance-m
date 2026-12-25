@@ -103,6 +103,13 @@
 #error "wxWidgets >= 3.2 is required to compile this code"
 #endif
 
+// C++17's [[maybe_unused]], which MSVC ignores before that, with a warning.
+#if defined(_MSC_VER) && !defined(__clang__)
+#define WXSPARKLE_MAYBE_UNUSED __pragma(warning(suppress : 4505))
+#else
+#define WXSPARKLE_MAYBE_UNUSED __attribute__((unused))
+#endif
+
 // Hack to build with Fedora 20 MinGW
 #if defined(__WXMSW__) && !defined(ERROR_RESOURCE_ENUM_USER_STOP)
 #define ERROR_RESOURCE_ENUM_USER_STOP                      15106
@@ -373,7 +380,7 @@ HICON LoadNamedHICON(HMODULE module, const wchar_t *iconName, int size);
 
 // Returns the largest embedded WinSparkle icon
 // (unused where the dialogs fill the screen)
-[[maybe_unused]] wxImage GetLargestEmbeddedIcon()
+WXSPARKLE_MAYBE_UNUSED wxImage GetLargestEmbeddedIcon()
 {
     wxImage best;
     for ( const wxsparkle_blob *b = wxsparkle_icons; b->name; ++b )
@@ -405,7 +412,7 @@ HICON LoadNamedHICON(HMODULE module, const wchar_t *iconName, int size);
 // Creates a bundle of logical size dipSize x dipSize for all common DPI
 // scale factors, using exact-size embedded images where available.
 // (unused where the dialogs fill the screen)
-[[maybe_unused]] wxBitmapBundle MakeIconBundle(const wxImage& source, int dipSize, bool preferEmbedded)
+WXSPARKLE_MAYBE_UNUSED wxBitmapBundle MakeIconBundle(const wxImage& source, int dipSize, bool preferEmbedded)
 {
     wxVector<wxBitmap> bitmaps;
     if ( !source.IsOk() )
@@ -539,7 +546,7 @@ wxTopLevelWindow *GetHostApplicationMainWindow()
 }
 
 // (unused where the dialogs fill the screen)
-[[maybe_unused]] wxImage GetHostApplicationIcon()
+WXSPARKLE_MAYBE_UNUSED wxImage GetHostApplicationIcon()
 {
 #ifdef __WXOSX__
     // bundle's icon (only used if the app has one, to avoid generic icon)
@@ -631,7 +638,7 @@ wxRect GetHostApplicationScreenArea()
 
 
 // (unused where the dialogs fill the screen)
-[[maybe_unused]] wxPoint GetWindowOriginSoThatItFits(int display, const wxRect& windowRect)
+WXSPARKLE_MAYBE_UNUSED wxPoint GetWindowOriginSoThatItFits(int display, const wxRect& windowRect)
 {
     wxPoint pos = windowRect.GetTopLeft();
     wxRect desktop = wxDisplay(display).GetClientArea();
