@@ -25,6 +25,9 @@
 //                    sees several messages in one read
 //   cut=MS           MS after it opens, the connection is reset (RST) both
 //                    ways: a peer whose connection broke
+//   recut=MS         every second connection is reset MS after it opens
+//                    instead: a path that breaks again while the link is
+//                    getting a broken connection back
 //   blackhole=MS     MS after it opens, nothing more is delivered either way,
 //                    and the sockets stay open: a peer that vanished (a
 //                    laptop shut, Wi-Fi gone), which neither side is told of
@@ -110,6 +113,7 @@ struct NetProfile {
     unsigned frag_every_ms = 5;
     bool merge = false;
     unsigned cut_ms = 0;
+    unsigned recut_ms = 0;
     unsigned blackhole_ms = 0;
     unsigned idle_ms = 0;
     uint32_t seed = 1;
@@ -167,6 +171,8 @@ struct NetProfile {
                 merge = true;
             else if (key == "cut")
                 cut_ms = n;
+            else if (key == "recut")
+                recut_ms = n;
             else if (key == "blackhole")
                 blackhole_ms = n;
             else if (key == "idle")
@@ -186,10 +192,10 @@ struct NetProfile {
     std::string Spec() const {
         char buf[256];
         snprintf(buf, sizeof(buf),
-            "up=%u,down=%u,jitter=%u,stall=%u/%u,rate=%u,cut=%u,blackhole=%u,"
+            "up=%u,down=%u,jitter=%u,stall=%u/%u,rate=%u,cut=%u,recut=%u,blackhole=%u,"
             "idle=%u,seed=%u%s",
             up_ms, down_ms, jitter_ms, stall_ms, stall_every_ms, rate_kbits,
-            cut_ms, blackhole_ms, idle_ms, (unsigned)seed,
+            cut_ms, recut_ms, blackhole_ms, idle_ms, (unsigned)seed,
             merge ? ",merge" : "");
         std::string spec = buf;
         if (fragment)
@@ -204,10 +210,10 @@ struct NetProfile {
         char buf[360];
         snprintf(buf, sizeof(buf),
             "up %u ms, down %u ms, jitter %u ms, stall %u ms/%u ms, "
-            "rate %u kbit/s%s%s, cut %u ms, blackhole %u ms, idle %u ms, "
+            "rate %u kbit/s%s%s, cut %u ms, recut %u ms, blackhole %u ms, idle %u ms, "
             "seed %u",
             up_ms, down_ms, jitter_ms, stall_ms, stall_every_ms, rate_kbits,
-            frag, merge ? ", merge" : "", cut_ms, blackhole_ms, idle_ms,
+            frag, merge ? ", merge" : "", cut_ms, recut_ms, blackhole_ms, idle_ms,
             (unsigned)seed);
         return buf;
     }
@@ -315,6 +321,7 @@ class LatencyProxy {
         Direction a_to_b, b_to_a;
         Clock::time_point opened;
         Clock::time_point last_traffic;
+        unsigned cut_ms = 0; // when it is reset: the profile's cut or recut
         bool done = false;
     };
 
@@ -383,6 +390,7 @@ class LatencyProxy {
         p.a = client;
         p.b = server;
         p.opened = p.last_traffic = Clock::now();
+        p.cut_ms = net_.recut_ms && connections_++ % 2 ? net_.recut_ms : net_.cut_ms;
         p.a_to_b.delay_ms = net_.up_ms;
         p.b_to_a.delay_ms = net_.down_ms;
         for (Direction* d : { &p.a_to_b, &p.b_to_a }) {
@@ -553,7 +561,7 @@ class LatencyProxy {
             for (Pipe& p : pipes_) {
                 if (p.done)
                     continue;
-                if (net_.cut_ms && now - p.opened >= std::chrono::milliseconds(net_.cut_ms)) {
+                if (p.cut_ms && now - p.opened >= std::chrono::milliseconds(p.cut_ms)) {
                     Break(p);
                     continue;
                 }
@@ -607,6 +615,7 @@ class LatencyProxy {
     std::mt19937 rng_;
     std::atomic<bool> running_{ false };
     std::atomic<int> broken_{ 0 };
+    unsigned connections_ = 0;
     std::atomic<uint64_t> bytes_up_{ 0 }, bytes_down_{ 0 };
     std::thread thread_;
     std::vector<Pipe> pipes_;

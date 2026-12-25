@@ -3808,6 +3808,17 @@ ConnectionState ClientHandshake(char* const message, size_t size)
             return LINK_ERROR;
         }
         if (!IsValidClientTopology(banner.id, banner.numslaves)) {
+            // Number 0: a session is running there. The hello says this is
+            // a new player, not one of its players whose connection broke
+            // again (LinkServerPollReturner()): if one of them is gone, the
+            // session starts over and the next try gets the place.
+            if (banner.id == 0) {
+                sf::Packet hello;
+                hello << kLinkHelloMagic << link_banner::kVersion << (uint64_t)0
+                      << (uint16_t)0 << (uint64_t)0;
+                sock.setBlocking(true);
+                (void)sock.send(hello);
+            }
             snprintf(message, size, N_("Invalid link server response."));
             sock.disconnect();
             return LINK_ERROR;
@@ -4775,7 +4786,13 @@ void LinkServerPollReturner()
                && returner.clock.getElapsedTime().asMilliseconds() < kHelloMs) {
         return; // its hello is not in yet
     } else {
+        // Its hello never came: nobody's player (a port scan), or one of
+        // ours whose new connection broke too, on a path that drops one
+        // after another. That one tries again, so the session waits on.
         CableTrace("resume: newcomer left or said nothing (status %d)", (int)st);
+        returner.sock.disconnect();
+        returner.pending = false;
+        return;
     }
     returner.sock.disconnect();
     returner.pending = false;

@@ -1068,7 +1068,7 @@ If the connection fails, or a step waits more than 5 s
 The server looks at its listening port for a newcomer twice a second
 while all is well, and at every poll while a player is suspended or a
 newcomer is being handled. A newcomer gets a banner with player number
-0, and the server waits up to 5 s (`kLegacyHelloMs`) for its hello. It
+0, and the server waits up to 5 s (`kHelloMs`) for its hello. It
 resumes the player when the hello has the right magic, the session's
 id (not 0), a player number from 1 to `numslaves`, and a received count
 the server can still replay from: it sends the answer, puts the new
@@ -1091,10 +1091,16 @@ stream: the counts go on from where they were. A side can replay from a
 count when it is no more than what it has sent and no less than the
 oldest byte it still holds.
 
-A newcomer the server does not resume has its connection closed, after
-an answer with ok false if its hello had the right magic and a session
-id other than 0. If, then, any player's stream is suspended or its
-connection is closed, the session starts over.
+A newcomer whose hello does not resume the session has its connection
+closed, after an answer with ok false if the hello had the right magic
+and a session id other than 0. If, then, any player's stream is suspended
+or its connection is closed, the session starts over. A new player that
+gets a banner with player number 0 sends a hello with session id 0, so
+that the server knows to start over, and tries again.
+
+A newcomer whose connection breaks, or whose 5 s run out, before its
+hello is in changes nothing: it may be a player resuming on a path that
+broke again, and it tries again.
 
 A session not resumed within 60 s (`kResumeGiveUpMs`) starts over.
 
