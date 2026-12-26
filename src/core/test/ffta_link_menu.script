@@ -51,3 +51,7 @@ run 60
 press A 5
 run 60
 dump link_menu
+# From here the games look for each other. Run flat out on a busy machine,
+# one was seconds ahead of the other by now and gave its search up before
+# the other began: they begin together.
+waitpeer run
