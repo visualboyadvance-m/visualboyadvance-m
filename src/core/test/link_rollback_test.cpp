@@ -469,12 +469,17 @@ TEST_P(LinkRollbackGB4Test, AllSidesEndWithTheSameHistory)
         return;
     // As many packets as the pace has room for: 25 ms each, at 60 frames a second.
     EXPECT_GT(side[0].state().packets, (uint32_t)kFrames * 6 / 10);
+    int64_t rollbacks = 0;
     for (int p = 0; p < players; p++) {
         EXPECT_TRUE(side[p].state().data_mode);
         EXPECT_EQ(side[p].state().connected, (1u << players) - 1) << "player " << p;
-        EXPECT_GT(side[p].link->stats().rollbacks, 0) << "player " << p;
+        rollbacks += side[p].link->stats().rollbacks;
         EXPECT_EQ(side[p].cable->adapter().phase, GbFourPlayerAdapter::kData);
     }
+    // A side that is always the last to run has all it needs by then, and
+    // without a delay each may have.
+    if (std::get<2>(GetParam()))
+        EXPECT_GT(rollbacks, 0);
     // The same bytes for all, compared at a frame that all have run and that
     // is final (the games are quiet by then).
     uint32_t least = UINT32_MAX;
