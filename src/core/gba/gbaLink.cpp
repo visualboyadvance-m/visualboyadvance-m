@@ -5095,10 +5095,12 @@ void JoyBusUpdate(int ticks)
             break;
 
         case JOY_CMD_READ:
-            resp.push_back((uint8_t)(READ16LE(&LinkIoMem()[COMM_JOY_TRANS_L]) & 0xff));
-            resp.push_back((uint8_t)(READ16LE(&LinkIoMem()[COMM_JOY_TRANS_L]) >> 8));
-            resp.push_back((uint8_t)(READ16LE(&LinkIoMem()[COMM_JOY_TRANS_H]) & 0xff));
-            resp.push_back((uint8_t)(READ16LE(&LinkIoMem()[COMM_JOY_TRANS_H]) >> 8));
+            // The game's last write to JOY_TRANS_L/H: the registers
+            // themselves read back as 0 (see GBA::CPUUpdateRegister).
+            resp.push_back((uint8_t)(gba->joy_trans[0] & 0xff));
+            resp.push_back((uint8_t)(gba->joy_trans[0] >> 8));
+            resp.push_back((uint8_t)(gba->joy_trans[1] & 0xff));
+            resp.push_back((uint8_t)(gba->joy_trans[1] >> 8));
 
             UPDATE_REG(COMM_JOYCNT, READ16LE(&LinkIoMem()[COMM_JOYCNT]) | JOYCNT_SEND_COMPLETE);
             nextjoybusupdate = TICKS_PER_SECOND / BYTES_PER_SECOND;
