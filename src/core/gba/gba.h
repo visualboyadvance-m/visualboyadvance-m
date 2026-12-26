@@ -2248,6 +2248,10 @@ public:
     // Joybus
     bool gba_joybus_enabled = false;
     bool gba_joybus_active = false;
+    // What the game last wrote to JOY_TRANS_L/H. Those registers read back
+    // as 0, so this is where the JOY bus link gets the word it sends in
+    // answer to the host's READ command.
+    uint16_t joy_trans[2] = { 0, 0 };
     // this is an optional hack to change the backdrop/background color:
     // -1: disabled
     // 0x0000 to 0x7FFF: set custom 15 bit color

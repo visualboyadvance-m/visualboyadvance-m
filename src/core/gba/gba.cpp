@@ -4617,8 +4617,13 @@ void GBA::CPUUpdateRegister(uint32_t address, uint16_t value)
     // we model this as "side-effects only" while keeping the stored value
     // at 0. When JOY bus mode is active we still set JOYSTAT_SEND so host
     // code that polls it continues to work.
+    // The written value is kept in joy_trans, out of the CPU's sight: with
+    // a JOY bus link it is what the host's next READ command is answered
+    // with, and a GBA that always answers 0 never gets past the GameCube's
+    // multiboot handshake.
     case COMM_JOY_TRANS_L:
     case COMM_JOY_TRANS_H:
+        joy_trans[(address - COMM_JOY_TRANS_L) >> 1] = value;
         if ((READ16LE(&g_ioMem[COMM_RCNT]) & 0xC000) == 0xC000) {
             UPDATE_REG(COMM_JOYSTAT,
                        READ16LE(&g_ioMem[COMM_JOYSTAT]) | JOYSTAT_SEND);
@@ -4992,6 +4997,7 @@ void GBA::CPUReset()
     memset(g_vram, 0, SIZE_VRAM);
     // clean io memory
     memset(g_ioMem, 0, SIZE_IOMEM);
+    joy_trans[0] = joy_trans[1] = 0;
 
     DISPCNT = 0x0080;
     DISPSTAT = 0x0000;
