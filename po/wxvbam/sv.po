@@ -2576,7 +2576,7 @@ msgstr "Aktivera länken vid start"
 msgid ""
 "Network link server: run the other players' games here too, and send their "
 "picture and sound (button press mode)"
-msgstr ""
+msgstr "Nätverkslänkserver: kör även de andra spelarnas spel här och skickar bild och ljud till dem (knapptryckningsläge)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:692
 msgid "Player 2's ROM in button press mode (empty: the game loaded here)"
@@ -2584,17 +2584,17 @@ msgstr "Spelare 2:s ROM-fil i knapptryckningsläge (tomt: spelet som lästs in h
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:694
 msgid "Player 3's ROM in button press mode (empty: player 2's)"
-msgstr ""
+msgstr "Spelare 3:s ROM i knapptryckningsläge (tomt: spelare 2:s)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:696
 msgid "Player 4's ROM in button press mode (empty: player 2's)"
-msgstr ""
+msgstr "Spelare 4:s ROM i knapptryckningsläge (tomt: spelare 2:s)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:698
 msgid ""
 "Network link server: link the players' games in rollback mode, without "
 "waiting for the network"
-msgstr ""
+msgstr "Nätverkslänkserver: länka spelarnas spel i återspelningsläge utan att vänta på nätverket"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:703
 msgid "Enable faster network protocol by default"
@@ -3396,12 +3396,12 @@ msgstr "Fel: Länken är redan ansluten"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2160
 msgid "Button press mode links two to four players."
-msgstr ""
+msgstr "Knapptryckningsläget länkar samman två till fyra spelare."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2164
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2179
 msgid "The Game Boy link cable links two players."
-msgstr ""
+msgstr "Game Boy-länkkabeln länkar samman två spelare."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2193
 msgid "Unable to find link driver"
@@ -3599,7 +3599,7 @@ msgstr "Tidsgränsen löpte ut för en okänd underordnad enhet; återställer k
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:8944
 msgid "Waiting for the other player..."
-msgstr ""
+msgstr "Väntar på den andra spelaren …"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:9430
 msgid "Server timed out."
@@ -5444,14 +5444,14 @@ msgstr "Varje spelare kör spelet på sin egen dator och länkdata överförs vi
 
 #: xrc/NetLink.xrc:62
 msgid "Rollback"
-msgstr ""
+msgstr "Återspelning"
 
 #: xrc/NetLink.xrc:63
 msgid ""
 "Each player runs the game on their own computer, without waiting for the "
 "others: a wrong guess of what another sent is corrected by going back and "
 "running those frames again"
-msgstr ""
+msgstr "Varje spelare kör spelet på sin egen dator utan att vänta på de andra. Om en gissning om vad en annan spelare skickade är fel korrigeras den genom att gå tillbaka och köra bildrutorna igen."
 
 #: xrc/NetLink.xrc:70
 msgid "Button press"
@@ -5461,13 +5461,13 @@ msgstr "Knapptryckningsläge"
 msgid ""
 "This computer runs all the players' games at full speed; the other players "
 "send buttons and receive the picture and sound"
-msgstr ""
+msgstr "Den här datorn kör alla spelares spel i full hastighet. De andra spelarna skickar knapptryckningar och tar emot bild och ljud."
 
 #: xrc/NetLink.xrc:80
 msgid ""
 "If the game runs slowly, use Rollback, or Button press mode if that is still"
 " slow. The server chooses the mode."
-msgstr ""
+msgstr "Om spelet körs långsamt, använd Återspelning eller Knapptryckningsläge om det fortfarande går långsamt. Servern väljer läge."
 
 #: xrc/NetLink.xrc:97
 msgid "Players:"
@@ -5495,26 +5495,26 @@ msgstr "Tomt: spelet som lästs in här"
 
 #: xrc/NetLink.xrc:187
 msgid "Player 3 ROM:"
-msgstr ""
+msgstr "Spelare 3:s ROM:"
 
 #: xrc/NetLink.xrc:196 xrc/NetLink.xrc:212
 msgid "Empty: player 2's"
-msgstr ""
+msgstr "Tomt: spelare 2:s"
 
 #: xrc/NetLink.xrc:203
 msgid "Player 4 ROM:"
-msgstr ""
+msgstr "Spelare 4:s ROM:"
 
 #: xrc/NetLink.xrc:221
 msgid "Forward the port on the router, TCP and UDP (UPnP)"
-msgstr ""
+msgstr "Vidarebefordra porten i routern för TCP och UDP (UPnP)"
 
 #: xrc/NetLink.xrc:228
 msgid ""
 "The link uses the port for TCP and, except in Button press mode, for UDP as "
 "well. To host over the internet both must be forwarded to this computer; "
 "without UDP the link works, but less smoothly over long distances."
-msgstr ""
+msgstr "Länken använder porten för TCP och, utom i knapptryckningsläge, även för UDP. Om du vill vara värd över internet måste båda vidarebefordras till den här datorn. Utan UDP fungerar länken, men mindre smidigt över långa avstånd."
 
 #: xrc/NetLink.xrc:240
 msgid "Public IP:"
