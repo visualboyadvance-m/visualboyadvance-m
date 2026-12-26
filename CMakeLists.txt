@@ -264,7 +264,13 @@ if(ENABLE_WX OR ENABLE_QT)
     # vcpkg port here, and Android takes the headers and libvulkan.so from the
     # NDK sysroot (see the ANDROID branch in cmake/Options.cmake), so asking for
     # the port there builds it for a target that never looks at it.
-    if(NOT VBAM_TARGET_APPLE AND NOT VBAM_TARGET_ANDROID)
+    #
+    # 32 bit Windows has no Vulkan renderer at all -- cmake/Options.cmake keeps
+    # ENABLE_VULKAN off for X86 AND WIN32, and the XP build could never use it,
+    # XP having no Vulkan drivers -- so the port would be built for nothing.
+    # The triplet stands in for X86 here, which is not known before project().
+    if(NOT VBAM_TARGET_APPLE AND NOT VBAM_TARGET_ANDROID
+            AND NOT (VBAM_TARGET_WIN32 AND VCPKG_TARGET_TRIPLET MATCHES "^x86-"))
         list(APPEND VCPKG_DEPS vulkan)
     endif()
 endif()
