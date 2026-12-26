@@ -365,7 +365,7 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
     # and the recordings are vendored (emerald-fixtures.md).
     find_package(Threads REQUIRED) # the latency proxy's thread
     set(_link_runners link_ipc_test link_socket_runner link_rfu_runner
-        emerald_link_runner)
+        link_buttons_runner emerald_link_runner)
     foreach(_link_runner ${_link_runners})
         add_executable(${_link_runner} ${_link_runner}.cpp)
         target_link_libraries(${_link_runner} PRIVATE vbam-core Threads::Threads)
@@ -411,6 +411,22 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
     if(WIN32 AND NOT MINGW)
         target_link_libraries(link_socket_runner PRIVATE ws2_32)
     endif()
+
+    # Button press mode's two to four players, each at the console's speed,
+    # with a game of the test's own (link_buttons_runner).
+    set(_link_buttons_test link_buttons_runner)
+    if(MINGW AND MINGW_TEST_WRAPPER)
+        set(_link_buttons_test "${MINGW_TEST_WRAPPER}" $<TARGET_FILE:link_buttons_runner>)
+    endif()
+    if(WIN32 AND NOT MINGW)
+        target_link_libraries(link_buttons_runner PRIVATE ws2_32)
+    endif()
+    foreach(_n 2 3 4)
+        add_test(NAME link.buttons.players${_n}
+            COMMAND ${_link_buttons_test} --players ${_n})
+        set_tests_properties(link.buttons.players${_n} PROPERTIES
+            LABELS "link" TIMEOUT 150)
+    endforeach()
 
     set(_link_socket_test link_socket_runner)
     if(MINGW AND MINGW_TEST_WRAPPER)

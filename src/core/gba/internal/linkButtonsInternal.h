@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -29,7 +30,8 @@ namespace link_buttons {
 // (WriteSave()) and the session it comes back to (uint64; 0: none).
 // The server's ready packet, after the link ready packet's two bools: the
 // console (uint8, a Platform), the screen's width and height (uint16), what
-// became of the save (uint8, a SaveUse) and the session (uint64).
+// became of the save (uint8, a SaveUse), the session (uint64) and the
+// player's number (uint8, 2 to 4).
 
 enum Platform : uint8_t {
     kGba = 0,
@@ -64,6 +66,8 @@ enum ServerMessage : uint8_t {
     // the bytes the game did not change are zeros, which deflate to next to
     // nothing. Sent instead of kSave when the sizes match.
     kSaveDelta = 5,
+    // uint8: 1, the games wait, as another player is gone; 0, they go on.
+    kPaused = 6,
 };
 
 // Client to server.
@@ -136,25 +140,30 @@ bool LinkButtonsClientPoll();
 bool LinkButtonsClientReconnects();
 
 // The server (linkButtons.cpp): InitLink starts the same-machine link in the
-// network mode's place, then player 2's thread.
+// network mode's place, then a thread for each of the other players (1 to 3).
 bool LinkButtonsServerEnabled();
 LinkMode LinkButtonsIpcMode(LinkMode network_mode);
-ConnectionState LinkButtonsServerStart(LinkMode network_mode);
+ConnectionState LinkButtonsServerStart(LinkMode network_mode, int players);
 bool LinkButtonsServerPending();
 ConnectionState LinkButtonsServerUpdate(char* message, size_t size);
-// Per frame: false once player 2's session is over (with a message on the
+// Per frame: false once the session has failed (with a message on the
 // screen).
 bool LinkButtonsServerPoll();
-// The player is gone and the server waits for one: the server's game holds,
-// as while a link session resumes (IsLinkResuming()). Asked between the
-// server's frames: player 2's game, which ran on until then for a frame of
-// the server's that waited on it, stops too.
+// A player is gone and the server waits for one: the server's game holds, as
+// while a link session resumes (IsLinkResuming()). Asked between the
+// server's frames: the other players' games, which ran on until then for a
+// frame of the server's that waited on them, stop too.
 bool LinkButtonsServerWaiting();
 void LinkButtonsServerStop();
 
-// gbaLink.cpp: a link for player 2's thread (LinkScope), which leaves the
+// gbaLink.cpp: a link for another player's thread (LinkScope), which leaves the
 // session to player 1's link.
 Link* NewButtonsPlayerLink();
+
+// gbaLink.cpp: called now and then, on the game's thread, while the calling
+// thread's same-machine link holds its game in the middle of a frame for
+// another player's; empty: nothing.
+void SetLinkWaitHook(std::function<void()> hook);
 
 // gbaLink.cpp: the IPC objects' namespace; nullptr goes back to the
 // environment's (VBAM_LINK_NAMESPACE). Only between sessions.

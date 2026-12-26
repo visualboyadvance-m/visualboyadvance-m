@@ -202,6 +202,7 @@ typedef sem_t link_sem_t;
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <functional>
 #include <random>
 #include <string>
 
@@ -694,9 +695,14 @@ sf::Clock timeout_message_clock;
 char reconnect_last_message[128];
 char socket_error_buf[256];
 
-// The link of a button press server's player 2 (linkButtons.cpp), which
-// leaves the button press session to player 1's link.
+// The link of one of a button press server's other players
+// (linkButtons.cpp), which leaves the button press session to player 1's
+// link.
 bool buttons_host = false;
+
+// Called now and then while a wait for another player's game holds this one
+// (SetLinkWaitHook()), which can last as long as that game is paused.
+std::function<void()> wait_hook;
 
 Link()
 {
@@ -2145,15 +2151,20 @@ ConnectionState InitLink(LinkMode mode, GB* gb = nullptr, GBA* gba = nullptr)
     if (!buttons_host)
         LinkButtonsClientSetGame(gb, gba);
 
-    // A button press server: both games run here, linked over IPC, and
-    // player 2's thread takes the network player (linkButtons.cpp).
+    // A button press server: all the games run here, linked over IPC, and a
+    // thread for each other player takes one from the network
+    // (linkButtons.cpp).
     if (!buttons_host && lanlink.server && LinkButtonsServerEnabled()
         && LinkButtonsIpcMode(mode) != LINK_DISCONNECTED) {
-        if (lanlink.numslaves != 1) {
-            systemMessage(0, N_("Button press mode links two players."));
+        if (lanlink.numslaves < 1 || lanlink.numslaves > 3) {
+            systemMessage(0, N_("Button press mode links two to four players."));
             return LINK_ERROR;
         }
-        const ConnectionState state = LinkButtonsServerStart(mode);
+        if (mode == LINK_GAMEBOY_SOCKET && lanlink.numslaves != 1) {
+            systemMessage(0, N_("The Game Boy link cable links two players."));
+            return LINK_ERROR;
+        }
+        const ConnectionState state = LinkButtonsServerStart(mode, lanlink.numslaves);
         if (state == LINK_ERROR) {
             CloseLink();
             return LINK_ERROR;
@@ -2424,6 +2435,8 @@ bool WaitForLinkToken(int sem_index, uint8_t peer_mask)
     for (;;) {
         if (WaitForSingleObject(linksync[sem_index], probe_ms) != WAIT_TIMEOUT)
             return true;
+        if (wait_hook)
+            wait_hook();
         if (LinkIsClosing())
             return false;
         if ((linkmem->linkflags & peer_mask) != peer_mask)
@@ -6798,6 +6811,8 @@ void UpdateCableIPC(int ticks)
                     // A transfer arrived that needs our participation.
                     if (linkmem->numtransfers != numtransfers)
                         break;
+                    if (dry && wait_hook)
+                        wait_hook();
                     // Recompute the lead against fresh peer clocks.
                     const int f2 = linkmem->linkflags;
                     int32_t lead2 = 0;
@@ -8197,6 +8212,8 @@ void RfuIpcPace(int ticks)
             nanosleep(&ts, NULL);
 #endif
         }
+        if (wait_hook)
+            wait_hook();
         // The host may have left the room or closed the session while we
         // wait: RfuIpcLead() reads the room afresh. Every ~2 s make sure
         // the members we wait on still exist.
@@ -9502,6 +9519,7 @@ LinkScope::~LinkScope()
 
 const char* MakeInstanceFilename(const char* Input) { return CurrentLink().MakeInstanceFilename(Input); }
 void SetLinkNamespace(const char* name) { CurrentLink().SetLinkNamespace(name); }
+void SetLinkWaitHook(std::function<void()> hook) { CurrentLink().wait_hook = std::move(hook); }
 const char* GetLinkNamespace() { return CurrentLink().GetLinkNamespace(); }
 LinkMode GetLinkMode() { return CurrentLink().GetLinkMode(); }
 bool IsLinkReconnecting() { return CurrentLink().IsLinkReconnecting(); }

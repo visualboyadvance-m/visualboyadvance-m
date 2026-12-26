@@ -609,16 +609,16 @@ static inline void ExpectRemoteChildSuccess() {
 
 // Allocate the I/O register block the link code reads and writes through
 // g_ioMem. 0x400 covers every COMM_* register.
-static void setup_fake_io() {
+VBAM_MAYBE_UNUSED static void setup_fake_io() {
     TestGBA().g_ioMem = (uint8_t*)calloc(0x400, 1);
     CHECK(TestGBA().g_ioMem != nullptr, "calloc failed");
 }
 
-static uint16_t io_read16(uint32_t addr) {
+VBAM_MAYBE_UNUSED static uint16_t io_read16(uint32_t addr) {
     return (uint16_t)(TestGBA().g_ioMem[addr] | (TestGBA().g_ioMem[addr + 1] << 8));
 }
 
-static void io_write16(uint32_t addr, uint16_t value) {
+VBAM_MAYBE_UNUSED static void io_write16(uint32_t addr, uint16_t value) {
     TestGBA().g_ioMem[addr] = (uint8_t)(value & 0xff);
     TestGBA().g_ioMem[addr + 1] = (uint8_t)(value >> 8);
 }

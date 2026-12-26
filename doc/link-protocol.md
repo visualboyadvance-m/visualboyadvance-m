@@ -60,20 +60,20 @@ server stops and starts the link again.
 | Protocol     | Banner mode | Where the games run                 | What crosses the network                                            | Sections                                                        |
 |--------------|-------------|-------------------------------------|---------------------------------------------------------------------|-----------------------------------------------------------------|
 | Link         | "link"      | each on its own player's machine    | the link's transfers                                                | "GBA link cable" to "Wireless Adapter"                          |
-| Button press | "buttons"   | all on the server                   | player 2's buttons one way, its picture, sound and battery save back | "Button press mode"                                             |
+| Button press | "buttons"   | all on the server                   | the other players' buttons one way, their picture, sound and battery saves back | "Button press mode"                                             |
 
 Both begin with the same handshake and count the bytes of the same
 session stream, so a dropped connection is resumed the same way in
 either ("Reconnect and resume"). They differ in what the stream carries
-after the ready packet, and in two limits: the link protocol takes two
-to four players (the Game Boy cable two), and sends its bytes as
-datagrams as well ("Datagrams"); button press mode takes two players
-and uses the connection alone.
+after the ready packet, and in one more thing: the link protocol sends
+its bytes as datagrams as well ("Datagrams"), and button press mode uses
+the connection alone. Either takes two to four players, the Game Boy
+cable two.
 
 The link protocol makes every transfer of the games a round trip, so a
 game that makes many slows down with the distance; button press mode
-runs at full speed whatever the network does, and player 2's buttons
-take effect a round trip late instead.
+runs at full speed whatever the network does, and the other players'
+buttons take effect a round trip late instead.
 
 A third mode, "rollback2", is a variant of the link protocol for all
 three ports and as many players: each game runs on without waiting for
@@ -89,7 +89,8 @@ In the wx and Qt ports the choice is the Start Network Link dialog's
 "Button press", which is only there with "Server" picked. Rollback is
 saved as `GBA/LinkRollback` (0 or 1), and is `SetLinkRollback()` in the
 core. Button press mode is saved as `GBA/LinkButtons` (0 or 1), with player
-2's ROM in `GBA/LinkButtonsROM`. In the core it is
+2's ROM in `GBA/LinkButtonsROM` and players 3's and 4's in
+`GBA/LinkButtonsROM3` and `GBA/LinkButtonsROM4`. In the core it is
 `SetLinkButtonsHost()`, called before the server starts listening
 (`src/core/gba/linkButtons.h`).
 
@@ -775,56 +776,69 @@ a client, and a room that was closed stayed.)
 
 In the "link" mode every transfer the games make crosses the network,
 and a game that makes many, each waiting on the one before, slows down
-with the round trip. In button press mode the server runs both games:
-its own, and the other player's in a thread of its own, linked to it
-over the same-machine link, as two emulators on one computer are. The
-link's transfers never leave the server. The other player's emulator
-runs no game: it sends its buttons to the server and shows the picture
-and plays the sound the server sends back. The game then runs at full speed whatever the network does;
-the other player's buttons take effect a round trip late instead.
+with the round trip. In button press mode the server runs all the games:
+its own, and each other player's in a thread of its own, linked to it
+over the same-machine link, as emulators on one computer are. The
+link's transfers never leave the server. Another player's emulator runs
+no game: it sends its buttons to the server and shows the picture and
+plays the sound the server sends back. The game then runs at full speed
+whatever the network does; the other players' buttons take effect a
+round trip late instead.
 
 The mode is the server's choice (`SetLinkButtonsHost()`,
-`src/core/gba/linkButtons.h`); it takes two players. In the wx and Qt
-ports it is the Start Network Link dialog's "Mode" ("Link protocol" or
-"Button press"), with player 2's ROM (by default the game loaded on the
-server, with the patch applied to it there), saved as `GBA/LinkButtons`
-and `GBA/LinkButtonsROM`. The client reads the banner's mode and links
-the way it says. It needs a game loaded, of either console, for its
-emulator to run; the game is not played there, but it is where player
-2's battery save comes from and goes back to, so it should be the one
-the server runs for player 2 (see "The battery save").
+`src/core/gba/linkButtons.h`); it takes two to four players, two on the
+Game Boy's cable. In the wx and Qt ports it is the Start Network Link
+dialog's "Mode" ("Link protocol" or "Button press"), with player 2's ROM
+(by default the game loaded on the server, with the patch applied to it
+there) and players 3's and 4's (by default player 2's), saved as
+`GBA/LinkButtons`, `GBA/LinkButtonsROM`, `GBA/LinkButtonsROM3` and
+`GBA/LinkButtonsROM4`. The client reads the banner's mode and links the
+way it says. It needs a game loaded, of either console, for its emulator
+to run; the game is not played there, but it is where the player's
+battery save comes from and goes back to, so it should be the one the
+server runs for that player (see "The battery save").
 
-### The server and its player 2
+### The server and its players
 
 The server's emulator does what `InitLink()` with the network link
 would, differently: it opens the same-machine link of the same port
 (`LINK_CABLE_IPC`, `LINK_RFU_IPC` or `LINK_GAMEBOY_IPC`) as player 1, in
-a namespace of its own (`lb` and its process id), and starts player 2 in
-a thread. The thread has an emulator and a link of its own
+a namespace of its own (`lb` and its process id), and starts a thread
+for each other player, and one, the door, for their connections. A
+player's thread has an emulator and a link of its own
 (`NewButtonsPlayerLink()` and `LinkScope`, `src/core/gba/gbaLink.h`),
 and its emulator draws the game's own colours (`Emulator::emuRawPicture`)
 and gives its sound, at the client's rate (`Emulator::emuSampleRate`), to
 the thread rather than to the sound driver.
 
-Player 2 loads the other player's game, listens on the link port, and
-asks the router to forward it as the server would. It takes a
-connection, through the handshake below, which brings the battery save;
-then it joins the same-machine link as player 2 and starts the game. It
-keeps no save of its own.
+Each player's thread loads its game. Then the door listens on the link
+port, asks the router to forward it as the server would, and takes
+connections, up to eight at a time, through the handshake below, which
+brings the battery save. A connection that says nothing holds up no
+other. A client whose hello is in gets a place: the first free one that
+runs the game the client has loaded, whose save is then of use, or else
+the first free one. Its number is its place, not the order it came in.
 
-`ConnectLinkUpdate()` waits for the player to be in: it says the port
-player 2 listens on until then, and fails if player 2 could not start.
-From then on the link stays up until the server closes it, whatever the
-player does (see "Lost connections"). `CloseLink()` closes player 1's
-same-machine link, then ends the session: player 2 sends the player the
-save, if the game wrote it and it has not been sent since, says
-goodbye, and its thread ends.
+Once every place is taken the players join the same-machine link, in
+their order, for it numbers them as they come, and then the clients get
+their ready packets and the games start together. The server keeps no
+save of any of them.
+
+`ConnectLinkUpdate()` waits for all the players to be in: it says the
+port they connect to and how many have until then, and fails if one's
+game could not start. From then on the link stays up until the server
+closes it, whatever the players do (see "Lost connections").
+`CloseLink()` closes player 1's same-machine link, then ends the
+session: each player is sent its save, if the game wrote it and it has
+not been sent since, and a goodbye, and the threads end.
 
 ### Handshake
 
 The banner, the hello and the ready packet, as in the "link" mode, with
-these differences. The banner's mode is "buttons", its player is 1 and
-its players 1. The hello has more fields:
+these differences. The banner's mode is "buttons", its players is how
+many there are besides the server's, 1 to 3, and its player the place
+that is free, from 1; the ready packet says which the client got. The
+hello has more fields:
 
 | Field    | Type   | Meaning                                                   |
 |----------|--------|-----------------------------------------------------------|
@@ -837,7 +851,7 @@ its players 1. The hello has more fields:
 `game` is `GBA ` and the 16 bytes of the ROM at 0xa0 (title and code),
 or `GB ` and the 16 bytes at 0x134 (title). The server waits up to 10 s
 for the hello to start arriving and 60 s for all of it. The ready packet
-has four more:
+has five more:
 
 | Field    | Type   | Meaning                                                  |
 |----------|--------|----------------------------------------------------------|
@@ -846,6 +860,10 @@ has four more:
 | height   | uint16 | the screen's height: 160, or 144                         |
 | save     | uint8  | 0 no save was sent, 1 the game starts from it, 2 the server runs another game than the client's, or the save does not fit it: the game starts without one |
 | session  | uint64 | the session's id, which the client gives as `resume` to come back to it |
+| player   | uint8  | the player the client is, 2 to 4 (older builds end before it: 2) |
+
+The ready packet comes when the games start, which is once all the
+players are there; a client that waits for the others waits for it.
 
 A client coming back to its session gets the session's `save` again,
 and the save as the game has it now (see "The battery save").
@@ -855,9 +873,9 @@ does not resume.
 
 ### The battery save
 
-Player 2's battery save is the client's: it is what the cartridge of the
+A player's battery save is the client's: it is what the cartridge of the
 game loaded there holds. The client sends it in the hello, and the
-server puts it in player 2's game before the first frame. When the game has
+server puts it in that player's game before the first frame. When the game has
 written it, and then left it alone for 30 frames, the server sends it
 back, and the client puts it in its own game's cartridge and battery
 file; a game that goes on writing it gets it sent at least every 600
@@ -923,13 +941,14 @@ The server sends:
 | 3    | goodbye    | string why                              |
 | 4    | save       | save: the battery save, as the game wrote it |
 | 5    | save delta | save: the battery save XORed with the client's |
+| 6    | paused     | uint8: 1 the games are paused for another player who is gone, 0 they go on |
 
 A client shows the last picture again for a frame it cannot read. For a
 save it cannot read it asks for the whole of it, and leaves out the save
 deltas that come before that, which are changes to a save it does not
 have.
 
-Without lockstep the server runs player 2's game at the console's own
+Without lockstep the server runs each player's game at the console's own
 rate, 59.73 frames a second, with the buttons last received, and sends
 a frame after each. With lockstep it runs one frame for each step and
 sends it. A peek reads the game's work RAM, internal RAM and I/O
@@ -1009,30 +1028,37 @@ or loading another game).
 The client takes the connection for lost when a send or receive on it
 fails, when it reads the end of it or a goodbye, or, without lockstep,
 when nothing has come from the server for 5 s: the server sends a
-frame every frame. It then reconnects as a "link" mode client does
+frame every frame, and while the games are paused for another player,
+one a second, the last picture again without sound. It then reconnects as a "link" mode client does
 ("Starting over", below: paced by 500 ms, for as long as it takes),
 with its game not running and the last picture on the screen (so all
-three emulators wait), and says the session's id in its hello. A client that loads another game sends a
-quit and closes the link instead.
+the emulators wait), and says the session's id in its hello. A client
+that loads another game sends a quit and closes the link instead.
 
 The server keeps listening on the link port for the whole session.
-While no one is connected both games are paused: the server's frontend
+While any player is gone all the games are paused: the server's frontend
 runs no frames, as while a "link" mode session resumes
-(`IsLinkResuming()` is true; it says "The other player is gone; the
-game is paused until a player connects..."), and player 2's thread runs
-none once the server's game has stopped. Until then, player 2's game
-runs on with no buttons held: the server's game may be in the middle of
-a frame that waits on it over the same-machine link.
+(`IsLinkResuming()` is true; it says "The other player is gone; the game
+is paused until a player connects...", with the player's number when
+there are more than two), and the players' threads run none once the
+server's game has stopped. The clients still there are told with the
+paused message. Until the server's game has stopped, the others run on,
+the one that is gone with no buttons held: the server's game may be in
+the middle of a frame that waits on them over the same-machine link. One
+of theirs may be in the middle of such a frame when the server's stops,
+for as long as the pause lasts, so a thread serves its connection from
+within that wait too.
 A newcomer goes through the handshake; then
 
-- if its hello's `resume` is the session's id, it is the player coming
-  back: its connection takes the place of the old one, whether or not
-  the server had noticed the old one go, and both games go on from
-  where they were;
-- if no one is connected, it is a new player, with a new session id:
-  the game restarts (as from the reset button) with the new player's
-  save, or with a blank one if the save is not for this game;
-- otherwise its connection is closed: a session has one player.
+- if its hello's `resume` is the session's id, which each player has its
+  own of, it is the player coming back: its connection takes the place
+  of the old one, whether or not the server had noticed the old one go,
+  and once no other is gone the games go on from where they were;
+- if a place is free, it is a new player, with a new session id: that
+  place's game restarts (as from the reset button) with the new player's
+  save, or with a blank one if the save is not for this game. The other
+  games go on, as consoles do when one of them is switched off and on;
+- otherwise its connection is closed.
 
 A quit from the player ends the player's part in the session (the save
 and a goodbye go back, as when the server closes the link): the next
@@ -1168,3 +1194,6 @@ The versions so far:
   the banner's mode may be "rollback". Later builds send the link
   protocol's session bytes as datagrams too ("Datagrams"), which a peer
   without them never sees: it neither binds nor sends on the UDP port.
+  Since then button press mode takes up to four players: the ready
+  packet ends with the player's number, and there is the paused message,
+  which older clients pass over; they can take any place.
