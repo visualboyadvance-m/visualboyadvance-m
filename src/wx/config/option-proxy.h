@@ -74,6 +74,8 @@ static constexpr std::array<Option::Type, kNbOptions> kOptionsTypes = {
     /*kGBALinkAuto*/ Option::Type::kBool,
     /*kGBALinkButtons*/ Option::Type::kBool,
     /*kGBALinkButtonsRom*/ Option::Type::kString,
+    /*kGBALinkButtonsRom3*/ Option::Type::kString,
+    /*kGBALinkButtonsRom4*/ Option::Type::kString,
     /*kGBALinkRollback*/ Option::Type::kBool,
     /*kGBALinkFast*/ Option::Type::kBool,
     /*kGBALinkHost*/ Option::Type::kString,

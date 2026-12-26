@@ -68,7 +68,7 @@
             <border>5</border>
             <object class="wxRadioButton" name="LinkModeButtons">
               <label>Button press</label>
-              <tooltip>This computer runs both players' games at full speed; the other player sends buttons and receives the picture and sound</tooltip>
+              <tooltip>This computer runs all the players' games at full speed; the other players send buttons and receive the picture and sound</tooltip>
             </object>
           </object>
         </object>
@@ -178,6 +178,38 @@
             <object class="wxFilePickerCtrl" name="ButtonsRom">
               <style>wxFLP_OPEN|wxFLP_FILE_MUST_EXIST|wxFLP_USE_TEXTCTRL</style>
               <tooltip>Empty: the game loaded here</tooltip>
+            </object>
+          </object>
+          <object class="sizeritem">
+            <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
+            <border>5</border>
+            <object class="wxStaticText" name="ButtonsRom3Lab">
+              <label>Player 3 ROM:</label>
+            </object>
+          </object>
+          <object class="sizeritem">
+            <flag>wxALL|wxEXPAND</flag>
+            <border>5</border>
+            <option>1</option>
+            <object class="wxFilePickerCtrl" name="ButtonsRom3">
+              <style>wxFLP_OPEN|wxFLP_FILE_MUST_EXIST|wxFLP_USE_TEXTCTRL</style>
+              <tooltip>Empty: player 2's</tooltip>
+            </object>
+          </object>
+          <object class="sizeritem">
+            <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
+            <border>5</border>
+            <object class="wxStaticText" name="ButtonsRom4Lab">
+              <label>Player 4 ROM:</label>
+            </object>
+          </object>
+          <object class="sizeritem">
+            <flag>wxALL|wxEXPAND</flag>
+            <border>5</border>
+            <option>1</option>
+            <object class="wxFilePickerCtrl" name="ButtonsRom4">
+              <style>wxFLP_OPEN|wxFLP_FILE_MUST_EXIST|wxFLP_USE_TEXTCTRL</style>
+              <tooltip>Empty: player 2's</tooltip>
             </object>
           </object>
         </object>

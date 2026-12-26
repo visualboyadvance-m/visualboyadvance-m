@@ -115,11 +115,6 @@ public:
     {
     }
     wxButton* okb;
-    void ServerOKButton(wxCommandEvent& ev)
-    {
-        (void)ev; // unused params
-        okb->SetLabel(_("Start!"));
-    }
     void BindServerIP(wxCommandEvent& ev)
     {
         (void)ev; // unused param
@@ -133,11 +128,6 @@ public:
         auto *tc = XRCCTRL(*dlg, "ServerIP", wxTextCtrl);
         tc->SetValidator(wxTextValidator(wxFILTER_NONE, &gopts.link_host));
         tc->SetValue(gopts.link_host);
-    }
-    void ClientOKButton(wxCommandEvent& ev)
-    {
-        (void)ev; // unused params
-        okb->SetLabel(_("Connect"));
     }
     // Runs on every show, before the validators push data into the
     // controls: the GB serial protocol is strictly 2-player, so clamp the
@@ -159,6 +149,8 @@ public:
         XRCCTRL(*dlg, "LinkModeRollback", wxRadioButton)->SetValue(rollback);
         XRCCTRL(*dlg, "LinkModeButtons", wxRadioButton)->SetValue(buttons);
         XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->SetPath(OPTION(kGBALinkButtonsRom).Get());
+        XRCCTRL(*dlg, "ButtonsRom3", wxFilePickerCtrl)->SetPath(OPTION(kGBALinkButtonsRom3).Get());
+        XRCCTRL(*dlg, "ButtonsRom4", wxFilePickerCtrl)->SetPath(OPTION(kGBALinkButtonsRom4).Get());
         // After the validators and the Server radio's enablers have run.
         dlg->CallAfter([this] { UpdateButtonsControls(); });
 
@@ -166,8 +158,8 @@ public:
         ev.Skip(); // let TransferDataToWindow run
     }
 
-    // Button press mode (core/gba/linkButtons.h) is the server's choice, for
-    // two players: the client follows the server's banner.
+    // Button press mode (core/gba/linkButtons.h) is the server's choice: the
+    // client follows the server's banner.
     bool ButtonsModeSelected() const
     {
         return XRCCTRL(*dlg, "Server", wxRadioButton)->GetValue()
@@ -188,6 +180,8 @@ public:
         const bool gb2p =
             wxGetApp().frame->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET;
 
+        if (okb)
+            okb->SetLabel(srv ? _("Start!") : _("Connect"));
         XRCCTRL(*dlg, "LinkModeLab", wxStaticText)->Enable(srv);
         XRCCTRL(*dlg, "LinkModeProtocol", wxRadioButton)->Enable(srv);
         XRCCTRL(*dlg, "LinkModeRollback", wxRadioButton)->Enable(srv);
@@ -195,11 +189,15 @@ public:
         XRCCTRL(*dlg, "ButtonsRomLab", wxStaticText)->Enable(buttons);
         XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->Enable(buttons);
 
-        if (buttons) {
-            XRCCTRL(*dlg, "Link2P", wxRadioButton)->SetValue(true);
-        }
-        XRCCTRL(*dlg, "Link3P", wxRadioButton)->Enable(srv && !gb2p && !buttons);
-        XRCCTRL(*dlg, "Link4P", wxRadioButton)->Enable(srv && !gb2p && !buttons);
+        const bool four = !gb2p && XRCCTRL(*dlg, "Link4P", wxRadioButton)->GetValue();
+        const bool three = four || (!gb2p && XRCCTRL(*dlg, "Link3P", wxRadioButton)->GetValue());
+        XRCCTRL(*dlg, "ButtonsRom3Lab", wxStaticText)->Enable(buttons && three);
+        XRCCTRL(*dlg, "ButtonsRom3", wxFilePickerCtrl)->Enable(buttons && three);
+        XRCCTRL(*dlg, "ButtonsRom4Lab", wxStaticText)->Enable(buttons && four);
+        XRCCTRL(*dlg, "ButtonsRom4", wxFilePickerCtrl)->Enable(buttons && four);
+
+        XRCCTRL(*dlg, "Link3P", wxRadioButton)->Enable(srv && !gb2p);
+        XRCCTRL(*dlg, "Link4P", wxRadioButton)->Enable(srv && !gb2p);
     }
 
     void OnModeRadio(wxCommandEvent& ev)
@@ -208,8 +206,8 @@ public:
         dlg->CallAfter([this] { UpdateButtonsControls(); });
     }
 
-    // What the server's player 2 runs in button press mode, from the dialog;
-    // false, after saying why, when it cannot.
+    // What the server's other players run in button press mode, from the
+    // dialog; false, after saying why, when they cannot.
     bool MakeButtonsHost(LinkButtonsHostConfig& host)
     {
         GameArea* panel = wxGetApp().frame->GetPanel();
@@ -228,6 +226,12 @@ public:
 
         host.rom = std::string(rom.utf8_str());
         host.patch = std::string(patch.utf8_str());
+        const char* const more[] = {"ButtonsRom3", "ButtonsRom4"};
+        for (int i = 0; i < 2; i++) {
+            wxString path = XRCCTRL(*dlg, more[i], wxFilePickerCtrl)->GetPath();
+            path.Trim(true).Trim(false);
+            host.more[i].rom = std::string(path.utf8_str()); // empty: player 2's
+        }
         if (OPTION(kPrefUseBiosGBA) && !gopts.gba_bios.empty()
             && wxGetApp().frame->GetConfiguredLinkMode() != LINK_GAMEBOY_SOCKET)
             host.bios = std::string(gopts.gba_bios.utf8_str());
@@ -443,7 +447,6 @@ public:
         if (mf->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET)
             n_players = 2;
 
-        // Button press mode: the server and its player 2, two players.
         const bool buttons = ButtonsModeSelected();
         const bool rollback = RollbackModeSelected();
         if (server) {
@@ -451,13 +454,14 @@ public:
             OPTION(kGBALinkRollback) = rollback;
             OPTION(kGBALinkButtonsRom) =
                 XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->GetPath();
+            OPTION(kGBALinkButtonsRom3) =
+                XRCCTRL(*dlg, "ButtonsRom3", wxFilePickerCtrl)->GetPath();
+            OPTION(kGBALinkButtonsRom4) =
+                XRCCTRL(*dlg, "ButtonsRom4", wxFilePickerCtrl)->GetPath();
         }
         LinkButtonsHostConfig buttons_host;
-        if (buttons) {
-            if (!MakeButtonsHost(buttons_host))
-                return;
-            n_players = 2;
-        }
+        if (buttons && !MakeButtonsHost(buttons_host))
+            return;
         SetLinkButtonsHost(buttons ? &buttons_host : nullptr);
         SetLinkRollback(rollback);
 
@@ -2584,16 +2588,7 @@ wxDialog* MainFrame::LoadDialog(const wxString& name)
                 getutc("ServerPort", gopts.link_port);
                 wxWindow* okb = d->FindWindow(wxID_OK);
 
-                if (okb) {
-                    net_link_handler.okb = wxStaticCast(okb, wxButton);
-                    d->Connect(XRCID("Server"), wxEVT_COMMAND_RADIOBUTTON_SELECTED,
-                        wxCommandEventHandler(NetLink_t::ServerOKButton),
-                        NULL, &net_link_handler);
-                    d->Connect(XRCID("Client"), wxEVT_COMMAND_RADIOBUTTON_SELECTED,
-                        wxCommandEventHandler(NetLink_t::ClientOKButton),
-                        NULL, &net_link_handler);
-                }
-
+                net_link_handler.okb = okb ? wxStaticCast(okb, wxButton) : nullptr;
                 d->Connect(XRCID("Server"), wxEVT_COMMAND_RADIOBUTTON_SELECTED,
                     wxCommandEventHandler(NetLink_t::BindServerIP),
                     NULL, &net_link_handler);
@@ -2607,7 +2602,7 @@ wxDialog* MainFrame::LoadDialog(const wxString& name)
                     wxInitDialogEventHandler(NetLink_t::OnInitDialog),
                     NULL, &net_link_handler);
                 for (const char* radio : {"Server", "Client", "LinkModeProtocol", "LinkModeRollback",
-                         "LinkModeButtons"})
+                         "LinkModeButtons", "Link2P", "Link3P", "Link4P"})
                     d->Bind(wxEVT_RADIOBUTTON, &NetLink_t::OnModeRadio, &net_link_handler,
                         XRCID(radio));
                 net_link_handler.InitPublicIp();

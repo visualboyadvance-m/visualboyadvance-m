@@ -40,12 +40,12 @@ private:
     explicit NetLink(QWidget* parent);
 
     void OnModeChanged();
-    // Button press mode (core/gba/linkButtons.h): the server's choice, for
-    // two players; the client follows the server's banner.
+    // Button press mode (core/gba/linkButtons.h): the server's choice;
+    // the client follows the server's banner.
     bool ButtonsModeSelected() const;
     void UpdateButtonsControls();
-    // What player 2 runs, from the dialog; false, after saying why, when it
-    // cannot run.
+    // What the other players run, from the dialog; false, after saying why,
+    // when they cannot.
     bool MakeButtonsHost(LinkButtonsHostConfig& host);
     // Rollback mode (doc/link-rollback.md).
     bool RollbackModeSelected() const;
@@ -68,9 +68,9 @@ private:
     QRadioButton* mode_protocol_rb_;
     QRadioButton* mode_rollback_rb_;
     QRadioButton* mode_buttons_rb_;
-    QLabel* buttons_rom_label_;
-    QLineEdit* buttons_rom_;
-    QPushButton* buttons_rom_browse_;
+    QWidget* buttons_rom_row_[3];  // players 2, 3, 4
+    QLabel* buttons_rom_label_[3];
+    QLineEdit* buttons_rom_[3];
     QCheckBox* upnp_;
     QLineEdit* public_ip_;
     QPushButton* copy_ip_;
