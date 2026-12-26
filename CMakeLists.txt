@@ -738,6 +738,18 @@ if(NOT TRANSLATIONS_ONLY)
         add_subdirectory(third_party/sfml/src/SFML/Network EXCLUDE_FROM_ALL)
         set(SFML_INCLUDE_DIR ${CMAKE_SOURCE_DIR}/third_party/sfml/include)
         set(SFML_LIBRARIES sfml-system sfml-network)
+
+        # No LTO for SFML under MinGW GCC, for the reason wxSparkle has none
+        # (src/wx/CMakeLists.txt): GNU ld's PE backend does not merge an LTO
+        # object's .gnu.linkonce copy of an inline function with a plain
+        # object's COMDAT copy. In C++14 both sfml-system and wxSparkle carry
+        # ghc::filesystem's inline code, and the XP link of 2026-12-25 failed
+        # with "multiple definition" for each of them between SFML's Utils.cpp
+        # and wxSparkle's updatedownloader.cpp. sfml-network goes with it so
+        # the two archives are built alike.
+        if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+            set_target_properties(sfml-system sfml-network PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
+        endif()
     endif()
 
     if(ENABLE_UPNP)
