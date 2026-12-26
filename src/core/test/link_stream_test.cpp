@@ -224,7 +224,10 @@ TEST(LinkStreamTest, SkipsAnOverlongPacket)
     std::string got;
     const double until = Now() + 20;
     while (got.empty() && Now() < until) {
-        const size_t n = std::min<size_t>(16384, sent.size() - at);
+        // Not far ahead of what has come: with a few megabytes on the way
+        // Send() waits for the peer to read, which is this same thread.
+        const size_t n = at - (size_t)p.server.rx_total() < 512 * 1024
+            ? std::min<size_t>(16384, sent.size() - at) : 0;
         if (n) {
             ASSERT_TRUE(p.client.Send(sent.data() + at, n));
             at += n;
