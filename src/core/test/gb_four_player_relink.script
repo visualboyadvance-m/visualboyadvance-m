@@ -1,0 +1,5 @@
+# link.gb4.rollback.reconnect: the connections break, and all four are linked
+# again, a new session, by themselves.
+run 60
+relink 1800
+run 60

@@ -218,12 +218,17 @@ void NetLink::UpdateButtonsControls() {
     const bool srv = server_rb_->isChecked();
     const bool buttons = ButtonsModeSelected();
     // Also called from the constructor, through the Server radio.
+    // The Game Boy's link cable is for two players. Three and four are on a
+    // Four Player Adapter, which the link protocol mode does not have.
     const bool gb2p = vbamApp().frame
-        && vbamApp().frame->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET;
+        && vbamApp().frame->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET
+        && mode_protocol_rb_->isChecked();
+    if (gb2p && !players_rb_[0]->isChecked())
+        players_rb_[0]->setChecked(true);
 
     link_mode_box_->setEnabled(srv);
     // Player 2's always, 3's and 4's with as many players.
-    const int players = gb2p ? 2 : players_rb_[2]->isChecked() ? 4 : players_rb_[1]->isChecked() ? 3 : 2;
+    const int players = players_rb_[2]->isChecked() ? 4 : players_rb_[1]->isChecked() ? 3 : 2;
     for (int i = 0; i < 3; i++) {
         buttons_rom_label_[i]->setEnabled(buttons && i + 2 <= players);
         buttons_rom_row_[i]->setEnabled(buttons && i + 2 <= players);
@@ -265,19 +270,6 @@ bool NetLink::MakeButtonsHost(LinkButtonsHostConfig& host) {
 void NetLink::OnDialogShown() {
     n_players_ = gopts.link_num_players;
 
-    // The GB serial protocol is strictly 2-player, so clamp the player count
-    // and gray the 3P/4P choices for a GB session.
-    const bool gb2p = vbamApp().frame->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET;
-
-    if (gb2p && n_players_ > 2)
-        n_players_ = 2;
-
-    players_rb_[1]->setEnabled(!gb2p);
-    players_rb_[2]->setEnabled(!gb2p);
-
-    const int idx = qBound(2, n_players_, 4) - 2;
-    players_rb_[idx]->setChecked(true);
-
     server_port_->setText(QString::number(gopts.link_port));
     upnp_->setChecked(OPTION(kGBALinkUPnP));
 
@@ -286,6 +278,8 @@ void NetLink::OnDialogShown() {
     mode_protocol_rb_->setChecked(!buttons && !rollback);
     mode_rollback_rb_->setChecked(rollback);
     mode_buttons_rb_->setChecked(buttons);
+    // After the mode, which not every number of players goes with.
+    players_rb_[qBound(2, n_players_, 4) - 2]->setChecked(true);
     buttons_rom_[0]->setText(OPTION(kGBALinkButtonsRom));
     buttons_rom_[1]->setText(OPTION(kGBALinkButtonsRom3));
     buttons_rom_[2]->setText(OPTION(kGBALinkButtonsRom4));
@@ -421,13 +415,13 @@ bool NetLink::OnAccept() {
 
     MainWindow* mf = vbamApp().frame;
 
-    // Backstop for the 2-player GB serial limit: a GB server with more slaves
-    // would never transfer (the exchange code requires exactly one slave).
-    if (mf->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET)
-        n_players_ = 2;
-
     const bool buttons = ButtonsModeSelected();
     const bool rollback = RollbackModeSelected();
+
+    // Backstop for the 2-player limit of the Game Boy's cable: a server with
+    // more slaves would not start in the link protocol mode.
+    if (mf->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET && !buttons && !rollback)
+        n_players_ = 2;
     if (server_) {
         OPTION(kGBALinkButtons) = buttons;
         OPTION(kGBALinkRollback) = rollback;

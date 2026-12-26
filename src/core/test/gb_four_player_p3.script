@@ -1,0 +1,7 @@
+# link.gb4.*: player 4 of a small game on the Four Player Adapter
+# (gb_four_player.asm).
+waitmem 1200 c000 01
+waitpeer
+hold UP
+run 9
+include gb_four_player_checks.script

@@ -237,6 +237,7 @@ typedef sem_t link_sem_t;
 #include "core/gba/internal/linkRollback.h"
 #include "core/gba/internal/linkRollbackCable.h"
 #include "core/gba/internal/linkRollbackGB.h"
+#include "core/gba/internal/linkRollbackGB4.h"
 #include "core/gba/internal/linkRollbackRfu.h"
 #include "core/gba/linkButtons.h"
 #include "core/gba/internal/gbaSockClient.h"
@@ -582,6 +583,16 @@ typedef struct {
     // the host alone. Appended last, as above.
     uint32_t rfu_pace_base[4];
     uint8_t rfu_pace_mask;
+
+    // The Four Player Adapter (GbAdapterTick), under the structural lock:
+    // the packet it sends, that packet's number, the players it goes on
+    // with (bits), those of them who have sent all of their reply to it, and
+    // the replies. Appended last, as above.
+    GbFourPlayerAdapter gb4_adapter;
+    uint32_t gb4_packet;
+    uint8_t gb4_present;
+    uint8_t gb4_ready;
+    GbFourPlayerReply gb4_replies[4];
 } LINKDATA;
 
 // A fresh IPC session's topology: the creator alone, in slot 0, nothing in
@@ -598,6 +609,9 @@ void LinkTopologyInit(LINKDATA* d)
         d->rfu_pace_base[i] = 0;
     }
     d->rfu_pace_mask = 0;
+    d->gb4_adapter.Reset();
+    d->gb4_packet = 0;
+    d->gb4_present = d->gb4_ready = 0;
 }
 
 class RFUServer {
@@ -2174,10 +2188,6 @@ ConnectionState InitLink(LinkMode mode, GB* gb = nullptr, GBA* gba = nullptr)
             systemMessage(0, N_("Button press mode links two to four players."));
             return LINK_ERROR;
         }
-        if (mode == LINK_GAMEBOY_SOCKET && lanlink.numslaves != 1) {
-            systemMessage(0, N_("The Game Boy link cable links two players."));
-            return LINK_ERROR;
-        }
         const ConnectionState state = LinkButtonsServerStart(mode, lanlink.numslaves);
         if (state == LINK_ERROR) {
             CloseLink();
@@ -2188,9 +2198,12 @@ ConnectionState InitLink(LinkMode mode, GB* gb = nullptr, GBA* gba = nullptr)
     }
 
     // The Game Boy's cable has two ends; its server would take the players
-    // and then never transfer. The dialogs do not offer it.
-    if (mode == LINK_GAMEBOY_SOCKET && lanlink.server && lanlink.numslaves != 1) {
-        systemMessage(0, N_("The Game Boy link cable links two players."));
+    // and then never transfer. More are on a Four Player Adapter, whose
+    // bytes would each wait for all the players in the link protocol mode.
+    // The dialogs do not offer it.
+    if (mode == LINK_GAMEBOY_SOCKET && lanlink.server && lanlink.numslaves != 1
+        && !(rollback_enabled && lanlink.numslaves >= 2 && lanlink.numslaves <= 3)) {
+        systemMessage(0, N_("Three or four Game Boy players need the rollback or the button press mode."));
         return LINK_ERROR;
     }
 
@@ -3222,6 +3235,8 @@ bool GBLinkListen(uint8_t b, uint8_t* out)
 // GBLinkExchange) is taken in its next frame's window.
 bool gbLinkListenNow(uint8_t b, uint8_t* out)
 {
+    if (gbLinkTimed())
+        return false; // the adapter's clock, not another game's
     if (GetLinkMode() == LINK_GAMEBOY_IPC) {
         // The same over IPC, where the other side's request waits in its
         // outbox or was kept from a collision (gb_ipc_kept).
@@ -6476,9 +6491,9 @@ ConnectionState InitIPC()
     LinkAliveAcquire(vbaid);
     GpResetState();
 
-    // The GB serial path is strictly 2-player: it indexes linkcmd/linkdata/
+    // The cable's GB serial path is strictly 2-player: it indexes linkcmd/linkdata/
     // linksync with 1 - linkid, so a third instance would index [-1].
-    if (linkDriver != NULL && linkDriver->mode == LINK_GAMEBOY_IPC && vbaid > 1) {
+    if (linkDriver != NULL && linkDriver->mode == LINK_GAMEBOY_IPC && vbaid > 1 && !gb_adapter_) {
         AbortIPCInit(firstone, true);
         systemMessage(0, N_("The GB link supports only 2 players."));
         return LINK_ERROR;
@@ -6549,6 +6564,10 @@ ConnectionState InitIPC()
         flock(link_liveness_fd, LOCK_SH);
 #endif
 
+    // On the Four Player Adapter from now on, not from the first tick: players
+    // who are all linked before any game runs then start at the same packet.
+    if (gb_adapter_ && linkDriver && linkDriver->mode == LINK_GAMEBOY_IPC)
+        GbAdapterJoin();
     return LINK_OK;
 #endif  // defined(VBAM_LINK_NO_IPC)
 }
@@ -8504,6 +8523,118 @@ uint16_t gbLinkUpdateIPC(uint8_t b, int gbSerialOn) //used on external clock
     return ((dat << 8) | (recvd ? 1 : 0));
 }
 
+// ---- The Four Player Adapter on the same-machine link -----------------------
+//
+// Every game runs the adapter by its own time, from the packet it was at as
+// the game joined on. A packet's replies go into the shared memory as it
+// ends, and the last of them moves the adapter there on; a game that comes to
+// the next packet's first byte waits until then, as on the GBA's cable
+// (WaitForLinkToken()): the games stay within a packet of each other, and
+// what each gets depends on nothing but their emulated time.
+
+bool gb_adapter_ = false;        // the link is one (SetLinkGBAdapter())
+bool gb4_joined_ = false;        // this game is on it
+int64_t gb4_time_ = 0;           // this game's, in 16.78 MHz ticks
+uint32_t gb4_packet_ = 0;        // the packet gb4_port_ is in
+GbFourPlayerPort gb4_port_{};
+
+bool GbAdapterActive()
+{
+    return gb4_joined_ && GetLinkMode() == LINK_GAMEBOY_IPC && linkmem;
+}
+
+// Moves the adapter on once everyone's reply is in. Under the lock.
+void GbAdapterAdvance()
+{
+    const uint8_t present = linkmem->gb4_present;
+    if (!present || (linkmem->gb4_ready & present) != present)
+        return;
+    linkmem->gb4_adapter.Next(linkmem->gb4_replies);
+    linkmem->gb4_packet++;
+    linkmem->gb4_ready = 0;
+    for (int i = 0; i < 4; i++)
+        if (i != linkid && (present & (1 << i)))
+            SetEvent(linksync[i]);
+}
+
+// The players who have left, or whose process is gone, take no more part.
+// Under the lock.
+void GbAdapterLeave(uint8_t gone)
+{
+    linkmem->gb4_present &= (uint8_t)~gone;
+    for (int i = 0; i < 4; i++)
+        if (gone & (1 << i))
+            memset(&linkmem->gb4_replies[i], 0, sizeof(linkmem->gb4_replies[i]));
+    GbAdapterAdvance();
+}
+
+void GbAdapterJoin()
+{
+    LinkMemGuard guard(this);
+    gb4_joined_ = true;
+    gb4_port_.Reset(gb4_time_);
+    gb4_port_.adapter = linkmem->gb4_adapter;
+    gb4_packet_ = linkmem->gb4_packet;
+    linkmem->gb4_present |= (uint8_t)(1 << linkid);
+    linkmem->gb4_ready &= (uint8_t)~(1 << linkid);
+}
+
+// Waits for the packet after this game's; false: the link is closing.
+bool GbAdapterWait()
+{
+    const uint32_t begun = GetTickCount();
+    uint32_t probed = begun, hooked = begun;
+    for (;;) {
+        {
+            LinkMemGuard guard(this);
+            if (linkmem->gb4_packet != gb4_packet_) {
+                gb4_packet_ = linkmem->gb4_packet;
+                gb4_port_.TakeAdapter(linkmem->gb4_adapter);
+                return true;
+            }
+        }
+        if (LinkIsClosing())
+            return false;
+        const uint32_t now = GetTickCount();
+        if (now - hooked >= 10) {
+            hooked = now;
+            if (wait_hook)
+                wait_hook();
+        }
+        if (now - probed >= (uint32_t)kPeerAliveProbeMs) {
+            probed = now;
+            uint8_t gone = 0;
+            for (int i = 0; i < 4; i++)
+                if (i != linkid && (linkmem->gb4_present & (1 << i)) && !LinkPeerAlive(i))
+                    gone |= (uint8_t)(1 << i);
+            if (gone) {
+                LinkMemGuard guard(this);
+                GbAdapterLeave(gone);
+            }
+        }
+        WaitForSingleObject(linksync[linkid], 1);
+        ResetEvent(linksync[linkid]);
+    }
+}
+
+bool GbAdapterTick(int half_cycles, bool listening, uint8_t b, uint8_t* out)
+{
+    gb4_time_ += half_cycles * 8;
+    if (gb4_time_ < gb4_port_.NextByte())
+        return false;
+    if (gb4_port_.NeedsReplies() && !GbAdapterWait())
+        return false;
+    if (gb4_port_.Clock(linkid, listening, b, out)) {
+        LinkMemGuard guard(this);
+        linkmem->gb4_replies[linkid] = gb4_port_.reply;
+        linkmem->gb4_ready |= (uint8_t)(1 << linkid);
+        GbAdapterAdvance();
+    }
+    if (listening)
+        LinkObserveGB(LINK_OBSERVED_GB_RECEIVE, b, *out, true);
+    return listening;
+}
+
 void CloseIPC()
 {
     // Nothing to do when InitIPC never succeeded -- its error paths clean
@@ -8529,6 +8660,9 @@ void CloseIPC()
         linkmem->linkflags = (uint8_t)f;
         // Stop driving GP pins for the peers that remain.
         linkmem->gp_rcnt[linkid] = 0;
+        if (gb4_joined_)
+            GbAdapterLeave((uint8_t)(1 << linkid));
+        gb4_joined_ = false;
         // numgbas is (highest still-connected slot) + 1. The old loop
         // wrote "for (i = 0; i < n; i--)", which decrements i in a "< n"
         // test -- it never scanned and left numgbas stale, corrupting the
@@ -8674,6 +8808,7 @@ std::unique_ptr<LinkRollback> rollback_;
 // What it is, by the link's type.
 LinkRollbackCable* rollback_cable_ = nullptr;
 LinkRollbackGB* rollback_gb_ = nullptr;
+LinkRollbackGB4* rollback_gb4_ = nullptr;
 LinkRollbackRfu* rollback_rfu_ = nullptr;
 // The game on it, and what runs a frame of it.
 Emulator* rollback_emu_ = nullptr;
@@ -8885,7 +9020,11 @@ void BeginRollback(int player, const std::vector<LinkStream*>& streams)
 {
     EndRollback();
     const int players = lanlink.numslaves + 1;
-    if (linkDriver->mode == LINK_GAMEBOY_SOCKET) {
+    if (linkDriver->mode == LINK_GAMEBOY_SOCKET && players > 2) {
+        auto gb = std::make_unique<LinkRollbackGB4>(player, players, streams);
+        rollback_gb4_ = gb.get();
+        rollback_ = std::move(gb);
+    } else if (linkDriver->mode == LINK_GAMEBOY_SOCKET) {
         auto gb = std::make_unique<LinkRollbackGB>(player, streams);
         rollback_gb_ = gb.get();
         rollback_ = std::move(gb);
@@ -8916,6 +9055,7 @@ void EndRollback()
     rollback_.reset();
     rollback_cable_ = nullptr;
     rollback_gb_ = nullptr;
+    rollback_gb4_ = nullptr;
     rollback_rfu_ = nullptr;
     rollback_emu_ = nullptr;
     rollback_run_ = nullptr;
@@ -8925,9 +9065,8 @@ bool OffersRollback()
 {
     if (!rollback_enabled || !linkDriver)
         return false;
-    if (linkDriver->mode == LINK_GAMEBOY_SOCKET)
-        return lanlink.numslaves == 1;
-    return (linkDriver->mode == LINK_CABLE_SOCKET || linkDriver->mode == LINK_RFU_SOCKET)
+    return (linkDriver->mode == LINK_CABLE_SOCKET || linkDriver->mode == LINK_RFU_SOCKET
+               || linkDriver->mode == LINK_GAMEBOY_SOCKET)
         && lanlink.numslaves > 0;
 }
 
@@ -9564,21 +9703,33 @@ bool GetLinkRollback() { return CurrentLink().rollback_enabled; }
 bool LinkRollbackActive() { return CurrentLink().rollback_ != nullptr; }
 void LinkRollbackFrame(GBA& gba, int ticks) { CurrentLink().RollbackFrame(gba, ticks); }
 void LinkRollbackFrame(GB& gb, int ticks) { CurrentLink().RollbackFrame(gb, ticks); }
-void gbLinkRollbackStart(uint8_t b, int half_cycles)
+bool gbLinkTimed()
+{
+    Link& link = CurrentLink();
+    return link.rollback_ || link.GbAdapterActive();
+}
+void gbLinkTimedStart(uint8_t b, int half_cycles)
 {
     if (LinkRollbackGB* gb = CurrentLink().rollback_gb_)
         gb->Start(b, half_cycles);
 }
-bool gbLinkRollbackFinish(uint8_t* out)
+bool gbLinkTimedFinish(uint8_t* out)
 {
+    // The adapter's end clocks nothing back: the game keeps the 0xff of an
+    // open cable.
     LinkRollbackGB* gb = CurrentLink().rollback_gb_;
     return !gb || gb->Finish(out);
 }
-bool gbLinkRollbackTick(int half_cycles, bool listening, uint8_t b, uint8_t* out)
+bool gbLinkTimedTick(int half_cycles, bool listening, uint8_t b, uint8_t* out)
 {
-    LinkRollbackGB* gb = CurrentLink().rollback_gb_;
-    return gb && gb->Tick(half_cycles, listening, b, out);
+    Link& link = CurrentLink();
+    if (link.rollback_gb_)
+        return link.rollback_gb_->Tick(half_cycles, listening, b, out);
+    if (link.rollback_gb4_)
+        return link.rollback_gb4_->Tick(half_cycles, listening, b, out);
+    return link.GbAdapterActive() && link.GbAdapterTick(half_cycles, listening, b, out);
 }
+void SetLinkGBAdapter(bool enable) { CurrentLink().gb_adapter_ = enable; }
 void LinkRollbackIdle(int ms) { CurrentLink().RollbackIdle(ms); }
 bool GetLinkRollbackStats(LinkRollbackStats* stats) { return CurrentLink().RollbackStats(stats); }
 void SetLinkRollbackFrameHook(LinkRollbackFrameHook hook) { CurrentLink().SetRollbackFrameHook(hook); }

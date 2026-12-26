@@ -360,12 +360,23 @@ extern void gbLinkTick(int half_cycles, bool listening);
  * @return True if a transfer was taken
  */
 extern bool gbLinkListenNow(uint8_t b, uint8_t* out);
-// The same three in rollback mode: a transfer begins, its last bit is
-// through (false: it goes on for a while), and the time the game has run
-// (true: the other side clocked a byte in). internal/linkRollbackGB.h
-extern void gbLinkRollbackStart(uint8_t b, int half_cycles);
-extern bool gbLinkRollbackFinish(uint8_t* out);
-extern bool gbLinkRollbackTick(int half_cycles, bool listening, uint8_t b, uint8_t* out);
+// A link that goes by the emulated time alone: in rollback mode
+// (internal/linkRollbackGB.h), and with a Four Player Adapter
+// (internal/gbFourPlayer.h). It has these instead of the above: a transfer
+// begins, its last bit is through (false: it goes on for a while), and the
+// time the game has run (true: the other side clocked a byte in).
+extern bool gbLinkTimed();
+extern void gbLinkTimedStart(uint8_t b, int half_cycles);
+extern bool gbLinkTimedFinish(uint8_t* out);
+extern bool gbLinkTimedTick(int half_cycles, bool listening, uint8_t b, uint8_t* out);
+
+/**
+ * The same-machine Game Boy link is a Four Player Adapter, for up to four
+ * games made for one, and not the cable, for two (before InitLink(), and the
+ * same for all of them). Button press mode's games are linked so where there
+ * are more than two.
+ */
+extern void SetLinkGBAdapter(bool enable);
 extern void gbInitLinkIPC();
 extern uint8_t gbStartLinkIPC(uint8_t b);
 extern uint16_t gbLinkUpdateIPC(uint8_t b, int gbSerialOn);

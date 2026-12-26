@@ -72,9 +72,10 @@ endif()
 
 # link_stream_tests: the network link's stream and its datagrams, two ends
 # over a loopback connection that a proxy delays; link_rollback_tests: the
-# rollback link's protocol, two consoles with a game that cannot be guessed.
+# rollback link's protocol, two consoles with a game that cannot be guessed;
+# gb_four_player_tests: the Game Boy's Four Player Adapter by itself.
 if(ENABLE_LINK AND NOT COMPILE_ONLY AND NOT VBAM_TARGET_RETRO68)
-    foreach(_test link_stream link_rollback)
+    foreach(_test link_stream link_rollback gb_four_player)
         add_executable(${_test}_tests ${_test}_test.cpp)
         target_link_libraries(${_test}_tests PRIVATE
             vbam-core
@@ -1619,6 +1620,84 @@ if(TEST link.crystal.trade.buttons)
     vbam_link_fps_test(crystal.buttons gb_link_runner
         "${TEST_CRYSTAL_ROM}" "${_crystal_sav0}" "${_crystal_sav1}"
         ${_fps_scripts} ${_fps_buttons})
+endif()
+
+# Three and four Game Boys on a Four Player Adapter (gbFourPlayer.h), over the
+# rollback link and in button press mode: link.gb4.<mode>.players<n>, with a
+# small game of the tests' own (gb_four_player.asm), and link.f1race.<mode>,
+# F-1 Race's four player race, with that ROM, which cannot be bundled: set
+# TEST_F1RACE_ROM. In the end each game must have the rank it had when the
+# scripts were written, the same race in both modes, and over the rollback
+# link all must have been sent the same in every frame (--agree).
+if(TARGET gb_link_runner)
+    function(vbam_link_gb4_test name label)
+        set(_dump "${CMAKE_CURRENT_BINARY_DIR}/${name}")
+        file(MAKE_DIRECTORY "${_dump}")
+        add_test(NAME ${name}
+                 COMMAND gb_link_runner --sav0 none --sav1 none
+                     --dump "${_dump}" --timeout 2000 ${ARGN})
+        set_tests_properties(${name} PROPERTIES LABELS "${label}" TIMEOUT 300)
+    endfunction()
+
+    set(_gb4 --rom "${CMAKE_CURRENT_SOURCE_DIR}/gb_four_player.gb")
+    set(_f1race --rom "${TEST_F1RACE_ROM}" --players 4)
+    foreach(_p 0 1 2 3)
+        list(APPEND _gb4
+            --script${_p} "${CMAKE_CURRENT_SOURCE_DIR}/gb_four_player_p${_p}.script")
+        list(APPEND _f1race
+            --script${_p} "${CMAKE_CURRENT_SOURCE_DIR}/f1race_p${_p}.script")
+    endforeach()
+    # That game sends something new in every packet, which cannot be guessed:
+    # over latency it is slow, and .latency only checks that it is right.
+    set(_gb4_rollback ${_gb4} --mode rollback --agree c010 16)
+    foreach(_n 3 4)
+        vbam_link_gb4_test(link.gb4.rollback.players${_n} "link;rollback"
+            ${_gb4_rollback} --players ${_n} --speed 3)
+        vbam_link_gb4_test(link.gb4.buttons.players${_n} "link"
+            ${_gb4} --mode buttons --players ${_n} --speed 3)
+    endforeach()
+    vbam_link_gb4_test(link.gb4.rollback.latency "link;rollback"
+        ${_gb4_rollback} --players 4 --speed 1 --latency-ms 40)
+    vbam_link_gb4_test(link.gb4.rollback.check "link;rollback"
+        ${_gb4_rollback} --players 4 --speed 3)
+    set_tests_properties(link.gb4.rollback.check PROPERTIES
+        ENVIRONMENT "VBAM_ROLLBACK_CHECK=2")
+    vbam_link_gb4_test(link.gb4.buttons.latency "link"
+        ${_gb4} --mode buttons --players 4 --speed 3 --latency-ms 10)
+
+    set(_gb4 --rom "${CMAKE_CURRENT_SOURCE_DIR}/gb_four_player.gb" --players 4)
+    vbam_link_gb4_test(link.gb4.rollback.reconnect "link;rollback"
+        ${_gb4} --mode rollback --speed 1 --net "up=10,down=10,cut=3000"
+        --script0 "${CMAKE_CURRENT_SOURCE_DIR}/gb_four_player_relink.script"
+        --script1 "${CMAKE_CURRENT_SOURCE_DIR}/gb_four_player_relink.script")
+    vbam_link_gb4_test(link.gb4.buttons.reconnect "link"
+        ${_gb4} --mode buttons --speed 3
+        --script0 "${CMAKE_CURRENT_SOURCE_DIR}/gb_four_player_drop_p0.script"
+        --script1 "${CMAKE_CURRENT_SOURCE_DIR}/gb_four_player_drop_p1.script")
+
+    if(TEST_F1RACE_ROM AND EXISTS "${TEST_F1RACE_ROM}")
+        set(_f1race_rollback ${_f1race} --mode rollback --agree cd01 16)
+        vbam_link_gb4_test(link.f1race.rollback "link;f1race;rollback"
+            ${_f1race_rollback} --speed 3)
+        vbam_link_gb4_test(link.f1race.rollback.latency "link;f1race;rollback"
+            ${_f1race_rollback} --speed 1 --latency-ms 40 --min-avg-fps 55)
+        vbam_link_gb4_test(link.f1race.rollback.check "link;f1race;rollback"
+            ${_f1race_rollback} --speed 3)
+        set_tests_properties(link.f1race.rollback.check PROPERTIES
+            ENVIRONMENT "VBAM_ROLLBACK_CHECK=2")
+        vbam_link_gb4_test(link.f1race.buttons "link;f1race"
+            ${_f1race} --mode buttons --speed 3)
+        # As link.fps.* above.
+        vbam_link_gb4_test(link.fps.f1race.rollback "link;fps"
+            ${_f1race_rollback} --speed 1 --latency-ms 30 --min-avg-fps 57)
+        set(_f1race --rom "${TEST_F1RACE_ROM}" --players 4)
+        foreach(_p 0 1)
+            list(APPEND _f1race
+                --script${_p} "${CMAKE_CURRENT_SOURCE_DIR}/link_fps_buttons_p${_p}.script")
+        endforeach()
+        vbam_link_gb4_test(link.fps.f1race.buttons "link;fps"
+            ${_f1race} ${_fps_buttons} --speed 1 --latency-ms 30)
+    endif()
 endif()
 
 # Button press mode over the Game Boy link, with a Mooneye ROM, which ships

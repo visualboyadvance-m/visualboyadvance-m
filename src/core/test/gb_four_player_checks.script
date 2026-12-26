@@ -1,0 +1,13 @@
+# Of gb_four_player_p<n>.script: this player holds a button of its own.
+# Everyone's buttons and numbers come to everyone.
+run 60
+expect buttons c010 01 01 ?? ?? 02 02 ?? ?? 04 03
+includeif gb_four_player_four.script c01d 04
+waitpeer
+# Buttons that change, each player's at other times.
+include gb_four_player_presses.script
+release
+waitpeer
+run 60
+expect released c010 00 01 ?? ?? 00 02 ?? ?? 00 03 ?? ?? 00
+dump end

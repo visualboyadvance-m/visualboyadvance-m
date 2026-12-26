@@ -3035,7 +3035,7 @@ EVT_HANDLER_MASK(LanLink, "Start link", CMDEN_LINK_ANY)
 
     // Dolphin and the network modes collect host / player count in the
     // NetLink dialog. Everything else in local mode attaches directly.
-    // The dialog's init handler clamps GB sessions to 2 players.
+    // The dialog clamps GB sessions to 2 players in the link protocol mode.
     if (configured == LINK_GAMECUBE_DOLPHIN || !OPTION(kGBALinkProto)) {
         wxDialog* dlg = GetXRCDialog("NetLink");
         ShowModal(dlg);

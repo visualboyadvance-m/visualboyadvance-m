@@ -118,11 +118,12 @@ packets need better guesses ("Guessing").
 
 The rollback link runs all that the network link does:
 
-| Link             | Players | Code (`src/core/gba/`)       |
-|------------------|---------|------------------------------|
-| GBA cable        | 2 to 4  | `linkRollbackCable.cpp`      |
-| Game Boy cable   | 2       | `linkRollbackGB.cpp`         |
-| Wireless Adapter | 2 to 4  | `linkRollbackRfu.cpp`        |
+| Link                | Players | Code (`src/core/gba/`)    |
+|---------------------|---------|---------------------------|
+| GBA cable           | 2 to 4  | `linkRollbackCable.cpp`   |
+| Game Boy cable      | 2       | `linkRollbackGB.cpp`      |
+| Four Player Adapter | 3 or 4  | `linkRollbackGB4.cpp`     |
+| Wireless Adapter    | 2 to 4  | `linkRollbackRfu.cpp`     |
 
 `SetLinkRollback()` on the server turns it on, which the wx and Qt ports'
 Start Network Link dialogs do in their "Rollback" mode
@@ -186,9 +187,9 @@ guessed wrong; in brackets, by the simple guesser alone):
 What is left is mostly the other side starting on something new, which
 nothing before it tells.
 
-## The Game Boy's cable and the Wireless Adapter
+## The Game Boy's cable and adapter, and the Wireless Adapter
 
-These two have no master whose history is the session's, and share an
+These have no master whose history is the session's, and share an
 engine (`linkRollbackLog.cpp`). Each side keeps a log of what its console
 did that the others can see, stamped with the session's time, and sends
 what it adds; a side that goes back and does differently sends the
@@ -234,6 +235,21 @@ listens. Two Game Boys drift into that; two emulated ones run at one rate
 and might never. So a transfer that meets nobody, started where the other
 side was listening a short while before, goes on for up to two frames
 until it does; where both clock at once, player 1's goes on.
+
+**Four Player Adapter.** Three or four Game Boys are on one of these
+(DMG-07), which clocks them all, at a pace the games set; none of them
+clocks anything. Each side runs an adapter of its own
+(`internal/gbFourPlayer.h`) from the session's start, by the session's
+time, so all are at the same byte at the same time. The one thing they
+need from each other is what each game replied to a packet, up to four
+bytes and whether it asked for the pings again. An entry is that, at the
+time the packet ended, where it differs from the entry before.
+
+The replies are needed as the next packet begins. A side takes the last
+entry it has of each player's then, so one that has not come is guessed to
+be the same as before, and a side goes back to that packet's first byte
+when an entry comes that makes it another. F-1 Race sends the state of a
+car in each packet, 40 a second, and mostly the same as before.
 
 **Wireless Adapter.** Every 3,000 cycles, as over the network link, a side
 adds an entry with what its adapter has for the others, if there is any:

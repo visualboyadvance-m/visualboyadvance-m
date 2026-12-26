@@ -26,6 +26,14 @@
 //                  [--session-bytes <n>] [--latency-ms <ms>] [--net <profile>]
 //                  [--speed <x>] [--timeout <ms>] [--trace]
 //
+// --players 3 or 4 (rollback and buttons) puts that many games on a Four
+// Player Adapter (gbFourPlayer.h), each in a process of its own, with
+// --script2 and --script3 (default: player 1's), and no battery files. A
+// player's script goes by the number the link gives it. --agree ADDR LEN
+// (rollback) names the RAM a game has what everyone sent in: in each frame,
+// once final, it must be the same in all the games, but for a byte that comes
+// a frame sooner or later in one.
+//
 // --mode buttons links in button press mode (linkButtons.h), as
 // emerald_link_runner's does: player 1's game runs in a thread beside
 // player 0's, and player 1 steps it over the
@@ -75,6 +83,10 @@
 //                    running): a window losing focus, a drag, any stall
 //   msg TEXT         log TEXT to stderr with the current frame number
 //   waitpeer         rendezvous with the peer
+//   relink [N]       --mode rollback, --net cut=MS: the connection breaks, and
+//                    the link is up again, all within N frames (1800)
+//   dropconn         --mode buttons, a client: cut the connection, and come
+//                    back to the same session
 //   include FILE     run FILE's commands here (relative to this script)
 //   includeif FILE ADDR HH...
 //                    include FILE only if the RAM bytes at ADDR match (a
@@ -642,6 +654,24 @@ class WaitBudget {
     long max_, own0_, peer0_;
 };
 
+// A button press client whose connection is gone reconnects, as the
+// frontends' does from CheckLinkConnection(); true once it is back.
+static bool buttons_reconnect(double seconds) {
+    const double until = now_seconds() + seconds;
+    while (now_seconds() < until) {
+        CheckLinkConnection();
+        if (!LinkButtonsClientActive())
+            return false; // the link closed instead
+        if (LinkButtonsClientPoll() && !IsLinkReconnecting())
+            return true;
+        sleep_us(10000);
+    }
+    return false;
+}
+
+// The script waits for the rollback link to go and come back (relink).
+static bool g_relinking = false;
+
 static void run_frames(long n) {
     for (long i = 0; i < n; ++i) {
         report_frames();
@@ -679,7 +709,7 @@ static void run_frames(long n) {
             CurrentGB().emuMain(TICKS_PER_FRAME);
         if (ran >= 0 && GetLinkRollbackStats(&rb) && rb.frames > ran + 1)
             g_frames_ahead += rb.frames - ran - 1;
-        if (g_rollback && !LinkRollbackActive() && !g_script_done)
+        if (g_rollback && !LinkRollbackActive() && !g_script_done && !g_relinking)
             die("the rollback link is over");
         ++g_frame;
         // What the frontends do after every frame of a Game Boy game.
@@ -809,9 +839,70 @@ static void walk(const char* dir, long n) {
 static std::function<bool()> g_watch;
 static std::map<int64_t, bool> g_watch_seen;
 
+// --agree: those bytes, in each frame as it was last run.
+static uint32_t g_agree_addr = 0;
+static int g_agree_len = 0;
+static std::vector<uint8_t> g_agree;
+
 static void watch_frame(int64_t frame) {
+    if (g_agree_len) {
+        const uint8_t* m = gb_ram_ptr(g_agree_addr, g_agree_len);
+        g_agree.resize(std::max(g_agree.size(), (size_t)(frame + 1) * g_agree_len));
+        memcpy(&g_agree[(size_t)frame * g_agree_len], m, (size_t)g_agree_len);
+    }
     if (g_watch)
         g_watch_seen[frame] = g_watch();
+}
+
+static std::string agree_path(int player) {
+    return std::string(g_dump_dir) + "/p" + std::to_string(player) + ".agree";
+}
+
+static void agree_write() {
+    LinkRollbackStats rb;
+    if (!g_agree_len || !GetLinkRollbackStats(&rb))
+        return;
+    g_agree.resize(std::min(g_agree.size(), (size_t)rb.final_frames * g_agree_len));
+    FILE* f = fopen(agree_path(g_player).c_str(), "wb");
+    if (!f || fwrite(g_agree.data(), 1, g_agree.size(), f) != g_agree.size() || fclose(f) != 0)
+        die("cannot write %s", agree_path(g_player).c_str());
+}
+
+// Once all the players are done.
+static void agree_check(int players) {
+    if (!g_agree_len)
+        return;
+    const size_t len = (size_t)g_agree_len;
+    std::vector<std::vector<uint8_t>> of((size_t)players);
+    size_t frames = SIZE_MAX;
+    for (int p = 0; p < players; p++) {
+        FILE* f = fopen(agree_path(p).c_str(), "rb");
+        if (!f)
+            die("cannot read %s", agree_path(p).c_str());
+        uint8_t buf[4096];
+        for (size_t n; (n = fread(buf, 1, sizeof(buf), f)) > 0;)
+            of[(size_t)p].insert(of[(size_t)p].end(), buf, buf + n);
+        fclose(f);
+        frames = std::min(frames, of[(size_t)p].size() / len);
+    }
+    long changes = 0;
+    const std::vector<uint8_t>& one = of[0];
+    for (size_t i = len; i + len < frames * len; i++) {
+        changes += one[i] != one[i - len];
+        for (int p = 1; p < players; p++) {
+            const uint8_t v = of[(size_t)p][i];
+            // (The adapter's pings have the player's number in the low digit.)
+            auto same = [v, p](uint8_t w) {
+                return v == w || ((w & 0x0f) == 1 && v == (w & 0xf0) + p + 1);
+            };
+            if (!same(one[i]) && !same(one[i - len]) && !same(one[i + len]))
+                die("the games do not agree: frame %zu, byte %zu: %02x, and player %d's %02x",
+                    i / len, i % len, one[i], p + 1, v);
+        }
+    }
+    fprintf(stderr, "[P0] the games agree: %zu frames, %ld changes\n", frames, changes);
+    if (changes < 100)
+        die("hardly anything was sent");
 }
 
 // Until a frame run from now on is so and is final; tapping keys (5 frames
@@ -966,8 +1057,11 @@ class Barrier {
 
     void set_child(bool is_child) {
         child_ = is_child;
-        close(child_ ? p2c_[1] : p2c_[0]);
-        close(child_ ? c2p_[0] : c2p_[1]);
+        int& a = child_ ? p2c_[1] : p2c_[0];
+        int& b = child_ ? c2p_[0] : c2p_[1];
+        close(a);
+        close(b);
+        a = b = -1;
     }
 #endif
 
@@ -1015,9 +1109,26 @@ class Barrier {
         return peer_frames_;
     }
 
+    // With more than two players, the parent's barriers to the others: a
+    // rendezvous with this one is then one of all of them.
+    void add(Barrier* other) { others_.push_back(other); }
+
+#if !defined(_WIN32)
+    // In a child: another child's.
+    void close_all() {
+        for (int fd : { p2c_[0], p2c_[1], c2p_[0], c2p_[1] })
+            if (fd >= 0)
+                close(fd);
+    }
+#endif
+
     // Rendezvous. The Game Boy link moves only when a game clocks a byte,
     // and nothing here does, so a waiting process needs no pumping.
     void sync() {
+        if (!others_.empty()) {
+            sync_running([] { sleep_us(1000); });
+            return;
+        }
         send('S', 0);
         while (!take_sync())
             wait_readable();
@@ -1027,6 +1138,18 @@ class Barrier {
     // the end of a script, where the peer's game may still be clocking
     // bytes this side's game has to answer.
     void sync_running(void (*run_frame)()) {
+        if (!others_.empty()) {
+            // All of them have come before any goes on.
+            while (!take_sync())
+                run_frame();
+            for (Barrier* other : others_)
+                while (!other->take_sync())
+                    run_frame();
+            send('S', 0);
+            for (Barrier* other : others_)
+                other->send('S', 0);
+            return;
+        }
         send('S', 0);
         while (!take_sync()) {
             run_frame();
@@ -1132,6 +1255,7 @@ class Barrier {
     uint32_t peer_progress_ = 0;
     long peer_frames_ = -1;
     std::vector<uint8_t> in_;
+    std::vector<Barrier*> others_;
 };
 
 // The frame counts for WaitBudget (see above).
@@ -1179,8 +1303,9 @@ static void keep_with_peer() {
 struct Args {
     const char* mode = "ipc";
     const char* rom = nullptr;
-    const char* sav[2] = { nullptr, nullptr };
-    const char* script[2] = { nullptr, nullptr };
+    int players = 2;
+    const char* sav[4] = { nullptr, nullptr, "none", "none" };
+    const char* script[4] = { nullptr, nullptr, nullptr, nullptr };
     const char* dump = ".";
     int timeout_ms = 1000;
     unsigned watchdog_s = 900;
@@ -1191,8 +1316,11 @@ struct Args {
     long session_bytes = 0;
 };
 
+// What the link said as it was made.
+static char g_connected[256];
+
 static void pump_connect(const char* what) {
-    char msg[256] = { 0 };
+    char (&msg)[256] = g_connected;
     double deadline = now_seconds() + 30.0;
     for (;;) {
         ConnectionState st = ConnectLinkUpdate(msg, sizeof(msg));
@@ -1216,7 +1344,7 @@ static void wait_buttons_listening() {
         ConnectionState st = ConnectLinkUpdate(msg, sizeof(msg));
         if (st != LINK_NEEDS_UPDATE)
             die("server connect failed: %d (%s)", (int)st, msg);
-        if (!strncmp(msg, "Waiting for the other player", 28))
+        if (!strncmp(msg, "Waiting for the other player", 28) || !strncmp(msg, "Waiting for players", 19))
             return;
         if (now_seconds() > deadline)
             die("server connect timed out (%s)", msg);
@@ -1600,6 +1728,40 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             long least = 0;
             if (sscanf(p, "%*s %ld", &least) == 1 && st.shown < least)
                 die("playout: %lld frames shown, fewer than %ld", (long long)st.shown, least);
+        } else if (!strcmp(cmd, "relink")) {
+            long most = 1800;
+            sscanf(p, "%*s %ld", &most);
+            long left = most;
+            g_relinking = true;
+            while (LinkRollbackActive() && left-- > 0)
+                run_frames(1);
+            if (LinkRollbackActive())
+                die("relink: the link was not lost in %ld frames", most);
+            const long lost = g_frame;
+            while (!LinkRollbackActive() && left-- > 0) {
+                if (GetOpenLinkMode() == LINK_DISCONNECTED)
+                    die("relink: the link closed instead of reconnecting");
+                run_frames(1);
+            }
+            if (!LinkRollbackActive())
+                die("relink: not linked again in %ld frames", most);
+            g_relinking = false;
+            fprintf(stderr, "[P%d f%06ld] relink: linked again after %ld frames\n", g_player, g_frame,
+                g_frame - lost);
+        } else if (!strcmp(cmd, "dropconn")) {
+            if (!g_buttons_client)
+                die("dropconn: only the button press client has a connection to drop");
+            const uint64_t session = LinkButtonsClientSession();
+            const double t0 = now_seconds();
+            LinkButtonsClientDropConnection();
+            (void)LinkButtonsClientStep(CurrentGB(), g_joy_mask); // finds it gone
+            if (!buttons_reconnect(60.0))
+                die("dropconn: the client did not reconnect");
+            if (session == 0 || LinkButtonsClientSession() != session)
+                die("dropconn: a new session %016llx, was %016llx",
+                    (unsigned long long)LinkButtonsClientSession(), (unsigned long long)session);
+            fprintf(stderr, "[P%d f%06ld] dropconn: back in the session after %.0f ms\n", g_player,
+                g_frame, (now_seconds() - t0) * 1000);
         } else if (!strcmp(cmd, "dump")) {
             if (sscanf(p, "%*s %255s", arg1) == 1) {
                 char out[512];
@@ -1660,7 +1822,8 @@ static void run_script_file(const Args& a, Barrier& b, const std::string& path,
             g_fps.ExcludeBegin();
             // The rollback link holds the peer's game a window past this
             // one's: parked here, it would never let it get to the barrier.
-            if (g_rollback)
+            // So does a Four Player Adapter's.
+            if (g_rollback || a.players > 2)
                 b.sync_running([] { run_frames(1); });
             else
                 b.sync();
@@ -1794,6 +1957,8 @@ static void run_session(const Args& a, Barrier& b) {
 
     // Keep the game running until the peer's script is also done: its game
     // may still be clocking bytes this one has to answer.
+    settle();
+    agree_write(); // before the link closes
     g_script_done = true;
     b.sync_running([] { run_frames(1); });
     capture_meet('E');
@@ -1833,7 +1998,7 @@ static void link_bringup(const Args& a, Barrier& b) {
             host.rom = a.rom;
             SetLinkButtonsHost(&host);
             g_buttons_server = true;
-            EnableLinkServer(true, 1);
+            EnableLinkServer(true, a.players - 1);
             ConnectionState st = InitLink(LINK_GAMEBOY_SOCKET, &CurrentGB(), nullptr);
             if (st != LINK_NEEDS_UPDATE)
                 die("server InitLink returned %d", (int)st);
@@ -1864,7 +2029,7 @@ static void link_bringup(const Args& a, Barrier& b) {
         }
     } else if (socket_mode) {
         if (g_player == 0) {
-            EnableLinkServer(true, 1);
+            EnableLinkServer(true, a.players - 1);
             SetLinkRollback(rollback);
             ConnectionState st = InitLink(LINK_GAMEBOY_SOCKET, &CurrentGB(), nullptr);
             if (st != LINK_NEEDS_UPDATE)
@@ -1902,8 +2067,17 @@ static void link_bringup(const Args& a, Barrier& b) {
                 die("InitLink returned %d", (int)st);
         }
     }
+    if (g_player && a.players > 2) {
+        // They connect in any order.
+        const char* const at = strstr(g_connected, "as player ");
+        g_player = at ? atoi(at + 10) - 1 : GetLinkPlayerId();
+        if (g_player < 1 || g_player >= a.players)
+            die("a bad player number: %d (%s)", g_player, g_connected);
+    }
     if (rollback && !LinkRollbackActive())
         die("the link is not in rollback mode");
+    if (g_agree_len)
+        SetLinkRollbackFrameHook(watch_frame);
     g_rollback = rollback;
     if (!a.no_link)
         fprintf(stderr, "[P%d] link up (player id %d, mode %s)\n", g_player,
@@ -1912,7 +2086,7 @@ static void link_bringup(const Args& a, Barrier& b) {
 }
 
 #if defined(_WIN32)
-static HANDLE spawn_child(int argc, char** argv, Barrier& b) {
+static HANDLE spawn_child(int argc, char** argv, Barrier& b, int player) {
     char exe[MAX_PATH];
     const DWORD len = GetModuleFileNameA(NULL, exe, sizeof(exe));
     if (len == 0 || len >= sizeof(exe))
@@ -1923,7 +2097,7 @@ static HANDLE spawn_child(int argc, char** argv, Barrier& b) {
         cmd += argv[i];
         cmd += "\"";
     }
-    cmd += " --child --pipes " + b.child_ends();
+    cmd += " --child " + std::to_string(player) + " --pipes " + b.child_ends();
     STARTUPINFOA si;
     memset(&si, 0, sizeof(si));
     si.cb = sizeof(si);
@@ -1966,7 +2140,7 @@ int main(int argc, char** argv) {
 
     Args a;
     double pace = -1;
-    bool child_mode = false;
+    int child_mode = 0; // a child's player
     unsigned long long pipe_rd = 0, pipe_wr = 0;
     for (int i = 1; i < argc; ++i) {
         auto next = [&]() -> const char* {
@@ -1982,6 +2156,9 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--sav1")) a.sav[1] = next();
         else if (!strcmp(argv[i], "--script0")) a.script[0] = next();
         else if (!strcmp(argv[i], "--script1")) a.script[1] = next();
+        else if (!strcmp(argv[i], "--script2")) a.script[2] = next();
+        else if (!strcmp(argv[i], "--script3")) a.script[3] = next();
+        else if (!strcmp(argv[i], "--players")) a.players = atoi(next());
         else if (!strcmp(argv[i], "--dump")) a.dump = next();
         else if (!strcmp(argv[i], "--speed")) g_speed = atof(next());
         else if (!strcmp(argv[i], "--min-fps")) g_fps.SetMinimum(atof(next()));
@@ -2000,6 +2177,14 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--flee-battles")) {
             if (!parse_addr(next(), &g_battle_addr, nullptr)) {
                 fprintf(stderr, "bad --flee-battles\n");
+                return 1;
+            }
+        }
+        else if (!strcmp(argv[i], "--agree")) {
+            const bool good = parse_addr(next(), &g_agree_addr, nullptr);
+            g_agree_len = atoi(next());
+            if (!good || g_agree_len < 1 || g_agree_len > 256) {
+                fprintf(stderr, "bad --agree\n");
                 return 1;
             }
         }
@@ -2022,7 +2207,7 @@ int main(int argc, char** argv) {
         else if (RemotePeer::Get().ParseArg(argc, argv, &i)) {
         }
         else if (!strcmp(argv[i], "--child"))
-            child_mode = true;
+            child_mode = atoi(next());
         else if (!strcmp(argv[i], "--pipes") && i + 2 < argc) {
             pipe_rd = strtoull(argv[++i], nullptr, 10);
             pipe_wr = strtoull(argv[++i], nullptr, 10);
@@ -2052,6 +2237,14 @@ int main(int argc, char** argv) {
         fprintf(stderr, "--latency-ms and --net need --mode socket, rollback or buttons\n");
         return 1;
     }
+    if (a.players < 2 || a.players > 4
+        || (a.players > 2 && strcmp(a.mode, "rollback") != 0 && strcmp(a.mode, "buttons") != 0)) {
+        fprintf(stderr, "--players is 2 to 4, and 2 but for --mode rollback and buttons\n");
+        return 1;
+    }
+    for (int i = 2; i < 4; i++)
+        if (!a.script[i])
+            a.script[i] = a.script[1];
     g_dump_dir = a.dump;
 
     // Across hosts (link_remote.h): this host runs one player and the other
@@ -2059,6 +2252,10 @@ int main(int argc, char** argv) {
     RemoteSetUpLinkAddress();
     if (RemotePeer::Get().active()) {
         RemotePeer& remote = RemotePeer::Get();
+        if (a.players > 2) {
+            fprintf(stderr, "only two players cross hosts\n");
+            return 1;
+        }
         if (!network) {
             fprintf(stderr, "only --mode socket, rollback and buttons cross hosts\n");
             return 1;
@@ -2093,7 +2290,7 @@ int main(int argc, char** argv) {
 #if defined(_WIN32)
     if (child_mode) {
         Barrier b((HANDLE)(uintptr_t)pipe_rd, (HANDLE)(uintptr_t)pipe_wr);
-        g_player = 1;
+        g_player = child_mode;
         arm_watchdog(a.watchdog_s);
         run_session(a, b);
         _exit(0);
@@ -2103,62 +2300,85 @@ int main(int argc, char** argv) {
     snprintf(ns, sizeof(ns), "gbl%d", (int)(proc_pid() % 100000));
     set_env("VBAM_LINK_NAMESPACE", ns);
 
-    Barrier b;
-    HANDLE child = spawn_child(argc, argv, b);
-    b.child_started();
+    std::unique_ptr<Barrier> barrier[3];
+    HANDLE child[3] = {};
+    for (int i = 0; i < a.players - 1; i++) {
+        barrier[i].reset(new Barrier);
+        child[i] = spawn_child(argc, argv, *barrier[i], i + 1);
+        barrier[i]->child_started();
+        if (i)
+            barrier[0]->add(barrier[i].get());
+    }
     g_player = 0;
     arm_watchdog(a.watchdog_s);
 
-    run_session(a, b);
+    run_session(a, *barrier[0]);
 
-    if (WaitForSingleObject(child, INFINITE) != WAIT_OBJECT_0) {
-        fprintf(stderr, "[P0] waiting for the child failed: %lu\n",
-            GetLastError());
-        return 1;
+    for (int i = 0; i < a.players - 1; i++) {
+        if (WaitForSingleObject(child[i], INFINITE) != WAIT_OBJECT_0) {
+            fprintf(stderr, "[P0] waiting for the child failed: %lu\n",
+                GetLastError());
+            return 1;
+        }
+        DWORD code = 1;
+        if (!GetExitCodeProcess(child[i], &code)) {
+            fprintf(stderr, "[P0] GetExitCodeProcess failed: %lu\n", GetLastError());
+            return 1;
+        }
+        CloseHandle(child[i]);
+        if (code != 0) {
+            fprintf(stderr, "[P0] child exited with status 0x%lx\n",
+                (unsigned long)code);
+            return 1;
+        }
     }
-    DWORD code = 1;
-    if (!GetExitCodeProcess(child, &code)) {
-        fprintf(stderr, "[P0] GetExitCodeProcess failed: %lu\n", GetLastError());
-        return 1;
-    }
-    CloseHandle(child);
-    if (code != 0) {
-        fprintf(stderr, "[P0] child exited with status 0x%lx\n",
-            (unsigned long)code);
-        return 1;
-    }
-    fprintf(stderr, "[P0] both players completed their scripts\n");
+    agree_check(a.players);
+    fprintf(stderr, "[P0] all players completed their scripts\n");
     return 0;
 #else
     char ns[16];
     snprintf(ns, sizeof(ns), "gbl%d", (int)(proc_pid() % 100000));
     set_env("VBAM_LINK_NAMESPACE", ns);
 
-    Barrier b;
+    std::unique_ptr<Barrier> barrier[3];
     const pid_t parent = getpid();
-    pid_t pid = fork();
-    if (pid < 0) {
-        perror("fork");
-        return 1;
+    pid_t pid[3] = {};
+    for (int i = 0; i < a.players - 1; i++) {
+        barrier[i].reset(new Barrier);
+        pid[i] = fork();
+        if (pid[i] < 0) {
+            perror("fork");
+            return 1;
+        }
+        const bool child = (pid[i] == 0);
+        barrier[i]->set_child(child);
+        if (child) {
+            for (int k = 0; k < i; k++)
+                barrier[k]->close_all();
+            g_player = i + 1;
+            g_parent_pid = (int)parent;
+            arm_watchdog(a.watchdog_s);
+            run_session(a, *barrier[i]);
+            _exit(0);
+        }
+        if (i)
+            barrier[0]->add(barrier[i].get());
     }
-    bool child = (pid == 0);
-    b.set_child(child);
-    g_player = child ? 1 : 0;
-    if (child)
-        g_parent_pid = (int)parent;
+    g_player = 0;
     arm_watchdog(a.watchdog_s);
 
-    run_session(a, b);
+    run_session(a, *barrier[0]);
 
-    if (child)
-        _exit(0);
-    int status = 0;
-    waitpid(pid, &status, 0);
-    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
-        fprintf(stderr, "[P0] child exited with status 0x%x\n", status);
-        return 1;
+    for (int i = 0; i < a.players - 1; i++) {
+        int status = 0;
+        waitpid(pid[i], &status, 0);
+        if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+            fprintf(stderr, "[P0] child exited with status 0x%x\n", status);
+            return 1;
+        }
     }
-    fprintf(stderr, "[P0] both players completed their scripts\n");
+    agree_check(a.players);
+    fprintf(stderr, "[P0] all players completed their scripts\n");
     return 0;
 #endif
 }

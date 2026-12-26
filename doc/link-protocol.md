@@ -67,8 +67,10 @@ session stream, so a dropped connection is resumed the same way in
 either ("Reconnect and resume"). They differ in what the stream carries
 after the ready packet, and in one more thing: the link protocol sends
 its bytes as datagrams as well ("Datagrams"), and button press mode uses
-the connection alone. Either takes two to four players, the Game Boy
-cable two.
+the connection alone. Either takes two to four players, but for the
+Game Boy's cable, which is for two: three or four Game Boys are on a Four
+Player Adapter, in button press mode or the rollback mode
+(`doc/link-rollback.md`) only.
 
 The link protocol makes every transfer of the games a round trip, so a
 game that makes many slows down with the distance; button press mode
@@ -586,7 +588,8 @@ mode switch is dropped.
 ## Game Boy link cable
 
 Port 2. One client only: a server set up for more players does not
-start.
+start, unless it is in the rollback mode, whose banner has the port 2 and
+two or three clients for a Four Player Adapter.
 
 ### Frames
 
@@ -786,8 +789,9 @@ whatever the network does; the other players' buttons take effect a
 round trip late instead.
 
 The mode is the server's choice (`SetLinkButtonsHost()`,
-`src/core/gba/linkButtons.h`); it takes two to four players, two on the
-Game Boy's cable. In the wx and Qt ports it is the Start Network Link
+`src/core/gba/linkButtons.h`); it takes two to four players. Three or
+four Game Boys are on a Four Player Adapter ("The Four Player Adapter"
+below), two on the cable. In the wx and Qt ports it is the Start Network Link
 dialog's "Mode" ("Link protocol" or "Button press"), with player 2's ROM
 (by default the game loaded on the server, with the patch applied to it
 there) and players 3's and 4's (by default player 2's), saved as
@@ -810,6 +814,22 @@ player's thread has an emulator and a link of its own
 and its emulator draws the game's own colours (`Emulator::emuRawPicture`)
 and gives its sound, at the client's rate (`Emulator::emuSampleRate`), to
 the thread rather than to the sound driver.
+
+#### The Four Player Adapter
+
+The adapter (DMG-07) clocks all the Game Boys on it, which play on the
+external clock; `GbFourPlayerAdapter` (`src/core/gba/internal/gbFourPlayer.h`)
+has what it sends. On the same-machine link it is in the shared memory,
+where `SetLinkGBAdapter()` was called before `InitLink()`, as button press
+mode does for more than two Game Boys. Every game runs it by its own
+emulated time, a packet at a time: as a packet ends the game leaves its
+reply there, and the last one to do so moves the adapter on. A game that
+gets to the next packet before that waits. So the games stay within a
+packet of each other, and what each receives depends on nothing but what
+they sent. A player who leaves takes no more part, and the others see it
+gone from the adapter's status, as when its cable is pulled.
+
+#### The start
 
 Each player's thread loads its game. Then the door listens on the link
 port, asks the router to forward it as the server would, and takes

@@ -1,0 +1,49 @@
+# Of gb_four_player_checks.script.
+press A 3
+run 1
+press RIGHT,B 10
+run 14
+press LEFT 6
+run 10
+press A,B 13
+run 6
+press SELECT 9
+run 2
+press B 5
+run 15
+press DOWN 12
+run 11
+press UP,A 8
+run 7
+press A 4
+run 3
+press RIGHT,B 11
+run 16
+press LEFT 7
+run 12
+press A,B 3
+run 8
+press SELECT 10
+run 4
+press B 6
+run 17
+press DOWN 13
+run 13
+press UP,A 9
+run 9
+press A 5
+run 5
+press RIGHT,B 12
+run 1
+press LEFT 8
+run 14
+press A,B 4
+run 10
+press SELECT 11
+run 6
+press B 7
+run 2
+press DOWN 3
+run 15
+press UP,A 10
+run 11

@@ -56,8 +56,10 @@ make -j$(nproc)
   `doc/link-rollback.md`) each game runs on guesses
   (`internal/linkGuess.h`) and goes back when one was wrong:
   `core/gba/linkRollback.cpp`, and a class for each of the GBA cable
-  (`linkRollbackCable`), the Game Boy cable (`linkRollbackGB`) and the
-  Wireless Adapter (`linkRollbackRfu`). The Windows
+  (`linkRollbackCable`), the Game Boy cable (`linkRollbackGB`), the Four
+  Player Adapter that three or four Game Boys are on, in these two modes only
+  (`linkRollbackGB4`, `internal/gbFourPlayer.h`), and the Wireless Adapter
+  (`linkRollbackRfu`). The Windows
   in-place updater deletes the `vbam-link-host.exe` older versions used
 - `ENABLE_UPNP`: UPnP for the network link on the vendored miniupnpc
   (`third_party/miniupnpc`; default: ON with `ENABLE_LINK`, OFF on Retro68;

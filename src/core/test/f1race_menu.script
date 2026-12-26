@@ -1,0 +1,32 @@
+# F-1 Race (link.f1race.*): the multi game's menus, up to the start line. Everyone
+# presses the same: the names are AAA, the course the first one.
+run 300
+press DOWN 5
+press DOWN 5
+press START 5
+run 200
+press START 5
+run 200
+press A 5
+run 20
+press A 5
+run 20
+press A 5
+run 60
+press START 5
+run 200
+press START 5
+run 200
+press START 5
+run 250
+press START 5
+run 200
+press START 5
+run 200
+press START 5
+run 200
+press START 5
+run 200
+press START 5
+run 300
+dump start

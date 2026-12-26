@@ -1,0 +1,17 @@
+# link.gb4.buttons.reconnect: player 4's connection is lost, and the games go
+# on together once it is back.
+waitmem 1200 c000 01
+waitpeer
+hold B
+run 60
+expect before c010 01 01 ?? ?? 02 02 ?? ?? 02 03 ?? ?? 02 04
+waitpeer
+includeif gb_four_player_drop.script c002 f4
+waitpeer
+release
+run 60
+expect released c010 00 01 ?? ?? 00 02 ?? ?? 00 03 ?? ?? 00 04
+waitpeer
+hold B
+run 60
+expect after c010 01 01 ?? ?? 02 02 ?? ?? 02 03 ?? ?? 02 04

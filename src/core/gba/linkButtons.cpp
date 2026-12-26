@@ -1092,6 +1092,7 @@ SaveUse Player::TakeSave(const Hello& hello, bool started)
 // Joins the server's game on the same-machine link.
 bool Player::JoinLink()
 {
+    SetLinkGBAdapter(args_.players > 1);
     if (InitLink(args_.ipc) != LINK_OK) {
         session_.Fail("Could not join the server's game on the same-machine link.");
         return false;
@@ -2217,6 +2218,8 @@ ConnectionState LinkButtonsServerStart(LinkMode network_mode, int players)
     SetLinkNamespace(ns);
     server_namespace = true;
     const LinkMode ipc = LinkButtonsIpcMode(network_mode);
+    // Three or four Game Boys are on a Four Player Adapter.
+    SetLinkGBAdapter(players > 1);
     if (InitLink(ipc) != LINK_OK)
         return LINK_ERROR; // InitLink's CloseLink gave the namespace back
 
@@ -2327,6 +2330,7 @@ void LinkButtonsServerStop()
     server.reset();
     server_pending = false;
     if (server_namespace) {
+        SetLinkGBAdapter(false);
         server_namespace = false;
         SetLinkNamespace(nullptr);
     }

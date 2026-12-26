@@ -11,8 +11,8 @@
 // (1024 ticks), a frame's end included, where a game's frame falls on it
 // about once in a thousand.
 //
-// The Game Boy's cable and the Wireless Adapter have a small game of their own
-// each, further down.
+// The Game Boy's cable, its Four Player Adapter and the Wireless Adapter have a
+// small game of their own each, further down.
 
 // Before what brings windows.h: it has winsock2.h.
 #include "link_latency_proxy.h"
@@ -20,6 +20,7 @@
 #include "core/gba/internal/gbaLinkStream.h"
 #include "core/gba/internal/linkRollbackCable.h"
 #include "core/gba/internal/linkRollbackGB.h"
+#include "core/gba/internal/linkRollbackGB4.h"
 #include "core/gba/internal/linkRollbackRfu.h"
 #include "core/base/rollback.h"
 
@@ -373,6 +374,116 @@ TEST_P(LinkRollbackGBTest, BothSidesEndWithTheSameHistory)
     EXPECT_EQ(side[0].state().history, side[1].state().history);
 }
 
+// Three or four Game Boys on a Four Player Adapter: the game answers the pings,
+// the first player starts the data packets, and then each sends what mostly
+// stays as it is and now and then depends on all it had from everyone.
+struct GB4Side : Console {
+    LinkRollbackGB4* cable = nullptr;
+    struct State {
+        uint32_t steps, place, packets;
+        uint32_t armed, byte, data_mode, starts;
+        uint32_t history, connected;
+        uint8_t next[16];
+    };
+    static constexpr int kHalfCycles = 128;
+    // The history as each frame ended, the last time it was run.
+    std::vector<uint32_t> ended;
+
+    State& state() { return *reinterpret_cast<State*>(gba->g_workRAM); }
+
+    uint32_t HistoryAt(uint32_t steps) const { return ended.at(steps / kFrameSteps - 1); }
+
+    void Got(uint8_t got)
+    {
+        State& g = state();
+        if (!g.data_mode && got == 0xfe)
+            g.place = 0;
+        if (!g.data_mode && got == 0xcc && ++g.starts == 4) {
+            g.data_mode = 1;
+            g.place = 0;
+            memset(g.next, 0, sizeof g.next);
+            g.byte = 0;
+            return;
+        }
+        if (g.data_mode)
+            g.history = Hash(g.history ^ got ^ g.place << 8);
+        else if (g.place == 3)
+            g.connected = got >> 4;
+        g.byte = g.next[g.place];
+        if (++g.place < (g.data_mode ? 16u : 4u))
+            return;
+        // A packet is over: what goes with the next.
+        g.place = 0;
+        g.packets++;
+        if (!g.data_mode) {
+            const bool start = player == 0 && g.packets > 30;
+            const uint8_t ping[4] = { 0x88, 0x88, 0x28, 4 };
+            for (int i = 0; i < 4; i++)
+                g.next[i] = start ? 0xaa : ping[i];
+        } else if (g.steps < last_frame * kFrameSteps && Hash(seed + g.packets) % 12 == 0) {
+            const uint32_t h = Hash(g.history + seed);
+            for (int i = 0; i < 4; i++)
+                g.next[i] = (uint8_t)(h >> 8 * i) & 0x7f;
+        }
+    }
+
+    void RunFrame() override
+    {
+        for (int i = 0; i < kFrameSteps; i++) {
+            State& g = state();
+            if (!g.steps++) {
+                g.next[0] = g.next[1] = 0x88;
+                g.next[2] = 0x28;
+                g.next[3] = 4;
+            }
+            uint8_t got;
+            if (cable->Tick(kHalfCycles, g.armed != 0, (uint8_t)g.byte, &got))
+                Got(got);
+            g.armed = 1;
+        }
+        const size_t frame = state().steps / kFrameSteps;
+        ended.resize(std::max(ended.size(), frame));
+        ended[frame - 1] = state().history;
+    }
+};
+
+class LinkRollbackGB4Test : public ::testing::TestWithParam<std::tuple<int, uint32_t, int>> {};
+
+TEST_P(LinkRollbackGB4Test, AllSidesEndWithTheSameHistory)
+{
+    constexpr int kFrames = Frames(400);
+    const int players = std::get<0>(GetParam());
+    const uint32_t seed = std::get<1>(GetParam());
+    std::vector<GB4Side> side(players);
+    std::vector<Console*> consoles;
+    for (int p = 0; p < players; p++) {
+        side[p].LoadConsole(p, Hash(seed * 4 + p), kFrames);
+        consoles.push_back(&side[p]);
+    }
+    Play(consoles, seed, kFrames, [&](Console& c, const std::vector<LinkStream*>& streams) {
+        auto link = std::make_unique<LinkRollbackGB4>(c.player, players, streams);
+        static_cast<GB4Side&>(c).cable = link.get();
+        return link;
+    }, std::get<2>(GetParam()));
+    if (HasFatalFailure())
+        return;
+    // As many packets as the pace has room for: 25 ms each, at 60 frames a second.
+    EXPECT_GT(side[0].state().packets, (uint32_t)kFrames * 6 / 10);
+    for (int p = 0; p < players; p++) {
+        EXPECT_TRUE(side[p].state().data_mode);
+        EXPECT_EQ(side[p].state().connected, (1u << players) - 1) << "player " << p;
+        EXPECT_GT(side[p].link->stats().rollbacks, 0) << "player " << p;
+        EXPECT_EQ(side[p].cable->adapter().phase, GbFourPlayerAdapter::kData);
+    }
+    // The same bytes for all, compared at a frame that all have run and that
+    // is final (the games are quiet by then).
+    uint32_t least = UINT32_MAX;
+    for (GB4Side& s : side)
+        least = std::min(least, s.state().steps);
+    for (GB4Side& s : side)
+        EXPECT_EQ(s.HistoryAt(least), side[0].HistoryAt(least));
+}
+
 // Two games that look for each other at a link club: each listens for a moment
 // now and then, and one clocks a transfer, or both do. One that meets nobody
 // goes on until the other game listens (kStretch in linkRollbackGB.cpp), as
@@ -577,6 +688,8 @@ TEST_P(LinkRollbackRfuTest, AllGetAllOfTheOthersData)
 
 INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackGBTest,
     ::testing::Combine(::testing::Range(1u, 9u), ::testing::Values(0, 2)));
+INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackGB4Test,
+    ::testing::Combine(::testing::Values(3, 4), ::testing::Range(1u, 5u), ::testing::Values(0, 5)));
 INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackGBClubTest,
     ::testing::Combine(::testing::Range(1u, 9u), ::testing::Values(0, 2, 10)));
 INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackRfuTest,
