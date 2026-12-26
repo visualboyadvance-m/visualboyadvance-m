@@ -692,8 +692,8 @@ it has sent beyond those it has received; past 374
 (`RFU_SOCKET_MAX_LEAD`, about four frames) it waits up to 166 ms for
 one. A client runs one exchange for each server packet: with none in
 hand it waits up to 166 ms for one, and runs the exchange without one
-if none comes. A packet that says more of itself than it holds counts for
-this, and is otherwise left out.
+if none comes. A packet that says more of itself than it holds is left
+out, as if it had not come.
 
 ### Data record
 

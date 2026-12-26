@@ -3682,8 +3682,7 @@ bool ClientConnectPending(sf::TcpSocket& sock, char* const message, size_t size)
     else {
         // An attempt still in flight is not writable; one that is, and has
         // no peer, is over: refused, timed out, or connected and reset
-        // since the last look. The receive below tells only the first of
-        // those, and the others were waited for without end.
+        // since the last look.
         struct pollfd pf = {};
         pf.fd = sock.getNativeHandle();
         pf.events = POLLOUT;
@@ -3704,10 +3703,12 @@ bool ClientConnectPending(sf::TcpSocket& sock, char* const message, size_t size)
         // ENOTCONN -> Disconnected, which also means "still
         // connecting" on macOS). Latch the failure and retry the
         // connect, throttled, so starting the client first works.
-        // Windows latches failures in the classification above
-        // instead: its recv() cannot tell a dead socket from one
-        // whose connect is still in flight.
-#if !defined(_WIN32)
+        // The other systems latch failures in the classification above
+        // instead: Windows' recv() cannot tell a dead socket from one
+        // whose connect is still in flight, and a receive on one that is
+        // established just now takes the first byte of the server's
+        // banner, after which neither side hears what it waits for.
+#if defined(macintosh)
         char probe;
         size_t nr = 0;
         if (sock.receive(&probe, 1, nr) == sf::Socket::Status::Error)
@@ -5216,9 +5217,10 @@ int RFUClientTakeFrames(RFUClient& client)
         }
         if (r != LinkStream::Result::Ok)
             return frames; // partial / not ready / suspended: nothing more yet
-        // One that is not whole counts as an exchange all the same.
-        if (RFUFrameValid(packet, linkid, true))
-            client.DeSerialize(packet);
+        // One that is not whole is no exchange: as if it had not come.
+        if (!RFUFrameValid(packet, linkid, true))
+            continue;
+        client.DeSerialize(packet);
         frames++;
     }
 }
@@ -9286,8 +9288,9 @@ void Link::RFUServer::Recv(void)
             // DeSerialize even on a partial/failed receive, writing
             // garbage over rfu_data for that slave.
             if (r == LinkStream::Result::Ok) {
-                if (L->RFUFrameValid(packet, i, false))
-                    DeSerialize(packet, i);
+                if (!L->RFUFrameValid(packet, i, false))
+                    continue;
+                DeSerialize(packet, i);
                 if (lead[i] > 0)
                     lead[i]--;
                 continue;
