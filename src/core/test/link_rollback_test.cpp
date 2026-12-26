@@ -478,8 +478,9 @@ TEST_P(LinkRollbackGB4Test, AllSidesEndWithTheSameHistory)
     }
     // A side that is always the last to run has all it needs by then, and
     // without a delay each may have.
-    if (std::get<2>(GetParam()))
+    if (std::get<2>(GetParam())) {
         EXPECT_GT(rollbacks, 0);
+    }
     // The same bytes for all, compared at a frame that all have run and that
     // is final (the games are quiet by then).
     uint32_t least = UINT32_MAX;
