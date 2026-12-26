@@ -371,7 +371,7 @@ msgstr "Stäng"
 
 #: cmdevents.cpp:2835
 msgid "Cannot use Game Boy BIOS when Colorizer Hack is enabled."
-msgstr "Game Boy BIOS kan inte användas när Colorizer Hack är aktiverat."
+msgstr "Game Boy-BIOS kan inte användas när Colorizer Hack är aktiverat."
 
 #: cmdevents.cpp:2929
 msgid "Stop &Link"
@@ -384,7 +384,7 @@ msgstr "Starta &länken…"
 #: cmdevents.cpp:2964
 #, c-format
 msgid "Started local link as player %d"
-msgstr "Startade lokal länk som spelare %d"
+msgstr "Startade en lokal länk som spelare %d"
 
 #: cmdevents.cpp:2982
 msgid "Link stopped: restart it to apply the new settings"
@@ -414,7 +414,7 @@ msgstr "Det här tar bort tilldelningen av ”%s” från ”%s”. Är du säke
 #: dialogs/base-dialog.cpp:183
 #, c-format
 msgid "Failed to load lazy tab '%s'"
-msgstr "Det gick inte att läsa in den vilande fliken ”%s”"
+msgstr "Det gick inte att läsa in fliken ”%s” vid behov"
 
 #: dialogs/directories-config.cpp:52
 msgid "Browse"
@@ -434,7 +434,7 @@ msgstr "Det gick inte att läsa in fliken DisplayConfig ”%s”"
 msgid ""
 "Neither HDR nor 10-bit SDR is available: no native Wayland (Vulkan) renderer"
 " was found, so the display fell back to XWayland (8-bit SDR only)."
-msgstr "Varken HDR eller 10-bitars SDR är tillgängligt: ingen inbyggd Wayland-renderare (Vulkan) hittades, så XWayland används i stället (endast 8-bitars SDR)."
+msgstr "Varken HDR eller 10-bitars SDR är tillgängligt. Ingen inbyggd Wayland-renderare (Vulkan) hittades, så bildvisningen använder XWayland i stället (endast 8-bitars SDR)."
 
 #: dialogs/display-config.cpp:1057
 msgid "Invalid color correction profile"
@@ -495,7 +495,7 @@ msgstr "Kör modellen mer sällan när spelet inte når sin fulla bildfrekvens v
 
 #: dialogs/display-config.cpp:1461
 msgid "Compose at S&caled Height"
-msgstr "Beräkna vid ska&lad höjd"
+msgstr "Bearbeta vid ska&lad höjd"
 
 #: dialogs/display-config.cpp:1462
 msgid ""
