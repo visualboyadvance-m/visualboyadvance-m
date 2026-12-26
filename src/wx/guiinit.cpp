@@ -1877,6 +1877,9 @@ public:
     {
         ev.Skip();
         DoSetThrottleSel(coreOptions.throttle);
+        // The games run at their own speed while linked.
+        thr->Enable(!coreOptions.linked);
+        thrsel->Enable(!coreOptions.linked);
     }
 } throttle_ctrl;
 

@@ -427,6 +427,9 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
         set_tests_properties(link.buttons.players${_n} PROPERTIES
             LABELS "link" TIMEOUT 150)
     endforeach()
+    # The throttle and the speed-up button while linked.
+    add_test(NAME link.speed COMMAND ${_link_buttons_test} --speed)
+    set_tests_properties(link.speed PROPERTIES LABELS "link" TIMEOUT 60)
 
     set(_link_socket_test link_socket_runner)
     if(MINGW AND MINGW_TEST_WRAPPER)

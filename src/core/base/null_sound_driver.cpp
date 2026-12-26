@@ -21,7 +21,7 @@ void NullSoundDriver::write(uint16_t* /*finalWave*/, int length) {
 
     // Don't pace during fast-forward or when throttling is off -- the real
     // drivers likewise skip their buffer wait in that case.
-    if (coreOptions.speedup || coreOptions.throttle == 0) {
+    if (coreOptions.speedup || coreOptions.EffectiveThrottle() == 0) {
         have_deadline_ = false;
         return;
     }
@@ -35,7 +35,7 @@ void NullSoundDriver::write(uint16_t* /*finalWave*/, int length) {
     const double frames = length / 4.0;
 #endif
     const double rate =
-        static_cast<double>(sample_rate_) * (coreOptions.throttle / 100.0);
+        static_cast<double>(sample_rate_) * (coreOptions.EffectiveThrottle() / 100.0);
     if (rate <= 0.0)
         return;
 

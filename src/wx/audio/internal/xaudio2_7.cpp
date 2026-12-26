@@ -436,7 +436,7 @@ void XAudio2_7_Output::write(uint16_t* finalWave, int) {
                 // be reallocated.
                 // Only after a stall, though (StallDetector): a frame or two that ran late is
                 // made up by catching up, as it always was.
-                if (stalled && !coreOptions.speedup && coreOptions.throttle && !CurrentGBA().gba_joybus_active) {
+                if (stalled && !coreOptions.speedup && coreOptions.EffectiveThrottle() && !CurrentGBA().gba_joybus_active) {
                     silence.assign(soundBufferLen, 0);
                     for (UINT32 i = 0; i + 1 < bufferCount; i++) {
                         XAUDIO2_BUFFER quiet = {};
@@ -449,7 +449,7 @@ void XAudio2_7_Output::write(uint16_t* finalWave, int) {
             }
             break;
         } else {
-            if (!coreOptions.speedup && coreOptions.throttle && !CurrentGBA().gba_joybus_active) {
+            if (!coreOptions.speedup && coreOptions.EffectiveThrottle() && !CurrentGBA().gba_joybus_active) {
                 DWORD wait_result = WaitForSingleObject(notify->hBufferEndEvent, 200);
                 if (wait_result == WAIT_TIMEOUT) {
                     // Timeout likely means device is gone or unresponsive

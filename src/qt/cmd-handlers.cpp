@@ -1106,7 +1106,7 @@ void MainWindow::OnGeneralConfigure() {
         update_opts();
 
     if (panel->game_type() != IMAGE_UNKNOWN)
-        soundSetThrottle(coreOptions.throttle);
+        soundSetThrottle(coreOptions.EffectiveThrottle());
 
     if (rew != gopts.rewind_interval) {
         if (!gopts.rewind_interval) {
@@ -1127,6 +1127,8 @@ void MainWindow::OnGeneralConfigure() {
 }
 
 void MainWindow::OnSpeedupConfigure() {
+    if (!(cmd_enable & (CMDEN_LINK_OFF)))
+        return;
     QDialog* dlg = LoadDialog("SpeedupConfig");
 
     unsigned save_speedup_throttle = coreOptions.speedup_throttle;
@@ -1550,6 +1552,13 @@ void MainWindow::EnableNetworkMenu() {
     if (!linked)
         cmd_enable |= CMDEN_LINK_OFF;
 
+    // The games run at their own speed while linked.
+    if (coreOptions.linked != linked) {
+        coreOptions.linked = linked;
+        if (panel && panel->game_type() != IMAGE_UNKNOWN)
+            soundSetThrottle(coreOptions.EffectiveThrottle());
+    }
+
     // Suspend the printer for the session, restoring the user's setting when
     // the session ends.
     if (linked && !printer_suspended_by_link) {
@@ -1714,7 +1723,7 @@ void MainWindow::OnClose() {
 }
 
 void MainWindow::OnEmulatorSpeedupToggle() {
-    if (!(cmd_enable & (CMDEN_GB | CMDEN_GBA)))
+    if (!(cmd_enable & (CMDEN_LINK_OFF)))
         return;
     DoEmulatorSpeedupToggle();
 }

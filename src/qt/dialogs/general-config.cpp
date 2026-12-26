@@ -55,6 +55,7 @@ GeneralConfig::GeneralConfig(QWidget* parent) : BaseDialog(parent, "GeneralConfi
 
     // Throttle group.
     auto* throttle = new QGroupBox(tr("Throttle"), this);
+    DisableWhileLinked(throttle);
     auto* throttle_layout = new QHBoxLayout(throttle);
     throttle_layout->addWidget(new QLabel(tr("Percent of normal:"), throttle));
     throttle_spin_ = new QSpinBox(throttle);

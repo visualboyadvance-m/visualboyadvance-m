@@ -5435,14 +5435,13 @@ void GB::gbEmulateFrame(int ticksToStop)
                 if ((gbLcdTicksDelayed <= 0) && (gbLCDChangeHappened)) {
                     int framesToSkip = emuFrameSkip();
 
-                    bool turbo_button_pressed        = (gbJoymask[0] >> 10) & 1;
+                    bool turbo_button_pressed        = ((gbJoymask[0] >> 10) & 1) && !coreOptions.linked;
 #ifndef __LIBRETRO__
                     if (turbo_button_pressed) {
                         if (coreOptions.speedup_frame_skip)
                             framesToSkip = coreOptions.speedup_frame_skip;
                         else {
                             if (!speedup_throttle_set && coreOptions.throttle != coreOptions.speedup_throttle) {
-                                last_throttle = coreOptions.throttle;
                                 soundSetThrottle((unsigned short)coreOptions.speedup_throttle);
                                 speedup_throttle_set = true;
                             }
@@ -5452,7 +5451,7 @@ void GB::gbEmulateFrame(int ticksToStop)
                         }
                     }
                     else if (speedup_throttle_set) {
-                        soundSetThrottle((unsigned short)last_throttle);
+                        soundSetThrottle((unsigned short)coreOptions.EffectiveThrottle());
                         speedup_throttle_set = false;
                     }
 #else
@@ -5519,7 +5518,8 @@ void GB::gbEmulateFrame(int ticksToStop)
                             // The speed-up button is the frontend's: only
                             // the emulator the player plays sets it.
                             if (emuIsMain)
-                                coreOptions.speedup = (newmask & 1) && !speedup_throttle_set;
+                                coreOptions.speedup = (newmask & 1) && !speedup_throttle_set
+                                    && !coreOptions.linked;
 
                             gbCapture = (newmask & 2) ? true : false;
 

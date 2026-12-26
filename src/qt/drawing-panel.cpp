@@ -1340,9 +1340,9 @@ namespace {
 // the throttle, less a fixed frame skip's share (an automatic one is what the filter makes
 // room for). None while sped up or unthrottled, where there is no rate to hold.
 double DlssNrTargetFps() {
-    if (!OPTION(kDispDlssNrAdaptiveFrameRate) || coreOptions.speedup || coreOptions.throttle == 0)
+    if (!OPTION(kDispDlssNrAdaptiveFrameRate) || coreOptions.speedup || coreOptions.EffectiveThrottle() == 0)
         return 0.0;
-    double fps = 60.0 * coreOptions.throttle / 100.0;
+    double fps = 60.0 * coreOptions.EffectiveThrottle() / 100.0;
     if (OPTION(kPrefFrameSkip) >= 0)
         fps /= systemFrameSkip + 1;
     return fps;

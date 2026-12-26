@@ -2644,7 +2644,6 @@ public:
 
     // ---- state from CPULoop()
     bool speedup_throttle_set = false;
-    uint32_t last_throttle = 0;
     bool current_volume_saved = false;
     float current_volume = 0;
     // Scratch lines for the mid-scanline background glitch splice.

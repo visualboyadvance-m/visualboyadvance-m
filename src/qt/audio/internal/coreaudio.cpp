@@ -233,7 +233,7 @@ AudioDeviceID CoreAudioAudio::GetCoreAudioDevice(const QString& name) {
 }
 
 CoreAudioAudio::CoreAudioAudio()
-    : current_rate(static_cast<unsigned short>(coreOptions.throttle)), initialized(false) {}
+    : current_rate(static_cast<unsigned short>(coreOptions.EffectiveThrottle())), initialized(false) {}
 
 void CoreAudioAudio::deinit() {
     if (!initialized)

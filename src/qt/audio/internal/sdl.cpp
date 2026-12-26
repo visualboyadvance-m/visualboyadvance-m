@@ -77,7 +77,7 @@ private:
 SDLAudio::SDLAudio()
     : sound_device(0),
 #ifndef ENABLE_SDL3
-      current_rate(static_cast<unsigned short>(coreOptions.throttle)),
+      current_rate(static_cast<unsigned short>(coreOptions.EffectiveThrottle())),
 #endif
       initialized(false) {
 }

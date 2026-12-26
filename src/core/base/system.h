@@ -202,6 +202,11 @@ extern struct CoreOptions {
     bool parseDebug = true;
     bool speedHack = false;
     bool speedup = false;
+    // A link session is open, which the frontend says: the games run at
+    // their own speed then, whatever `throttle` is, and the speed-up button
+    // does nothing. One player's emulator running faster or slower than the
+    // others' only makes them wait for each other.
+    bool linked = false;
     bool speedup_throttle_frame_skip = false;
     bool speedup_mute = true;
     int32_t cheatsEnabled = 1;
@@ -217,6 +222,8 @@ extern struct CoreOptions {
     uint32_t speedup_throttle = 100;
     uint32_t speedup_frame_skip = 9;
     uint32_t throttle = 100;
+    // The throttle in effect; what paces the emulator reads this one.
+    uint32_t EffectiveThrottle() const { return linked ? 100 : throttle; }
     const char* loadDotCodeFile = NULL;
     const char* saveDotCodeFile = NULL;
 } coreOptions;

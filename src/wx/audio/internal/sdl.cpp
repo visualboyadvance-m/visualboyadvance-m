@@ -111,7 +111,7 @@ private:
 SDLAudio::SDLAudio():
 sound_device(0),
 #ifndef ENABLE_SDL3
-current_rate(static_cast<unsigned short>(coreOptions.throttle)),
+current_rate(static_cast<unsigned short>(coreOptions.EffectiveThrottle())),
 #endif
 initialized(false)
 {}
@@ -195,7 +195,7 @@ bool SDLAudio::init(long sampleRate) {
     // SDL 3's device runs at audio.freq and the throttle is a ratio on the stream
     // (setThrottle); SDL 2's device runs at the throttled rate.
 #ifdef ENABLE_SDL3
-    SetDividingPeriod(audio.freq * (coreOptions.throttle ? coreOptions.throttle : 100) / 100);
+    SetDividingPeriod(audio.freq * (coreOptions.EffectiveThrottle() ? coreOptions.EffectiveThrottle() : 100) / 100);
 #else
     SetDividingPeriod(audio.freq);
 #endif
@@ -394,7 +394,7 @@ void SDLAudio::write(uint16_t* finalWave, int length) {
         const size_t pace_bytes = kQueueFrames * audio.channels * sizeof(uint16_t);
         const bool drained = SDL_GetQueuedAudioSize(sound_device) == 0;
 #endif
-        if (drained && stalled && !coreOptions.speedup && coreOptions.throttle && !CurrentGBA().gba_joybus_active) {
+        if (drained && stalled && !coreOptions.speedup && coreOptions.EffectiveThrottle() && !CurrentGBA().gba_joybus_active) {
             silence_.assign(pace_bytes, 0);
 #ifdef ENABLE_SDL3
             SDL_PutAudioStreamData(sound_stream, silence_.data(), (int)pace_bytes);

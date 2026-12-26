@@ -324,7 +324,7 @@ void DirectSound::write(uint16_t* finalWave, int) {
     LPVOID lpvPtr2;
     DWORD dwBytes2 = 0;
 
-    if (!coreOptions.speedup && coreOptions.throttle && !CurrentGBA().gba_joybus_active) {
+    if (!coreOptions.speedup && coreOptions.EffectiveThrottle() && !CurrentGBA().gba_joybus_active) {
         hr = dsbSecondary->GetStatus(&status);
 
         if (status & DSBSTATUS_PLAYING) {

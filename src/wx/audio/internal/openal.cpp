@@ -216,7 +216,7 @@ bool OpenAL::init(long sampleRate) {
     {
         const uint32_t buffer_frames = static_cast<uint32_t>(sampleRate / 60);
         const uint32_t rate =
-            static_cast<uint32_t>(sampleRate * (coreOptions.throttle ? coreOptions.throttle : 100) / 100);
+            static_cast<uint32_t>(sampleRate * (coreOptions.EffectiveThrottle() ? coreOptions.EffectiveThrottle() : 100) / 100);
         ALCint mix = 0;
         alcGetIntegerv(device, ALC_FREQUENCY, 1, &mix);
         const uint32_t period =
@@ -364,7 +364,7 @@ void OpenAL::write(uint16_t* finalWave, int length) {
 
         if (nBuffersProcessed == OPTION(kSoundBuffers)) {
             // we only want to know about it when we are emulating at full speed or faster:
-            if ((coreOptions.throttle >= 100) || (coreOptions.throttle == 0)) {
+            if ((coreOptions.EffectiveThrottle() >= 100) || (coreOptions.EffectiveThrottle() == 0)) {
                 if (systemVerbose & VERBOSE_SOUNDOUTPUT) {
                     static unsigned int i = 0;
                     log("OpenAL: Buffers were not refilled fast enough (i=%i)\n", i++);
@@ -379,7 +379,7 @@ void OpenAL::write(uint16_t* finalWave, int length) {
             // All but the one this frame refills go back with silence. Only after a stall,
             // though (StallDetector): a frame or two that ran late is made up by catching up,
             // as it always was.
-            if (stalled && !coreOptions.speedup && coreOptions.throttle && !CurrentGBA().gba_joybus_active) {
+            if (stalled && !coreOptions.speedup && coreOptions.EffectiveThrottle() && !CurrentGBA().gba_joybus_active) {
                 silence_.assign(soundBufferLen, 0);
                 for (; nBuffersProcessed > 1; nBuffersProcessed--) {
                     ALuint drained = 0;
@@ -393,7 +393,7 @@ void OpenAL::write(uint16_t* finalWave, int length) {
             }
         }
 
-        if (!coreOptions.speedup && coreOptions.throttle && !CurrentGBA().gba_joybus_active) {
+        if (!coreOptions.speedup && coreOptions.EffectiveThrottle() && !CurrentGBA().gba_joybus_active) {
             // wait until at least one buffer has finished
             while (nBuffersProcessed == 0) {
                 winlog(" waiting...\n");

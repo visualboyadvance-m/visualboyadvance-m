@@ -663,7 +663,6 @@ public:
 
     // gbEmulate()'s turbo button state.
     bool speedup_throttle_set = false;
-    uint32_t last_throttle = 0;
     // Counts serial ticks, to transfer on every fifth.
     int gbSioCounter = 0;
 

@@ -422,8 +422,40 @@ void RunServer() {
 
 }  // namespace
 
+// A linked game runs at its own speed: the throttle reads as 100% and the
+// speed-up button does nothing, and both are back once the link is closed.
+void CheckSpeed() {
+    WriteRom();
+    LoadGame();
+    coreOptions.throttle = 300;
+    coreOptions.speedup_frame_skip = 9;
+    g_buttons = 1u << 10; // the speed-up button
+    auto run = [] {
+        for (int i = 0; i < 30; i++)
+            g_gba->GBAEmulateFrame(280896);
+    };
+    run();
+    CHECK(coreOptions.speedup, "the speed-up button does nothing without a link");
+    CHECK(coreOptions.EffectiveThrottle() == 300, "the throttle is not the user's without a link");
+    coreOptions.linked = true;
+    run();
+    CHECK(!coreOptions.speedup, "the speed-up button works while linked");
+    CHECK(coreOptions.EffectiveThrottle() == 100 && coreOptions.throttle == 300,
+        "linked, the throttle is %u and the user's %u", (unsigned)coreOptions.EffectiveThrottle(),
+        (unsigned)coreOptions.throttle);
+    coreOptions.linked = false;
+    run();
+    CHECK(coreOptions.speedup && coreOptions.EffectiveThrottle() == 300,
+        "the user's speed is not back after the link");
+    remove(RomPath().c_str());
+    printf("PASS: speed\n");
+}
+
 int main(int argc, char** argv) {
+    bool speed = false;
     for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--speed") == 0)
+            speed = true;
         if (strcmp(argv[i], "--players") == 0 && i + 1 < argc)
             set_env("VBAM_LINK_TEST_PLAYERS", argv[++i]);
     }
@@ -447,6 +479,9 @@ int main(int argc, char** argv) {
 #endif
     arm_watchdog(120);
     RunChildIfAsked(argc, argv, kChildren, sizeof(kChildren) / sizeof(kChildren[0]));
-    RunServer();
+    if (speed)
+        CheckSpeed();
+    else
+        RunServer();
     return 0;
 }

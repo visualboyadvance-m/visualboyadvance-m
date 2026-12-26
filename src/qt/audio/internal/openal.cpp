@@ -302,7 +302,7 @@ void OpenAL::write(uint16_t* finalWave, int length) {
 
         if (nBuffersProcessed == OPTION(kSoundBuffers)) {
             // we only want to know about it when we are emulating at full speed or faster:
-            if ((coreOptions.throttle >= 100) || (coreOptions.throttle == 0)) {
+            if ((coreOptions.EffectiveThrottle() >= 100) || (coreOptions.EffectiveThrottle() == 0)) {
                 if (systemVerbose & VERBOSE_SOUNDOUTPUT) {
                     static unsigned int i = 0;
                     log("OpenAL: Buffers were not refilled fast enough (i=%i)\n", i++);
@@ -310,7 +310,7 @@ void OpenAL::write(uint16_t* finalWave, int length) {
             }
         }
 
-        if (!coreOptions.speedup && coreOptions.throttle && !CurrentGBA().gba_joybus_active) {
+        if (!coreOptions.speedup && coreOptions.EffectiveThrottle() && !CurrentGBA().gba_joybus_active) {
             // wait until at least one buffer has finished
             while (nBuffersProcessed == 0) {
                 winlog(" waiting...\n");

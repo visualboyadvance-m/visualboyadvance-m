@@ -459,7 +459,7 @@ void GameArea::LoadGame(const QString& load_path)
         soundSetEnable(gopts.sound_en);
         CurrentGB().gbSoundSetSampleRate(GetSampleRate());
         // this **MUST** be called **AFTER** setting sample rate because the core calls soundInit()
-        soundSetThrottle(coreOptions.throttle);
+        soundSetThrottle(coreOptions.EffectiveThrottle());
         CurrentGB().gbGetHardwareType();
 
         // Disable bios loading when using colorizer hack.
@@ -588,7 +588,7 @@ void GameArea::LoadGame(const QString& load_path)
         }
         soundSetEnable(gopts.sound_en);
         soundSetSampleRate(GetSampleRate());
-        soundSetThrottle(coreOptions.throttle);
+        soundSetThrottle(coreOptions.EffectiveThrottle());
         soundFiltering = (float)OPTION(kSoundGBAFiltering) / 100.0f;
 
         CurrentGBA().rtcEnableRumble(true);
@@ -1614,6 +1614,10 @@ void GameArea::OnIdle()
         // GB sessions need this too: it drains a deferred link close.
         if ((loaded == IMAGE_GBA || loaded == IMAGE_GB) && GetOpenLinkMode() != LINK_DISCONNECTED)
             CheckLinkConnection();
+        // The session may have begun or ended meanwhile, by the other player's
+        // doing too: the menus and the speed follow it.
+        if ((GetOpenLinkMode() != LINK_DISCONNECTED) != coreOptions.linked)
+            mf->EnableNetworkMenu();
 #endif
     } else {
         was_paused = true;

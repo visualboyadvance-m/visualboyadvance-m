@@ -5529,7 +5529,7 @@ void GBA::CPULoop(int ticks)
                 } else {
                     int framesToSkip = emuFrameSkip();
 
-                    bool turbo_button_pressed        = (joy >> 10) & 1;
+                    bool turbo_button_pressed        = ((joy >> 10) & 1) && !coreOptions.linked;
 #ifndef __LIBRETRO__
 
                     if (turbo_button_pressed) {
@@ -5537,7 +5537,6 @@ void GBA::CPULoop(int ticks)
                             framesToSkip = coreOptions.speedup_frame_skip;
                         else {
                             if (!speedup_throttle_set && coreOptions.throttle != coreOptions.speedup_throttle) {
-                                last_throttle = coreOptions.throttle;
                                 soundSetThrottle(DowncastU16(coreOptions.speedup_throttle));
                                 speedup_throttle_set = true;
                             }
@@ -5559,7 +5558,7 @@ void GBA::CPULoop(int ticks)
                         }
 
                         if (speedup_throttle_set) {
-                            soundSetThrottle(DowncastU16(last_throttle));
+                            soundSetThrottle(DowncastU16(coreOptions.EffectiveThrottle()));
                             speedup_throttle_set = false;
                         }
                     }
@@ -5905,7 +5904,8 @@ void GBA::CPULoop(int ticks)
                             // The speed-up button is the frontend's: only
                             // the emulator the player plays sets it.
                             if (emuIsMain)
-                                coreOptions.speedup = (ext & 1) && !speedup_throttle_set;
+                                coreOptions.speedup = (ext & 1) && !speedup_throttle_set
+                                    && !coreOptions.linked;
 
                             capture = (ext & 2) ? true : false;
 

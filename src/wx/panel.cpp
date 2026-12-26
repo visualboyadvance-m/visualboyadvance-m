@@ -931,7 +931,7 @@ void GameArea::LoadGame(const wxString& load_path)
         soundSetEnable(gopts.sound_en);
         CurrentGB().gbSoundSetSampleRate(GetSampleRate());
         // this **MUST** be called **AFTER** setting sample rate because the core calls soundInit()
-        soundSetThrottle(coreOptions.throttle);
+        soundSetThrottle(coreOptions.EffectiveThrottle());
         CurrentGB().gbGetHardwareType();
 
 
@@ -1083,7 +1083,7 @@ void GameArea::LoadGame(const wxString& load_path)
         soundSetEnable(gopts.sound_en);
         soundSetSampleRate(GetSampleRate());
         // this **MUST** be called **AFTER** setting sample rate because the core calls soundInit()
-        soundSetThrottle(coreOptions.throttle);
+        soundSetThrottle(coreOptions.EffectiveThrottle());
         soundFiltering = (float)OPTION(kSoundGBAFiltering) / 100.0f;
 
         CurrentGBA().rtcEnableRumble(true);
@@ -2641,6 +2641,10 @@ void GameArea::OnIdle(wxIdleEvent& event)
         // the GB path would otherwise only notice on the next transfer.
         if ((loaded == IMAGE_GBA || loaded == IMAGE_GB) && GetOpenLinkMode() != LINK_DISCONNECTED)
             CheckLinkConnection();
+        // The session may have begun or ended meanwhile, by the other player's
+        // doing too: the menus and the speed follow it.
+        if ((GetOpenLinkMode() != LINK_DISCONNECTED) != coreOptions.linked)
+            mf->EnableNetworkMenu();
 
 #endif
     } else {
@@ -4511,9 +4515,9 @@ namespace {
 // the throttle, less a fixed frame skip's share (an automatic one is what the filter makes
 // room for). None while sped up or unthrottled, where there is no rate to hold.
 double DlssNrTargetFps() {
-    if (!OPTION(kDispDlssNrAdaptiveFrameRate) || coreOptions.speedup || coreOptions.throttle == 0)
+    if (!OPTION(kDispDlssNrAdaptiveFrameRate) || coreOptions.speedup || coreOptions.EffectiveThrottle() == 0)
         return 0.0;
-    double fps = 60.0 * coreOptions.throttle / 100.0;
+    double fps = 60.0 * coreOptions.EffectiveThrottle() / 100.0;
     if (OPTION(kPrefFrameSkip) >= 0)
         fps /= systemFrameSkip + 1;
     return fps;
