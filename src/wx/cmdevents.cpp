@@ -1198,7 +1198,7 @@ EVT_HANDLER(Pause, "Pause (toggle)")
 }
 
 // new
-EVT_HANDLER_MASK(EmulatorSpeedupToggle, "Turbo mode (toggle)", CMDEN_LINK_OFF)
+EVT_HANDLER_MASK(EmulatorSpeedupToggle, "Turbo mode (toggle)", CMDEN_LINK_ALONE)
 {
     bool menuPress = false;
     GetMenuOptionBool("EmulatorSpeedupToggle", &menuPress);
@@ -2174,7 +2174,7 @@ EVT_HANDLER(GeneralConfigure, "General options...")
     }
 }
 
-EVT_HANDLER_MASK(SpeedupConfigure, "Speedup / Turbo options...", CMDEN_LINK_OFF)
+EVT_HANDLER_MASK(SpeedupConfigure, "Speedup / Turbo options...", CMDEN_LINK_ALONE)
 {
     wxDialog* dlg = GetXRCDialog("SpeedupConfig");
 
@@ -2879,7 +2879,7 @@ void MainFrame::EnableNetworkMenu()
 {
     const bool linked = GetOpenLinkMode() != LINK_DISCONNECTED;
 
-    cmd_enable &= ~(CMDEN_LINK_ANY | CMDEN_LINK_OFF);
+    cmd_enable &= ~(CMDEN_LINK_ANY | CMDEN_LINK_OFF | CMDEN_LINK_ALONE);
 
     // "Start Link..." attaches either transport: the NetLink dialog in
     // network mode, or a direct IPC attach in local mode. It only stays
@@ -2890,9 +2890,13 @@ void MainFrame::EnableNetworkMenu()
     if (!linked)
         cmd_enable |= CMDEN_LINK_OFF;
 
-    // The games run at their own speed while linked.
-    if (coreOptions.linked != linked) {
-        coreOptions.linked = linked;
+    // The games run at their own speed while linked with another player: a
+    // local link is open from the start, before anyone else joins.
+    const bool other_player = LinkHasOtherPlayer();
+    if (!other_player)
+        cmd_enable |= CMDEN_LINK_ALONE;
+    if (coreOptions.linked != other_player) {
+        coreOptions.linked = other_player;
         if (panel->game_type() != IMAGE_UNKNOWN)
             soundSetThrottle(coreOptions.EffectiveThrottle());
     }

@@ -2269,7 +2269,7 @@ bool MainFrame::BindControls()
 
     // just setting to UNLOAD_CMDEN_KEEP is invalid
     // so just set individual flags here
-    cmd_enable = CMDEN_NGDB_ANY | CMDEN_NREC_ANY | CMDEN_LINK_OFF;
+    cmd_enable = CMDEN_NGDB_ANY | CMDEN_NREC_ANY | CMDEN_LINK_OFF | CMDEN_LINK_ALONE;
     update_state_ts(true);
 
     // set pointers for checkable menu items

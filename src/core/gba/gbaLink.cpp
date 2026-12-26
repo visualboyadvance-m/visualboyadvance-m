@@ -1993,6 +1993,20 @@ LinkMode GetOpenLinkMode()
     return GetLinkMode();
 }
 
+bool LinkHasOtherPlayer()
+{
+    switch (GetOpenLinkMode()) {
+    case LINK_DISCONNECTED:
+        return false;
+    case LINK_CABLE_IPC:
+    case LINK_RFU_IPC:
+    case LINK_GAMEBOY_IPC:
+        return linkmem != NULL && (linkmem->linkflags & ~(1 << vbaid)) != 0;
+    default:
+        return true;
+    }
+}
+
 bool GetLinkServerHost(char* const host, size_t size)
 {
     if (host == NULL || size == 0) {
@@ -9525,6 +9539,7 @@ LinkMode GetLinkMode() { return CurrentLink().GetLinkMode(); }
 bool IsLinkReconnecting() { return CurrentLink().IsLinkReconnecting(); }
 bool IsLinkResuming() { return CurrentLink().IsLinkResuming(); }
 LinkMode GetOpenLinkMode() { return CurrentLink().GetOpenLinkMode(); }
+bool LinkHasOtherPlayer() { return CurrentLink().LinkHasOtherPlayer(); }
 bool GetLinkServerHost(char* const host, size_t size) { return CurrentLink().GetLinkServerHost(host, size); }
 bool SetLinkServerHost(const char* host) { return CurrentLink().SetLinkServerHost(host); }
 int GetLinkPlayerId() { return CurrentLink().GetLinkPlayerId(); }

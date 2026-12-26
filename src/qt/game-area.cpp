@@ -1614,9 +1614,10 @@ void GameArea::OnIdle()
         // GB sessions need this too: it drains a deferred link close.
         if ((loaded == IMAGE_GBA || loaded == IMAGE_GB) && GetOpenLinkMode() != LINK_DISCONNECTED)
             CheckLinkConnection();
-        // The session may have begun or ended meanwhile, by the other player's
-        // doing too: the menus and the speed follow it.
-        if ((GetOpenLinkMode() != LINK_DISCONNECTED) != coreOptions.linked)
+        // The session may have begun or ended meanwhile, and another player
+        // joined or left it: the menus and the speed follow it.
+        if ((GetOpenLinkMode() == LINK_DISCONNECTED) != ((mf->cmd_enable & CMDEN_LINK_OFF) != 0)
+            || LinkHasOtherPlayer() != coreOptions.linked)
             mf->EnableNetworkMenu();
 #endif
     } else {

@@ -202,10 +202,11 @@ extern struct CoreOptions {
     bool parseDebug = true;
     bool speedHack = false;
     bool speedup = false;
-    // A link session is open, which the frontend says: the games run at
-    // their own speed then, whatever `throttle` is, and the speed-up button
-    // does nothing. One player's emulator running faster or slower than the
-    // others' only makes them wait for each other.
+    // The game is linked with another player's, which the frontend says
+    // (LinkHasOtherPlayer()): the games run at their own speed then,
+    // whatever `throttle` is, and the speed-up button does nothing. One
+    // player's emulator running faster or slower than the others' only makes
+    // them wait for each other.
     bool linked = false;
     bool speedup_throttle_frame_skip = false;
     bool speedup_mute = true;

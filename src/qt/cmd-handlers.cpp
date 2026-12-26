@@ -1127,7 +1127,7 @@ void MainWindow::OnGeneralConfigure() {
 }
 
 void MainWindow::OnSpeedupConfigure() {
-    if (!(cmd_enable & (CMDEN_LINK_OFF)))
+    if (!(cmd_enable & (CMDEN_LINK_ALONE)))
         return;
     QDialog* dlg = LoadDialog("SpeedupConfig");
 
@@ -1541,7 +1541,7 @@ void MainWindow::OnSuspendScreenSaver() {
 void MainWindow::EnableNetworkMenu() {
     const bool linked = GetOpenLinkMode() != LINK_DISCONNECTED;
 
-    cmd_enable &= ~(CMDEN_LINK_ANY | CMDEN_LINK_OFF);
+    cmd_enable &= ~(CMDEN_LINK_ANY | CMDEN_LINK_OFF | CMDEN_LINK_ALONE);
 
     // "Start Link..." attaches either transport: the NetLink dialog in network
     // mode, or a direct IPC attach in local mode. It only stays disabled while
@@ -1552,9 +1552,13 @@ void MainWindow::EnableNetworkMenu() {
     if (!linked)
         cmd_enable |= CMDEN_LINK_OFF;
 
-    // The games run at their own speed while linked.
-    if (coreOptions.linked != linked) {
-        coreOptions.linked = linked;
+    // The games run at their own speed while linked with another player: a
+    // local link is open from the start, before anyone else joins.
+    const bool other_player = LinkHasOtherPlayer();
+    if (!other_player)
+        cmd_enable |= CMDEN_LINK_ALONE;
+    if (coreOptions.linked != other_player) {
+        coreOptions.linked = other_player;
         if (panel && panel->game_type() != IMAGE_UNKNOWN)
             soundSetThrottle(coreOptions.EffectiveThrottle());
     }
@@ -1723,7 +1727,7 @@ void MainWindow::OnClose() {
 }
 
 void MainWindow::OnEmulatorSpeedupToggle() {
-    if (!(cmd_enable & (CMDEN_LINK_OFF)))
+    if (!(cmd_enable & (CMDEN_LINK_ALONE)))
         return;
     DoEmulatorSpeedupToggle();
 }

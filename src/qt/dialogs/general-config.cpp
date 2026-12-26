@@ -55,7 +55,9 @@ GeneralConfig::GeneralConfig(QWidget* parent) : BaseDialog(parent, "GeneralConfi
 
     // Throttle group.
     auto* throttle = new QGroupBox(tr("Throttle"), this);
-    DisableWhileLinked(throttle);
+    // The games run at their own speed while linked with another player.
+    bindings().Add([throttle] { throttle->setEnabled(!coreOptions.linked); },
+                   [] { return true; });
     auto* throttle_layout = new QHBoxLayout(throttle);
     throttle_layout->addWidget(new QLabel(tr("Percent of normal:"), throttle));
     throttle_spin_ = new QSpinBox(throttle);

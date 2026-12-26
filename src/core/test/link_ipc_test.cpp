@@ -62,7 +62,15 @@ static void role_rounds(Barrier& b) {
         uint8_t peer_slot = b.swap(my_slot);
         CHECK(my_slot != peer_slot,
             "round %d: both instances claimed slot %d", round, my_slot);
+        CHECK(LinkHasOtherPlayer(), "round %d: the other player is not seen", round);
         b.sync(); // both verified before either closes
+        // Every other round, one leaves first and the other is alone.
+        if (round % 2) {
+            if (my_slot == 1)
+                CloseLink();
+            b.sync();
+            CHECK(!LinkHasOtherPlayer(), "round %d: a player who left is still seen", round);
+        }
         CloseLink();
         b.sync(); // both closed before the next round starts
     }
@@ -104,6 +112,7 @@ static int run_stale_recovery() {
     ConnectionState st = InitLink(LINK_CABLE_IPC);
     CHECK(st == LINK_OK, "InitLink after crash returned %d", (int)st);
     CHECK(is_slot0(), "joined the dead session instead of sweeping it");
+    CHECK(!LinkHasOtherPlayer(), "another player is seen in a new session");
     CloseLink();
 
     // Last one out must unlink the shm object.

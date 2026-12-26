@@ -99,6 +99,13 @@ extern bool IsLinkResuming();
 extern LinkMode GetOpenLinkMode();
 
 /**
+ * Is another player in the open link session? A network session has one from
+ * its start, and while it reconnects; an IPC session is open with nobody else
+ * in it until another emulator joins, and again once the others have left.
+ */
+extern bool LinkHasOtherPlayer();
+
+/**
  * Is this instance going to host a LAN link server?
  *
  * @param enabled Server mode
