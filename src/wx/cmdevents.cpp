@@ -2875,9 +2875,17 @@ EVT_HANDLER(SuspendScreenSaver, "Suspend screensaver when game is running")
 
 #ifndef NO_LINK
 
+// The link to a GameCube is open from the start of the program. Without a game
+// there is nothing on it yet, and "Start Link" can still start one.
+static bool GameCubeLinkIdle()
+{
+    return GetOpenLinkMode() == LINK_GAMECUBE_DOLPHIN
+        && wxGetApp().frame->GetPanel()->game_type() == IMAGE_UNKNOWN;
+}
+
 void MainFrame::EnableNetworkMenu()
 {
-    const bool linked = GetOpenLinkMode() != LINK_DISCONNECTED;
+    const bool linked = GetOpenLinkMode() != LINK_DISCONNECTED && !GameCubeLinkIdle();
 
     cmd_enable &= ~(CMDEN_LINK_ANY | CMDEN_LINK_OFF | CMDEN_LINK_ALONE);
 
@@ -3020,7 +3028,7 @@ EVT_HANDLER_MASK(LanLink, "Start link", CMDEN_LINK_ANY)
 #ifndef NO_LINK
     // The menu entry reads "Stop Link" while a session is up, so acting on it
     // is unambiguous and needs no confirmation.
-    if (GetOpenLinkMode() != LINK_DISCONNECTED) {
+    if (GetOpenLinkMode() != LINK_DISCONNECTED && !GameCubeLinkIdle()) {
         CloseLink();
         systemScreenMessage(_("Link stopped"));
         panel->SetFrameTitle();
@@ -3039,7 +3047,9 @@ EVT_HANDLER_MASK(LanLink, "Start link", CMDEN_LINK_ANY)
     if (configured == LINK_GAMECUBE_DOLPHIN || !OPTION(kGBALinkProto)) {
         wxDialog* dlg = GetXRCDialog("NetLink");
         PrepareNetLinkDialog();
-        ShowModal(dlg);
+        if (ShowModal(dlg) == wxID_OK && configured == LINK_GAMECUBE_DOLPHIN
+            && OPTION(kGBALinkNoCartridge))
+            panel->LoadNoCartridge();
         panel->SetFrameTitle();
         EnableNetworkMenu();
         return;

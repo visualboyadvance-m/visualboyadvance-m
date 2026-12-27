@@ -59,7 +59,12 @@ make -j$(nproc)
   (`linkRollbackCable`), the Game Boy cable (`linkRollbackGB`), the Four
   Player Adapter that three or four Game Boys are on, in these two modes only
   (`linkRollbackGB4`, `internal/gbFourPlayer.h`), and the Wireless Adapter
-  (`linkRollbackRfu`). The Windows
+  (`linkRollbackRfu`). The GameCube link (Dolphin's JOY bus,
+  `internal/gbaSockClient.*`) can start with no ROM ("Start without a game",
+  INI `GBA/LinkNoCartridge`, `GBA::CPULoadNoCartridge()`): the BIOS file, or
+  the built-in BIOS's own receiver (`internal/joyBoot.s`, assembled into
+  `joyBoot.h` by `tools/joyboot.py`), takes the program that the GameCube
+  sends. The Windows
   in-place updater deletes the `vbam-link-host.exe` older versions used
 - `ENABLE_UPNP`: UPnP for the network link on the vendored miniupnpc
   (`third_party/miniupnpc`; default: ON with `ENABLE_LINK`, OFF on Retro68;

@@ -137,11 +137,45 @@ public:
             && !CurrentGB().g_gbCartData.four_player_adapter();
     }
 
-    // Players 3 and 4, where the game can have them. Before the dialog is
-    // shown: GTK has its size by the time of wxEVT_INIT_DIALOG.
-    void ShowPlayerChoices()
+    // The link to a GameCube, in Dolphin: that is always the server, and has
+    // nothing to choose but its address.
+    static bool ForGameCube()
     {
-        const bool show = !GBCableOnly();
+        return wxGetApp().frame->GetConfiguredLinkMode() == LINK_GAMECUBE_DOLPHIN;
+    }
+    bool for_gamecube = false; // the last time it was shown
+    bool lan_server = false;   // Server, in the other links
+
+    // Before the dialog is shown: GTK has its size by the time of
+    // wxEVT_INIT_DIALOG.
+    void ShowChoices()
+    {
+        const bool gamecube = ForGameCube();
+        if (gamecube != for_gamecube) {
+            for_gamecube = gamecube;
+            if (gamecube)
+                lan_server = server;
+            server = !gamecube && lan_server;
+            wxCommandEvent none;
+            if (server)
+                BindServerIP(none);
+            else
+                BindLinkHost(none);
+        }
+        for (const char* name : {"Server", "Client", "LinkModeLab", "LinkModeProtocol",
+                 "LinkModeRollback", "LinkModeButtons", "LinkModeNote", "PlayersLab", "Link2P",
+                 "ServerPortLab", "ServerPort", "ButtonsRomLab", "ButtonsRom", "LinkPortNote"})
+            XRCCTRL_D(*dlg, wxString::FromAscii(name), wxWindow)->Show(!gamecube);
+        XRCCTRL(*dlg, "LinkNoCartridge", wxCheckBox)->Show(gamecube);
+        XRCCTRL(*dlg, "LinkUPnP", wxCheckBox)->Show(!gamecube && link_upnp::Compiled());
+        for (const char* name : {"PublicIPLab", "PublicIP", "CopyPublicIP"})
+            XRCCTRL_D(*dlg, wxString::FromAscii(name), wxWindow)
+                ->Show(!gamecube && PublicIpAvailable());
+        if (gamecube)
+            SetPublicIpNote(wxEmptyString);
+
+        // Players 3 and 4, where the game can have them.
+        const bool show = !gamecube && !GBCableOnly();
         for (const char* name : {"Link3P", "Link4P", "ButtonsRom3Lab", "ButtonsRom3",
                  "ButtonsRom4Lab", "ButtonsRom4"})
             XRCCTRL_D(*dlg, wxString::FromAscii(name), wxWindow)->Show(show);
@@ -165,7 +199,8 @@ public:
         // After the validators and the Server radio's enablers have run.
         dlg->CallAfter([this] { UpdateButtonsControls(); });
 
-        StartPublicIpLookup();
+        if (!ForGameCube())
+            StartPublicIpLookup();
         ev.Skip(); // let TransferDataToWindow run
     }
 
@@ -550,7 +585,7 @@ public:
 
 void PrepareNetLinkDialog()
 {
-    net_link_handler.ShowPlayerChoices();
+    net_link_handler.ShowChoices();
 }
 #endif
 
@@ -2610,6 +2645,8 @@ wxDialog* MainFrame::LoadDialog(const wxString& name)
                 getlab("ServerIPLab");
                 gettc("ServerIP", gopts.link_host);
                 getutc("ServerPort", gopts.link_port);
+                XRCCTRL(*d, "LinkNoCartridge", wxCheckBox)
+                    ->SetValidator(widgets::OptionBoolValidator(config::OptionID::kGBALinkNoCartridge));
                 wxWindow* okb = d->FindWindow(wxID_OK);
 
                 net_link_handler.okb = okb ? wxStaticCast(okb, wxButton) : nullptr;

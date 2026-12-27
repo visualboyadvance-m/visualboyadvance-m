@@ -843,6 +843,26 @@ void GameArea::LoadGame(const wxString& load_path)
         }
     }
 
+    StartGame(name, fnfn, t, false);
+}
+
+void GameArea::LoadNoCartridge()
+{
+    rom_scene_rls = "-";
+    rom_scene_rls_name = "-";
+    rom_name = "";
+    // Not a file: what the saved states and the window are named after.
+    StartGame(wxString(), wxFileName(wxGetApp().GetDataDir(), wxT("GameCube")), IMAGE_GBA, true);
+}
+
+void GameArea::StartGame(const wxString& name, const wxFileName& fnfn, IMAGE_TYPE t,
+                         bool no_cartridge)
+{
+    // auto-conversion of wxCharBuffer to const char * seems broken
+    // so save underlying wxCharBuffer (or create one of none is used)
+    const wxCharBuffer fnb(UTF8(fnfn.GetFullPath()));
+    const char* fn = fnb.data();
+
     UnloadGame();
     // strip extension from actual game file name
     // FIXME: save actual file name of archive so patches & cheats can
@@ -852,7 +872,8 @@ void GameArea::LoadGame(const wxString& load_path)
     loaded_game = fnfn;
     loaded_game.ClearExt();
     loaded_game.MakeAbsolute();
-    {
+    loaded_rom_path.clear();
+    if (!no_cartridge) {
         wxFileName rom_file = fnfn;
         rom_file.MakeAbsolute();
         loaded_rom_path = rom_file.GetFullPath();
@@ -861,7 +882,8 @@ void GameArea::LoadGame(const wxString& load_path)
     // macOS App Sandbox: the ROM reached us through a file dialog, drag and
     // drop or Launch Services, which grants access to that one file for this
     // process only. Bookmark it so the Recent menu can reopen it next launch.
-    macsandbox::RememberPath(fnfn.GetFullPath());
+    if (!no_cartridge)
+        macsandbox::RememberPath(fnfn.GetFullPath());
     // load patch, if enabled
     // note that it is difficult to load from archive due to
     // ../common/Patch.cpp depending on opening the file itself and doing
@@ -869,7 +891,7 @@ void GameArea::LoadGame(const wxString& load_path)
     // out to a temporary file and load it (and can't just use
     // AssignTempFileName because it needs correct extension)
     // too much trouble for now, though
-    bool loadpatch = OPTION(kPrefAutoPatch);
+    bool loadpatch = !no_cartridge && OPTION(kPrefAutoPatch);
     wxFileName pfn = loaded_game;
     int ovSaveType = 0;
 
@@ -988,7 +1010,8 @@ void GameArea::LoadGame(const wxString& load_path)
         emusys = &CurrentGB();
     } else /* if(t == IMAGE_GBA) */
     {
-        if (!(rom_size = CurrentGBA().CPULoadRom(fn))) {
+        rom_size = no_cartridge ? CurrentGBA().CPULoadNoCartridge() : CurrentGBA().CPULoadRom(fn);
+        if (!rom_size) {
             wxString s;
             s.Printf(_("Unable to load Game Boy Advance ROM %s"), name.mb_str());
             wxMessageDialog dlg(GetParent(), s, _("Problem loading file"), wxOK | wxICON_ERROR);
@@ -1012,8 +1035,11 @@ void GameArea::LoadGame(const wxString& load_path)
         wxFileConfig* cfg = wxGetApp().overrides_.get();
         wxString id = gbaGetOverrideId();
 
+        if (no_cartridge) {
+            CurrentGBA().rtcEnable(false);
+            coreOptions.mirroringEnable = false;
         // Check for game-specific overrides based on ROM ID
-        if (cfg->HasGroup(id)) {
+        } else if (cfg->HasGroup(id)) {
             cfg->SetPath(id);
             // Apply RTC override
             bool enable_rtc = cfg->Read(wxT("rtcEnabled"), coreOptions.rtcEnabled);
@@ -1190,9 +1216,9 @@ void GameArea::LoadGame(const wxString& load_path)
     // load battery and/or saved state
     recompute_dirs();
     mf->update_state_ts(true);
-    bool did_autoload = OPTION(kGenAutoLoadLastState) ? LoadState() : false;
+    bool did_autoload = !no_cartridge && OPTION(kGenAutoLoadLastState) ? LoadState() : false;
 
-    if (!did_autoload || coreOptions.skipSaveGameBattery) {
+    if (!no_cartridge && (!did_autoload || coreOptions.skipSaveGameBattery)) {
         wxString bname = loaded_game.GetFullName();
 #ifndef NO_LINK
         // MakeInstanceFilename doesn't do wxString, so just add slave ID here
@@ -1491,6 +1517,9 @@ void GameArea::UnloadGame(bool destruct)
     mf->cmd_enable &= UNLOAD_CMDEN_KEEP;
     mf->update_state_ts(true);
     mf->enable_menus();
+#ifndef NO_LINK
+    mf->EnableNetworkMenu();
+#endif
     mf->ResetCheatSearch();
 
     if (rewind_mem)

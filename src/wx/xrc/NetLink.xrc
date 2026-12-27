@@ -88,7 +88,7 @@
           <rows>0</rows>
           <vgap>0</vgap>
           <hgap>0</hgap>
-          <growablecols/>
+          <growablecols>1</growablecols>
           <growablerows/>
           <object class="sizeritem">
             <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
@@ -212,6 +212,15 @@
               <tooltip>Empty: player 2's</tooltip>
             </object>
           </object>
+        </object>
+      </object>
+      <object class="sizeritem">
+        <flag>wxALL</flag>
+        <border>5</border>
+        <object class="wxCheckBox" name="LinkNoCartridge">
+          <label>Start without a game, and wait for the GameCube to send one</label>
+          <tooltip>As a Game Boy Advance with no cartridge in it; a loaded game is closed. A BIOS file is not needed</tooltip>
+          <hidden>1</hidden>
         </object>
       </object>
       <object class="sizeritem">

@@ -511,6 +511,9 @@ public:
     void SetFrameTitle();
 
     void LoadGame(const wxString& name);
+    // A GBA without a cartridge, which waits for a GameCube to send it a
+    // program.
+    void LoadNoCartridge();
     void UnloadGame(bool destruct = false);
 
     IMAGE_TYPE game_type()
@@ -673,6 +676,8 @@ public:
     // Loaded rom information
     IMAGE_TYPE loaded;
     wxFileName loaded_game;
+    // With the file it is loaded from, and its type.
+    void StartGame(const wxString& name, const wxFileName& fnfn, IMAGE_TYPE t, bool no_cartridge);
     wxString loaded_rom_path;
     wxString loaded_patch_path;
     uint32_t rom_crc32;
