@@ -6,6 +6,8 @@
 
 #include "core/gba/internal/gbaSockClient.h"
 
+#include <algorithm>
+
 #if defined(NO_LINK)
 #error "This file should not be compiled with NO_LINK."
 #endif  // defined(NO_LINK)
@@ -18,6 +20,10 @@
 
 // Currently only for Joybus communications
 
+// A second, in the GBA's cycles: more than that behind Dolphin it does not try
+// to catch up.
+static const int32_t kMaxClock = 16777216;
+
 // The JoyBus protocol is a per-command request/response of a few bytes;
 // Nagle + delayed ACK would serialize it at ACK latency (worst on Windows,
 // ~200 ms), so disable it like the LAN link sockets do (see gbaLink.cpp).
@@ -28,20 +34,17 @@ static void SockSetNoDelay(sf::TcpSocket& sock)
         (const char*)&one, sizeof(one));
 }
 
-GBASockClient::GBASockClient(sf::IpAddress _server_addr, uint16_t port, uint16_t clock_port)
+GBASockClient::GBASockClient(sf::IpAddress server_addr, uint16_t port, uint16_t clock_port)
 {
-    server_addr = _server_addr;
+    // Not blocking from the start: a computer that is off or not reachable
+    // would hold up the emulator for minutes.
+    client.setBlocking(false);
+    clock_client.setBlocking(false);
 
     (void)client.connect(server_addr, port);
-    client.setBlocking(false);
     SockSetNoDelay(client);
-
     (void)clock_client.connect(server_addr, clock_port);
-    clock_client.setBlocking(false);
     SockSetNoDelay(clock_client);
-
-    clock_sync = 0;
-    is_disconnected = false;
 }
 
 GBASockClient::~GBASockClient()
@@ -50,65 +53,82 @@ GBASockClient::~GBASockClient()
     clock_client.disconnect();
 }
 
-uint32_t clock_sync_ticks = 0;
-
-void GBASockClient::Send(std::vector<char> data)
+bool GBASockClient::IsConnected()
 {
-    char* plain_data = new char[data.size()];
-    std::copy(data.begin(), data.end(), plain_data);
-
-    (void)client.send(plain_data, data.size());
-
-    delete[] plain_data;
+    if (!is_connected && !is_disconnected)
+        is_connected = client.getRemotePort() != 0 && clock_client.getRemotePort() != 0;
+    return is_connected && !is_disconnected;
 }
 
-// Returns cmd for convenience
-char GBASockClient::ReceiveCmd(char* data_in, bool block)
+bool GBASockClient::IsTimedOut() const
 {
-    if (IsDisconnected()) {
-        return data_in[0];
-    }
-
-    std::size_t num_received = 0;
-    if (block || clock_sync == 0) {
-        sf::SocketSelector Selector;
-        Selector.add(client);
-        (void)Selector.wait(sf::seconds(6));
-    }
-    if (client.receive(data_in, 5, num_received) == sf::Socket::Status::Disconnected) {
-        Disconnect();
-    }
-
-    return data_in[0];
+    return !is_connected && since_start.getElapsedTime() > sf::seconds(3);
 }
 
-void GBASockClient::ReceiveClock(bool block)
+void GBASockClient::Send(const std::vector<uint8_t>& data)
 {
-    (void)block; // unused param
-    if (IsDisconnected())
-        return;
+    (void)client.send(data.data(), data.size());
+}
 
-    char sync_ticks[4] = { 0, 0, 0, 0 };
-    std::size_t num_received = 0;
-    if (clock_client.receive(sync_ticks, 4, num_received) == sf::Socket::Status::Disconnected) {
-        Disconnect();
+// TCP may give a part of what was sent, or more than one: `have` of the bytes
+// in the buffer are here, and it takes no more than are wanted.
+bool GBASockClient::Receive(sf::TcpSocket& socket, uint8_t* buffer, int& have, int want)
+{
+    while (have < want) {
+        std::size_t received = 0;
+        const sf::Socket::Status status = socket.receive(buffer + have, want - have, received);
+        have += (int)received;
+        if (status == sf::Socket::Status::Disconnected || status == sf::Socket::Status::Error)
+            Disconnect();
+        if (received == 0)
+            break;
     }
+    return have >= want;
+}
 
-    if (num_received == 4) {
-        clock_sync_ticks = 0;
-        for (int i = 0; i < 4; i++) {
-            clock_sync_ticks |= (uint8_t)(sync_ticks[i]) << ((3 - i) * 8);
-        }
-        clock_sync += clock_sync_ticks;
+bool GBASockClient::ReceiveCommand(uint8_t (&command)[kCommandSize])
+{
+    constexpr uint8_t kWrite = 0x15;
+    bool got = false;
+
+    while (!is_disconnected && Receive(client, command_in, command_size, 1)) {
+        const int size = command_in[0] == kWrite ? (int)kCommandSize : 1;
+        // Another has begun: nobody waits for the answer to the last.
+        got = false;
+        if (!Receive(client, command_in, command_size, size))
+            break;
+        std::copy(command_in, command_in + kCommandSize, command);
+        command_size = 0;
+        got = true;
+    }
+    return got && !is_disconnected;
+}
+
+bool GBASockClient::WaitForCommand(int milliseconds)
+{
+    sf::SocketSelector selector;
+    selector.add(client);
+    return selector.wait(sf::milliseconds(milliseconds));
+}
+
+void GBASockClient::ReceiveClock()
+{
+    while (!is_disconnected && Receive(clock_client, clock_in, clock_size, 4)) {
+        clock_size = 0;
+        const uint32_t ticks = ((uint32_t)clock_in[0] << 24) | ((uint32_t)clock_in[1] << 16)
+            | ((uint32_t)clock_in[2] << 8) | clock_in[3];
+        AddClock((int32_t)(std::min<uint32_t>)(ticks, kMaxClock));
     }
 }
 
-void GBASockClient::ClockSync(uint32_t ticks)
+void GBASockClient::AddClock(int32_t ticks)
 {
-    if (clock_sync > (int32_t)ticks)
-        clock_sync -= (int32_t)ticks;
-    else
-        clock_sync = 0;
+    clock = (std::min)(clock + ticks, kMaxClock);
+}
+
+void GBASockClient::SpendClock(uint32_t ticks)
+{
+    clock = (uint32_t)clock > ticks ? clock - (int32_t)ticks : 0;
 }
 
 void GBASockClient::Disconnect()
@@ -116,9 +136,4 @@ void GBASockClient::Disconnect()
     is_disconnected = true;
     client.disconnect();
     clock_client.disconnect();
-}
-
-bool GBASockClient::IsDisconnected()
-{
-    return is_disconnected;
 }

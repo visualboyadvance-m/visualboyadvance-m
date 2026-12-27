@@ -591,6 +591,11 @@ inline uint32_t GBA::CPUReadHalfWord(uint32_t address) {
         if ((address < 0x4000400) && ioReadable[address & 0x3fe]) {
             value = READ16LE(((uint16_t*)&g_ioMem[address & 0x3fe]));
             switch(address & 0x3FE) {
+            case COMM_JOY_RECV_L:
+            case COMM_JOY_RECV_H:
+                UPDATE_REG(COMM_JOYSTAT,
+                    READ16LE(&g_ioMem[COMM_JOYSTAT]) & ~JOYSTAT_RECV);
+                break;
             case IO_REG_SOUND1CNT_X: value &= 0x4000; break;
             case IO_REG_SOUND2CNT_L: value &= 0xFFC0; break;
             case IO_REG_SOUND2CNT_H: value &= 0x4000; break;
@@ -828,6 +833,9 @@ inline uint8_t GBA::CPUReadByte(uint32_t address) {
             // to NR52). Compose the live status here.
             if ((address & 0x3ff) == 0x84)
                 return soundReadNR52();
+            if ((address & 0x3fc) == COMM_JOY_RECV_L)
+                UPDATE_REG(COMM_JOYSTAT,
+                    READ16LE(&g_ioMem[COMM_JOYSTAT]) & ~JOYSTAT_RECV);
             return g_ioMem[address & 0x3ff];
         }
         else

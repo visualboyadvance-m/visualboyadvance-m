@@ -5038,14 +5038,9 @@ void CleanLocalLink()
 ConnectionState JoyBusConnect()
 {
     delete dol;
-    dol = NULL;
-
+    booted = false;
     dol = new GBASockClient(joybusHostAddr, joybus_port, joybus_clock_port);
-    if (dol) {
-        return LINK_OK;
-    } else {
-        return LINK_ERROR;
-    }
+    return LINK_OK;
 }
 
 void JoyBusUpdate(int ticks)
@@ -5069,33 +5064,52 @@ void JoyBusUpdate(int ticks)
             return;
         }
 
-        if (!dol) {
-            booted = false;
-            JoyBusConnect();
-        }
-
-        dol->ReceiveClock(false);
-
-        if (dol->IsDisconnected()) {
+        if (dol && (dol->IsDisconnected() || dol->IsTimedOut()))
             JoyBusShutdown();
-            nextjoybusupdate = TICKS_PER_SECOND * 2; // try to connect after 2 seconds
+
+        if (!dol)
+            JoyBusConnect();
+
+        if (!dol->IsConnected()) {
+            nextjoybusupdate = TICKS_PER_FRAME;
             lastjoybusupdate = 0;
             lastcommand = 0;
             return;
         }
 
-        dol->ClockSync(lastjoybusupdate);
+        dol->ReceiveClock();
+        dol->SpendClock(lastjoybusupdate);
+        lastjoybusupdate = 0;
 
-        char data[5] = { 0x10, 0, 0, 0, 0 }; // init with invalid cmd
-        std::vector<char> resp;
-        uint8_t cmd = 0x10;
+        uint8_t data[GBASockClient::kCommandSize] = { 0 };
+        std::vector<uint8_t> resp;
 
-        if (lastcommand > (TICKS_PER_FRAME * 4)) {
-            cmd = dol->ReceiveCmd(data, true);
-        } else {
-            cmd = dol->ReceiveCmd(data, false);
+        bool received = dol->ReceiveCommand(data);
+        if (!received && !dol->IsDisconnected()
+            && (!dol->HasClock() || lastcommand > (TICKS_PER_FRAME * 4))) {
+            // The GBA has run for as long as Dolphin has, and waits for it.
+            // Not for good: Dolphin may be paused, or the game may be doing
+            // something else, and the emulator still has to take the user's
+            // input.
+            if (dol->WaitForCommand(100)) {
+                received = dol->ReceiveCommand(data);
+            } else {
+                dol->AddClock((int32_t)TICKS_PER_FRAME);
+                lastcommand = 0;
+            }
+        }
+        if (dol->IsDisconnected()) {
+            JoyBusShutdown();
+            nextjoybusupdate = TICKS_PER_SECOND * 2; // try to connect after 2 seconds
+            lastcommand = 0;
+            return;
+        }
+        if (!received) {
+            nextjoybusupdate = TICKS_PER_SECOND / 40000;
+            return;
         }
 
+        const uint8_t cmd = data[0];
         switch (cmd) {
         case JOY_CMD_RESET:
             UPDATE_REG(COMM_JOYCNT, READ16LE(&LinkIoMem()[COMM_JOYCNT]) | JOYCNT_RESET);
@@ -5135,11 +5149,9 @@ void JoyBusUpdate(int ticks)
 
         default:
             nextjoybusupdate = TICKS_PER_SECOND / 40000;
-            lastjoybusupdate = 0;
             return; // ignore
         }
 
-        lastjoybusupdate = 0;
         resp.push_back((uint8_t)READ16LE(&LinkIoMem()[COMM_JOYSTAT]));
 
         if (cmd == JOY_CMD_READ) {

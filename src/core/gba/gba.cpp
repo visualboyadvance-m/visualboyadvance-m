@@ -4597,8 +4597,7 @@ void GBA::CPUUpdateRegister(uint32_t address, uint16_t value)
             cur &= ~JOYCNT_RECV_COMPLETE;
         if (value & JOYCNT_SEND_COMPLETE)
             cur &= ~JOYCNT_SEND_COMPLETE;
-        if (value & JOYCNT_INT_ENABLE)
-            cur |= JOYCNT_INT_ENABLE;
+        cur = (cur & ~JOYCNT_INT_ENABLE) | (value & JOYCNT_INT_ENABLE);
 
         UPDATE_REG(COMM_JOYCNT, cur);
     } break;
@@ -4631,7 +4630,8 @@ void GBA::CPUUpdateRegister(uint32_t address, uint16_t value)
         break;
 
     case COMM_JOYSTAT:
-        UPDATE_REG(COMM_JOYSTAT, (READ16LE(&g_ioMem[COMM_JOYSTAT]) & 0x0a) | (value & ~0x0a));
+        // Only the two general purpose bits are the game's to write.
+        UPDATE_REG(COMM_JOYSTAT, (READ16LE(&g_ioMem[COMM_JOYSTAT]) & 0x0a) | (value & 0x30));
         break;
 
     case IO_REG_IE:
