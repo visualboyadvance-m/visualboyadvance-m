@@ -1674,6 +1674,10 @@ if(TARGET gb_link_runner)
         ${_gb4} --mode buttons --speed 3
         --script0 "${CMAKE_CURRENT_SOURCE_DIR}/gb_four_player_drop_p0.script"
         --script1 "${CMAKE_CURRENT_SOURCE_DIR}/gb_four_player_drop_p1.script")
+    vbam_link_gb4_test(link.gb4.buttons.leave "link"
+        ${_gb4} --mode buttons --speed 0 --net "up=40,down=40,jitter=40"
+        --script0 "${CMAKE_CURRENT_SOURCE_DIR}/gb_four_player_leave.script"
+        --script1 "${CMAKE_CURRENT_SOURCE_DIR}/gb_four_player_leave.script")
 
     if(TEST_F1RACE_ROM AND EXISTS "${TEST_F1RACE_ROM}")
         set(_f1race_rollback ${_f1race} --mode rollback --agree cd01 16)

@@ -1,0 +1,3 @@
+# link.gb4.buttons.leave: the players leave at about the same time, over a path
+# that brings that to the server at any time, and the session ends.
+run 60

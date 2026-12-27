@@ -1158,6 +1158,7 @@ void Player::Play()
     auto next_frame = Clock::now();
     auto last_frame = Clock::now(); // sent
     int steps = 0;
+    std::deque<sf::Packet> ahead; // what came behind a step not yet taken
 
     // The connection is gone: wait for the player to come back, or, once it
     // said it is leaving (or before the start), for another one.
@@ -1167,6 +1168,7 @@ void Player::Play()
         out = Outgoing();
         host_.buttons = 0;
         steps = 0;
+        ahead.clear();
         greeted = false;
         fprintf(stderr, "Player %d: %s\n", host_.number, why);
         std::lock_guard<std::mutex> lock(session_.mutex);
@@ -1221,6 +1223,15 @@ void Player::Play()
         last_frame = Clock::now();
     };
 
+    // The player is leaving: its save, if the game wrote it since it last
+    // went, and a goodbye. The games wait for the next player, who starts over
+    // with its own save.
+    auto leave = [&] {
+        QueueUnsentSave(out);
+        SayGoodbye(*socket, out, "The other player left.");
+        lose("The other player left.", true);
+    };
+
     // Takes what the player sent and sends what waits for it; false once the
     // connection is gone.
     auto serve = [&](bool started) {
@@ -1229,7 +1240,13 @@ void Player::Play()
         // One frame for each step, with its buttons: the next one after it.
         while (steps == 0) {
             sf::Packet packet;
-            const sf::Socket::Status st = socket->receive(packet);
+            sf::Socket::Status st = sf::Socket::Status::Done;
+            if (!ahead.empty()) {
+                packet = std::move(ahead.front());
+                ahead.pop_front();
+            } else {
+                st = socket->receive(packet);
+            }
             if (st == sf::Socket::Status::Done) {
                 uint8_t type = 0;
                 packet >> type;
@@ -1267,12 +1284,7 @@ void Player::Play()
             break;
         }
         if (quit) {
-            // The player is leaving: its save, if the game wrote it since
-            // it last went, and a goodbye. The games wait for the next
-            // player, who starts over with its own save.
-            QueueUnsentSave(out);
-            SayGoodbye(*socket, out, "The other player left.");
-            lose("The other player left.", true);
+            leave();
             return false;
         }
         if (!lost && !out.Flush(*socket, lockstep ? 30000 : 0, session_.stop))
@@ -1282,13 +1294,36 @@ void Player::Play()
         return !lost;
     };
 
+    // In lockstep, while the games are paused: serve() stops at a step, which
+    // is for the next frame, and would not see the player leave behind it. So
+    // this looks, and keeps the rest for serve().
+    auto look_ahead = [&] {
+        for (;;) {
+            sf::Packet packet;
+            const sf::Socket::Status st = socket->receive(packet);
+            if (st == sf::Socket::Status::Disconnected || st == sf::Socket::Status::Error) {
+                lose("The other player disconnected.", false);
+                return;
+            }
+            if (st != sf::Socket::Status::Done)
+                return;
+            sf::Packet copy = packet;
+            uint8_t type = 0;
+            if (copy >> type && type == kQuit) {
+                leave();
+                return;
+            }
+            ahead.push_back(std::move(packet));
+        }
+    };
+
     // The same in the middle of a frame that waits for another player's game,
-    // which can be as long as the games are paused. Not in lockstep, whose
-    // messages belong between the frames.
+    // which can be as long as the games are paused. In lockstep, whose
+    // messages belong between the frames, only to see the player leave.
     auto last_served = Clock::now();
     SetLinkWaitHook([&] {
         const auto now = Clock::now();
-        if (!socket || !greeted || lockstep || now - last_served < std::chrono::milliseconds(10))
+        if (!socket || !greeted || now - last_served < std::chrono::milliseconds(10))
             return;
         last_served = now;
         bool held;
@@ -1297,6 +1332,11 @@ void Player::Play()
             if (place_.arrival)
                 return; // this connection is over
             held = session_.held;
+        }
+        if (lockstep) {
+            if (held)
+                look_ahead();
+            return;
         }
         if (held)
             tell_held(true);
@@ -1334,6 +1374,7 @@ void Player::Play()
             frames_since_save_ = 0;
             out = Outgoing();
             steps = 0;
+            ahead.clear();
             host_.buttons = 0;
             greeted = false;
             if (started && !greet(arrival->back)) {
@@ -1391,10 +1432,12 @@ void Player::Play()
         tell_held(held);
         if (held) {
             keep_alive();
-            if (steps > 0)
+            if (steps > 0) {
+                look_ahead();
                 std::this_thread::sleep_for(std::chrono::milliseconds(10));
-            else
+            } else {
                 wait(sf::milliseconds(10));
+            }
             continue;
         }
 
