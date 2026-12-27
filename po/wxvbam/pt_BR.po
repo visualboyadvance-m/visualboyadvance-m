@@ -2607,7 +2607,7 @@ msgstr "Ativar o link ao inicializar"
 msgid ""
 "Network link server: run the other players' games here too, and send their "
 "picture and sound (button press mode)"
-msgstr ""
+msgstr "Servidor de link de rede: executa os jogos dos outros jogadores aqui também e envia a imagem e o som deles (modo de pressionar o botão)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:692
 msgid "Player 2's ROM in button press mode (empty: the game loaded here)"
@@ -2615,11 +2615,11 @@ msgstr "ROM do Jogador 2 no modo de pressionar o botão (vazio: o jogo carregado
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:694
 msgid "Player 3's ROM in button press mode (empty: player 2's)"
-msgstr ""
+msgstr "ROM do jogador 3 no modo de pressionar o botão (vazio: a do jogador 2)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:696
 msgid "Player 4's ROM in button press mode (empty: player 2's)"
-msgstr ""
+msgstr "ROM do jogador 4 no modo de pressionar o botão (vazio: a do jogador 2)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:698
 msgid ""
@@ -3427,12 +3427,12 @@ msgstr "Erro, link já conectado"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2188
 msgid "Button press mode links two to four players."
-msgstr ""
+msgstr "O modo de pressionar o botão conecta de dois a quatro jogadores."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2206
 msgid ""
 "Three or four Game Boy players need the rollback or the button press mode."
-msgstr ""
+msgstr "Três ou quatro jogadores de Game Boy precisam do modo de retrocesso ou do modo de pressionar o botão."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2220
 msgid "Unable to find link driver"
@@ -5492,7 +5492,7 @@ msgstr "Pressionar do botão"
 msgid ""
 "This computer runs all the players' games at full speed; the other players "
 "send buttons and receive the picture and sound"
-msgstr ""
+msgstr "Este computador executa os jogos de todos os jogadores em velocidade máxima; os outros jogadores enviam os comandos dos botões e recebem a imagem e o som"
 
 #: xrc/NetLink.xrc:80
 msgid ""
@@ -5526,15 +5526,15 @@ msgstr "Vazio: o jogo carregou aqui"
 
 #: xrc/NetLink.xrc:187
 msgid "Player 3 ROM:"
-msgstr ""
+msgstr "ROM do jogador 3:"
 
 #: xrc/NetLink.xrc:196 xrc/NetLink.xrc:212
 msgid "Empty: player 2's"
-msgstr ""
+msgstr "Vazio: a do jogador 2"
 
 #: xrc/NetLink.xrc:203
 msgid "Player 4 ROM:"
-msgstr ""
+msgstr "ROM do jogador 4:"
 
 #: xrc/NetLink.xrc:221
 msgid "Forward the port on the router, TCP and UDP (UPnP)"
