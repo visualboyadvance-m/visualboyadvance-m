@@ -58,6 +58,7 @@ target_sources(vbam-core
     gba/gbaSound.cpp
     gba/internal/gbaBios.cpp
     gba/internal/gbaBios.h
+    gba/internal/joyBoot.h
     gba/internal/gbaEreader.cpp
     gba/internal/gbaEreader.h
     gba/internal/gbaSram.cpp

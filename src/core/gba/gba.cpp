@@ -31,6 +31,7 @@
 #include "core/gba/internal/gbaBios.h"
 #include "core/gba/internal/gbaEreader.h"
 #include "core/gba/internal/gbaSram.h"
+#include "core/gba/internal/joyBoot.h"
 
 #if defined(VBAM_ENABLE_DEBUGGER)
 #include "core/gba/gbaElf.h"
@@ -2005,6 +2006,7 @@ void GBA::GBAMatrixWrite16(GBAMatrix_t *matrix, uint32_t address, uint16_t value
 
 int GBA::CPULoadRom(const char* szFile)
 {
+    no_cartridge = false;
     romSize = kRomBufferSize;
     if (g_rom != NULL) {
         CPUCleanUp();
@@ -2155,8 +2157,24 @@ int GBA::CPULoadRom(const char* szFile)
     return romSize;
 }
 
+int GBA::CPULoadNoCartridge()
+{
+    // The bus has the low half of the address on it, in halfwords.
+    char bus[0x200];
+    for (int i = 0; i < (int)sizeof(bus); i += 2) {
+        bus[i] = (char)(i >> 1);
+        bus[i + 1] = 0;
+    }
+    coreOptions.cpuIsMultiBoot = false;
+    const int size = CPULoadRomData(bus, sizeof(bus));
+    no_cartridge = size != 0;
+    coreOptions.saveType = GBA_SAVE_NONE;
+    return size;
+}
+
 int GBA::CPULoadRomData(const char* data, int size)
 {
+    no_cartridge = false;
     const int maxSize = coreOptions.cpuIsMultiBoot ? SIZE_WRAM : kRomBufferSize;
     if (data == NULL || size <= 0 || size > maxSize) {
         return 0;
@@ -4843,6 +4861,8 @@ void GBA::CPUInit(const char* biosFileName, bool useBiosFile)
 
     if (!coreOptions.useBios) {
         memcpy(g_bios, myROM, sizeof(myROM));
+        for (size_t i = 0; i < sizeof(kJoyBootCode) / 4; i++)
+            WRITE32LE(((uint32_t*)&g_bios[kJoyBootAddress + i * 4]), kJoyBootCode[i]);
     }
 
     int i = 0;
@@ -5001,7 +5021,7 @@ void GBA::CPUReset()
 
     DISPCNT = 0x0080;
     DISPSTAT = 0x0000;
-    VCOUNT = (coreOptions.useBios && !coreOptions.skipBios) ? 0 : 0x007E;
+    VCOUNT = StartsInBios() ? 0 : 0x007E;
     BG0CNT = 0x0000;
     BG1CNT = 0x0000;
     BG2CNT = 0x0000;
@@ -5087,13 +5107,13 @@ void GBA::CPUReset()
         reg[R13_SVC].I = 0x03007FE0;
         armIrqEnable = true;
     } else {
-        if (coreOptions.useBios && !coreOptions.skipBios) {
+        if (StartsInBios()) {
             reg[15].I = 0x00000000;
             armMode = 0x13;
             armIrqEnable = false;
         } else {
             reg[13].I = 0x03007F00;
-            reg[15].I = 0x08000000;
+            reg[15].I = no_cartridge ? (uint32_t)kJoyBootAddress : 0x08000000;
             reg[16].I = 0x00000000;
             reg[R13_IRQ].I = 0x03007FA0;
             reg[R13_SVC].I = 0x03007FE0;
@@ -5130,7 +5150,7 @@ void GBA::CPUReset()
     biosProtected[2] = 0x29;
     biosProtected[3] = 0xe1;
 
-    lcdTicks = (coreOptions.useBios && !coreOptions.skipBios) ? 1008 : 208;
+    lcdTicks = StartsInBios() ? 1008 : 208;
     lcdNextEventAbsCycle = cpuAbsCycle + lcdTicks;
     timer0On = false;
     timer0Ticks = 0;

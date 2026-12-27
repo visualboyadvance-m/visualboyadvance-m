@@ -908,6 +908,10 @@ public:
     bool CPUIsZipFile(const char* file);
     int CPULoadRom(const char* szFile);
     int CPULoadRomData(const char* data, int size);
+    // A GBA with no cartridge in it, which waits for another machine to send
+    // it a program. Returns 0 if there is no memory.
+    int CPULoadNoCartridge();
+    bool HasNoCartridge() const { return no_cartridge; }
     void CPULoop(int ticks);
     // Raise the serial interrupt (IF bit 7) on behalf of the link layer.
     // Sets IF and re-arms the kSchedIrq scheduler event; gbaLink.cpp must
@@ -1855,6 +1859,16 @@ public:
     //  {0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     uint8_t biosProtected[4];
     bool cpuBiosSwapped = false;
+    bool no_cartridge = false;
+    // Whether the BIOS file runs from its start: without a cartridge there is
+    // nothing to skip to.
+    bool StartsInBios() const
+    {
+        return coreOptions.useBios && (!coreOptions.skipBios || no_cartridge);
+    }
+    // Where the built-in BIOS has what receives a program from a GameCube
+    // (joyBoot.s).
+    static constexpr uint32_t kJoyBootAddress = 0x800;
     uint32_t myROM[173] = {
     0xEA000006,
     0xEA000093,
