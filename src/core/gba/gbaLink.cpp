@@ -758,6 +758,8 @@ int linktime = 0;
 
 GBASockClient* dol = NULL;
 sf::IpAddress joybusHostAddr = sf::IpAddress::LocalHost;
+uint16_t joybus_port = GBASockClient::kPort;
+uint16_t joybus_clock_port = GBASockClient::kClockPort;
 
 static const LinkDriver linkDrivers[7];
 
@@ -5038,7 +5040,7 @@ ConnectionState JoyBusConnect()
     delete dol;
     dol = NULL;
 
-    dol = new GBASockClient(joybusHostAddr);
+    dol = new GBASockClient(joybusHostAddr, joybus_port, joybus_clock_port);
     if (dol) {
         return LINK_OK;
     } else {
@@ -9683,6 +9685,11 @@ LinkMode GetOpenLinkMode() { return CurrentLink().GetOpenLinkMode(); }
 bool LinkHasOtherPlayer() { return CurrentLink().LinkHasOtherPlayer(); }
 bool GetLinkServerHost(char* const host, size_t size) { return CurrentLink().GetLinkServerHost(host, size); }
 bool SetLinkServerHost(const char* host) { return CurrentLink().SetLinkServerHost(host); }
+void SetJoyBusPorts(uint16_t port, uint16_t clock_port)
+{
+    CurrentLink().joybus_port = port;
+    CurrentLink().joybus_clock_port = clock_port;
+}
 int GetLinkPlayerId() { return CurrentLink().GetLinkPlayerId(); }
 void SetLinkTimeout(int value) { CurrentLink().SetLinkTimeout(value); }
 void EnableLinkServer(bool enable, int numSlaves) { CurrentLink().EnableLinkServer(enable, numSlaves); }

@@ -73,9 +73,10 @@ endif()
 # link_stream_tests: the network link's stream and its datagrams, two ends
 # over a loopback connection that a proxy delays; link_rollback_tests: the
 # rollback link's protocol, two consoles with a game that cannot be guessed;
-# gb_four_player_tests: the Game Boy's Four Player Adapter by itself.
+# gb_four_player_tests: the Game Boy's Four Player Adapter by itself;
+# link_joybus_tests: the JOY bus link, with a stand-in for Dolphin.
 if(ENABLE_LINK AND NOT COMPILE_ONLY AND NOT VBAM_TARGET_RETRO68)
-    foreach(_test link_stream link_rollback gb_four_player)
+    foreach(_test link_stream link_rollback gb_four_player link_joybus)
         add_executable(${_test}_tests ${_test}_test.cpp)
         target_link_libraries(${_test}_tests PRIVATE
             vbam-core

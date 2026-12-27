@@ -28,15 +28,15 @@ static void SockSetNoDelay(sf::TcpSocket& sock)
         (const char*)&one, sizeof(one));
 }
 
-GBASockClient::GBASockClient(sf::IpAddress _server_addr)
+GBASockClient::GBASockClient(sf::IpAddress _server_addr, uint16_t port, uint16_t clock_port)
 {
     server_addr = _server_addr;
 
-    (void)client.connect(server_addr, 0xd6ba);
+    (void)client.connect(server_addr, port);
     client.setBlocking(false);
     SockSetNoDelay(client);
 
-    (void)clock_client.connect(server_addr, 0xc10c);
+    (void)clock_client.connect(server_addr, clock_port);
     clock_client.setBlocking(false);
     SockSetNoDelay(clock_client);
 

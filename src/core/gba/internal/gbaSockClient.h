@@ -11,7 +11,11 @@
 
 class GBASockClient {
 public:
-    GBASockClient(sf::IpAddress _server_addr);
+    // Where Dolphin listens for a GBA, and for the one that gets its clock.
+    static constexpr uint16_t kPort = 0xd6ba;
+    static constexpr uint16_t kClockPort = 0xc10c;
+
+    GBASockClient(sf::IpAddress _server_addr, uint16_t port, uint16_t clock_port);
     ~GBASockClient();
 
     bool Connect(sf::IpAddress server_addr);

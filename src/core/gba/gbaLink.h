@@ -184,6 +184,12 @@ extern void EnableSpeedHacks(bool enable);
 extern bool SetLinkServerHost(const char* host);
 
 /**
+ * Set the ports of the Dolphin host, before InitLink() (Dolphin's own by
+ * default; for tests).
+ */
+extern void SetJoyBusPorts(uint16_t port, uint16_t clock_port);
+
+/**
  * Get the host relevant to context
  *
  * If in lan server mode, returns the external IP adress
