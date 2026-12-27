@@ -323,6 +323,9 @@ void GBA::BIOS_CpuFastSet()
     if (((source & 0xe000000) == 0) || ((source + (((cnt << 11) >> 9) & 0x1fffff)) & 0xe000000) == 0)
         return;
 
+    // The fill's word is read with LDR, which rotates one that is not
+    // aligned. The copy uses LDM, which does not.
+    const uint32_t fill_rotate = (source & 3) * 8;
     const uint8_t src_region = source >> 24;
     const uint8_t dst_region = dest >> 24;
     const bool src_is_sram = (src_region == 0x0E) || (src_region == 0x0F);
@@ -342,6 +345,8 @@ void GBA::BIOS_CpuFastSet()
         while (count > 0) {
             // BIOS always transfers 32 bytes at a time
             uint32_t value = (source > kSourceOpenBus ? 0xBAFFFFFB : CPUReadMemory(source));
+            if (fill_rotate && !src_is_sram)
+                value = (value >> fill_rotate) | (value << (32 - fill_rotate));
             for (int i = 0; i < 8; i++) {
                 CPUWriteMemory(dest, value);
                 dest += 4;
@@ -1074,10 +1079,11 @@ void GBA::BIOS_SoftReset()
 
     armState = true;
     armMode = 0x1F;
-    armIrqEnable = false;
+    armIrqEnable = true;
     C_FLAG = V_FLAG = N_FLAG = Z_FLAG = false;
+    for (int i = 0; i <= 12; i++)
+        reg[i].I = 0;
     reg[13].I = 0x03007F00;
-    reg[14].I = 0x00000000;
     reg[16].I = 0x00000000;
     reg[R13_IRQ].I = 0x03007FA0;
     reg[R14_IRQ].I = 0x00000000;
@@ -1089,13 +1095,12 @@ void GBA::BIOS_SoftReset()
 
     memset(&g_internalRAM[0x7e00], 0, 0x200);
 
-    if (b) {
+    if (b)
         armNextPC = 0x02000000;
-        reg[15].I = 0x02000004;
-    } else {
-        armNextPC = 0x08000000;
-        reg[15].I = 0x08000004;
-    }
+    else
+        armNextPC = no_cartridge ? (uint32_t)kJoyBootAddress : 0x08000000;
+    reg[14].I = armNextPC;
+    reg[15].I = armNextPC + 4;
 }
 
 void GBA::BIOS_Sqrt()
@@ -1248,15 +1253,13 @@ void GBA::BIOS_SndDriverSub1(uint32_t p1)
     // Store something
     CPUWriteByte(puser1 + 8, local1);
 
-    uint32_t r0 = (0x31e8 + (local1 << 1)) - 0x20;
-
-    // @todo read from bios region
-    if (r0 == 0x31D0) {
-        r0 = 0xE0;
-    } else if (r0 == 0x31E0) {
-        r0 = 0x2C0;
-    } else
-        r0 = CPUReadHalfWord(r0 + 0x1E);
+    // Samples in a frame, for the frequencies 5734 to 42048 Hz.
+    static const uint16_t kSamples[12] = {
+        96, 132, 176, 224, 264, 304, 352, 448, 528, 608, 672, 704
+    };
+    uint32_t r0 = (local1 >= 1 && local1 <= 12) ? kSamples[local1 - 1] : 0;
+    if (r0 == 0)
+        return;
     CPUWriteMemory(puser1 + 0x10, r0);
 
     uint32_t r1 = 0x630;
@@ -1289,7 +1292,7 @@ void GBA::BIOS_SndDriverSub1(uint32_t p1)
     // sub 0x18c8 is unrolled here
     r1 = 0x5b << 9;
     CPUWriteHalfWord(base1 + 6, DowncastU16(r1));
-    CPUWriteHalfWord(base1 + 12, DowncastU16(r1));
+    CPUWriteHalfWord(base1 + 0x12, DowncastU16(r1));
 
     // 0x176a, @todo busy loop here
     r0 = 0x4000000;
@@ -1320,7 +1323,7 @@ void GBA::BIOS_SndDriverInit()
     //uint32_t base4 = 0x03007FF0;
 
     CPUWriteHalfWord(base1 + 6, 0);
-    CPUWriteHalfWord(base1 + 12, 0);
+    CPUWriteHalfWord(base1 + 0x12, 0);
 
     CPUWriteHalfWord(base2 + 4, 0x8F);
     CPUWriteHalfWord(base2 + 2, 0xA90E);
@@ -1330,7 +1333,7 @@ void GBA::BIOS_SndDriverInit()
 
     CPUWriteMemory(base3 + 0, (user1 + 0x350)); //0x350, 640int
     CPUWriteMemory(base1 + 0, 0x40000A0);
-    CPUWriteMemory(base1 + 8, 2224); //0x980
+    CPUWriteMemory(base1 + 8, user1 + 0x980); // the right channel's buffer
     CPUWriteMemory(base1 + 12, 0x40000A4);
     CPUWriteMemory(puser1, user1);
 
@@ -1366,7 +1369,7 @@ void GBA::BIOS_SndDriverMode()
         // reverb values at bits 0...7
         uint8_t revb = (input & 0xFF);
         if (revb) {
-            revb >>= 1; // shift out the 7th enable bit
+            revb &= 0x7F; // without the enable bit
             CPUWriteByte(puser1 + 5, revb);
         }
         // direct sound multi channels at bits 8...11
@@ -1388,11 +1391,9 @@ void GBA::BIOS_SndDriverMode()
         // DA converter bits at bits 20...23
         uint32_t dab = (input & 0x00B00000);
         if (dab) {
-            dab &= 0x00300000;
-            dab >>= 0xE;
-            uint8_t adv = CPUReadByte(puser1 + 9) & ADBITS_MASK; // @todo verify offset
-            dab |= adv;
-            CPUWriteByte(puser1 + 9, DowncastU8(dab));
+            // Bits 14 and 15 of SOUNDBIAS, the amplitude resolution.
+            const uint32_t bias = CPUReadHalfWord(0x4000088) & 0x3FFF;
+            CPUWriteHalfWord(0x4000088, DowncastU16(bias | ((dab & 0x00300000) >> 6)));
         }
         // Playback frequency at bits 16...19
         uint32_t pbf = (input & 0x000F0000);
@@ -1407,277 +1408,191 @@ void GBA::BIOS_SndDriverMode()
     }
 }
 
+// Mixes a frame's samples of the direct sound channels. The BIOS also calls the
+// game's own functions for the music and for the Game Boy's channels, at 0x20
+// and 0x28, which this does not.
 void GBA::BIOS_SndDriverMain()
 {
-    //// Usually addr 0x2010928
-    uint32_t const puser1 = CPUReadMemory(0x3007FF0); // 7FC0 + 0x30, //@+sp14
-    uint32_t user1 = CPUReadMemory(puser1);
+    uint32_t const puser1 = CPUReadMemory(0x3007FF0); // the driver's state
+    uint32_t const ident = 0x68736D53;
+    uint32_t const other_channel = 0x630; // from the right's buffer to the left's
 
-    if (user1 != 0x68736D53)
+    if (CPUReadMemory(puser1) != ident)
         return;
+    CPUWriteMemory(puser1, ident + 1); // busy
 
-    // main
-    CPUWriteMemory(puser1, (++user1)); // this guard is common for funcs, unify
+    uint8_t const counter = CPUReadByte(puser1 + 0x4);
+    uint8_t const reverb = CPUReadByte(puser1 + 0x5);
+    uint8_t const channels = CPUReadByte(puser1 + 0x6);
+    uint32_t const master_volume = CPUReadByte(puser1 + 0x7) + 1;
+    uint32_t const samples = CPUReadMemory(puser1 + 0x10);
+    uint32_t const pcm_freq = CPUReadMemory(puser1 + 0x14);
+    uint32_t const div_freq = CPUReadMemory(puser1 + 0x18);
 
-    int const user2 = CPUReadMemory(puser1 + 0x20);
-    if (user2) {
-        // Call 0x2102  sub_16A8 - -> param r1
+    // The buffer is for as many frames as the DMA counter counts.
+    uint32_t const first = puser1 + 0x350;
+    uint32_t out = first;
+    if (counter > 1)
+        out += samples * (CPUReadByte(puser1 + 0xB) - (counter - 1));
+
+    if (pcm_freq == 0 || samples > other_channel) {
+        CPUWriteMemory(puser1, ident); // not set up
+        return;
     }
 
-    int const userfunc = CPUReadMemory(puser1 + 0x28);
-    switch (userfunc) {
-    case 0x1709: //phantasy star
-    default:
-        break;
-    }
-
-    uint32_t const v2 = CPUReadMemory(puser1 + 0x10); //r8
-    uint8_t const user4 = CPUReadByte(puser1 + 4) - 1;
-    uint32_t user41 = 0;
-
-    if (user4 > 0) {
-        user41 = CPUReadByte(puser1 + 0x0B);
-        user41 -= user4;
-        user41 *= v2;
-    }
-
-    uint32_t r5;
-    uint32_t const r5c = puser1 + 0x350 + user41; //r5 @sp+8
-    int user6 = r5c + 0x630; //r6
-    int user5 = CPUReadByte(puser1 + 0x5); //r3
-
-    if (user5) {
-        // @todo 0x1e1a
-    } else // 0x1e74
-    {
-        r5 = r5c;
-        int count = v2 >> 4; //r1...v13
-        if (!(v2 >> 3)) {
-            CPUWriteMemory(r5, 0);
-            CPUWriteMemory(user6, 0);
-            r5 += 4;
-            user6 += 4;
+    for (uint32_t i = 0; i < samples; i++) {
+        int32_t value = 0;
+        if (reverb) {
+            // The frame that is there now, the oldest, and the one after it.
+            uint32_t const next = (counter == 2 ? first : out + samples) + i;
+            value = (int8_t)CPUReadByte(out + i) + (int8_t)CPUReadByte(out + i + other_channel)
+                + (int8_t)CPUReadByte(next) + (int8_t)CPUReadByte(next + other_channel);
+            value = (value * reverb) >> 9;
+            if (value & 0x80)
+                value++;
         }
-        if (!(v2 >> 1)) //0x1e7c
-        {
-            CPUWriteMemory(r5, 0);
-            CPUWriteMemory(user6, 0);
-            r5 += 4;
-            user6 += 4;
-
-            CPUWriteMemory(r5, 0);
-            CPUWriteMemory(user6, 0);
-            r5 += 4;
-            user6 += 4;
-        }
-        do // 0x1e8e
-        {
-            // @todo optimize this memset
-            CPUWriteMemory(r5, 0);
-            CPUWriteMemory(user6, 0);
-            r5 += 4;
-            user6 += 4;
-
-            CPUWriteMemory(r5, 0);
-            CPUWriteMemory(user6, 0);
-            r5 += 4;
-            user6 += 4;
-
-            CPUWriteMemory(r5, 0);
-            CPUWriteMemory(user6, 0);
-            r5 += 4;
-            user6 += 4;
-
-            CPUWriteMemory(r5, 0);
-            CPUWriteMemory(user6, 0);
-            r5 += 4;
-            user6 += 4;
-
-            count -= 1;
-        } while (count > 0);
+        CPUWriteByte(out + i, (uint8_t)value);
+        CPUWriteByte(out + i + other_channel, (uint8_t)value);
     }
 
-    //0x1ea2
-    uint32_t r4 = puser1; // apparenty ch ptr?
-    uint32_t r9 = CPUReadMemory(r4 + 0x14);
-    uint32_t r12 = CPUReadMemory(r4 + 0x18);
-    uint32_t i = CPUReadByte(r4 + 0x6);
+    enum { kStart = 0x80, kStop = 0x40, kLoop = 0x10, kEcho = 0x04,
+        kEnvelope = 0x03, kAttack = 3, kDecay = 2 };
 
-    for (r4 += 0x10; i > 0; i--) {
-        r4 += 0x40;
-        /*lbl_0x1eb0:*/
-        uint32_t r3 = CPUReadMemory(r4 + 0x24);
-        uint8_t r6 = CPUReadByte(r4);
+    for (uint32_t i = 0; i < channels; i++) {
+        uint32_t const ch = puser1 + 0x50 + i * 0x40;
+        uint8_t status = CPUReadByte(ch);
+        uint32_t const wave = CPUReadMemory(ch + 0x24);
+        uint32_t volume = CPUReadByte(ch + 0x9);
+        uint32_t const echo_volume = CPUReadByte(ch + 0xC);
 
-        if ((r6 & 0xC7) == 0) // 0x1ebc
-            continue; //goto lbl_20e4;
-        if ((r6 & 0x80) && ((r6 & 0x40) == 0)) // 0x1ec4
-        {
-            r6 = 0x3;
-            CPUWriteByte(r4, r6);
-            CPUWriteMemory(r4 + 0x28, r3 + 0x10);
+        if (!(status & (kStart | kStop | kEcho | kEnvelope)))
+            continue;
 
-            int r0t1 = CPUReadMemory(r3 + 0xC);
-            CPUWriteMemory(r4 + 0x18, r0t1);
-
-            r5 = 0;
-            CPUWriteByte(r4 + 0x9, 0);
-            CPUWriteMemory(r4 + 0x1c, 0);
-
-            uint8_t r2a = CPUReadByte(r3 + 0x3); // seems to be LABEL_20e4
-            if ((r2a & 0xC0)) // 1ee4
-            {
+        bool stopped = false;
+        bool attack = false;
+        bool fade_out = false;
+        if (status & kStart) {
+            if (status & kStop) {
+                stopped = true;
+            } else {
+                status = kAttack;
+                CPUWriteMemory(ch + 0x28, wave + 0x10);
+                CPUWriteMemory(ch + 0x18, CPUReadMemory(wave + 0xC));
+                CPUWriteMemory(ch + 0x1C, 0);
+                volume = 0;
+                if (CPUReadByte(wave + 0x3) & 0xC0)
+                    status |= kLoop;
+                attack = true;
             }
-            goto lbl_0x1f46;
-        } else {
-            //lbl_0x1eee:
-            r5 = CPUReadByte(r4 + 0x9); //
-            if ((r6 & 0x4) != 0) // @todo 0x1ef4
-            {
+        } else if (status & kEcho) {
+            uint8_t const left = (uint8_t)(CPUReadByte(ch + 0xD) - 1);
+            CPUWriteByte(ch + 0xD, left);
+            stopped = left == 0 || left == 0xFF;
+        } else if (status & kStop) {
+            volume = (volume * CPUReadByte(ch + 0x7)) >> 8;
+            fade_out = volume <= echo_volume;
+        } else if ((status & kEnvelope) == kDecay) {
+            uint32_t const sustain = CPUReadByte(ch + 0x6);
+            volume = (volume * CPUReadByte(ch + 0x5)) >> 8;
+            if (volume <= sustain) {
+                volume = sustain;
+                if (sustain == 0)
+                    fade_out = true;
+                else
+                    status--;
             }
-
-            if ((r6 & 0x40) != 0) // @todo 0x1f08
-            {
-            }
-
-            if ((r6 & 0x03) == 2) // 0x1f2a
-            {
-                uint8_t mul1 = CPUReadByte(r4 + 0x5);
-                r5 *= mul1;
-                r5 >>= 8;
-
-                uint8_t cmp1 = CPUReadByte(r4 + 0x6);
-                if (r5 <= cmp1) {
-                    r5 = cmp1;
-                    // @todo beq @ 0x1f3a -> ??
-                    r6--;
-                    CPUWriteByte(r4, r6);
-                }
-            } else if ((r6 & 0x03) == 3) // 0x1f44
-            {
-            lbl_0x1f46: //@todo check if there is really another path to here
-                uint8_t add1 = CPUReadByte(r4 + 0x4);
-                r5 += add1;
-
-                if (r5 >= 0xff) {
-                    r6--;
-                    r5 = 0xff;
-                    CPUWriteByte(r4, r6);
-                }
+        } else if ((status & kEnvelope) == kAttack) {
+            attack = true;
+        }
+        if (attack) {
+            volume += CPUReadByte(ch + 0x4);
+            if (volume >= 0xFF) {
+                volume = 0xFF;
+                status--;
             }
         }
-        {
-            //lbl_0x1f54:
-            CPUWriteByte(r4 + 0x9, DowncastU8(r5));
+        if (fade_out) {
+            volume = echo_volume;
+            if (volume == 0)
+                stopped = true;
+            else
+                status |= kEcho;
+        }
+        if (stopped) {
+            CPUWriteByte(ch, 0);
+            continue;
+        }
 
-            uint32_t user0 = CPUReadByte(puser1 + 0x7); // @sp+10
-            user0++;
-            user0 *= r5;
-            r5 = user0 >> 4;
+        CPUWriteByte(ch, status);
+        CPUWriteByte(ch + 0x9, DowncastU8(volume));
+        uint32_t const level = (master_volume * volume) >> 4;
+        int32_t const right = (uint8_t)((CPUReadByte(ch + 0x2) * level) >> 8);
+        int32_t const left = (uint8_t)((CPUReadByte(ch + 0x3) * level) >> 8);
+        CPUWriteByte(ch + 0xA, (uint8_t)right);
+        CPUWriteByte(ch + 0xB, (uint8_t)left);
 
-            user0 = CPUReadByte(r4 + 0x2);
-            user0 *= r5;
-            user0 >>= 8;
-            CPUWriteByte(r4 + 0xA, DowncastU8(user0));
+        uint32_t loop_start = 0;
+        uint32_t loop_size = 0;
+        if (status & kLoop) {
+            loop_start = CPUReadMemory(wave + 0x8);
+            loop_size = CPUReadMemory(wave + 0xC) - loop_start;
+            loop_start += wave + 0x10;
+        }
 
-            user0 = CPUReadByte(r4 + 0x3);
-            user0 *= r5;
-            user0 >>= 8;
-            CPUWriteByte(r4 + 0xB, DowncastU8(user0));
+        uint32_t left_over = CPUReadMemory(ch + 0x18); // of the wave
+        uint32_t at = CPUReadMemory(ch + 0x28);
+        uint32_t phase = CPUReadMemory(ch + 0x1C);
+        uint32_t const freq = CPUReadMemory(ch + 0x20);
+        bool const fixed = (CPUReadByte(ch + 0x1) & 8) != 0;
 
-            user0 = r6 & 0x10;
-            if (user0 != 0) // @todo 0x1f76
-            {
+        // On to a later sample of the wave, or of the loop in it. False at the
+        // wave's end.
+        auto advance = [&](uint32_t steps) {
+            if (steps < left_over) {
+                left_over -= steps;
+                at += steps;
+            } else if (loop_size) {
+                steps = (steps - left_over) % loop_size;
+                left_over = loop_size - steps;
+                at = loop_start + steps;
+            } else {
+                return false;
             }
+            return true;
+        };
 
-            r5 = r5c; // @todo below r5 is used and updated
-            uint32_t r2 = CPUReadMemory(r4 + 0x18);
-            r3 = CPUReadMemory(r4 + 0x28);
-
-            uint32_t r8 = v2;
-
-            uint8_t r10 = CPUReadByte(r4 + 0xA);
-            uint8_t r11 = CPUReadByte(r4 + 0xB);
-            uint8_t r0a = CPUReadByte(r4 + 0x1);
-            if ((r0a & 8)) //@todo 0x1fa8
-            {
-            }
-
-            uint32_t r7 = CPUReadMemory(r4 + 0x1c);
-            uint32_t r14 = CPUReadMemory(r4 + 0x20);
-
-        lbl_0x2004: //	LABEL_52:
-            while (r7 >= 4 * r9) {
-                if (r2 <= 4) // @todo 0x2008, no phant
-                    goto lbl_204c;
-                r2 -= 4;
-                r3 += 4;
-                r7 -= 4 * r9;
-            }
-            if (r7 >= 2 * r9) {
-                if (r2 <= 2) // @todo 0x2008, no phant
-                    goto lbl_204c;
-                r2 -= 2;
-                r3 += 2;
-                r7 -= 2 * r9;
-            }
-            if (r7 < r9)
-                goto lbl_207c;
-            do {
-            lbl_204c: //	LABEL_59:
-                --r2;
-                if (r2) {
-                    ++r3;
-                } else {
-                    r2 = user0; //0x2054
-                    if (r2) {
-                        r3 = CPUReadMemory(reg[13].I + 0xC); // @todo stack pull 0x205c
-                    } else {
-                        CPUWriteByte(r4, DowncastU8(r2));
-                        goto lbl_20e4;
-                    }
-                }
-                r7 -= r9;
-            } while (r7 >= r9);
-        lbl_207c:
-            while (1) {
-                int32_t r0b = CPUReadByte(DowncastU8(r3));
-                int32_t r1a = CPUReadByte(r3 + 0x1);
-
-                r1a -= r0b;
-                int32_t r6a = r1a * (int32_t)r7;
-                r1a = r6a * r12; // 208c
-                r6a = (r0b + ((int8_t)(r1a >> 23)));
-
-                r1a = r6a * (int32_t)r11;
-
-                r0b = CPUReadByte(r5 + 0x630);
-                r0b = (r0b + ((int8_t)(r1a >> 8)));
-                CPUWriteByte(r5 + 0x630, DowncastU8(r0b));
-                r1a = r6a * (int32_t)r10;
-                r0b = CPUReadByte(r5);
-                r0b = (r0b + ((int8_t)(r1a >> 8)));
-                CPUWriteByte(r5++, DowncastU8(r0b)); //ptr inc +1 not +4
-
-                r7 += r14;
-                --r8;
-                if (!r8)
+        for (uint32_t n = 0; n < samples && !stopped; n++) {
+            // The step after a frame's last sample is left for the next frame.
+            if (!fixed && phase >= pcm_freq) {
+                stopped = !advance(phase / pcm_freq);
+                phase %= pcm_freq;
+                if (stopped)
                     break;
-                if (r7 >= r9)
-                    goto lbl_0x2004;
             }
-
-            CPUWriteMemory(r4 + 0x1c, r7);
-            //lbl_20cc:
-            CPUWriteMemory(r4 + 0x18, r2);
-            CPUWriteMemory(r4 + 0x28, r3);
+            int32_t value = (int8_t)CPUReadByte(at);
+            if (!fixed) {
+                int32_t const step = (int8_t)CPUReadByte(at + 1) - value;
+                value += (int32_t)((uint32_t)step * phase * div_freq) >> 23;
+                phase += freq;
+            }
+            uint32_t const r = out + n;
+            uint32_t const l = r + other_channel;
+            CPUWriteByte(r, (uint8_t)(CPUReadByte(r) + ((value * right) >> 8)));
+            CPUWriteByte(l, (uint8_t)(CPUReadByte(l) + ((value * left) >> 8)));
+            if (fixed)
+                stopped = !advance(1);
         }
-    lbl_20e4:
-        (void)r5;
+        if (stopped) {
+            CPUWriteByte(ch, 0);
+            continue;
+        }
+
+        CPUWriteMemory(ch + 0x1C, phase);
+        CPUWriteMemory(ch + 0x18, left_over);
+        CPUWriteMemory(ch + 0x28, at);
     }
 
-    // 0x20EE
-    CPUWriteMemory(puser1, 0x68736D53); // this guard is common for funcs, unify
+    CPUWriteMemory(puser1, ident);
 }
 
 // fully implemented @ 0x210c
@@ -1744,7 +1659,7 @@ void GBA::BIOS_SndDriverVSyncOn()
     }
 #endif
 
-    const uint16_t r1 = 0x8600; // 91 << 9
+    const uint16_t r1 = 0xB600; // 91 << 9
     CPUWriteHalfWord(base1 + 0x6, r1);
     CPUWriteHalfWord(base1 + 0x12, r1);
 }
@@ -1804,11 +1719,23 @@ void GBA::BIOS_MidiKey2Freq()
             reg[2].I);
     }
 #endif
-    int freq = CPUReadMemory(reg[0].I + 4);
-    double tmp;
-    tmp = ((double)(180 - reg[1].I)) - ((double)reg[2].I / 256.f);
-    tmp = pow((double)2.f, tmp / 12.f);
-    reg[0].I = (int)((double)freq / tmp);
+    // 2^31 times 2^(n / 12): the twelve notes of an octave.
+    static const uint32_t kNotes[12] = {
+        2147483648U, 2275179671U, 2410468894U, 2553802834U,
+        2705659852U, 2866546760U, 3037000500U, 3217589947U,
+        3408917802U, 3611622603U, 3826380858U, 4053909305U
+    };
+    const uint64_t freq = CPUReadMemory(reg[0].I + 4);
+    uint32_t key = reg[1].I & 0xFF;
+    uint32_t fine = reg[2].I << 24;
+    if (key > 178) {
+        key = 178;
+        fine = 0xFF000000U;
+    }
+    const uint32_t low = kNotes[key % 12] >> (14 - key / 12);
+    const uint32_t high = kNotes[(key + 1) % 12] >> (14 - (key + 1) / 12);
+    const uint32_t step = (uint32_t)(((uint64_t)(high - low) * fine) >> 32);
+    reg[0].I = (uint32_t)((freq * (low + step)) >> 32);
 
 #ifdef GBA_LOGGING
     if (systemVerbose & VERBOSE_SWI) {

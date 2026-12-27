@@ -47,6 +47,27 @@ if(NOT COMPILE_ONLY)
     endif()
 endif()
 
+# gba_bios_tests: the built-in BIOS's calls, against what the GBA's does.
+if(NOT COMPILE_ONLY AND NOT VBAM_TARGET_RETRO68)
+    add_executable(gba_bios_tests gba_bios_test.cpp)
+    target_link_libraries(gba_bios_tests PRIVATE
+        vbam-core
+        vbam-core-fake
+        GTest::gtest_main
+    )
+    if(APPLE)
+        if(NOT LIBICONV_LIB)
+            find_library(LIBICONV_LIB NAMES libiconv iconv)
+        endif()
+        target_link_libraries(gba_bios_tests PRIVATE
+            "-framework CoreFoundation" ${LIBICONV_LIB})
+    endif()
+
+    if(NOT CMAKE_CROSSCOMPILING OR CMAKE_CROSSCOMPILING_EMULATOR)
+        vbam_gtest_discover_tests(gba_bios_tests)
+    endif()
+endif()
+
 # link_upnp_tests: the link's UPnP module without a router -- address
 # classification, the loopback/option checks, the stub without ENABLE_UPNP.
 # Nothing in it reaches the network.

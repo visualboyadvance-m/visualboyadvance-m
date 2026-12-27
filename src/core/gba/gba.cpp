@@ -3069,10 +3069,10 @@ void GBA::CPUSoftwareInterrupt(int comment)
                 VCOUNT);
         }
 #endif
-        if (reg[0].I)
-            soundPause();
-        else
-            soundResume();
+        // The BIOS takes some time for it, a step of 2 at a time, for there
+        // to be no click.
+        CPUWriteHalfWord(0x4000088,
+            DowncastU16((CPUReadHalfWord(0x4000088) & 0xFC00) | (reg[0].I ? 0x200 : 0)));
         break;
     case 0x1A:
         BIOS_SndDriverInit();
@@ -3095,6 +3095,19 @@ void GBA::CPUSoftwareInterrupt(int comment)
         break;
     case 0x1F:
         BIOS_MidiKey2Freq();
+        break;
+    case 0x26: // HardReset, without the intro
+        BIOS_RegisterRamReset(0xff);
+        g_internalRAM[0x7ffa] = 0; // not to the program in EWRAM
+        BIOS_SoftReset();
+        ARM_PREFETCH;
+        break;
+    case 0x27: // CustomHalt: r2 is what goes in HALTCNT
+        holdState = true;
+        holdType = -1;
+        if (reg[2].I & 0x80)
+            stopState = true;
+        cpuNextEvent = cpuTotalTicks;
         break;
     case 0x28:
         BIOS_SndDriverVSyncOff();
