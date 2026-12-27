@@ -233,6 +233,7 @@ std::array<Option, kNbOptions>& Option::All() {
         bool link_rollback = false;
         bool link_hacks = true;
         bool link_proto = false;
+        bool link_no_cartridge = false;
         bool link_upnp = true;
 #endif
         QString gba_rom_dir;
@@ -398,6 +399,7 @@ std::array<Option, kNbOptions>& Option::All() {
         Option(OptionID::kGBALinkRollback, &g_owned_opts.link_rollback),
         Option(OptionID::kGBALinkFast, &g_owned_opts.link_hacks),
         Option(OptionID::kGBALinkHost, &gopts.link_host),
+        Option(OptionID::kGBALinkNoCartridge, &g_owned_opts.link_no_cartridge),
         Option(OptionID::kGBAServerIP, &gopts.server_ip),
         Option(OptionID::kGBALinkPort, &gopts.link_port, 0, 65535),
         Option(OptionID::kGBALinkProto, &g_owned_opts.link_proto),
@@ -629,6 +631,11 @@ const std::array<OptionData, kNbOptions + 1> kAllOptionsData = {
                  "without waiting for the network")},
     OptionData{"GBA/LinkFast", "SpeedOn", H("Enable faster network protocol by default")},
     OptionData{"GBA/LinkHost", "", H("Default network link client host")},
+    OptionData{
+        "GBA/LinkNoCartridge",
+        "",
+        H("Start the link to a GameCube without a game, which it sends"),
+    },
     OptionData{"GBA/ServerIP", "", H("Default network link server IP to bind")},
     OptionData{"GBA/LinkPort", "", H("Default network link port (server and client)")},
     OptionData{"GBA/LinkProto", "LinkProto", H("Default network protocol")},

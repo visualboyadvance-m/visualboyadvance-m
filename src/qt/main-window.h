@@ -128,6 +128,7 @@ public:
     void enable_menus();
 #ifndef NO_LINK
     void EnableNetworkMenu();
+    bool GameCubeLinkIdle();
 #endif
 
     // adjust menus based on available save game states

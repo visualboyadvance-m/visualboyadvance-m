@@ -79,6 +79,7 @@ static constexpr std::array<Option::Type, kNbOptions> kOptionsTypes = {
     /*kGBALinkRollback*/ Option::Type::kBool,
     /*kGBALinkFast*/ Option::Type::kBool,
     /*kGBALinkHost*/ Option::Type::kString,
+    /*kGBALinkNoCartridge*/ Option::Type::kBool,
     /*kGBAServerIP*/ Option::Type::kString,
     /*kGBALinkPort*/ Option::Type::kUnsigned,
     /*kGBALinkProto*/ Option::Type::kBool,

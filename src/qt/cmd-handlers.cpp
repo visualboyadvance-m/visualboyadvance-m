@@ -1538,8 +1538,14 @@ void MainWindow::OnSuspendScreenSaver() {
 
 #ifndef NO_LINK
 
+// The link to a GameCube is open from the start of the program. Without a game
+// there is nothing on it yet, and "Start Link" can still start one.
+bool MainWindow::GameCubeLinkIdle() {
+    return GetOpenLinkMode() == LINK_GAMECUBE_DOLPHIN && panel->game_type() == IMAGE_UNKNOWN;
+}
+
 void MainWindow::EnableNetworkMenu() {
-    const bool linked = GetOpenLinkMode() != LINK_DISCONNECTED;
+    const bool linked = GetOpenLinkMode() != LINK_DISCONNECTED && !GameCubeLinkIdle();
 
     cmd_enable &= ~(CMDEN_LINK_ANY | CMDEN_LINK_OFF | CMDEN_LINK_ALONE);
 

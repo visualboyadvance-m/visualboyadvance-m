@@ -6,6 +6,7 @@
 #include "qt/dialogs/base-dialog.h"
 
 #include <string>
+#include <vector>
 
 class QCheckBox;
 class QComboBox;
@@ -39,6 +40,11 @@ protected:
 private:
     explicit NetLink(QWidget* parent);
 
+    // The link to a GameCube, in Dolphin: that is always the server, and has
+    // nothing to choose but its address.
+    static bool ForGameCube();
+    void ShowChoices();
+
     void OnModeChanged();
     // Button press mode (core/gba/linkButtons.h): the server's choice;
     // the client follows the server's banner.
@@ -71,7 +77,10 @@ private:
     QWidget* buttons_rom_row_[3];  // players 2, 3, 4
     QLabel* buttons_rom_label_[3];
     QLineEdit* buttons_rom_[3];
+    QCheckBox* no_cartridge_;
     QCheckBox* upnp_;
+    // What the link to a GameCube has no use for.
+    std::vector<QWidget*> network_only_;
     QLineEdit* public_ip_;
     QPushButton* copy_ip_;
     QLabel* public_ip_note_;
@@ -84,6 +93,8 @@ private:
 
     int n_players_ = 2;
     bool server_ = false;
+    bool for_gamecube_ = false;  // the last time it was shown
+    bool lan_server_ = true;     // Server, in the other links
 };
 
 }  // namespace dialogs

@@ -75,6 +75,7 @@ enum class OptionID {
     kGBALinkRollback,
     kGBALinkFast,
     kGBALinkHost,
+    kGBALinkNoCartridge,
     kGBAServerIP,
     kGBALinkPort,
     kGBALinkProto,

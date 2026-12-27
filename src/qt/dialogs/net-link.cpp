@@ -80,11 +80,14 @@ NetLink::NetLink(QWidget* parent) : BaseDialog(parent, "NetLink") {
 
     server_ip_ = new QComboBox(this);
     server_ip_->setEditable(true);
+    server_ip_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
     form->addRow(tr("Server:"), server_ip_);
 
     server_port_ = new QLineEdit(this);
     server_port_->setValidator(new QIntValidator(1, 65535, server_port_));
     form->addRow(tr("Port:"), server_port_);
+    network_only_ = {server_rb_, client_rb_, players_box, form->labelForField(players_box),
+                     server_port_, form->labelForField(server_port_)};
 
     // Link protocol: each player's game on their own computer. Button press:
     // all on the server, each other player's in a thread of its own.
@@ -108,10 +111,13 @@ NetLink::NetLink(QWidget* parent) : BaseDialog(parent, "NetLink") {
     link_mode->addWidget(mode_buttons_rb_);
     link_mode->addStretch(1);
     form->addRow(tr("Mode:"), link_mode_box_);
+    network_only_.push_back(link_mode_box_);
+    network_only_.push_back(form->labelForField(link_mode_box_));
     auto* mode_note = new QLabel(tr("If the game runs slowly, use Rollback, or Button press mode "
                                     "if that is still slow. The server chooses the mode."), this);
     mode_note->setWordWrap(true);
     form->addRow(mode_note);
+    network_only_.push_back(mode_note);
     for (QRadioButton* rb : {mode_rollback_rb_, mode_buttons_rb_})
         connect(rb, &QRadioButton::toggled, this, [this](bool) { UpdateButtonsControls(); });
 
@@ -142,6 +148,13 @@ NetLink::NetLink(QWidget* parent) : BaseDialog(parent, "NetLink") {
 
     layout->addLayout(form);
 
+    no_cartridge_ =
+        new QCheckBox(tr("Start without a game, and wait for the GameCube to send one"), this);
+    no_cartridge_->setToolTip(tr("As a Game Boy Advance with no cartridge in it; a loaded game is "
+                                 "closed. A BIOS file is not needed"));
+    no_cartridge_->hide();
+    layout->addWidget(no_cartridge_);
+
     upnp_ = new QCheckBox(tr("Forward the port on the router, TCP and UDP (UPnP)"), this);
     upnp_->setVisible(link_upnp::Compiled());
     layout->addWidget(upnp_);
@@ -152,9 +165,11 @@ NetLink::NetLink(QWidget* parent) : BaseDialog(parent, "NetLink") {
         this);
     port_note->setWordWrap(true);
     layout->addWidget(port_note);
+    network_only_.push_back(port_note);
 
     auto* ip_row = new QHBoxLayout();
-    ip_row->addWidget(new QLabel(tr("Public IP:"), this));
+    auto* ip_label = new QLabel(tr("Public IP:"), this);
+    ip_row->addWidget(ip_label);
     public_ip_ = new QLineEdit(this);
     public_ip_->setReadOnly(true);
     ip_row->addWidget(public_ip_, 1);
@@ -163,6 +178,9 @@ NetLink::NetLink(QWidget* parent) : BaseDialog(parent, "NetLink") {
             [this] { QGuiApplication::clipboard()->setText(public_ip_->text()); });
     ip_row->addWidget(copy_ip_);
     layout->addLayout(ip_row);
+    for (QWidget* w : {static_cast<QWidget*>(ip_label), static_cast<QWidget*>(public_ip_),
+                       static_cast<QWidget*>(copy_ip_)})
+        network_only_.push_back(w);
 
     public_ip_note_ = new QLabel(this);
     public_ip_note_->setWordWrap(true);
@@ -178,6 +196,25 @@ NetLink::NetLink(QWidget* parent) : BaseDialog(parent, "NetLink") {
     layout->addWidget(buttons);
 
     server_rb_->setChecked(true);
+}
+
+// static
+bool NetLink::ForGameCube() {
+    return vbamApp().frame && vbamApp().frame->GetConfiguredLinkMode() == LINK_GAMECUBE_DOLPHIN;
+}
+
+void NetLink::ShowChoices() {
+    const bool gamecube = ForGameCube();
+    if (gamecube != for_gamecube_) {
+        for_gamecube_ = gamecube;
+        if (gamecube)
+            lan_server_ = server_rb_->isChecked();
+        (gamecube || !lan_server_ ? client_rb_ : server_rb_)->setChecked(true);
+    }
+    for (QWidget* w : network_only_)
+        w->setVisible(!gamecube);
+    no_cartridge_->setVisible(gamecube);
+    upnp_->setVisible(!gamecube && link_upnp::Compiled());
 }
 
 void NetLink::PopulateLocalAddresses() {
@@ -227,12 +264,15 @@ void NetLink::UpdateButtonsControls() {
     const bool gb = vbamApp().frame
         && vbamApp().frame->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET;
     const bool cable_only = gb && !CurrentGB().g_gbCartData.four_player_adapter();
+    const bool more = !cable_only && !ForGameCube();
     const bool gb2p = cable_only || (gb && mode_protocol_rb_->isChecked());
     for (int i = 1; i < 3; i++) {
-        players_rb_[i]->setVisible(!cable_only);
-        buttons_rom_label_[i]->setVisible(!cable_only);
-        buttons_rom_row_[i]->setVisible(!cable_only);
+        players_rb_[i]->setVisible(more);
+        buttons_rom_label_[i]->setVisible(more);
+        buttons_rom_row_[i]->setVisible(more);
     }
+    buttons_rom_label_[0]->setVisible(!ForGameCube());
+    buttons_rom_row_[0]->setVisible(!ForGameCube());
     if (gb2p && !players_rb_[0]->isChecked())
         players_rb_[0]->setChecked(true);
 
@@ -282,6 +322,8 @@ void NetLink::OnDialogShown() {
 
     server_port_->setText(QString::number(gopts.link_port));
     upnp_->setChecked(OPTION(kGBALinkUPnP));
+    no_cartridge_->setChecked(OPTION(kGBALinkNoCartridge));
+    ShowChoices();
 
     const bool buttons = OPTION(kGBALinkButtons);
     const bool rollback = !buttons && OPTION(kGBALinkRollback);
@@ -294,7 +336,11 @@ void NetLink::OnDialogShown() {
     buttons_rom_[1]->setText(OPTION(kGBALinkButtonsRom3));
     buttons_rom_[2]->setText(OPTION(kGBALinkButtonsRom4));
     OnModeChanged();
-    StartPublicIpLookup();
+    if (ForGameCube())
+        public_ip_note_->hide();
+    else
+        StartPublicIpLookup();
+    adjustSize();
 }
 
 void NetLink::StartPublicIpLookup() {
@@ -404,6 +450,8 @@ bool NetLink::OnAccept() {
     gopts.link_port = port;
     if (link_upnp::Compiled())
         OPTION(kGBALinkUPnP) = upnp_->isChecked();
+    if (ForGameCube())
+        OPTION(kGBALinkNoCartridge) = no_cartridge_->isChecked();
 
     if (server_)
         gopts.server_ip = server_ip_->currentText().trimmed();

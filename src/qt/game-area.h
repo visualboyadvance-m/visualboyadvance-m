@@ -56,6 +56,9 @@ public:
     void SetFrameTitle();
 
     void LoadGame(const QString& name);
+    // A GBA without a cartridge, which waits for a GameCube to send it a
+    // program.
+    void LoadNoCartridge();
     void UnloadGame(bool destruct = false);
 
     IMAGE_TYPE game_type() { return loaded; }
@@ -63,7 +66,8 @@ public:
     QString game_dir();   // directory of the loaded ROM
     QString game_name();  // file name (with extension) of the loaded ROM
     QString game_base_name();  // file name without extension
-    QString rom_path() { return loaded_game; }          // full path of the loaded ROM
+    // full path of the loaded ROM; empty without a cartridge
+    QString rom_path() { return no_cartridge_ ? QString() : loaded_game; }
     QString patch_path() { return loaded_patch_path; }  // the patch applied to it, if any
     QString bat_dir() { return batdir; }
     QString state_dir() { return statedir; }
@@ -117,7 +121,10 @@ public:
 
     // Loaded rom information
     IMAGE_TYPE loaded = IMAGE_UNKNOWN;
+    // With the file it is loaded from, and its type.
+    void StartGame(const QString& name, const QString& path, IMAGE_TYPE t, bool no_cartridge);
     QString loaded_game;  // full path
+    bool no_cartridge_ = false;
     QString loaded_patch_path;
     uint32_t rom_crc32 = 0;
     QString rom_name;

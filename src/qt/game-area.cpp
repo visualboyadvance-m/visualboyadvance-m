@@ -401,11 +401,30 @@ void GameArea::LoadGame(const QString& load_path)
         vbamApp().frame->ResetRecentMenu();
     }
 
+    StartGame(name, fnfn.absoluteFilePath(), t, false);
+}
+
+void GameArea::LoadNoCartridge()
+{
+    rom_scene_rls = QStringLiteral("-");
+    rom_scene_rls_name = QStringLiteral("-");
+    rom_name.clear();
+    // Not a file: what the saved states and the window are named after.
+    StartGame(QString(), QDir(vbamApp().GetDataDir()).absoluteFilePath(QStringLiteral("GameCube")),
+              IMAGE_GBA, true);
+}
+
+void GameArea::StartGame(const QString& name, const QString& path, IMAGE_TYPE t, bool no_cartridge)
+{
+    const std::string fn_std = vbam::ToPath(path);
+    const char* fn = fn_std.c_str();
+
     UnloadGame();
     // strip extension from actual game file name
-    loaded_game = fnfn.absoluteFilePath();
+    loaded_game = path;
+    no_cartridge_ = no_cartridge;
     // load patch, if enabled
-    bool loadpatch = OPTION(kPrefAutoPatch);
+    bool loadpatch = !no_cartridge && OPTION(kPrefAutoPatch);
     QString pfn = loaded_game;
     int ovSaveType = 0;
 
@@ -510,7 +529,8 @@ void GameArea::LoadGame(const QString& load_path)
         emusys = &CurrentGB();
     } else /* if(t == IMAGE_GBA) */
     {
-        if (!(rom_size = CurrentGBA().CPULoadRom(fn))) {
+        rom_size = no_cartridge ? CurrentGBA().CPULoadNoCartridge() : CurrentGBA().CPULoadRom(fn);
+        if (!rom_size) {
             QMessageBox::critical(parentWidget(), TR("Problem loading file"),
                                   TR("Unable to load Game Boy Advance ROM %1").arg(name));
             return;
@@ -528,7 +548,10 @@ void GameArea::LoadGame(const QString& load_path)
         QSettings* cfg = vbamApp().overrides();
         const QString id = gbaGetOverrideId();
 
-        if (cfg && cfg->childGroups().contains(id)) {
+        if (no_cartridge) {
+            CurrentGBA().rtcEnable(false);
+            coreOptions.mirroringEnable = false;
+        } else if (cfg && cfg->childGroups().contains(id)) {
             cfg->beginGroup(id);
             // Apply RTC override
             const bool enable_rtc =
@@ -688,9 +711,9 @@ void GameArea::LoadGame(const QString& load_path)
     // load battery and/or saved state
     recompute_dirs();
     mf->update_state_ts(true);
-    bool did_autoload = OPTION(kGenAutoLoadLastState) ? LoadState() : false;
+    bool did_autoload = !no_cartridge && OPTION(kGenAutoLoadLastState) ? LoadState() : false;
 
-    if (!did_autoload || coreOptions.skipSaveGameBattery) {
+    if (!no_cartridge && (!did_autoload || coreOptions.skipSaveGameBattery)) {
         QString bname = game_base_name();
 #ifndef NO_LINK
         // MakeInstanceFilename doesn't do QString, so just add slave ID here
@@ -943,6 +966,9 @@ void GameArea::UnloadGame(bool destruct)
     mf->cmd_enable &= UNLOAD_CMDEN_KEEP;
     mf->update_state_ts(true);
     mf->enable_menus();
+#ifndef NO_LINK
+    mf->EnableNetworkMenu();
+#endif
     mf->ResetCheatSearch();
 
     if (rewind_mem)
