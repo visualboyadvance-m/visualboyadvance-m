@@ -264,6 +264,11 @@ class JoystickPoller;
 // true if pause should happen at next frame
 extern bool pause_next;
 
+#ifndef NO_LINK
+// Fits the network link dialog to the loaded game; call before showing it.
+void PrepareNetLinkDialog();
+#endif
+
 class MainFrame : public wxFrame {
 public:
     MainFrame();

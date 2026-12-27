@@ -129,6 +129,27 @@ public:
         tc->SetValidator(wxTextValidator(wxFILTER_NONE, &gopts.link_host));
         tc->SetValue(gopts.link_host);
     }
+    // The Game Boy's link cable is for two players. Three and four are on a
+    // Four Player Adapter, which few games are made for.
+    static bool GBCableOnly()
+    {
+        return wxGetApp().frame->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET
+            && !CurrentGB().g_gbCartData.four_player_adapter();
+    }
+
+    // Players 3 and 4, where the game can have them. Before the dialog is
+    // shown: GTK has its size by the time of wxEVT_INIT_DIALOG.
+    void ShowPlayerChoices()
+    {
+        const bool show = !GBCableOnly();
+        for (const char* name : {"Link3P", "Link4P", "ButtonsRom3Lab", "ButtonsRom3",
+                 "ButtonsRom4Lab", "ButtonsRom4"})
+            XRCCTRL_D(*dlg, wxString::FromAscii(name), wxWindow)->Show(show);
+        // The rows come and go with the game: not the size with all of them.
+        dlg->SetMinSize(wxDefaultSize);
+        dlg->GetSizer()->SetSizeHints(dlg);
+    }
+
     // Runs on every show, before the validators push data into the
     // controls.
     void OnInitDialog(wxInitDialogEvent& ev)
@@ -167,11 +188,10 @@ public:
     {
         const bool srv = XRCCTRL(*dlg, "Server", wxRadioButton)->GetValue();
         const bool buttons = ButtonsModeSelected();
-        // The Game Boy's link cable is for two players. Three and four are on
-        // a Four Player Adapter, which the link protocol mode does not have.
-        const bool gb2p =
-            wxGetApp().frame->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET
-            && XRCCTRL(*dlg, "LinkModeProtocol", wxRadioButton)->GetValue();
+        // The link protocol mode does not have the Four Player Adapter.
+        const bool gb2p = GBCableOnly()
+            || (wxGetApp().frame->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET
+                && XRCCTRL(*dlg, "LinkModeProtocol", wxRadioButton)->GetValue());
         if (gb2p && !XRCCTRL(*dlg, "Link2P", wxRadioButton)->GetValue())
             XRCCTRL(*dlg, "Link2P", wxRadioButton)->SetValue(true);
 
@@ -441,7 +461,8 @@ public:
 
         // Backstop for the 2-player limit of the Game Boy's cable: a server
         // with more slaves would not start in the link protocol mode.
-        if (mf->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET && !buttons && !rollback)
+        if (mf->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET
+            && ((!buttons && !rollback) || GBCableOnly()))
             n_players = 2;
 
         if (server) {
@@ -526,6 +547,11 @@ public:
         }
     }
 } net_link_handler;
+
+void PrepareNetLinkDialog()
+{
+    net_link_handler.ShowPlayerChoices();
+}
 #endif
 
 // manage the cheat list dialog

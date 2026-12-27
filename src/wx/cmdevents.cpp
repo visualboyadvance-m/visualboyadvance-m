@@ -3038,6 +3038,7 @@ EVT_HANDLER_MASK(LanLink, "Start link", CMDEN_LINK_ANY)
     // The dialog clamps GB sessions to 2 players in the link protocol mode.
     if (configured == LINK_GAMECUBE_DOLPHIN || !OPTION(kGBALinkProto)) {
         wxDialog* dlg = GetXRCDialog("NetLink");
+        PrepareNetLinkDialog();
         ShowModal(dlg);
         panel->SetFrameTitle();
         EnableNetworkMenu();

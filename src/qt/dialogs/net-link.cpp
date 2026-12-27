@@ -30,6 +30,9 @@
 #include <QVBoxLayout>
 
 #include "core/base/check.h"
+#include "core/gb/gb.h"
+#include "core/gb/gbCartData.h"
+#include "core/gb/gbGlobals.h"
 #include "core/gba/gbaLink.h"
 #include "core/gba/linkButtons.h"
 #include "core/gba/linkUpnp.h"
@@ -219,10 +222,17 @@ void NetLink::UpdateButtonsControls() {
     const bool buttons = ButtonsModeSelected();
     // Also called from the constructor, through the Server radio.
     // The Game Boy's link cable is for two players. Three and four are on a
-    // Four Player Adapter, which the link protocol mode does not have.
-    const bool gb2p = vbamApp().frame
-        && vbamApp().frame->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET
-        && mode_protocol_rb_->isChecked();
+    // Four Player Adapter, which few games are made for; the choices are not
+    // shown for the others. The link protocol mode does not have it.
+    const bool gb = vbamApp().frame
+        && vbamApp().frame->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET;
+    const bool cable_only = gb && !CurrentGB().g_gbCartData.four_player_adapter();
+    const bool gb2p = cable_only || (gb && mode_protocol_rb_->isChecked());
+    for (int i = 1; i < 3; i++) {
+        players_rb_[i]->setVisible(!cable_only);
+        buttons_rom_label_[i]->setVisible(!cable_only);
+        buttons_rom_row_[i]->setVisible(!cable_only);
+    }
     if (gb2p && !players_rb_[0]->isChecked())
         players_rb_[0]->setChecked(true);
 
@@ -420,7 +430,8 @@ bool NetLink::OnAccept() {
 
     // Backstop for the 2-player limit of the Game Boy's cable: a server with
     // more slaves would not start in the link protocol mode.
-    if (mf->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET && !buttons && !rollback)
+    if (mf->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET
+        && ((!buttons && !rollback) || !CurrentGB().g_gbCartData.four_player_adapter()))
         n_players_ = 2;
     if (server_) {
         OPTION(kGBALinkButtons) = buttons;
