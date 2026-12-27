@@ -267,6 +267,8 @@ extern bool pause_next;
 #ifndef NO_LINK
 // Fits the network link dialog to the loaded game; call before showing it.
 void PrepareNetLinkDialog();
+// After it was accepted: whether to start without a game.
+bool NetLinkWithoutGame();
 #endif
 
 class MainFrame : public wxFrame {

@@ -143,6 +143,12 @@ public:
     {
         return wxGetApp().frame->GetConfiguredLinkMode() == LINK_GAMECUBE_DOLPHIN;
     }
+    // The GBA's link cable, where a player who joins can be without a game:
+    // the first player's sends it one (Single-Pak).
+    static bool ForGBACable()
+    {
+        return wxGetApp().frame->GetConfiguredLinkMode() == LINK_CABLE_SOCKET;
+    }
     bool for_gamecube = false; // the last time it was shown
     bool lan_server = false;   // Server, in the other links
 
@@ -166,7 +172,11 @@ public:
                  "LinkModeRollback", "LinkModeButtons", "LinkModeNote", "PlayersLab", "Link2P",
                  "ServerPortLab", "ServerPort", "ButtonsRomLab", "ButtonsRom", "LinkPortNote"})
             XRCCTRL_D(*dlg, wxString::FromAscii(name), wxWindow)->Show(!gamecube);
-        XRCCTRL(*dlg, "LinkNoCartridge", wxCheckBox)->Show(gamecube);
+        wxCheckBox* no_cartridge = XRCCTRL(*dlg, "LinkNoCartridge", wxCheckBox);
+        no_cartridge->SetLabel(gamecube
+                ? _("Start without a game, and wait for the GameCube to send one")
+                : _("Join without a game, and wait for player 1 to send one (Single-Pak)"));
+        no_cartridge->Show(gamecube || ForGBACable());
         XRCCTRL(*dlg, "LinkUPnP", wxCheckBox)->Show(!gamecube && link_upnp::Compiled());
         for (const char* name : {"PublicIPLab", "PublicIP", "CopyPublicIP"})
             XRCCTRL_D(*dlg, wxString::FromAscii(name), wxWindow)
@@ -193,6 +203,11 @@ public:
         XRCCTRL(*dlg, "LinkModeProtocol", wxRadioButton)->SetValue(!buttons && !rollback);
         XRCCTRL(*dlg, "LinkModeRollback", wxRadioButton)->SetValue(rollback);
         XRCCTRL(*dlg, "LinkModeButtons", wxRadioButton)->SetValue(buttons);
+        // On the cable it is not a setting, which would close a loaded game
+        // the next time.
+        XRCCTRL(*dlg, "LinkNoCartridge", wxCheckBox)->SetValue(ForGameCube()
+                ? (bool)OPTION(kGBALinkNoCartridge)
+                : wxGetApp().frame->GetPanel()->game_type() == IMAGE_UNKNOWN);
         XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->SetPath(OPTION(kGBALinkButtonsRom).Get());
         XRCCTRL(*dlg, "ButtonsRom3", wxFilePickerCtrl)->SetPath(OPTION(kGBALinkButtonsRom3).Get());
         XRCCTRL(*dlg, "ButtonsRom4", wxFilePickerCtrl)->SetPath(OPTION(kGBALinkButtonsRom4).Get());
@@ -232,6 +247,7 @@ public:
 
         if (okb)
             okb->SetLabel(srv ? _("Start!") : _("Connect"));
+        XRCCTRL(*dlg, "LinkNoCartridge", wxCheckBox)->Enable(ForGameCube() || !srv);
         XRCCTRL(*dlg, "LinkModeLab", wxStaticText)->Enable(srv);
         XRCCTRL(*dlg, "LinkModeProtocol", wxRadioButton)->Enable(srv);
         XRCCTRL(*dlg, "LinkModeRollback", wxRadioButton)->Enable(srv);
@@ -586,6 +602,18 @@ public:
 void PrepareNetLinkDialog()
 {
     net_link_handler.ShowChoices();
+}
+
+bool NetLinkWithoutGame()
+{
+    const bool chosen = XRCCTRL(*net_link_handler.dlg, "LinkNoCartridge", wxCheckBox)->GetValue();
+    if (NetLink_t::ForGameCube()) {
+        OPTION(kGBALinkNoCartridge) = chosen;
+        return chosen;
+    }
+    // In button press mode the server runs this player's game.
+    return chosen && NetLink_t::ForGBACable() && !net_link_handler.server
+        && !LinkButtonsClientActive();
 }
 #endif
 
@@ -2645,8 +2673,6 @@ wxDialog* MainFrame::LoadDialog(const wxString& name)
                 getlab("ServerIPLab");
                 gettc("ServerIP", gopts.link_host);
                 getutc("ServerPort", gopts.link_port);
-                XRCCTRL(*d, "LinkNoCartridge", wxCheckBox)
-                    ->SetValidator(widgets::OptionBoolValidator(config::OptionID::kGBALinkNoCartridge));
                 wxWindow* okb = d->FindWindow(wxID_OK);
 
                 net_link_handler.okb = okb ? wxStaticCast(okb, wxButton) : nullptr;

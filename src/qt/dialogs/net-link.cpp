@@ -148,8 +148,7 @@ NetLink::NetLink(QWidget* parent) : BaseDialog(parent, "NetLink") {
 
     layout->addLayout(form);
 
-    no_cartridge_ =
-        new QCheckBox(tr("Start without a game, and wait for the GameCube to send one"), this);
+    no_cartridge_ = new QCheckBox(this); // ShowChoices() has its text
     no_cartridge_->setToolTip(tr("As a Game Boy Advance with no cartridge in it; a loaded game is "
                                  "closed. A BIOS file is not needed"));
     no_cartridge_->hide();
@@ -203,6 +202,18 @@ bool NetLink::ForGameCube() {
     return vbamApp().frame && vbamApp().frame->GetConfiguredLinkMode() == LINK_GAMECUBE_DOLPHIN;
 }
 
+// static
+bool NetLink::ForGBACable() {
+    return vbamApp().frame && vbamApp().frame->GetConfiguredLinkMode() == LINK_CABLE_SOCKET;
+}
+
+bool NetLink::WithoutGame() const {
+    if (ForGameCube())
+        return no_cartridge_->isChecked();
+    // In button press mode the server runs this player's game.
+    return no_cartridge_->isChecked() && ForGBACable() && !server_ && !LinkButtonsClientActive();
+}
+
 void NetLink::ShowChoices() {
     const bool gamecube = ForGameCube();
     if (gamecube != for_gamecube_) {
@@ -213,7 +224,10 @@ void NetLink::ShowChoices() {
     }
     for (QWidget* w : network_only_)
         w->setVisible(!gamecube);
-    no_cartridge_->setVisible(gamecube);
+    no_cartridge_->setText(
+        gamecube ? tr("Start without a game, and wait for the GameCube to send one")
+                 : tr("Join without a game, and wait for player 1 to send one (Single-Pak)"));
+    no_cartridge_->setVisible(gamecube || ForGBACable());
     upnp_->setVisible(!gamecube && link_upnp::Compiled());
 }
 
@@ -277,6 +291,7 @@ void NetLink::UpdateButtonsControls() {
         players_rb_[0]->setChecked(true);
 
     link_mode_box_->setEnabled(srv);
+    no_cartridge_->setEnabled(ForGameCube() || !srv);
     // Player 2's always, 3's and 4's with as many players.
     const int players = players_rb_[2]->isChecked() ? 4 : players_rb_[1]->isChecked() ? 3 : 2;
     for (int i = 0; i < 3; i++) {
@@ -322,7 +337,11 @@ void NetLink::OnDialogShown() {
 
     server_port_->setText(QString::number(gopts.link_port));
     upnp_->setChecked(OPTION(kGBALinkUPnP));
-    no_cartridge_->setChecked(OPTION(kGBALinkNoCartridge));
+    // On the cable it is not a setting, which would close a loaded game the
+    // next time.
+    no_cartridge_->setChecked(ForGameCube()
+                                  ? static_cast<bool>(OPTION(kGBALinkNoCartridge))
+                                  : vbamApp().frame->GetPanel()->game_type() == IMAGE_UNKNOWN);
     ShowChoices();
 
     const bool buttons = OPTION(kGBALinkButtons);

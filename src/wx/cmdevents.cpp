@@ -3047,8 +3047,7 @@ EVT_HANDLER_MASK(LanLink, "Start link", CMDEN_LINK_ANY)
     if (configured == LINK_GAMECUBE_DOLPHIN || !OPTION(kGBALinkProto)) {
         wxDialog* dlg = GetXRCDialog("NetLink");
         PrepareNetLinkDialog();
-        if (ShowModal(dlg) == wxID_OK && configured == LINK_GAMECUBE_DOLPHIN
-            && OPTION(kGBALinkNoCartridge))
+        if (ShowModal(dlg) == wxID_OK && NetLinkWithoutGame())
             panel->LoadNoCartridge();
         panel->SetFrameTitle();
         EnableNetworkMenu();
@@ -3057,7 +3056,10 @@ EVT_HANDLER_MASK(LanLink, "Start link", CMDEN_LINK_ANY)
 
     // Local (IPC) mode: the attach is synchronous, no dialog needed.
     CloseLink();
-    RestartLinkSession();
+    // A player who joins with no game waits for player 1's (Single-Pak).
+    if (RestartLinkSession() && configured == LINK_CABLE_IPC && GetLinkPlayerId() > 0
+        && panel->game_type() == IMAGE_UNKNOWN)
+        panel->LoadNoCartridge();
     panel->SetFrameTitle();
     EnableNetworkMenu();
 #endif

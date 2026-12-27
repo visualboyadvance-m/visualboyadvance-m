@@ -410,8 +410,12 @@ void GameArea::LoadNoCartridge()
     rom_scene_rls_name = QStringLiteral("-");
     rom_name.clear();
     // Not a file: what the saved states and the window are named after.
-    StartGame(QString(), QDir(vbamApp().GetDataDir()).absoluteFilePath(QStringLiteral("GameCube")),
-              IMAGE_GBA, true);
+    QString sender = QStringLiteral("Single-Pak");
+#ifndef NO_LINK
+    if (vbamApp().frame->GetConfiguredLinkMode() == LINK_GAMECUBE_DOLPHIN)
+        sender = QStringLiteral("GameCube");
+#endif
+    StartGame(QString(), QDir(vbamApp().GetDataDir()).absoluteFilePath(sender), IMAGE_GBA, true);
 }
 
 void GameArea::StartGame(const QString& name, const QString& path, IMAGE_TYPE t, bool no_cartridge)

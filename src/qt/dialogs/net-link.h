@@ -33,6 +33,9 @@ public:
     static NetLink* NewInstance(QWidget* parent);
     ~NetLink() override = default;
 
+    // After it was accepted: whether to start without a game.
+    bool WithoutGame() const;
+
 protected:
     void OnDialogShown() override;
     bool OnAccept() override;
@@ -43,6 +46,8 @@ private:
     // The link to a GameCube, in Dolphin: that is always the server, and has
     // nothing to choose but its address.
     static bool ForGameCube();
+    // The GBA's link cable, where a player who joins can be without a game.
+    static bool ForGBACable();
     void ShowChoices();
 
     void OnModeChanged();

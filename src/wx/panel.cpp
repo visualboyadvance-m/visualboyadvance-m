@@ -852,7 +852,12 @@ void GameArea::LoadNoCartridge()
     rom_scene_rls_name = "-";
     rom_name = "";
     // Not a file: what the saved states and the window are named after.
-    StartGame(wxString(), wxFileName(wxGetApp().GetDataDir(), wxT("GameCube")), IMAGE_GBA, true);
+    wxString sender = wxT("Single-Pak");
+#ifndef NO_LINK
+    if (wxGetApp().frame->GetConfiguredLinkMode() == LINK_GAMECUBE_DOLPHIN)
+        sender = wxT("GameCube");
+#endif
+    StartGame(wxString(), wxFileName(wxGetApp().GetDataDir(), sender), IMAGE_GBA, true);
 }
 
 void GameArea::StartGame(const wxString& name, const wxFileName& fnfn, IMAGE_TYPE t,

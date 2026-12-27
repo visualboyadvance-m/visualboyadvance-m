@@ -474,8 +474,8 @@ MASKED_HANDLER(LanLink, CMDEN_LINK_ANY) {
     // Dolphin and the network modes collect host / player count in the
     // NetLink dialog. Everything else in local mode attaches directly.
     if (configured == LINK_GAMECUBE_DOLPHIN || !OPTION(kGBALinkProto)) {
-        if (ShowModal(LoadDialog("NetLink")) == QDialog::Accepted
-            && configured == LINK_GAMECUBE_DOLPHIN && OPTION(kGBALinkNoCartridge))
+        QDialog* dlg = LoadDialog("NetLink");
+        if (ShowModal(dlg) == QDialog::Accepted && static_cast<dialogs::NetLink*>(dlg)->WithoutGame())
             panel->LoadNoCartridge();
         panel->SetFrameTitle();
         EnableNetworkMenu();
@@ -484,7 +484,10 @@ MASKED_HANDLER(LanLink, CMDEN_LINK_ANY) {
 
     // Local (IPC) mode: the attach is synchronous, no dialog needed.
     CloseLink();
-    RestartLinkSession();
+    // A player who joins with no game waits for player 1's (Single-Pak).
+    if (RestartLinkSession() && configured == LINK_CABLE_IPC && GetLinkPlayerId() > 0
+        && panel->game_type() == IMAGE_UNKNOWN)
+        panel->LoadNoCartridge();
     panel->SetFrameTitle();
     EnableNetworkMenu();
 #endif
