@@ -1227,6 +1227,19 @@ inline void GBA::CPUWriteByte(uint32_t address, uint8_t b) {
                 holdType = -1;
                 cpuNextEvent = cpuTotalTicks;
                 break;
+            case COMM_JOY_TRANS_L:
+            case COMM_JOY_TRANS_L + 1:
+            case COMM_JOY_TRANS_H:
+            case COMM_JOY_TRANS_H + 1: {
+                // These read back as 0: the other byte of the halfword is
+                // the one last written (see CPUUpdateRegister()).
+                const uint32_t reg_address = address & 0x3fe;
+                const uint16_t old = joy_trans[(reg_address - COMM_JOY_TRANS_L) >> 1];
+                CPUUpdateRegister(reg_address,
+                    (address & 1) ? (uint16_t)((old & 0x00FF) | (b << 8))
+                                  : (uint16_t)((old & 0xFF00) | b));
+                break;
+            }
             default: // every other register
                 uint32_t lowerBits = address & 0x3fe;
                 if (address & 1) {
