@@ -411,7 +411,7 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
         set(_link_ipc_test "${MINGW_TEST_WRAPPER}" $<TARGET_FILE:link_ipc_test>)
     endif()
     foreach(_t role_assignment stale_recovery gb_exchange gb_third_instance
-            idle_overflow)
+            idle_overflow multiboot)
         add_test(NAME link.ipc.${_t} COMMAND ${_link_ipc_test} --test ${_t})
         set_tests_properties(link.ipc.${_t} PROPERTIES
             LABELS "link" TIMEOUT 120)
@@ -460,7 +460,7 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
     endif()
     foreach(_t handshake handshake_retry cable slave_commit pause
             idle_overflow gb gb_late gb_collide disconnect
-            disconnect_goodbye reconnect bind_conflict gp banner seats)
+            disconnect_goodbye reconnect bind_conflict gp banner seats multiboot)
         add_test(NAME link.socket.${_t}
             COMMAND ${_link_socket_test} --test ${_t})
         set_tests_properties(link.socket.${_t} PROPERTIES

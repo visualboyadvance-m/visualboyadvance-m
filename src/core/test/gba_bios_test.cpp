@@ -74,6 +74,14 @@ protected:
         }
         return false;
     }
+    uint32_t Hash(uint32_t at, uint32_t size)
+    {
+        uint32_t sum = 2166136261u;
+        for (uint32_t i = 0; i < size; i++)
+            sum = (sum ^ Read8(at + i)) * 16777619u;
+        return sum;
+    }
+
     uint32_t r(int n) const { return gba_->reg[n].I; }
 
     // The same numbers every time.
@@ -246,10 +254,110 @@ TEST_F(GbaBiosTest, SoundDriverMixes)
         for (uint32_t i = 0; i < 6; i++, frame++) {
             Write8(kDriver + 4, 7 - i); // which frame of the buffer
             ASSERT_TRUE(Call(0x1c));
-            uint32_t sum = 2166136261u;
-            for (uint32_t at = 0; at < 0x350 + 2 * 0x630; at++)
-                sum = (sum ^ Read8(kDriver + at)) * 16777619u;
-            EXPECT_EQ(sum, kExpected[frame]) << "frame " << frame;
+            EXPECT_EQ(Hash(kDriver, 0x350 + 2 * 0x630), kExpected[frame]) << "frame " << frame;
         }
     }
+}
+
+TEST_F(GbaBiosTest, MusicPlayer)
+{
+    constexpr uint32_t kPlayer = 0x02031000;
+    constexpr uint32_t kTracks = 0x02032000;
+    constexpr uint32_t kTones = 0x02033000;
+    constexpr uint32_t kSong = 0x02034000;
+    constexpr uint32_t kPattern = kSong + 0x100;
+    constexpr uint32_t kFirst = kSong + 0x200;
+    constexpr uint32_t kSecond = kSong + 0x300;
+    const auto address = [](uint32_t at, int byte) { return (uint8_t)(at >> (byte * 8)); };
+    const auto write = [this](uint32_t at, const std::vector<uint8_t>& bytes) {
+        for (uint32_t i = 0; i < bytes.size(); i++)
+            Write8(at + i, bytes[i]);
+    };
+
+    ASSERT_TRUE(Call(0x1a, kDriver));
+    ASSERT_TRUE(Call(0x1b, 0x00948600));
+    Write32(kWave, 0x40000000);
+    Write32(kWave + 4, 0x01234567);
+    Write32(kWave + 8, 100);
+    Write32(kWave + 12, 700);
+    for (uint32_t i = 0; i < 704; i++)
+        Write8(kWave + 16 + i, Random());
+    for (uint32_t tone = 0; tone < 2; tone++) {
+        const uint32_t at = kTones + tone * 12;
+        Write8(at, tone ? 8 : 0); // the second at a fixed pitch
+        Write8(at + 1, 60);
+        Write8(at + 3, tone ? 0xa0 : 0); // and panned
+        Write32(at + 4, kWave);
+        write(at + 8, { 0x60, 0xf0, 0x90, 0xc0 });
+    }
+
+    // Two tracks with a reverb: notes with and without their length, a pattern,
+    // a loop, and each of the commands for the sound.
+    write(kPattern, { 0xd7, 67, 100, 0x86, 0xc0, 0x60, 0x83, 0xb4 });
+    write(kFirst, {
+        0xbd, 0, 0xbc, 2, 0xbb, 90, 0xbe, 110, 0xbf, 0x50, 0xc1, 12, 0xc2, 40, 0xc3, 2, 0xc4, 30,
+        0xc5, 0, 0xcf, 60, 127, 0x8c, 0xc0, 0x30, 0x84, 0xc8, 0x48, 0x84, 0xce, 60, 0x81,
+        0xb3, address(kPattern, 0), address(kPattern, 1), address(kPattern, 2), address(kPattern, 3),
+        0xc5, 1, 0xe7, 64, 90, 2, 0x8c, 0xc5, 2, 0xd3, 55, 0x98,
+        0xb2, address(kFirst, 0), address(kFirst, 1), address(kFirst, 2), address(kFirst, 3) });
+    write(kSecond, { 0xba, 5, 0xbd, 1, 0xbe, 80, 0xdb, 48, 100, 0x90, 0xdb, 72, 0x90, 0xbd, 0,
+        0xe7, 50, 0x98, 0xb1 });
+    write(kSong, { 2, 0, 10, 0x80 | 40 });
+    Write32(kSong + 4, kTones);
+    Write32(kSong + 8, kFirst);
+    Write32(kSong + 12, kSecond);
+
+    ASSERT_TRUE(Call(0x20, kPlayer, kTracks, 3)); // open
+    ASSERT_TRUE(Call(0x21, kPlayer, kSong)); // start
+    const uint32_t kExpected[] = {
+        // clang-format off
+        0xf3afbe92, 0x8d915972, 0x28a81433, 0xeabb37ec,
+        0x5aed9ba5, 0xa172d04b, 0xb98b829b, 0x1ad72c54,
+        0xf216a60e, 0x59037c46, 0x74f52391, 0x6c23a317,
+        // clang-format on
+    };
+    for (uint32_t frame = 0; frame < 120; frame++) {
+        if (frame == 80) {
+            ASSERT_TRUE(Call(0x22, kPlayer)); // stop
+        } else if (frame == 90) {
+            ASSERT_TRUE(Call(0x23, kPlayer)); // continue
+        } else if (frame == 100) {
+            ASSERT_TRUE(Call(0x24, kPlayer, 1)); // fade out
+        }
+        Write8(kDriver + 4, 4 - frame % 4);
+        ASSERT_TRUE(Call(0x1c));
+        if (frame % 10 != 9)
+            continue;
+        // The driver, the player and the tracks, and what is heard.
+        const uint32_t sum = Hash(kDriver, 0x350 + 2 * 0x630) ^ Hash(kPlayer, 0x40) * 3
+            ^ Hash(kTracks, 3 * 0x50) * 5;
+        EXPECT_EQ(sum, kExpected[frame / 10]) << "frame " << frame;
+    }
+}
+
+TEST_F(GbaBiosTest, GetJumpList)
+{
+    // Where the driver's functions are, which games also call.
+    ASSERT_TRUE(Call(0x2a, 0x02000000));
+    for (uint32_t i = 0; i < 36; i++) {
+        const uint32_t function = Read32(0x02000000 + i * 4);
+        EXPECT_EQ(function & 1, 1u) << i << ": Thumb code";
+        EXPECT_LT(function, 0x4000u) << i;
+        EXPECT_GT(function, 0x100u) << i;
+    }
+    EXPECT_EQ(Read32(0x02000000 + 36 * 4), 0u);
+}
+
+TEST_F(GbaBiosTest, MultiBootWantsAnswers)
+{
+    // Nobody answered the game, and then a program without a length.
+    constexpr uint32_t kParam = 0x02000000;
+    Write8(kParam + 0x1e, 2);
+    Write32(kParam + 0x20, 0x02001000);
+    Write32(kParam + 0x24, 0x02002000);
+    ASSERT_TRUE(Call(0x25, kParam, 1));
+    EXPECT_EQ(r(0), 1u);
+    Write32(kParam + 0x24, 0x02001000);
+    ASSERT_TRUE(Call(0x25, kParam, 1));
+    EXPECT_EQ(r(0), 1u);
 }

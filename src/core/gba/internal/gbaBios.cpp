@@ -7,6 +7,7 @@
 #include "core/gba/gba.h"
 #include "core/gba/gbaGlobals.h"
 #include "core/gba/gbaInline.h"
+#include "core/gba/internal/biosCalls.h"
 
 
 // 2020-08-12 - negativeExponent
@@ -1098,7 +1099,7 @@ void GBA::BIOS_SoftReset()
     if (b)
         armNextPC = 0x02000000;
     else
-        armNextPC = no_cartridge ? (uint32_t)kJoyBootAddress : 0x08000000;
+        armNextPC = no_cartridge ? NoCartridgeStart() : 0x08000000;
     reg[14].I = armNextPC;
     reg[15].I = armNextPC + 4;
 }
@@ -1408,18 +1409,12 @@ void GBA::BIOS_SndDriverMode()
     }
 }
 
-// Mixes a frame's samples of the direct sound channels. The BIOS also calls the
-// game's own functions for the music and for the Game Boy's channels, at 0x20
-// and 0x28, which this does not.
-void GBA::BIOS_SndDriverMain()
+// Mixes a frame's samples of the direct sound channels, for SoundDriverMain in
+// biosCalls.c.
+void GBA::BIOS_SndDriverMix()
 {
     uint32_t const puser1 = CPUReadMemory(0x3007FF0); // the driver's state
-    uint32_t const ident = 0x68736D53;
     uint32_t const other_channel = 0x630; // from the right's buffer to the left's
-
-    if (CPUReadMemory(puser1) != ident)
-        return;
-    CPUWriteMemory(puser1, ident + 1); // busy
 
     uint8_t const counter = CPUReadByte(puser1 + 0x4);
     uint8_t const reverb = CPUReadByte(puser1 + 0x5);
@@ -1435,10 +1430,8 @@ void GBA::BIOS_SndDriverMain()
     if (counter > 1)
         out += samples * (CPUReadByte(puser1 + 0xB) - (counter - 1));
 
-    if (pcm_freq == 0 || samples > other_channel) {
-        CPUWriteMemory(puser1, ident); // not set up
-        return;
-    }
+    if (pcm_freq == 0 || samples > other_channel)
+        return; // not set up
 
     for (uint32_t i = 0; i < samples; i++) {
         int32_t value = 0;
@@ -1591,8 +1584,6 @@ void GBA::BIOS_SndDriverMain()
         CPUWriteMemory(ch + 0x18, left_over);
         CPUWriteMemory(ch + 0x28, at);
     }
-
-    CPUWriteMemory(puser1, ident);
 }
 
 // fully implemented @ 0x210c
@@ -1664,51 +1655,6 @@ void GBA::BIOS_SndDriverVSyncOn()
     CPUWriteHalfWord(base1 + 0x12, r1);
 }
 
-// This functions is verified but lacks proper register settings before calling user func
-// it might be that user func modifies or uses those?
-// r7 should be puser1, r6 should be flags, ....
-void GBA::BIOS_SndChannelClear()
-{
-    uint32_t const puser1 = CPUReadMemory(0x3007FF0); // 7FC0 + 0x30
-    uint32_t user1 = CPUReadMemory(puser1);
-
-    if (user1 == 0x68736D53) {
-        CPUWriteMemory(puser1, (++user1));
-        uint32_t puser2 = puser1 + 0x7 + 0x49;
-
-        int count = 12;
-        while (count--) {
-            CPUWriteByte(puser2, 0);
-            puser2 += 0x40;
-        }
-
-        reg[4].I = CPUReadMemory(puser1 + 0x1c); //r5 -> some user thing
-        if (reg[4].I != 0) {
-            reg[3].I = 1; // r4 -> channel counter?
-            int puser4 = puser1 + 0x2c;
-            //reg[0].I = reg[3].I = 1; // r0 & r4 => 1
-
-            while (reg[3].I <= 4) {
-                // @todo does user func modify these?
-                reg[0].I = reg[3].I << 24;
-                reg[0].I >>= 24;
-
-                // Get ptr to user func
-                reg[1].I = CPUReadMemory(puser4);
-
-                // @todo here we jump where r1 points; user func?
-                // @todo might modify r6 also?
-
-                // After call routines
-                reg[3].I += 1; // r4 -> channel counter?
-                reg[4].I += 0x40; // r5 -> some user thing
-            }
-            CPUWriteByte(reg[4].I, 0); // terminating record?
-        }
-        CPUWriteMemory(puser1, 0x68736D53);
-    }
-}
-
 void GBA::BIOS_MidiKey2Freq()
 {
 #ifdef GBA_LOGGING
@@ -1754,7 +1700,7 @@ void GBA::BIOS_SndDriverJmpTableCopy()
     }
 #endif
     for (int i = 0; i < 0x24; i++) {
-        CPUWriteMemory(reg[0].I, 0x9c);
+        CPUWriteMemory(reg[0].I, READ32LE(((uint32_t*)&g_bios[kBiosCommands + i * 4])));
         reg[0].I += 4;
     }
 }

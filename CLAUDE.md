@@ -64,7 +64,11 @@ make -j$(nproc)
   INI `GBA/LinkNoCartridge`, `GBA::CPULoadNoCartridge()`): the BIOS file, or
   the built-in BIOS's own receiver (`internal/joyBoot.s`, assembled into
   `joyBoot.h` by `tools/joyboot.py`), takes the program that the GameCube
-  sends. The Windows
+  sends; on a cable link that BIOS takes one from the first player instead.
+  That and the BIOS calls that call the game back or wait for the link (the
+  sound driver's main call, the music player, MultiBoot) are GBA code in the
+  built-in BIOS, `internal/biosCalls.c`, compiled into `biosCalls.h` by
+  `tools/bioscalls.py` (clang and lld). The Windows
   in-place updater deletes the `vbam-link-host.exe` older versions used
 - `ENABLE_UPNP`: UPnP for the network link on the vendored miniupnpc
   (`third_party/miniupnpc`; default: ON with `ENABLE_LINK`, OFF on Retro68;

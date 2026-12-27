@@ -42,6 +42,9 @@
 //                        driven pin levels cross in both directions,
 //                        undriven lines read pull-up 1s, and an SI falling
 //                        edge raises the slave's serial IRQ.
+//   multiboot            A client without a cartridge gets a program from the
+//                        server and runs it, on the built-in BIOS
+//                        (link_multiboot.h).
 //   resume_cable         With --net cut: hundreds of cable exchanges (or GB
 //   resume_gb            bytes) over a path reset again and again: every
 //                        one crosses once and in order, the session resumed
@@ -81,6 +84,7 @@
 #include <winsock2.h>
 #endif
 
+#include "link_multiboot.h"
 #include "link_test_support.h"
 #include "link_latency_proxy.h"
 
@@ -281,6 +285,30 @@ static int run_cable() {
         LinkUpdate(TestGBA(), 80000); // crosses the trtimeend pacing threshold
     }
 
+    b.sync(); // both sides verified before teardown
+    CloseLink();
+    expect_child_success(child);
+    return 0;
+}
+
+// ---- multiboot --------------------------------------------------------------
+
+static void multiboot_receiver(Barrier& b) {
+    establish(b, true, LINK_CABLE_SOCKET, 0);
+    multiboot::Start(false);
+    b.sync();
+    multiboot::Receive();
+    b.sync(); // both sides verified before teardown
+    CloseLink();
+}
+
+static int run_multiboot() {
+    Barrier b;
+    Child child = StartChild(b, "multiboot_receiver", multiboot_receiver);
+    establish(b, false, LINK_CABLE_SOCKET, 0);
+    multiboot::Start(true);
+    b.sync();
+    multiboot::Send();
     b.sync(); // both sides verified before teardown
     CloseLink();
     expect_child_success(child);
@@ -1642,6 +1670,7 @@ static const ChildEntry kChildren[] = {
     { "disconnect_goodbye_child", disconnect_goodbye_child },
     { "reconnect_client", reconnect_client },
     { "gp_client", gp_client },
+    { "multiboot_receiver", multiboot_receiver },
     { "path_break_cable_slave", path_break_cable_slave },
     { "path_break_gb_slave", path_break_gb_slave },
     { "resume_cable_slave", resume_cable_slave },
@@ -1766,7 +1795,7 @@ int main(int argc, char** argv) {
             "usage: %s --test <handshake|handshake_retry|cable|slave_commit|"
             "pause|idle_overflow|gb|gb_late|gb_collide|disconnect|"
             "disconnect_goodbye|"
-            "bind_conflict|gp|banner|path_break_cable|path_break_gb|resume_cable|resume_gb> "
+            "bind_conflict|gp|multiboot|banner|path_break_cable|path_break_gb|resume_cable|resume_gb> "
             "[--latency-ms <ms>] [--net <profile>] [--rounds <n>] "
             "[--remote-listen ADDR[:PORT] | --remote-connect HOST[:PORT]]\n",
             argv[0]);
@@ -1781,6 +1810,8 @@ int main(int argc, char** argv) {
         return run_handshake(400);
     if (strcmp(test, "cable") == 0)
         return run_cable();
+    if (strcmp(test, "multiboot") == 0)
+        return run_multiboot();
     if (strcmp(test, "slave_commit") == 0)
         return run_slave_commit();
     if (strcmp(test, "pause") == 0)

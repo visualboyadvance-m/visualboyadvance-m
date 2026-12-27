@@ -56,6 +56,7 @@ target_sources(vbam-core
     gba/gbaRtc.cpp
     gba/gbaScheduler.cpp
     gba/gbaSound.cpp
+    gba/internal/biosCalls.h
     gba/internal/gbaBios.cpp
     gba/internal/gbaBios.h
     gba/internal/joyBoot.h

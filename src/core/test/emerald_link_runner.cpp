@@ -67,6 +67,10 @@
 // game, over any few seconds, ran fewer frames a second than that, and
 // --min-avg-fps when it did on average (link_fps_meter.h).
 //
+// --no-cartridge starts player 1 without a game: its BIOS waits for one from
+// player 0 (a Single-Pak link). --bios0 and --bios1 give one player a BIOS
+// file; the other has the built-in one.
+//
 // --sound-paced paces the frames in the sound driver, as the frontends do,
 // instead of between them.
 //
@@ -1529,7 +1533,8 @@ struct Args {
     const char* sav[2] = { nullptr, nullptr };
     const char* script[2] = { nullptr, nullptr };
     const char* dump = ".";
-    const char* bios = nullptr;
+    const char* bios[2] = { nullptr, nullptr };
+    bool no_cartridge = false; // player 1 is to get its program from player 0
     int savetype = 3; // 1 = EEPROM, 2 = SRAM, 3 = flash
     int flash_size = 0x20000; // savetype 3: 0x10000 (512K) or 0x20000 (1M)
     bool rtc = true;
@@ -2599,6 +2604,8 @@ static void run_session(const Args& a, Barrier& b) {
     }
 
     // ---- Core bring-up ----
+    const char* bios = a.bios[g_player];
+    const bool no_cartridge = a.no_cartridge && g_player == 1;
     FILE* rf = fopen(a.rom, "rb");
     if (!rf)
         die("cannot open ROM %s", a.rom);
@@ -2611,11 +2618,12 @@ static void run_session(const Args& a, Barrier& b) {
     fclose(rf);
 
     coreOptions.saveType = a.savetype;
-    coreOptions.useBios = a.bios ? 1 : 0;
+    coreOptions.useBios = bios ? 1 : 0;
     coreOptions.skipBios = true;
     coreOptions.rtcEnabled = a.rtc ? 1 : 0;
 
-    if (!CurrentGBA().CPULoadRomData(rom_buf.data(), (int)rom_bytes))
+    if (!(no_cartridge ? CurrentGBA().CPULoadNoCartridge()
+                       : CurrentGBA().CPULoadRomData(rom_buf.data(), (int)rom_bytes)))
         die("CPULoadRomData failed");
     if (a.savetype == 3)
         CurrentGBA().flashSetSize(a.flash_size);
@@ -2626,11 +2634,11 @@ static void run_session(const Args& a, Barrier& b) {
     if (a.savetype == 1)
         CurrentGBA().eepromSetSize(SIZE_EEPROM_512);
     CurrentGBA().rtcEnable(a.rtc);
-    if (a.bios)
-        CurrentGBA().CPUInit(a.bios, true);
+    if (bios)
+        CurrentGBA().CPUInit(bios, true);
     else
         CurrentGBA().CPUInit("", false);
-    CurrentGBA().SetSaveType(a.savetype);
+    CurrentGBA().SetSaveType(no_cartridge ? 5 : a.savetype);
     soundInit();
     CurrentGBA().CPUReset();
     // "none": no battery file, the game starts from erased memory (a new
@@ -2656,6 +2664,9 @@ static void run_session(const Args& a, Barrier& b) {
     }
 
     link_bringup(a, b);
+    // What the built-in BIOS waits for depends on the link.
+    if (no_cartridge)
+        CurrentGBA().CPUReset();
 
     if (a.capture)
         capture_start(a.capture);
@@ -2760,8 +2771,8 @@ static void link_bringup(const Args& a, Barrier& b) {
             host.rom = a.rom;
             if (a.host_patch)
                 host.patch = a.host_patch;
-            if (a.bios)
-                host.bios = a.bios;
+            if (a.bios[0])
+                host.bios = a.bios[0];
             SetLinkButtonsHost(&host);
             g_buttons_server = true;
             EnableLinkServer(true, 1);
@@ -2935,7 +2946,10 @@ int main(int argc, char** argv) {
         else if (!strcmp(argv[i], "--script0")) a.script[0] = next();
         else if (!strcmp(argv[i], "--script1")) a.script[1] = next();
         else if (!strcmp(argv[i], "--dump")) a.dump = next();
-        else if (!strcmp(argv[i], "--bios")) a.bios = next();
+        else if (!strcmp(argv[i], "--bios")) a.bios[0] = a.bios[1] = next();
+        else if (!strcmp(argv[i], "--bios0")) a.bios[0] = next();
+        else if (!strcmp(argv[i], "--bios1")) a.bios[1] = next();
+        else if (!strcmp(argv[i], "--no-cartridge")) a.no_cartridge = true;
         else if (!strcmp(argv[i], "--speed")) g_speed = atof(next());
         else if (!strcmp(argv[i], "--live")) g_live = true;
         else if (!strcmp(argv[i], "--sound-paced")) g_sound_paced = true;

@@ -28,6 +28,7 @@
 #include "core/gba/gbaPrint.h"
 #include "core/gba/gbaScheduler.h"
 #include "core/gba/gbaSound.h"
+#include "core/gba/internal/biosCalls.h"
 #include "core/gba/internal/gbaBios.h"
 #include "core/gba/internal/gbaEreader.h"
 #include "core/gba/internal/gbaSram.h"
@@ -2651,6 +2652,27 @@ void GBA::CPUSoftwareInterrupt()
     reg[15].I += 4;
 }
 
+// The call that a SWI instruction made, by the built-in BIOS's GBA code
+// (biosCalls.c).
+void GBA::BIOS_EnterCall()
+{
+    CPUSoftwareInterrupt();
+    armNextPC = kBiosEntry;
+    reg[15].I = kBiosEntry;
+    ARM_PREFETCH;
+    reg[15].I += 4;
+}
+
+uint32_t GBA::NoCartridgeStart() const
+{
+#ifndef NO_LINK
+    const LinkMode mode = GetLinkMode();
+    if (mode == LINK_CABLE_IPC || mode == LINK_CABLE_SOCKET)
+        return kBiosCableEntry;
+#endif
+    return kJoyBootAddress;
+}
+
 void GBA::CPUSoftwareInterrupt(int comment)
 {
     if (armState)
@@ -3082,16 +3104,19 @@ void GBA::CPUSoftwareInterrupt(int comment)
         BIOS_SndDriverMode();
         SWITicks = 280000;
         break;
-    case 0x1C:
-        BIOS_SndDriverMain();
-        SWITicks = 11050; //avg
+    case 0x1C: // SoundDriverMain
+    case 0x1E: // SoundChannelClear
+    case 0x20: // MusicPlayerOpen
+    case 0x21: // MusicPlayerStart
+    case 0x22: // MusicPlayerStop
+    case 0x23: // MusicPlayerContinue
+    case 0x24: // MusicPlayerFadeOut
+    case 0x25: // MultiBoot
+        BIOS_EnterCall();
         break;
     case 0x1D:
         BIOS_SndDriverVSync();
         SWITicks = 44;
-        break;
-    case 0x1E:
-        BIOS_SndChannelClear();
         break;
     case 0x1F:
         BIOS_MidiKey2Freq();
@@ -3128,13 +3153,18 @@ void GBA::CPUSoftwareInterrupt(int comment)
         break;
     case 0x2A:
         BIOS_SndDriverJmpTableCopy();
-        if (coreOptions.useBios) {
-            // Real BIOS dispatch for the bits we don't emulate.
-            CPUSoftwareInterrupt();
-            return;
-        }
-        // HLE-only mode: warn (was the original /* fallthrough */ behavior).
-        goto unsupported_swi;
+        break;
+    case 0x2B: // these two are biosCalls.c's own
+        if (reg[15].I >= 0x4000)
+            goto unsupported_swi;
+        BIOS_SndDriverMix();
+        SWITicks = 11050; //avg
+        break;
+    case 0x2C:
+        if (reg[15].I >= 0x4000)
+            goto unsupported_swi;
+        BIOS_SndDriverSub1(reg[0].I);
+        break;
     default:
         if (coreOptions.useBios) {
             // No HLE handler -- dispatch to real BIOS so unknown SWIs
@@ -4876,6 +4906,11 @@ void GBA::CPUInit(const char* biosFileName, bool useBiosFile)
         memcpy(g_bios, myROM, sizeof(myROM));
         for (size_t i = 0; i < sizeof(kJoyBootCode) / 4; i++)
             WRITE32LE(((uint32_t*)&g_bios[kJoyBootAddress + i * 4]), kJoyBootCode[i]);
+        for (size_t i = 0; i < sizeof(kBiosCallsCode) / 4;) {
+            uint32_t address = kBiosCallsCode[i++];
+            for (uint32_t words = kBiosCallsCode[i++]; words; words--, address += 4)
+                WRITE32LE(((uint32_t*)&g_bios[address]), kBiosCallsCode[i++]);
+        }
     }
 
     int i = 0;
@@ -5126,7 +5161,7 @@ void GBA::CPUReset()
             armIrqEnable = false;
         } else {
             reg[13].I = 0x03007F00;
-            reg[15].I = no_cartridge ? (uint32_t)kJoyBootAddress : 0x08000000;
+            reg[15].I = no_cartridge ? NoCartridgeStart() : 0x08000000;
             reg[16].I = 0x00000000;
             reg[R13_IRQ].I = 0x03007FA0;
             reg[R13_SVC].I = 0x03007FE0;

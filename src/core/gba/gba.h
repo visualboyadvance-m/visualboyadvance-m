@@ -880,10 +880,9 @@ public:
     void BIOS_RLUnCompWram();
     void BIOS_RegisterRamReset(uint32_t flags);
     void BIOS_RegisterRamReset();
-    void BIOS_SndChannelClear();
     void BIOS_SndDriverInit();
     void BIOS_SndDriverJmpTableCopy();
-    void BIOS_SndDriverMain();
+    void BIOS_SndDriverMix();
     void BIOS_SndDriverMode();
     void BIOS_SndDriverSub1(uint32_t p1);
     void BIOS_SndDriverVSync();
@@ -938,6 +937,7 @@ public:
     // (an IRQ raised synchronously races the game's IntrWait entry).
     void CPUScheduleSioCompletion(int cycles);
     void CPUSoftwareInterrupt();
+    void BIOS_EnterCall();
     void CPUSoftwareInterrupt(int comment);
     void CPUSwap(volatile uint32_t* a, volatile uint32_t* b);
     void CPUSwap(uint32_t* a, uint32_t* b);
@@ -1866,8 +1866,10 @@ public:
     {
         return coreOptions.useBios && (!coreOptions.skipBios || no_cartridge);
     }
-    // Where the built-in BIOS has what receives a program from a GameCube
-    // (joyBoot.s).
+    // Where the built-in BIOS starts without a cartridge: what receives a
+    // program from the first player on a link cable (biosCalls.c), or else from
+    // a GameCube (joyBoot.s).
+    uint32_t NoCartridgeStart() const;
     static constexpr uint32_t kJoyBootAddress = 0x800;
     uint32_t myROM[173] = {
     0xEA000006,

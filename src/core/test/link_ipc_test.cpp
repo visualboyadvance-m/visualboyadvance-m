@@ -23,6 +23,9 @@
 //                     read pull-up 1s, an SI falling edge raises the serial
 //                     IRQ, and leaving GP mode doesn't disturb a subsequent
 //                     multiplayer transfer.
+//   multiboot         A console without a cartridge gets a program from the
+//                     other and runs it, on the built-in BIOS
+//                     (link_multiboot.h).
 //
 // Each test's other instance is a child function started with StartChild()
 // (link_test_support.h): forked on POSIX, this executable run again on
@@ -30,6 +33,7 @@
 // the link, isolating it from real emulator instances and parallel CI jobs;
 // children share their parent's.
 
+#include "link_multiboot.h"
 #include "link_test_support.h"
 
 #if !defined(_WIN32)
@@ -504,6 +508,41 @@ static int run_gp_exchange() {
     return 0;
 }
 
+// ---- multiboot --------------------------------------------------------------
+
+static void multiboot_receiver(Barrier& b) {
+    SetLinkTimeout(1000);
+
+    b.sync(); // creator attached first
+    ConnectionState st = InitLink(LINK_CABLE_IPC);
+    CHECK(st == LINK_OK, "receiver InitLink returned %d", (int)st);
+    CHECK(is_slot1(), "receiver did not get slot 1");
+    multiboot::Start(false);
+    b.sync();
+    multiboot::Receive();
+    b.sync();
+    CloseLink();
+}
+
+static int run_multiboot() {
+    Barrier b;
+    Child child = StartChild(b, "multiboot", multiboot_receiver);
+
+    SetLinkTimeout(1000);
+
+    ConnectionState st = InitLink(LINK_CABLE_IPC);
+    CHECK(st == LINK_OK, "sender InitLink returned %d", (int)st);
+    CHECK(is_slot0(), "sender did not get slot 0");
+    multiboot::Start(true);
+    b.sync(); // receiver attached
+    b.sync(); // and started
+    multiboot::Send();
+    b.sync(); // the program ran
+    CloseLink();
+    expect_child_success(child);
+    return 0;
+}
+
 // ---- main -------------------------------------------------------------------
 
 // Every child a test starts, by the name StartChild() gives it.
@@ -516,6 +555,7 @@ static const ChildEntry kChildren[] = {
     { "gba_cable_2p", cable_slave },
     { "idle_overflow", idle_slave },
     { "gp_exchange", gp_slave },
+    { "multiboot", multiboot_receiver },
 };
 
 int main(int argc, char** argv) {
@@ -540,7 +580,7 @@ int main(int argc, char** argv) {
     if (!test) {
         fprintf(stderr,
             "usage: %s --test <role_assignment|stale_recovery|gb_exchange|"
-            "gb_third_instance|gba_cable_2p|idle_overflow|gp_exchange>\n",
+            "gb_third_instance|gba_cable_2p|idle_overflow|gp_exchange|multiboot>\n",
             argv[0]);
         return 2;
     }
@@ -566,6 +606,8 @@ int main(int argc, char** argv) {
         rc = run_idle_overflow();
     else if (strcmp(test, "gp_exchange") == 0)
         rc = run_gp_exchange();
+    else if (strcmp(test, "multiboot") == 0)
+        rc = run_multiboot();
     else {
         fprintf(stderr, "unknown test '%s'\n", test);
         return 2;
