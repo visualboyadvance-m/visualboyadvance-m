@@ -847,6 +847,7 @@ public:
 int linktimeout = 500;
 LANLINKDATA lanlink;
 uint16_t cable_data[4];
+bool cable_absent = false; // from the transfer under way: InMultiplayerMode()
 // Add extra byte to suppress warning.
 CableServer ls;
 CableClient lc;
@@ -1799,6 +1800,16 @@ public:
     LinkMemGuard(const LinkMemGuard&) = delete;
     LinkMemGuard& operator=(const LinkMemGuard&) = delete;
 };
+
+// Whether this GBA is in multiplayer mode, to take part in a transfer on the
+// cable. In another mode it is not there for the others, and its registers are
+// not the transfer's: the BIOS goes through the modes while it waits to be sent
+// a game.
+bool InMultiplayerMode()
+{
+    return GetSIOMode(READ16LE(&LinkIoMem()[COMM_SIOCNT]), READ16LE(&LinkIoMem()[COMM_RCNT]))
+        == MULTIPLAYER;
+}
 
 int GetSIOMode(uint16_t siocnt, uint16_t rcnt)
 {
@@ -4340,13 +4351,16 @@ void UpdateCableSocket(int ticks)
             linktime = transfer_start_time_from_master;
         if (linktime < transfer_start_time_from_master)
             return;
-        cable_data[linkid] = READ16LE(&LinkIoMem()[COMM_SIODATA8]);
+        cable_absent = !InMultiplayerMode();
+        cable_data[linkid] = cable_absent ? 0xffff : READ16LE(&LinkIoMem()[COMM_SIODATA8]);
 
         CableTrace("sock[%d] slave latch data=%04x linktime=%d start_time=%d",
             linkid, cable_data[linkid], linktime, transfer_start_time_from_master);
         (void)lc.Send();
-        UPDATE_REG(COMM_SIODATA32_L, cable_data[0]);
-        UPDATE_REG(COMM_SIOCNT, READ16LE(&LinkIoMem()[COMM_SIOCNT]) | 0x80);
+        if (!cable_absent) {
+            UPDATE_REG(COMM_SIODATA32_L, cable_data[0]);
+            UPDATE_REG(COMM_SIOCNT, READ16LE(&LinkIoMem()[COMM_SIOCNT]) | 0x80);
+        }
         transfer_direction = RECEIVING;
         // What this side ran past the master's gap is its lead on the
         // master, and it is kept: the ahead hold above goes by the lead
@@ -4383,17 +4397,19 @@ void UpdateCableSocket(int ticks)
         // is picked up by the tick-throttled poll above. 3-4 player
         // sessions keep the pipelined path below: the other slaves' words
         // genuinely travel in the master's next frame.
-        if (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 0x4000)
-            g_linkGBA->CPURaiseSioIRQ();
+        if (!cable_absent) {
+            if (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 0x4000)
+                g_linkGBA->CPURaiseSioIRQ();
 
-        UPDATE_REG(COMM_SIOCNT, (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 0xff0f) | (linkid << 4));
+            UPDATE_REG(COMM_SIOCNT, (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 0xff0f) | (linkid << 4));
+            UPDATE_REG(COMM_SIOMULTI1, cable_data[1]);
+            // Absent slots read back 0xffff on hardware.
+            UPDATE_REG(COMM_SIOMULTI2, 0xffff);
+            UPDATE_REG(COMM_SIOMULTI3, 0xffff);
+        }
         transfer_direction = SENDING;
         linktime -= trtimeend[0][tspeed];
 
-        UPDATE_REG(COMM_SIOMULTI1, cable_data[1]);
-        // Absent slots read back 0xffff on hardware.
-        UPDATE_REG(COMM_SIOMULTI2, 0xffff);
-        UPDATE_REG(COMM_SIOMULTI3, 0xffff);
         lc.transferring = false;
         missed_recv_ms = 0;
         // The session is live from the first completed transfer on. This
@@ -4443,16 +4459,18 @@ void UpdateCableSocket(int ticks)
         }
         missed_recv_ms = 0;
 
-        if (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 0x4000)
-            g_linkGBA->CPURaiseSioIRQ();
+        if (!linkid || !cable_absent) {
+            if (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 0x4000)
+                g_linkGBA->CPURaiseSioIRQ();
 
-        UPDATE_REG(COMM_SIOCNT, (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 0xff0f) | (linkid << 4));
+            UPDATE_REG(COMM_SIOCNT, (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & 0xff0f) | (linkid << 4));
+            UPDATE_REG(COMM_SIOMULTI1, cable_data[1]);
+            UPDATE_REG(COMM_SIOMULTI2, cable_data[2]);
+            UPDATE_REG(COMM_SIOMULTI3, cable_data[3]);
+        }
         transfer_direction = SENDING;
         linktime -= trtimeend[lanlink.numslaves - 1][tspeed];
 
-        UPDATE_REG(COMM_SIOMULTI1, cable_data[1]);
-        UPDATE_REG(COMM_SIOMULTI2, cable_data[2]);
-        UPDATE_REG(COMM_SIOMULTI3, cable_data[3]);
         CableTrace("sock[%d] commit M0=%04x M1=%04x M2=%04x M3=%04x irq=%d",
             linkid, READ16LE(&LinkIoMem()[COMM_SIOMULTI0]), cable_data[1],
             cable_data[2], cable_data[3],
@@ -6974,9 +6992,12 @@ void UpdateCableIPC(int ticks)
         tspeed = linkmem->linkcmd[0] & 3;
         transfer_direction = 1;
         ahead_throttle_budget_us = kAheadThrottleBudgetUs;
-        WRITE32LE(&LinkIoMem()[COMM_SIOMULTI0], 0xffffffff);
-        WRITE32LE(&LinkIoMem()[COMM_SIOMULTI2], 0xffffffff);
-        UPDATE_REG(COMM_SIOCNT, (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & ~0x40) | 0x80);
+        cable_absent = !InMultiplayerMode();
+        if (!cable_absent) {
+            WRITE32LE(&LinkIoMem()[COMM_SIOMULTI0], 0xffffffff);
+            WRITE32LE(&LinkIoMem()[COMM_SIOMULTI2], 0xffffffff);
+            UPDATE_REG(COMM_SIOCNT, (READ16LE(&LinkIoMem()[COMM_SIOCNT]) & ~0x40) | 0x80);
+        }
     }
 
     if (!transfer_direction)
@@ -7021,7 +7042,8 @@ void UpdateCableIPC(int ticks)
             }
         }
         // now that value is available, store it
-        UPDATE_REG((COMM_SIOMULTI0 - 2) + (transfer_direction << 1), linkmem->linkdata[transfer_direction - 1]);
+        if (!linkid || !cable_absent)
+            UPDATE_REG((COMM_SIOMULTI0 - 2) + (transfer_direction << 1), linkmem->linkdata[transfer_direction - 1]);
 
         // transfer machine's value at start of its transfer cycle
         if (linkid == transfer_direction) {
@@ -7034,10 +7056,12 @@ void UpdateCableIPC(int ticks)
                     ReconnectCableIPC();
                 return;
             }
-            // SI becomes low
-            UPDATE_REG(COMM_SIOCNT, READ16LE(&LinkIoMem()[COMM_SIOCNT]) & ~4);
-            UPDATE_REG(COMM_RCNT, 10);
-            linkmem->linkdata[linkid] = READ16LE(&LinkIoMem()[COMM_SIODATA8]);
+            if (!cable_absent) {
+                // SI becomes low
+                UPDATE_REG(COMM_SIOCNT, READ16LE(&LinkIoMem()[COMM_SIOCNT]) & ~4);
+                UPDATE_REG(COMM_RCNT, 10);
+            }
+            linkmem->linkdata[linkid] = cable_absent ? 0xffff : READ16LE(&LinkIoMem()[COMM_SIODATA8]);
             CableTrace("ipc[%d] slave latch data=%04x linktime=%d", linkid,
                 linkmem->linkdata[linkid], linktime);
             // The waiters this transfer are the trgbas participants minus
@@ -7046,7 +7070,7 @@ void UpdateCableIPC(int ticks)
             // pre-satisfying a rejoining slave's next wait.
             ReleaseSemaphore(linksync[linkid], linkmem->trgbas - 1, NULL);
         }
-        if (linkid == transfer_direction - 1) {
+        if (linkid == transfer_direction - 1 && (!linkid || !cable_absent)) {
             // SO becomes low to begin next trasnfer
             // may need to set DDR as well
             UPDATE_REG(COMM_RCNT, 0x22);
@@ -7087,6 +7111,10 @@ void UpdateCableIPC(int ticks)
             ReleaseSemaphore(linksync[0], 1, NULL);
         linktime -= trtimeend[tt][tspeed];
         transfer_direction = 0;
+        if (linkid && cable_absent) {
+            LinkObserveCommit();
+            return;
+        }
         uint16_t value = READ16LE(&LinkIoMem()[COMM_SIOCNT]);
         // SI returns high on SLAVES after the transfer (the previous
         // device's SO idles high); the master's SI pin is hardwired low.

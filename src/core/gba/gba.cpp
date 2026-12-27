@@ -5297,6 +5297,11 @@ void GBA::CPUInterrupt()
 
 
 
+#ifndef NO_LINK
+// How far the CPU runs between two updates of the link, in cycles.
+static constexpr int kLinkHorizon = 64;
+#endif
+
 void GBA::CPULoop(int ticks)
 {
     int clockTicks;
@@ -5304,17 +5309,18 @@ void GBA::CPULoop(int ticks)
     // variable used by the CPU core
     cpuTotalTicks = 0;
 
-#ifndef NO_LINK
-// shuffle2: what's the purpose?
-//if(GetLinkMode() != LINK_DISCONNECTED)
-//cpuNextEvent = 1;
-#endif
-
     cpuBreakLoop = false;
     cpuNextEvent = CPUUpdateTicks();
     if (cpuNextEvent > ticks)
         cpuNextEvent = ticks;
-    
+#ifndef NO_LINK
+    // The link's next update, as below: a transfer that ended before it was
+    // otherwise late by up to a scanline here, once a frame, and the next one
+    // took this side's answer before the game had written it.
+    if (cpuNextEvent > kLinkHorizon && GetLinkMode() != LINK_DISCONNECTED)
+        cpuNextEvent = kLinkHorizon;
+#endif
+
     for (;;) {
         if (!holdState && !SWITicks) {
             if (armState) {
@@ -5331,8 +5337,19 @@ void GBA::CPULoop(int ticks)
                     return;
             }
             clockTicks = 0;
-        } else
+        } else {
             clockTicks = CPUUpdateTicks();
+#ifndef NO_LINK
+            // Halted, and linked: no further than the link's next update, for
+            // the interrupt of a transfer that ends then to be taken before
+            // the next one begins. A game that answers from it (the BIOS,
+            // while it receives a game) was otherwise too late.
+            const int toEvent = cpuNextEvent - cpuTotalTicks;
+            if (clockTicks > toEvent && toEvent > 0
+                && GetLinkMode() != LINK_DISCONNECTED)
+                clockTicks = toEvent;
+#endif
+        }
 
         cpuTotalTicks += clockTicks;
         cpuAbsCycle   += clockTicks;
@@ -6214,7 +6231,7 @@ void GBA::CPULoop(int ticks)
             // due (==0) event is never stranded (see the halt-wake note above).
             // JoyBus keeps its 1-tick cadence for its tighter GC-side timing.
             {
-                const int linkHorizon = gba_joybus_active ? 1 : 64;
+                const int linkHorizon = gba_joybus_active ? 1 : kLinkHorizon;
                 if ((GetLinkMode() != LINK_DISCONNECTED || gba_joybus_active)
                     && cpuNextEvent > linkHorizon)
                     cpuNextEvent = linkHorizon;
