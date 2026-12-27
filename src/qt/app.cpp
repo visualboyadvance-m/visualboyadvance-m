@@ -1035,9 +1035,13 @@ void VbamApp::LoadGameLater(const QString& path) {
 }
 
 bool VbamApp::notify(QObject* receiver, QEvent* event) {
-    if (frame && (event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease)) {
-        // Key events propagate to parent widgets inside this very call, so this
-        // runs once per key event.
+    // A key event from the platform comes here for its window first, and from
+    // inside that call for the widget with the focus: only the first counts. The
+    // second is after a dialog that the first one's shortcut opened, and ran the
+    // shortcut again once it was closed. What the application sends itself
+    // comes for its widget alone, and goes on to the parents inside this call.
+    if (frame && (event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease)
+        && (receiver->isWindowType() || !event->spontaneous())) {
         QKeyEvent* key_event = static_cast<QKeyEvent*>(event);
 
         // Skip keyboard processing when focus is on a text entry control to
