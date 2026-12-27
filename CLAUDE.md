@@ -64,8 +64,11 @@ make -j$(nproc)
   INI `GBA/LinkNoCartridge`, `GBA::CPULoadNoCartridge()`): the BIOS file, or
   the built-in BIOS's own receiver (`internal/joyBoot.s`, assembled into
   `joyBoot.h` by `tools/joyboot.py`), takes the program that the GameCube
-  sends; on a cable link that BIOS takes one from the first player instead.
-  That and the BIOS calls that call the game back or wait for the link (the
+  sends; on a cable link that BIOS takes one from the first player instead
+  (Single-Pak: "Join without a game", or a local link joined with no game
+  loaded), and the cable carries the normal mode (`internal/linkNormal.h`)
+  that those games then send the rest in.
+  The cable's receiver and the BIOS calls that call the game back or wait for the link (the
   sound driver's main call, the music player, MultiBoot) are GBA code in the
   built-in BIOS, `internal/biosCalls.c`, compiled into `biosCalls.h` by
   `tools/bioscalls.py` (clang and lld). The Windows

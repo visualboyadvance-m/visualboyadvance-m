@@ -27,7 +27,7 @@
 namespace link_banner {
 
 constexpr char kName[] = "VBA-M link";
-constexpr uint32_t kVersion = 4;
+constexpr uint32_t kVersion = 5;
 
 // The hello a client answers the banner with: the magic, the version, then
 // what it has of a session to resume (doc/link-protocol.md).

@@ -171,8 +171,20 @@ void Play(const std::vector<Console*>& side, uint32_t seed, int frames,
         EXPECT_EQ(s->link->stats().late_changes, 0);
 }
 
+// The normal mode words: the first player's as it sent them, and another's as it
+// got them.
+struct NormalWords {
+    uint32_t count;
+    uint32_t word[1000];
+};
+
 struct Side : Console {
     LinkRollbackCable* cable = nullptr;
+    // Six of every twenty transfers are normal mode ones.
+    bool with_normal = false;
+
+    bool IsNormal(uint32_t transfer) const { return with_normal && transfer % 20 >= 14; }
+    NormalWords& normal() { return *reinterpret_cast<NormalWords*>(gba->g_workRAM + 0x1000); }
 
     GameState& state() { return *reinterpret_cast<GameState*>(gba->g_workRAM); }
     uint16_t io(uint32_t at) const { return (uint16_t)(gba->g_ioMem[at] | gba->g_ioMem[at + 1] << 8); }
@@ -198,29 +210,60 @@ struct Side : Console {
         set_io(kSiodata, buttons % 12 ? 0 : (uint16_t)(buttons >> 16));
     }
 
+    // A transfer ended: a normal mode one, or the next is.
+    void NormalNext(bool was_normal)
+    {
+        const bool is_normal = IsNormal(state().transfers);
+        if (was_normal && player && normal().count < 1000)
+            normal().word[normal().count++] = io(kSiomulti0) | (uint32_t)io(kSiomulti0 + 2) << 16;
+        if (is_normal)
+            cable->Start(*gba, player ? 0x5080 : 0x5001); // the others are ready
+        else if (was_normal)
+            cable->Start(*gba, 0x6003);
+    }
+
+    void StartNormal()
+    {
+        const uint32_t word = Hash(seed ^ state().steps);
+        set_io(kSiomulti0, (uint16_t)word);
+        set_io(kSiomulti0 + 2, (uint16_t)(word >> 16));
+        cable->Start(*gba, state().transfers % 2 ? 0x5081 : 0x5083);
+        if (normal().count < 1000)
+            normal().word[normal().count++] = word;
+        state().wait = 3;
+    }
+
     void RunFrame() override
     {
         for (int i = 0; i < kFrameSteps; i++) {
             GameState& g = state();
             g.steps++;
             cable->Update(*gba, kGrid);
+            // The CPU ends the master's own side of a normal mode transfer.
+            if (player == 0 && g.busy && IsNormal(g.transfers) && !--g.wait)
+                set_io(kSiocnt, io(kSiocnt) & ~0x80);
             const bool busy = io(kSiocnt) & 0x80;
             if (g.busy && !busy) {
+                const bool was_normal = IsNormal(g.transfers);
                 g.transfers++;
-                for (int w = 0; w < 4; w += 2)
+                for (int w = 0; w < 4 && !was_normal; w += 2)
                     g.history = Hash(g.history ^ (io(kSiomulti0 + w * 2) << 16 | io(kSiomulti0 + w * 2 + 2)));
                 NextWord();
                 // The next one's time depends on the words so far: in the
                 // next steps, or about where a frame ends.
                 const uint32_t h = Hash(g.history), left = kFrameSteps - g.steps % kFrameSteps;
                 g.wait = h % 3 ? 20 + (h >> 8) % 80 : left + (h >> 8) % 4;
+                NormalNext(was_normal);
             }
-            g.busy = busy;
+            g.busy = io(kSiocnt) & 0x80;
             if (player == 0 && !busy) {
                 if (g.wait) {
                     g.wait--;
                 } else if (g.steps < last_frame * kFrameSteps) {
-                    cable->Start(*gba, 0x6083);
+                    if (IsNormal(g.transfers))
+                        StartNormal();
+                    else
+                        cable->Start(*gba, 0x6083);
                     g.busy = true;
                 }
             }
@@ -255,6 +298,45 @@ TEST_P(LinkRollbackTest, AllSidesEndWithTheSameHistory)
         EXPECT_GT(s.link->stats().rollbacks, kFrames / 30);
         EXPECT_EQ(side[0].state().transfers, s.state().transfers);
         EXPECT_EQ(side[0].state().history, s.state().history);
+    }
+}
+
+// The players, and a seed.
+class LinkRollbackNormalTest : public ::testing::TestWithParam<std::tuple<int, uint32_t>> {};
+
+TEST_P(LinkRollbackNormalTest, NormalModeWordsArrive)
+{
+    const int players = std::get<0>(GetParam());
+    const int kFrames = Frames(300);
+    const uint32_t seed = std::get<1>(GetParam());
+    std::vector<Side> side(players);
+    std::vector<Console*> consoles;
+    for (int p = 0; p < players; p++) {
+        side[p].Load(p, Hash(seed * 4 + p), kFrames);
+        side[p].with_normal = true;
+        side[p].normal().count = 0;
+        consoles.push_back(&side[p]);
+    }
+    Play(consoles, seed, kFrames, [&](Console& c, const std::vector<LinkStream*>& streams) {
+        auto link = std::make_unique<LinkRollbackCable>(c.player, players, streams);
+        static_cast<Side&>(c).cable = link.get();
+        return link;
+    });
+    if (HasFatalFailure())
+        return;
+
+    const NormalWords& sent = side[0].normal();
+    EXPECT_GT(sent.count, (uint32_t)kFrames / 5);
+    for (int p = 0; p < players; p++) {
+        EXPECT_EQ(side[0].state().transfers, side[p].state().transfers);
+        EXPECT_EQ(side[0].state().history, side[p].state().history);
+        // Each player gets a word from the one before it on the cable, a transfer
+        // later than that one.
+        ASSERT_EQ(sent.count, side[p].normal().count);
+        for (uint32_t i = 0; i < sent.count; i++) {
+            const uint32_t late = p ? (uint32_t)p - 1 : 0;
+            EXPECT_EQ(side[p].normal().word[i], i < late ? 0 : sent.word[i - late]) << "player " << p << ", " << i;
+        }
     }
 }
 
@@ -699,6 +781,8 @@ INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackGB4Test,
 INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackGBClubTest,
     ::testing::Combine(::testing::Range(1u, 9u), ::testing::Values(0, 2, 10)));
 INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackRfuTest,
+    ::testing::Combine(::testing::Values(2, 3, 4), ::testing::Range(1u, 5u)));
+INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackNormalTest,
     ::testing::Combine(::testing::Values(2, 3, 4), ::testing::Range(1u, 5u)));
 INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackTest,
     ::testing::Combine(::testing::Values(2, 3, 4), ::testing::Range(1u, 9u)));

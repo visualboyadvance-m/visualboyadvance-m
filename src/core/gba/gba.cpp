@@ -686,6 +686,14 @@ void GBA::gbaScheduler_OnSioComplete() {
     }
     siocnt = static_cast<uint16_t>(siocnt & ~0x80u);
     UPDATE_REG(COMM_SIOCNT, siocnt);
+#ifndef NO_LINK
+    if (!(siocnt & 0x2000) && LinkGroundsNormalInput()) {
+        if (siocnt & 0x1000)
+            WRITE32LE(&g_ioMem[COMM_SIODATA32_L], 0);
+        else
+            g_ioMem[COMM_SIODATA8] = 0;
+    }
+#endif
     if (siocnt & 0x4000) {
         IF |= 0x80;
         UPDATE_REG(IO_REG_IF, IF);
@@ -705,6 +713,26 @@ void GBA::CPURaiseSioIRQ()
     IF |= 0x80;
     UPDATE_REG(IO_REG_IF, IF);
     CPUTestIRQ();
+}
+
+uint32_t GBA::CPUNormalWord(bool is_32_bits) const
+{
+    return is_32_bits ? READ32LE(&g_ioMem[COMM_SIODATA32_L]) : g_ioMem[COMM_SIODATA8];
+}
+
+void GBA::CPUTakeNormalWord(uint32_t word, bool is_32_bits)
+{
+    const uint16_t siocnt = READ16LE(&g_ioMem[COMM_SIOCNT]);
+    // In this mode, with the external clock, and ready.
+    if ((READ16LE(&g_ioMem[COMM_RCNT]) & 0x8000) || (siocnt & 0x3081) != (is_32_bits ? 0x1080 : 0x0080))
+        return;
+    if (is_32_bits)
+        WRITE32LE(&g_ioMem[COMM_SIODATA32_L], word);
+    else
+        g_ioMem[COMM_SIODATA8] = (uint8_t)word;
+    UPDATE_REG(COMM_SIOCNT, siocnt & ~0x80);
+    if (siocnt & 0x4000)
+        CPURaiseSioIRQ();
 }
 
 // Deferred SIO completion for the link layer: after `cycles`, the

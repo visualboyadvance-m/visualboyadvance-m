@@ -1273,6 +1273,23 @@ if(TARGET emerald_link_runner
                  --speed 0 --timeout 2000)
     set_tests_properties(link.advancewars.versus.rollback PROPERTIES
         LABELS "link;advancewars;rollback" TIMEOUT 600)
+    # Single-Pak: player 1 has no cartridge, and its BIOS takes the game from
+    # player 0's over the cable, which then sends the rest in normal mode.
+    foreach(_mode ipc socket rollback)
+        set(_dump "${CMAKE_CURRENT_BINARY_DIR}/advancewars-singlepak-${_mode}")
+        file(MAKE_DIRECTORY "${_dump}")
+        add_test(NAME link.advancewars.singlepak.${_mode}
+                 COMMAND emerald_link_runner --mode ${_mode}
+                     --rom "${TEST_ADVANCE_WARS_ROM}" --no-rtc --no-cartridge
+                     --sav0 "${_advancewars_dir}/advancewars_p0.sav"
+                     --sav1 none
+                     --script0 "${CMAKE_CURRENT_SOURCE_DIR}/advancewars_singlepak_p0.script"
+                     --script1 "${CMAKE_CURRENT_SOURCE_DIR}/advancewars_singlepak_p1.script"
+                     --dump "${_dump}"
+                     --speed 0 --timeout 2000)
+        set_tests_properties(link.advancewars.singlepak.${_mode} PROPERTIES
+            LABELS "link;advancewars" TIMEOUT 600)
+    endforeach()
     message(STATUS "vbam-core test: link.advancewars.* enabled")
 elseif(TARGET emerald_link_runner)
     foreach(_mode ipc socket)

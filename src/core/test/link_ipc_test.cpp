@@ -520,6 +520,7 @@ static void multiboot_receiver(Barrier& b) {
     multiboot::Start(false);
     b.sync();
     multiboot::Receive();
+    multiboot::ReceiveNormal();
     b.sync();
     CloseLink();
 }
@@ -537,6 +538,7 @@ static int run_multiboot() {
     b.sync(); // receiver attached
     b.sync(); // and started
     multiboot::Send();
+    multiboot::SendNormal();
     b.sync(); // the program ran
     CloseLink();
     expect_child_success(child);

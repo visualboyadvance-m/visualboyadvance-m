@@ -242,6 +242,12 @@ extern void StartLink(GBA& gba, uint16_t siocnt);
 extern bool LinkOwnsNormalSio(GBA& gba, uint16_t siocnt);
 
 /**
+ * Whether this GBA's SI is the grounded one of a cable with others on it, the
+ * first player's: what it gets in a normal mode transfer is 0
+ */
+extern bool LinkGroundsNormalInput();
+
+/**
  * Start a general purpose link transfer
  *
  * @param rcnt the value of RCNT to be written

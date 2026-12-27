@@ -11,7 +11,7 @@ sound on the network. It describes what `src/core/gba/gbaLink.cpp`,
 `src/core/gba/internal/gbaLinkStream.cpp`,
 and `src/core/gba/linkButtons.cpp` do, closely enough to write a peer
 that links with them. The version
-described is 4 (`link_banner::kVersion`, in
+described is 5 (`link_banner::kVersion`, in
 `src/core/gba/internal/linkBanner.h`).
 
 Two other links exist and are not covered. The same-machine link
@@ -185,7 +185,7 @@ during the handshake, and anyone's that connects while a session runs
 | Field   | Type   | Meaning                                                    |
 |---------|--------|------------------------------------------------------------|
 | name    | string | "VBA-M link" (`link_banner::kName`)                        |
-| version | uint32 | the protocol version, 4 (`link_banner::kVersion`)          |
+| version | uint32 | the protocol version, 5 (`link_banner::kVersion`)          |
 | mode    | string | how the server links: "link" or "buttons"                  |
 | port    | uint8  | what it links: 0 GBA cable, 1 Wireless Adapter, 2 Game Boy |
 | build   | string | the server's VBA-M version (`kVbamVersion`)                |
@@ -204,7 +204,7 @@ is these 52 bytes (the packet's length first):
     00 00 00 30                    packet length, 48
     00 00 00 0a 56 42 41 2d        "VBA-M link"
     4d 20 6c 69 6e 6b
-    00 00 00 04                    version 4
+    00 00 00 05                    version 5
     00 00 00 04 6c 69 6e 6b        "link"
     00                             port 0
     00 00 00 05 32 2e 32 2e 30     "2.2.0"
@@ -241,7 +241,7 @@ connection with a message, when:
 | Condition                                   | Message says                      |
 |---------------------------------------------|-----------------------------------|
 | the packet does not begin "VBA-M link"      | the server runs an older version  |
-| `version` is not 4                          | both versions, the server's build |
+| `version` is not 5                          | both versions, the server's build |
 | a field is missing                          | "Invalid link server response."   |
 | `mode` is not "link", "buttons" or "rollback2" | the mode, as unknown           |
 | `port` is not the port the client links     | both link types                   |
@@ -264,7 +264,7 @@ The client's answer to the banner.
 | Field   | Type   | Meaning                                                    |
 |---------|--------|------------------------------------------------------------|
 | magic   | uint32 | 0x56424d32, "VBM2" (`link_banner::kHelloMagic`)            |
-| version | uint32 | the client's protocol version, 3                           |
+| version | uint32 | the client's protocol version, 5                           |
 | session | uint64 | 0 on a first connection; the session's id when resuming    |
 | player  | uint16 | 0 on a first connection; the client's number when resuming |
 | rx      | uint64 | 0 on a first connection; when resuming, bytes received     |
@@ -403,10 +403,10 @@ other clients too.
 
 ## GBA link cable
 
-Port 0. The session carries the multiplayer mode's transfers and the
-General-Purpose mode's pin states. Normal (8-bit and 32-bit) and UART
-modes are not carried: each side's game sees a cable with nothing at
-the other end.
+Port 0. The session carries the multiplayer mode's transfers, the
+normal mode's (8-bit and 32-bit) and the General-Purpose mode's pin
+states. UART mode is not carried: each side's game sees a cable with
+nothing at the other end.
 
 ### Frames
 
@@ -418,6 +418,7 @@ frame is one of:
 | 8      | server  | transfer start, one client                       |
 | 10     | server  | transfer start, two clients                      |
 | 12     | server  | transfer start, three clients                    |
+| 16     | server  | normal mode transfer                             |
 | 4      | either  | client's reply, General-Purpose state, goodbye   |
 
 The second byte tells the 4-byte frames apart:
@@ -428,11 +429,12 @@ The second byte tells the 4-byte frames apart:
 | 0xe0       | goodbye                                  |
 | 0xe1       | General-Purpose state (`kLinkGpByte`)    |
 
-A client takes a frame of length 4, 8, 10 or 12 from the server; the
+A client takes a frame of length 4, 8, 10, 12 or 16 from the server; the
 server takes only length 4 from a client. A frame of length 4 must
 have the second byte of a goodbye, a General-Purpose state or (to the
 server) a reply; a longer one must be of the length for the session's
-players, with a second byte of at most 3, the speed. A byte that starts
+players, with a second byte of at most 3, the speed, or of 16 with the
+second byte 0xe2 (`kLinkNormalByte`). A byte that starts
 no such frame is passed over. A side takes a frame only once all of it is in; a frame
 partly in stays in the stream for the next read.
 
@@ -541,6 +543,43 @@ the time the master ran, so the client keeps to the master's time
 whatever the round trip; silence keeps it held, as the master is not
 running. Against a master that has never sent a keepalive it lets go
 after 1 second of silence (`kSockHoldDryMs`).
+
+## Normal mode
+
+Games send more in it than in multiplayer mode: those that boot the
+other GBAs over the cable (Single-Pak) then send them their pictures and
+maps so, 32 bits at a time. The cable takes words one way. Each GBA's
+output goes to the next one's input, and the first player's own input is
+grounded: it reads zeros. The second player gets the word of this
+transfer, the third player the one that the second had in the last, and
+the fourth that of the one before.
+
+The master (server) sends each client a frame when its game writes
+SIOCNT with the start bit and the internal clock, in 8-bit or 32-bit
+normal mode:
+
+| Offset | Type      | Meaning                                         |
+|--------|-----------|-------------------------------------------------|
+| 0      | uint8     | 16                                              |
+| 1      | uint8     | 0xe2 (`kLinkNormalByte`)                        |
+| 2      | uint8     | + 2: 2 MHz, not 256 kHz; + 4: 32 bits, not 8    |
+| 3      | uint8     | 0                                               |
+| 4      | int32     | the time since the last transfer (see below)    |
+| 8      | uint32    | the word, 8 bits in its low byte                |
+| 12     | 2 uint16  | the other clients' words in the last multiplayer transfer |
+
+All are little-endian. The time counts from the end of a multiplayer
+transfer and from the start of a normal mode one. The master waits for
+nothing: its side of the transfer ends after 8 or 32 bits by its own
+clock (64 or 8 cycles a bit), and no answer comes. The client gets to the
+transfer when as much of its time has passed, takes the word into
+SIODATA8 or SIODATA32 after as long, clears its start bit and raises the
+serial interrupt if its game asked for it. A client whose game is in
+another mode, or has not set its start bit, takes no word, though the
+next client gets it.
+
+On the IPC link the master puts the same into a ring of 4,096 transfers
+in the shared memory.
 
 ## General-Purpose mode
 
@@ -1222,3 +1261,5 @@ The versions so far:
   Since then button press mode takes up to four players: the ready
   packet ends with the player's number, and there is the paused message,
   which older clients pass over; they can take any place.
+- Version 5: the GBA link cable carries normal mode, which a version 4
+  client has no frame for, and the rollback link a message for it.

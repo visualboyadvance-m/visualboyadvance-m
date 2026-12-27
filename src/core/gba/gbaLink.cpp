@@ -197,6 +197,7 @@ typedef sem_t link_sem_t;
 
 #endif  // defined(_WIN32)
 
+#include <atomic>
 #include <cctype>
 #include <chrono>
 #include <cstdio>
@@ -234,6 +235,7 @@ typedef sem_t link_sem_t;
 #include "core/gba/internal/gbaLinkStream.h"
 #include "core/gba/internal/linkBanner.h"
 #include "core/gba/internal/linkButtonsInternal.h"
+#include "core/gba/internal/linkNormal.h"
 #include "core/gba/internal/linkRollback.h"
 #include "core/gba/internal/linkRollbackCable.h"
 #include "core/gba/internal/linkRollbackGB.h"
@@ -363,6 +365,12 @@ static constexpr uint8_t kLinkGoodbyeByte = 0xe0;  // (uint8_t)-32
 // distinct from every other live byte-1 value (tspeed 0-3, linkid << 2
 // in {4, 8, 12}, and the goodbye marker above).
 static constexpr uint8_t kLinkGpByte = 0xe1;
+
+// The byte tagging a normal mode transfer from the master, on that protocol:
+// 16 bytes {16, kLinkNormalByte, mode (link_normal::Mode()), 0, int32 gap, uint32
+// word, uint16 x 2 the other slaves' words in the last multiplayer transfer}.
+static constexpr uint8_t kLinkNormalByte = 0xe2;
+static constexpr uint8_t kLinkNormalSize = 16;
 
 #if defined(_WIN32)
 
@@ -527,6 +535,14 @@ bool booted = false;
 #define RFU_SEND 2
 #define RFU_RECV 3
 
+// A normal mode transfer that the master started, on the IPC link.
+struct NormalTransfer {
+    int32_t gap; // the master's time since it started the one before
+    uint32_t word;
+    uint8_t mode; // link_normal::Mode()
+};
+static constexpr uint32_t kNormalTransfers = 4096;
+
 typedef struct {
     uint16_t linkdata[5];
     uint16_t linkcmd[4];
@@ -593,6 +609,14 @@ typedef struct {
     uint8_t gb4_present;
     uint8_t gb4_ready;
     GbFourPlayerReply gb4_replies[4];
+
+    // The normal mode transfers of the master, who does not wait for the
+    // others to take them: how many it has started, the last of them, and how
+    // many it had started when it last started a multiplayer one. Written by
+    // the master alone. Appended last, as above.
+    uint32_t normal_count;
+    uint32_t normal_before;
+    NormalTransfer normal[kNormalTransfers];
 } LINKDATA;
 
 // A fresh IPC session's topology: the creator alone, in slot 0, nothing in
@@ -835,6 +859,8 @@ public:
     // probe's job -- the tick-throttled poll and the transfer paths use
     // the full budget.
     void CheckConn(int budget_ms = 50);
+    // Takes the master's normal mode transfer that is in inbuffer.
+    void TakeNormal();
     // Wait up to timeout_ms for data from the master -- the socket-mode
     // doorbell (see the ahead-throttle hold in UpdateCableSocket).
     bool WaitData(int timeout_ms);
@@ -848,6 +874,16 @@ int linktimeout = 500;
 LANLINKDATA lanlink;
 uint16_t cable_data[4];
 bool cable_absent = false; // from the transfer under way: InMultiplayerMode()
+
+// Normal mode on the cable (internal/linkNormal.h): the transfer that a slave takes.
+bool normal_pending = false; // told of it over the socket, and not at it yet
+bool normal_busy = false;    // it is under way
+uint32_t normal_word = 0;
+uint8_t normal_mode = 0;
+// The words before it, the last first.
+uint32_t normal_passed[2] = {};
+// IPC: how many of the master's this side has taken.
+uint32_t normal_taken = 0;
 // Add extra byte to suppress warning.
 CableServer ls;
 CableClient lc;
@@ -903,6 +939,11 @@ static constexpr int kMaxLinkClockLagTicks = 10 * (TICKS_PER_SECOND / 60);
 // transferring (scene fade, menu, or gone entirely) can only slow the
 // slave down for a moment, never freeze it.
 static constexpr int kMaxLinkClockAheadTicks = 3 * (TICKS_PER_SECOND / 60);
+
+// How far past its time a slave can come to a normal mode transfer and take the
+// next one from that time, not later: some steps of the CPU between two updates
+// of the link.
+static constexpr int kNormalCarryTicks = 1024;
 
 // CPU-rate lockstep for the IPC link (see LINKDATA::core_clock): while the
 // link is hot -- own clock within kHotWindowTicks of the last transfer --
@@ -1811,6 +1852,32 @@ bool InMultiplayerMode()
         == MULTIPLAYER;
 }
 
+// Normal mode on the cable: see internal/linkNormal.h.
+
+// Whether the game starts a transfer as its master with this write to SIOCNT,
+// which the register does not have yet.
+bool StartsNormal(uint16_t value)
+{
+    return !linkid
+        && link_normal::Starts(value, READ16LE(&LinkIoMem()[COMM_SIOCNT]), READ16LE(&LinkIoMem()[COMM_RCNT]));
+}
+
+void ResetNormal()
+{
+    normal_pending = normal_busy = false;
+    normal_passed[0] = normal_passed[1] = 0;
+}
+
+// A transfer has ended for this slave: the word is in its register, if the game
+// waits for it.
+void NormalArrived()
+{
+    const uint32_t word = link_normal::Word(linkid, normal_word, normal_passed);
+    normal_passed[1] = normal_passed[0];
+    normal_passed[0] = normal_word;
+    g_linkGBA->CPUTakeNormalWord(word, (normal_mode & link_normal::k32Bits) != 0);
+}
+
 int GetSIOMode(uint16_t siocnt, uint16_t rcnt)
 {
     if (!(rcnt & 0x8000)) {
@@ -2259,6 +2326,15 @@ bool LinkOwnsNormalSio(GBA& gba, uint16_t siocnt)
     if (linkDriver->mode != LINK_RFU_IPC && linkDriver->mode != LINK_RFU_SOCKET)
         return false;
     return GetSIOMode(siocnt, READ16LE(&LinkIoMem()[COMM_RCNT])) == NORMAL32;
+}
+
+bool LinkGroundsNormalInput() const
+{
+    if (!linkDriver || gba_connection_state != LINK_OK || linkid)
+        return false;
+    if (linkDriver->mode == LINK_CABLE_IPC)
+        return linkmem->numgbas > 1;
+    return linkDriver->mode == LINK_CABLE_SOCKET && lanlink.numslaves > 0;
 }
 
 // The link observer (gbaLink.h) and its clock.
@@ -2723,13 +2799,15 @@ bool CableFrameValid(uint8_t len, uint8_t kind, bool from_master) const
 {
     if (len == 4 && (kind == kLinkGoodbyeByte || kind == kLinkGpByte))
         return true;
-    if (from_master)
-        return len == 6 + 2 * lanlink.numslaves && kind <= 3;
+    if (from_master) {
+        return (len == 6 + 2 * lanlink.numslaves && kind <= 3)
+            || (len == kLinkNormalSize && kind == kLinkNormalByte);
+    }
     return len == 4 && (kind & ~0x0c) == 0 && kind != 0;
 }
 
 // One frame of the cable protocol, length byte first: a slave's (always 4
-// bytes) or the master's (4, 8, 10 or 12; any_length). The length byte may
+// bytes) or the master's (4, 8, 10, 12 or 16; any_length). The length byte may
 // take up to first_ms, the rest up to rest_ms. A frame is taken whole or not
 // at all: one that is not all in yet stays in the stream for the next call
 // (a timeout mid-frame used to leave the stream misaligned, and counted as
@@ -2745,7 +2823,7 @@ RecvResult ReceiveCableFrame(LinkStream& sock, char* buf, bool any_length,
         if (r != LinkStream::Result::Ok)
             break;
         len = sock.Data()[0];
-        if (len == 4 || (any_length && (len == 8 || len == 10 || len == 12))) {
+        if (len == 4 || (any_length && (len == 8 || len == 10 || len == 12 || len == kLinkNormalSize))) {
             r = sock.Fill(2, rest_ms);
             if (r != LinkStream::Result::Ok)
                 break;
@@ -3556,6 +3634,7 @@ void ResetSocketSession()
     transfer_direction = 0;
     missed_recv_ms = 0;
     lc.transferring = false;
+    ResetNormal();
     sock_session_live = false;
     sock_hold_released = false;
     sock_slave_lead = 0;
@@ -4019,6 +4098,74 @@ ConnectionState ConnectUpdateSocket(char* const message, size_t size)
     return state;
 }
 
+void StartNormalSocket(uint8_t mode)
+{
+    if (!lanlink.numslaves)
+        return;
+    if (linktime < 0)
+        linktime = 0;
+    SendSocketKeepaliveOnce();
+    sock_master_quiet_ticks = 0;
+    const uint32_t word = g_linkGBA->CPUNormalWord((mode & link_normal::k32Bits) != 0);
+    CableTrace("sock[%d] normal start data=%08x mode=%d start_time=%d", linkid, word, mode, linktime);
+    uint8_t frame[kLinkNormalSize] = { kLinkNormalSize, kLinkNormalByte, mode, 0 };
+    for (int i = 0; i < 4; i++) {
+        frame[4 + i] = (uint8_t)((uint32_t)linktime >> (i * 8));
+        frame[8 + i] = (uint8_t)(word >> (i * 8));
+    }
+    for (int i = 1; i <= lanlink.numslaves; i++) {
+        for (int j = 1, at = 12; j <= lanlink.numslaves; j++) {
+            if (j == i)
+                continue;
+            frame[at++] = (uint8_t)(cable_data[j] & 0xff);
+            frame[at++] = (uint8_t)(cable_data[j] >> 8);
+        }
+        LinkSend(ls.tcpsocket[i], (const char*)frame, sizeof(frame));
+    }
+    linktime = 0;
+}
+
+// One keepalive ahead of the first transfer, so the slaves know from the start
+// that this master sends them.
+void SendSocketKeepaliveOnce()
+{
+    if (sock_master_streamed)
+        return;
+    sock_master_streamed = true;
+    for (int i = 1; i <= lanlink.numslaves; i++)
+        SendGpFrame(ls.tcpsocket[i], READ16LE(&LinkIoMem()[COMM_RCNT]));
+}
+
+// The slave's side of a normal mode transfer, told of by TakeNormal().
+void UpdateNormalSocket()
+{
+    if (!normal_busy) {
+        if (transfer_start_time_from_master - linktime > kMaxLinkClockLagTicks)
+            linktime = transfer_start_time_from_master;
+        if (linktime < transfer_start_time_from_master)
+            return;
+        // Past its time by a step of the CPU: from the next one's, or a long
+        // run of them would come later and later. By more, it is this side's
+        // lead, as for a multiplayer transfer.
+        linktime -= transfer_start_time_from_master;
+        if (linktime > kNormalCarryTicks) {
+            sock_slave_lead = std::min(sock_slave_lead + linktime, (int)kMaxLinkClockAheadTicks);
+            linktime = 0;
+        }
+        normal_busy = true;
+    }
+    if (linktime < link_normal::Ticks(normal_mode))
+        return;
+    NormalArrived();
+    normal_pending = normal_busy = false;
+    lc.transferring = false;
+    missed_recv_ms = 0;
+    sock_session_live = true;
+    // The next may be in.
+    cable_poll_ticks = 0;
+    lc.CheckConn();
+}
+
 void StartCableSocket(uint16_t value)
 {
     if (rollback_cable_) {
@@ -4054,13 +4201,7 @@ void StartCableSocket(uint16_t value)
             // normalize before publishing.
             if (linktime < 0)
                 linktime = 0;
-            // One keepalive ahead of the first transfer, so the slaves
-            // know from the start that this master sends them.
-            if (!sock_master_streamed) {
-                sock_master_streamed = true;
-                for (int i = 1; i <= lanlink.numslaves; i++)
-                    SendGpFrame(ls.tcpsocket[i], READ16LE(&LinkIoMem()[COMM_RCNT]));
-            }
+            SendSocketKeepaliveOnce();
             sock_master_quiet_ticks = 0;
             cable_data[0] = READ16LE(&LinkIoMem()[COMM_SIODATA8]);
             transfer_start_time_from_master = linktime;
@@ -4092,11 +4233,16 @@ void StartCableSocket(uint16_t value)
     }
     case NORMAL8:
     case NORMAL32:
+        if (StartsNormal(value))
+            StartNormalSocket(link_normal::Mode(value));
+        // The master's own side of the transfer is as without a cable: the
+        // kSchedSio event ends it.
+        g_linkGBA->SioStandaloneSiocntWrite(value);
+        break;
     case UART:
     default:
-        // No cable-driver transfer exists for these modes: behave as a
-        // dangling cable (hardware-masked register commit; the
-        // cycle-accurate kSchedSio event drives completion).
+        // No cable-driver transfer exists for this mode: behave as a
+        // dangling cable (hardware-masked register commit).
         g_linkGBA->SioStandaloneSiocntWrite(value);
         break;
     }
@@ -4134,7 +4280,7 @@ bool GpSocketDrainOne(LinkStream& sock, int peer_index)
         }
         if ((uint8_t)buf[1] == kLinkGpByte)
             gp_peer_rcnt[peer_index] = (uint16_t)((uint8_t)buf[2] | ((uint16_t)(uint8_t)buf[3] << 8));
-        else if (linkid && (uint8_t)buf[0] != 4)
+        else if (linkid && (uint8_t)buf[0] != 4 && (uint8_t)buf[1] != kLinkNormalByte)
             SendNotTakingPart(sock); // a master's start: see there
         // else: a slave's late reply from before a mode switch; discarded
     }
@@ -4149,6 +4295,7 @@ void GpSocketUpdate(int ticks)
     // never let GP quiescence accumulate toward the link-death timeout.
     transfer_direction = SENDING;
     lc.transferring = false;
+    normal_pending = normal_busy = false;
     missed_recv_ms = 0;
 
     // State committed before the connection existed (or while the connect
@@ -4337,6 +4484,11 @@ void UpdateCableSocket(int ticks)
             }
             ahead_throttle_budget_us = kAheadThrottleBudgetUs;
         }
+    }
+
+    if (linkid && transfer_direction == SENDING && normal_pending) {
+        UpdateNormalSocket();
+        return;
     }
 
     if (linkid && transfer_direction == SENDING && lc.transferring) {
@@ -6516,6 +6668,7 @@ ConnectionState InitIPC()
                     && (int32_t)(linkmem->core_clock[i] - max_clock) > 0)
                     max_clock = linkmem->core_clock[i];
             linkmem->core_clock[vbaid] = max_clock;
+            normal_taken = linkmem->normal_count;
         }
     }
     linkid = (uint16_t)vbaid;
@@ -6606,6 +6759,67 @@ ConnectionState InitIPC()
 #endif  // defined(VBAM_LINK_NO_IPC)
 }
 
+void StartNormalIPC(uint8_t mode)
+{
+    if (linkmem->numgbas <= 1)
+        return;
+    if (linktime < 0)
+        linktime = 0;
+    NormalTransfer& t = linkmem->normal[linkmem->normal_count % kNormalTransfers];
+    t.gap = linktime;
+    t.word = g_linkGBA->CPUNormalWord((mode & link_normal::k32Bits) != 0);
+    t.mode = mode;
+    CableTrace("ipc[%d] normal start #%u data=%08x mode=%d gap=%d", linkid,
+        (unsigned)linkmem->normal_count, t.word, mode, t.gap);
+    std::atomic_thread_fence(std::memory_order_seq_cst);
+    linkmem->normal_count = linkmem->normal_count + 1;
+    linktime = 0;
+    KeepIpcHot();
+}
+
+// The IPC link is in use: UpdateCableIPC() keeps the games in step.
+void KeepIpcHot()
+{
+    last_hot_own_clock = linkmem->core_clock[linkid];
+    hot_ever_transferred = true;
+}
+
+// The slave's side of the master's normal mode transfers.
+void UpdateNormalIPC()
+{
+    if (!normal_busy) {
+        const uint32_t count = linkmem->normal_count;
+        if (normal_taken == count)
+            return;
+        std::atomic_thread_fence(std::memory_order_seq_cst);
+        if (count - normal_taken > kNormalTransfers)
+            normal_taken = count - kNormalTransfers; // the rest is gone
+        const NormalTransfer t = linkmem->normal[normal_taken % kNormalTransfers];
+        if (linktime < 0 || t.gap - linktime > kMaxLinkClockLagTicks)
+            linktime = t.gap;
+        if (linktime < t.gap)
+            return;
+        // As in UpdateNormalSocket().
+        linktime = std::min(linktime - t.gap, (int)kNormalCarryTicks);
+        normal_word = t.word;
+        normal_mode = t.mode;
+        normal_taken++;
+        normal_busy = true;
+        KeepIpcHot();
+    }
+    if (linktime < link_normal::Ticks(normal_mode))
+        return;
+    NormalArrived();
+    normal_busy = false;
+}
+
+// Whether this slave has taken the normal mode transfers that the master
+// started before its last multiplayer one.
+bool NormalCaughtUp() const
+{
+    return !normal_busy && (int32_t)(normal_taken - linkmem->normal_before) >= 0;
+}
+
 void StartCableIPC(uint16_t value)
 {
     switch (GetSIOMode(value, READ16LE(&LinkIoMem()[COMM_RCNT]))) {
@@ -6661,6 +6875,8 @@ void StartCableIPC(uint16_t value)
                 // transmit first value
                 linkmem->linkcmd[0] = ('M' << 8) + (value & 3);
                 linkmem->linkdata[0] = READ16LE(&LinkIoMem()[COMM_SIODATA8]);
+
+                linkmem->normal_before = linkmem->normal_count;
 
                 // start up slaves & sync clocks
                 numtransfers = linkmem->numtransfers;
@@ -6733,11 +6949,16 @@ void StartCableIPC(uint16_t value)
     }
     case NORMAL8:
     case NORMAL32:
+        if (StartsNormal(value))
+            StartNormalIPC(link_normal::Mode(value));
+        // The master's own side of the transfer is as without a cable: the
+        // kSchedSio event ends it.
+        g_linkGBA->SioStandaloneSiocntWrite(value);
+        break;
     case UART:
     default:
-        // No cable-driver transfer exists for these modes: behave as a
-        // dangling cable (hardware-masked register commit; the
-        // cycle-accurate kSchedSio event drives completion).
+        // No cable-driver transfer exists for this mode: behave as a
+        // dangling cable (hardware-masked register commit).
         g_linkGBA->SioStandaloneSiocntWrite(value);
         break;
     }
@@ -6760,6 +6981,7 @@ void ReconnectCableIPC()
     if (n < linkid + 1)
         linkmem->numgbas = (uint8_t)(linkid + 1);
     numtransfers = linkmem->numtransfers;
+    normal_taken = linkmem->normal_count;
     // Rejoin the CPU-rate lockstep in sync with the peers (see InitIPC).
     uint32_t max_clock = 0;
     for (int i = 0; i < 4; i++)
@@ -6795,10 +7017,8 @@ void UpdateCableIPC(int ticks)
     if (need_publish) {
         linkmem->core_clock[linkid] += s_ipc_unpublished_ticks;
         s_ipc_unpublished_ticks = 0;
-        if (transfer_direction) {
-            last_hot_own_clock = linkmem->core_clock[linkid];
-            hot_ever_transferred = true;
-        }
+        if (transfer_direction)
+            KeepIpcHot();
         const uint32_t mine = linkmem->core_clock[linkid];
         // Hot means "a transfer happened within the last kHotWindowTicks of
         // our clock". Two wrap traps matter now that the lead throttle is a
@@ -6822,8 +7042,8 @@ void UpdateCableIPC(int ticks)
         // in-flight transfer (transfer_direction) or one pending detection
         // (numtransfers changed) must be reached at full speed, or the peer's
         // wait for our reply would be starved by our own pacing.
-        if (link_hot && !transfer_direction
-            && linkmem->numtransfers == numtransfers) {
+        if (link_hot && !transfer_direction && linkmem->numtransfers == numtransfers
+            && (!linkid || normal_taken == linkmem->normal_count)) {
             const int32_t my_progress = (int32_t)(mine - hot_base_own);
             const int f = linkmem->linkflags;
             int32_t worst_lead = 0;
@@ -6913,6 +7133,9 @@ void UpdateCableIPC(int ticks)
         }
     }
 
+    if (linkid && !transfer_direction)
+        UpdateNormalIPC();
+
     const uint16_t rcnt = READ16LE(&LinkIoMem()[COMM_RCNT]);
     if ((rcnt >> 14) == 3) // JOY mode: pins belong to the JoyBus engine
         return;
@@ -6944,12 +7167,13 @@ void UpdateCableIPC(int ticks)
     // difference just serves dead air while the master blocks on our
     // reply; resync and start immediately instead.
     if (linkid && !transfer_direction && linkmem->numtransfers != numtransfers
-        && linkmem->lastlinktime - linktime > kMaxLinkClockLagTicks) {
+        && NormalCaughtUp() && linkmem->lastlinktime - linktime > kMaxLinkClockLagTicks) {
         CableTrace("ipc[%d] clock-lag resync linktime=%d lastlinktime=%d",
             linkid, linktime, linkmem->lastlinktime);
         linktime = linkmem->lastlinktime;
     }
-    if (linkid && !transfer_direction && linktime >= linkmem->lastlinktime && linkmem->numtransfers != numtransfers) {
+    if (linkid && !transfer_direction && linkmem->numtransfers != numtransfers && NormalCaughtUp()
+        && linktime >= linkmem->lastlinktime) {
         numtransfers = linkmem->numtransfers;
         if (!numtransfers)
             return;
@@ -8838,6 +9062,7 @@ void CloseIPC()
 #endif
 
     // Don't leak an in-progress transfer into a later InitLink().
+    ResetNormal();
     transfer_direction = 0;
     numtransfers = 0;
     linktime = 0;
@@ -9315,13 +9540,19 @@ void Link::CableClient::CheckConn(int budget_ms)
             ++L->sock_master_keepalives;
         return;
     }
+    const bool normal = (uint8_t)inbuffer[1] == kLinkNormalByte;
     if ((READ16LE(&L->LinkIoMem()[COMM_RCNT]) >> 14) == 2) {
-        L->SendNotTakingPart(L->lanlink.tcpsocket);
+        if (!normal)
+            L->SendNotTakingPart(L->lanlink.tcpsocket);
         return;
     }
     transferring = true;
     L->sock_hold_released = false;
     L->sock_master_keepalives = 0;
+    if (normal) {
+        TakeNormal();
+        return;
+    }
     // The master's emulated time since its previous transfer completed
     // (CableServer::Send). This used to be zeroed here, so a 2-player
     // slave -- which only ever learns of a start through this poll -- had
@@ -9337,6 +9568,18 @@ void Link::CableClient::CheckConn(int budget_ms)
             bytes++;
         }
     return;
+}
+
+void Link::CableClient::TakeNormal()
+{
+    L->normal_pending = true;
+    L->normal_mode = (uint8_t)inbuffer[2];
+    L->transfer_start_time_from_master = (int32_t)READ32LE(&intinbuffer[1]);
+    L->normal_word = READ32LE(&intinbuffer[2]);
+    for (int i = 1, at = 6; i <= L->lanlink.numslaves; i++) {
+        if (i != L->linkid)
+            L->cable_data[i] = READ16LE(&uint16_tinbuffer[at++]);
+    }
 }
 
 bool Link::CableClient::WaitData(int timeout_ms)
@@ -9369,6 +9612,10 @@ bool Link::CableClient::Recv(void)
         // the next update tick (the stream is still frame-aligned).
         L->gp_peer_rcnt[0] = READ16LE(&uint16_tinbuffer[1]);
         return false;
+    }
+    if ((uint8_t)inbuffer[1] == kLinkNormalByte) {
+        TakeNormal();
+        return true;
     }
     L->tspeed = inbuffer[1] & 3;
     L->cable_data[0] = READ16LE(&uint16_tinbuffer[1]);
@@ -9741,6 +9988,7 @@ void BootLink(int m_type, const char* host, bool m_hacks, int m_numplayers)
 ConnectionState InitLink(LinkMode mode, GB* gb, GBA* gba) { return CurrentLink().InitLink(mode, gb, gba); }
 ConnectionState ConnectLinkUpdate(char* const message, size_t size) { return CurrentLink().ConnectLinkUpdate(message, size); }
 bool LinkOwnsNormalSio(GBA& gba, uint16_t siocnt) { return CurrentLink().LinkOwnsNormalSio(gba, siocnt); }
+bool LinkGroundsNormalInput() { return CurrentLink().LinkGroundsNormalInput(); }
 void SetLinkObserver(LinkObserver observer) { CurrentLink().SetLinkObserver(observer); }
 uint64_t GetLinkObserverClock() { return CurrentLink().GetLinkObserverClock(); }
 void LinkObserveWrite(GBA& gba, uint16_t addr, uint16_t value) { CurrentLink().LinkObserveWrite(gba, addr, value); }

@@ -268,6 +268,7 @@ little-endian fields:
 | Type | From   | Fields                                   | Meaning                               |
 |------|--------|------------------------------------------|---------------------------------------|
 | T    | master | index, start time, word, speed           | it started transfer `index`           |
+| N    | master | index, start time, word (32 bits), mode  | it started normal mode transfer `index` |
 | X    | master | index                                    | transfers from `index` on are void    |
 | R    | slave  | index, its word, key, start time         | its word in transfer `index`          |
 | W    | master | index, three words                       | the slaves' words it completed it with |
@@ -302,6 +303,13 @@ The master completes a transfer with the replies that are there, and with
 a guess for a slave whose reply is not. With two or three slaves it tells
 them the words it completed each transfer with (W), and they take the
 others' from there; a slave's own word is always its own.
+
+In normal mode the word goes one way (`doc/link-protocol.md`, "Normal
+mode"), so such a transfer needs no answer and no guess. It is one of
+the same history, with the next index, and starts when the game asks for
+it, not on the grid: a game sends thousands of them back to back. The
+master ends its side by its own clock, as without a cable. A slave that
+is told of one too late goes back to its start, as for any other.
 
 A wrong guess rolls the master back to the transfer's end. A side that
 goes back sends what each frame has for the other as it runs it again,

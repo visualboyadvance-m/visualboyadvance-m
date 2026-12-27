@@ -14,6 +14,9 @@
 // they take the others' words from that. So the history is the master's,
 // and it is final up to the first transfer with a word that no answer to it
 // confirms.
+//
+// In normal mode the word goes one way (linkNormal.h): such a transfer is one
+// of the same history, but the master has no answers to it to guess.
 
 #include <array>
 
@@ -58,15 +61,15 @@ private:
     // A transfer as the master has it.
     struct MasterTransfer {
         int64_t start = 0, end = 0;
-        uint16_t word = 0;
-        uint8_t speed = 0;
+        uint32_t word = 0;
+        uint8_t speed = 0; // or kNormal and its link_normal::Mode()
         bool started = false; // in the history as it is
         bool used = false;    // completed in it, with the used_words
         std::array<Answer, kMaxPlayers> slave;
         LinkGuess::Step step; // for the guesses
         bool sent = false;    // as the slaves were last told
         int64_t sent_start = 0;
-        uint16_t sent_word = 0;
+        uint32_t sent_word = 0;
         uint8_t sent_speed = 0;
         bool words_sent = false;
         std::array<uint16_t, kMaxPlayers> sent_words{};
@@ -74,7 +77,7 @@ private:
     // A transfer as a slave was told of it.
     struct SlaveTransfer {
         int64_t start = 0;
-        uint16_t word = 0;
+        uint32_t word = 0;
         uint8_t speed = 0;
         bool replied = false; // the answer last sent
         uint16_t reply_word = 0;
@@ -95,7 +98,10 @@ private:
         bool busy = false; // a transfer in progress
         uint32_t cur = 0;
         int64_t cur_start = 0, cur_end = 0;
-        uint16_t cur_master = 0, cur_slave = 0;
+        uint32_t cur_master = 0;
+        uint16_t cur_slave = 0;
+        uint8_t cur_speed = 0;
+        uint32_t passed[2] = {}; // the normal mode words before, the last first
         bool cur_absent = false; // slave: its port is not on the cable
         // General-Purpose mode: the RCNT the other sides were last told of,
         // whether the one from before the session has been looked at, and
@@ -118,7 +124,7 @@ private:
     void DescribeWait() const override;
     bool Settled(int64_t from) const override;
 
-    bool HandleTransfer(const uint8_t* msg);
+    bool HandleTransfer(const uint8_t* msg, bool normal);
     bool HandleTruncate(const uint8_t* msg);
     bool HandleReply(int slave, const uint8_t* msg);
     bool HandleWords(const uint8_t* msg);
@@ -142,6 +148,10 @@ private:
 
     void BeginTransfer(GBA& gba, uint16_t siocnt);
     void CompleteTransfer(GBA& gba);
+    // Normal mode.
+    static constexpr uint8_t kNormal = 0x80;
+    void BeginNormal(GBA& gba, uint16_t siocnt);
+    void CompleteNormal(GBA& gba);
     void SendTransfer(uint32_t n, MasterTransfer& t);
     void SendWords(uint32_t n, MasterTransfer& t);
     // Every slave's word in it is confirmed.

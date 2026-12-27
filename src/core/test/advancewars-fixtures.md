@@ -50,15 +50,20 @@ these saves, though: other saves need new scripts.
 
 The battle runs over the cable on the IPC and the socket link, played
 from the ROM or replayed from the recording, and the socket recording
-again over a link with 50 ms each way. Not covered:
+again over a link with 50 ms each way.
+
+**Single-Pak** link play: the other GBAs boot the game over the cable
+from the BIOS, with no cartridge. Only player 0's save is used.
+`link.advancewars.singlepak.<ipc|socket|rollback>` plays it from the ROM
+with the runner's `--no-cartridge` (player 1 has none, and the built-in
+BIOS receives the game), up to a turn of each. There is no recording of
+it: `link.ipc.multiboot` and `link.socket.multiboot` send a program and
+normal mode words of their own.
+
+Not covered:
 
 - **Wireless Adapter**: Advance Wars has no support for it (the ROM has
   no RFU library; Emerald's names its `RFU_V1026`).
-- **Single-Pak** link play: the other GBAs boot the game over the cable
-  from the BIOS, with no cartridge. The runner does that with
-  `--no-cartridge` (player 1 has none, and the built-in BIOS receives the
-  game), but no test here plays it: `link.ipc.multiboot` and
-  `link.socket.multiboot` send a program of their own.
 - **Trade Maps**: it trades Design Room maps, and these saves have none
   ("There is no one to send map data to.").
 

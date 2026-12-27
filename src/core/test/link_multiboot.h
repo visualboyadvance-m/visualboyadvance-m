@@ -167,4 +167,64 @@ inline void Receive()
     }
 }
 
+// Words in normal mode, as the games then send the rest of their data: at both
+// speeds, of 32 and 8 bits, one after the other at a time that the other side
+// needs for no more than taking them.
+constexpr int kNormalWords = 400;
+
+inline uint16_t NormalSiocnt(int i)
+{
+    return (uint16_t)((i % 100 < 70 ? 0x1000 : 0) | (i % 50 < 25 ? 2 : 0));
+}
+
+inline void SendNormal()
+{
+    GBA& gba = TestGBA();
+    for (int i = 0; i < 100; i++)
+        gba.CPULoop(5000); // the other side's time to get ready
+    for (int i = 0; i < kNormalWords; i++) {
+        const uint32_t word = Word((uint32_t)i * 4 + 0x100);
+        gba.CPUUpdateRegister(COMM_SIOCNT, NormalSiocnt(i) | 1);
+        if (NormalSiocnt(i) & 0x1000) {
+            gba.CPUUpdateRegister(COMM_SIODATA32_L, (uint16_t)word);
+            gba.CPUUpdateRegister(COMM_SIODATA32_H, (uint16_t)(word >> 16));
+        } else {
+            gba.CPUUpdateRegister(COMM_SIODATA8, (uint16_t)(word & 0xff));
+        }
+        gba.CPUUpdateRegister(COMM_SIOCNT, NormalSiocnt(i) | 0x81);
+        for (int j = 0; io_read16(COMM_SIOCNT) & 0x80; j++) {
+            CHECK(j < 100, "normal mode transfer %d does not end", i);
+            gba.CPULoop(100);
+        }
+        const uint32_t got = NormalSiocnt(i) & 0x1000
+            ? io_read16(COMM_SIODATA32_L) | (uint32_t)io_read16(COMM_SIODATA32_H) << 16
+            : io_read16(COMM_SIODATA8) & 0xffu;
+        CHECK(got == 0, "the sender got %08x: its SI is grounded", (unsigned)got);
+        gba.CPULoop(1000);
+    }
+    for (int i = 0; i < 1000; i++)
+        gba.CPULoop(5000);
+}
+
+inline void ReceiveNormal()
+{
+    GBA& gba = TestGBA();
+    for (int i = 0; i < kNormalWords; i++) {
+        gba.CPUUpdateRegister(COMM_SIOCNT, NormalSiocnt(i));
+        gba.CPUUpdateRegister(COMM_SIOCNT, NormalSiocnt(i) | 0x80);
+        const double deadline = now_seconds() + 20.0;
+        while (io_read16(COMM_SIOCNT) & 0x80) {
+            CHECK(now_seconds() < deadline, "normal mode word %d does not come", i);
+            gba.CPULoop(100);
+        }
+        uint32_t want = Word((uint32_t)i * 4 + 0x100);
+        uint32_t got = io_read16(COMM_SIODATA32_L) | (uint32_t)io_read16(COMM_SIODATA32_H) << 16;
+        if (!(NormalSiocnt(i) & 0x1000)) {
+            want &= 0xff;
+            got = io_read16(COMM_SIODATA8) & 0xff;
+        }
+        CHECK(got == want, "normal mode word %d: %08x, not %08x", i, (unsigned)got, (unsigned)want);
+    }
+}
+
 } // namespace multiboot

@@ -298,6 +298,7 @@ static void multiboot_receiver(Barrier& b) {
     multiboot::Start(false);
     b.sync();
     multiboot::Receive();
+    multiboot::ReceiveNormal();
     b.sync(); // both sides verified before teardown
     CloseLink();
 }
@@ -309,6 +310,7 @@ static int run_multiboot() {
     multiboot::Start(true);
     b.sync();
     multiboot::Send();
+    multiboot::SendNormal();
     b.sync(); // both sides verified before teardown
     CloseLink();
     expect_child_success(child);
@@ -1514,7 +1516,7 @@ static void banner_refused(const char* what, LinkMode mode, const WirePacket& fi
 }
 
 // link_banner::kVersion, whose header needs SFML.
-static const uint32_t kProtocolVersion = 4;
+static const uint32_t kProtocolVersion = 5;
 
 // The banner (doc/link-protocol.md): a client refuses a server that speaks
 // another version of the protocol, an older one without a banner, or links

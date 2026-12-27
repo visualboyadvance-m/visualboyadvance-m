@@ -7,6 +7,7 @@
 
 #include "core/base/port.h"
 #include "core/gba/gba.h"
+#include "core/gba/internal/linkNormal.h"
 
 namespace {
 
@@ -34,6 +35,7 @@ constexpr int64_t kStartGrid = 1024;
 // The messages: a type byte, then fixed fields, little-endian.
 enum : uint8_t {
     kMsgTransfer = 'T', // master: u32 index, i64 start, u16 word, u8 speed
+    kMsgNormal = 'N',   // master: u32 index, i64 start, u32 word, u8 link_normal::Mode()
     kMsgTruncate = 'X', // master: u32 index: transfers from it on are void
     kMsgReply = 'R',    // slave: u32 index, u16 word, u64 ReplyKey, i64 start
     kMsgWords = 'W',    // master: u32 index, 3 x u16: the slaves' words in it
@@ -42,7 +44,7 @@ enum : uint8_t {
 };
 
 // The hash of the transfers up to one, both sides alike.
-uint64_t Mix(uint64_t h, int64_t start, uint16_t word, uint8_t speed)
+uint64_t Mix(uint64_t h, int64_t start, uint32_t word, uint8_t speed)
 {
     h ^= (uint64_t)start * 0x9E3779B97F4A7C15ull;
     h = (h ^ (h >> 29)) * 0xBF58476D1CE4E5B9ull;
@@ -111,6 +113,8 @@ int LinkRollbackCable::MessageSize(const uint8_t* msg, size_t have) const
     switch (msg[0]) {
     case kMsgTransfer:
         return 16;
+    case kMsgNormal:
+        return 18;
     case kMsgTruncate:
         return 5;
     case kMsgReply:
@@ -156,10 +160,16 @@ void LinkRollbackCable::Start(GBA& gba, uint16_t value)
 {
     const uint16_t rcnt = Reg(gba, COMM_RCNT);
     if ((rcnt & 0x8000) || (value & 0x3000) != 0x2000) {
-        // Not multiplayer: no transfer travels (as the socket cable).
+        const bool starts = player_ == 0 && link_normal::Starts(value, Reg(gba, COMM_SIOCNT), rcnt);
+        // The master's own side is as without a cable (as the socket cable).
         gba.SioStandaloneSiocntWrite(value);
+        if (starts)
+            BeginNormal(gba, value);
         return;
     }
+    // A normal mode transfer that the game did not wait for.
+    if (player_ == 0 && st_.busy && (st_.cur_speed & kNormal))
+        CompleteNormal(gba);
     const bool start = (value & 0x80) && player_ == 0 && !st_.busy;
     // Start, the ID and SI are read-only, and start is a pulse.
     value &= 0xff4b;
@@ -231,10 +241,56 @@ void LinkRollbackCable::BeginTransfer(GBA& gba, uint16_t siocnt)
     st_.cur_start = t.start;
     st_.cur_end = t.end;
     st_.cur_master = word;
+    st_.cur_speed = speed;
     SetReg(gba, COMM_SIOMULTI0, word);
     SetReg(gba, COMM_SIOMULTI1, 0xffff);
     SetReg(gba, COMM_SIOMULTI2, 0xffff);
     SetReg(gba, COMM_SIOMULTI3, 0xffff);
+}
+
+void LinkRollbackCable::BeginNormal(GBA& gba, uint16_t siocnt)
+{
+    if (st_.busy)
+        CompleteTransfer(gba);
+    const uint32_t n = st_.next++;
+    const uint8_t mode = link_normal::Mode(siocnt);
+    const uint32_t word = gba.CPUNormalWord((mode & link_normal::k32Bits) != 0);
+    MasterTransfer& t = mx_[n];
+    t.start = st_.now;
+    t.end = t.start + link_normal::Ticks(mode);
+    t.word = word;
+    t.speed = kNormal | mode;
+    t.started = true;
+    t.used = false;
+    for (int s = 1; s < players_; s++)
+        st_.chain[s] = Mix(st_.chain[s], t.start, word, t.speed);
+    // Not a step of the multiplayer transfers, whose guesses go on from the last.
+    auto it = mx_.find(n - 1);
+    t.step = n > 0 && it != mx_.end() ? it->second.step : pruned_step_;
+    if (!t.sent || t.sent_start != t.start || t.sent_word != word || t.sent_speed != t.speed)
+        SendTransfer(n, t);
+    if (!replaying())
+        stats_.transfers++;
+    st_.busy = true;
+    st_.cur = n;
+    st_.cur_start = t.start;
+    st_.cur_end = t.end;
+    st_.cur_master = word;
+    st_.cur_speed = t.speed;
+}
+
+void LinkRollbackCable::CompleteNormal(GBA& gba)
+{
+    st_.busy = false;
+    if (player_ == 0) {
+        mx_[st_.cur].used = true;
+        return;
+    }
+    st_.next++;
+    const uint32_t word = link_normal::Word(player_, st_.cur_master, st_.passed);
+    st_.passed[1] = st_.passed[0];
+    st_.passed[0] = st_.cur_master;
+    gba.CPUTakeNormalWord(word, (st_.cur_speed & link_normal::k32Bits) != 0);
 }
 
 uint16_t LinkRollbackCable::Guess(int slave, uint32_t n)
@@ -242,6 +298,8 @@ uint16_t LinkRollbackCable::Guess(int slave, uint32_t n)
     // The transfers since the final history, as this one has them.
     std::vector<LinkGuess::Step> pending;
     for (auto it = mx_.lower_bound(learned_); it != mx_.end() && it->first < n; ++it) {
+        if (it->second.speed & kNormal)
+            continue;
         const Answer& a = it->second.slave[slave];
         LinkGuess::Step step = it->second.step;
         step.theirs = a.known() ? a.reply_word : it->second.used ? a.used_word : a.reply_word;
@@ -256,9 +314,13 @@ uint16_t LinkRollbackCable::Guess(int slave, uint32_t n)
 
 void LinkRollbackCable::CompleteTransfer(GBA& gba)
 {
+    if (st_.cur_speed & kNormal) {
+        CompleteNormal(gba);
+        return;
+    }
     std::array<uint16_t, kMaxPlayers> words;
     words.fill(0xffff);
-    words[0] = st_.cur_master;
+    words[0] = (uint16_t)st_.cur_master;
     if (player_ == 0) {
         MasterTransfer& t = mx_[st_.cur];
         for (int s = 1; s < players_; s++) {
@@ -417,6 +479,16 @@ void LinkRollbackCable::Update(GBA& gba, int ticks)
         if (it == sx_.end() || it->second.start > st_.now)
             return;
         SlaveTransfer& t = it->second;
+        if (t.speed & kNormal) {
+            st_.chain[player_] = Mix(st_.chain[player_], t.start, t.word, t.speed);
+            st_.busy = true;
+            st_.cur = st_.next;
+            st_.cur_start = t.start;
+            st_.cur_end = t.start + link_normal::Ticks(t.speed);
+            st_.cur_master = t.word;
+            st_.cur_speed = t.speed;
+            continue;
+        }
         // The slave's word goes on the cable as the transfer starts. With
         // the game's port in another mode (General-Purpose at boot, or
         // between two sessions) it is off the chain: the master's transfer
@@ -447,9 +519,10 @@ void LinkRollbackCable::Update(GBA& gba, int ticks)
         st_.cur_end = t.start + kTransferTicks[players_ - 2][t.speed & 3];
         st_.cur_master = t.word;
         st_.cur_slave = word;
+        st_.cur_speed = t.speed;
         st_.cur_absent = absent;
         if (!absent) {
-            SetReg(gba, COMM_SIOMULTI0, t.word);
+            SetReg(gba, COMM_SIOMULTI0, (uint16_t)t.word);
             SetReg(gba, COMM_SIOCNT, Reg(gba, COMM_SIOCNT) | 0x80);
         }
     }
@@ -457,11 +530,15 @@ void LinkRollbackCable::Update(GBA& gba, int ticks)
 
 void LinkRollbackCable::SendTransfer(uint32_t n, MasterTransfer& t)
 {
-    std::vector<uint8_t> msg{ kMsgTransfer };
+    const bool normal = (t.speed & kNormal) != 0;
+    std::vector<uint8_t> msg{ normal ? (uint8_t)kMsgNormal : (uint8_t)kMsgTransfer };
     RollbackPut<uint32_t>(msg, n);
     RollbackPut<int64_t>(msg, t.start);
-    RollbackPut<uint16_t>(msg, t.word);
-    RollbackPut<uint8_t>(msg, t.speed);
+    if (normal)
+        RollbackPut<uint32_t>(msg, t.word);
+    else
+        RollbackPut<uint16_t>(msg, (uint16_t)t.word);
+    RollbackPut<uint8_t>(msg, (uint8_t)(t.speed & ~kNormal));
     Post(msg);
     t.sent = true;
     t.sent_start = t.start;
@@ -501,8 +578,9 @@ bool LinkRollbackCable::Handle(int peer, const uint8_t* msg, size_t size)
             return HandleReply(peers()[peer].player, msg);
         break;
     case kMsgTransfer:
+    case kMsgNormal:
         if (player_)
-            return HandleTransfer(msg);
+            return HandleTransfer(msg, type == kMsgNormal);
         break;
     case kMsgTruncate:
         if (player_)
@@ -519,12 +597,12 @@ bool LinkRollbackCable::Handle(int peer, const uint8_t* msg, size_t size)
     return true; // not one this side is sent: left out
 }
 
-bool LinkRollbackCable::HandleTransfer(const uint8_t* msg)
+bool LinkRollbackCable::HandleTransfer(const uint8_t* msg, bool normal)
 {
     const uint32_t n = RollbackGet<uint32_t>(msg);
     const int64_t start = RollbackGet<int64_t>(msg);
-    const uint16_t word = RollbackGet<uint16_t>(msg);
-    const uint8_t speed = RollbackGet<uint8_t>(msg);
+    const uint32_t word = normal ? RollbackGet<uint32_t>(msg) : RollbackGet<uint16_t>(msg);
+    const uint8_t speed = (uint8_t)(RollbackGet<uint8_t>(msg) | (normal ? kNormal : 0));
     int64_t when = start;
     auto it = sx_.find(n);
     if (it != sx_.end()) {
@@ -665,6 +743,8 @@ bool LinkRollbackCable::Confirmed(const MasterTransfer& t) const
 {
     if (!t.started || !t.used)
         return false;
+    if (t.speed & kNormal)
+        return true;
     for (int s = 1; s < players_; s++)
         if (!t.slave[s].known() || t.slave[s].reply_word != t.slave[s].used_word)
             return false;
@@ -683,7 +763,7 @@ void LinkRollbackCable::LearnFinal()
     for (auto it = mx_.lower_bound(learned_); it != mx_.end(); ++it) {
         if (!Confirmed(it->second))
             break;
-        for (int s = 1; s < players_; s++) {
+        for (int s = 1; s < players_ && !(it->second.speed & kNormal); s++) {
             LinkGuess::Step step = it->second.step;
             step.theirs = it->second.slave[s].reply_word;
             guess_[s].Final(step, &it->second.slave[s].votes);
@@ -820,7 +900,8 @@ void LinkRollbackCable::Prune(int64_t from)
             fprintf(stderr, "%s\n",
                 t.start + kLongestTransfer < std::min(st_.now, peers()[0].final) ? "" : " UNCONFIRMED");
         }
-        pruned_words_ = t.used_words;
+        if (!(t.speed & kNormal))
+            pruned_words_ = t.used_words;
         sx_.erase(it);
     }
 }

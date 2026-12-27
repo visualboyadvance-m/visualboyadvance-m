@@ -1,0 +1,43 @@
+# Advance Wars Single-Pak link battle, player 0 (the link master, 1P, Orange
+# Star): the other GBA has no cartridge, and its BIOS takes the battle over
+# the cable (--no-cartridge). See advancewars_link.script for the title and
+# the Select Mode wheel.
+#
+# Both sides then run the program that was sent, which has its own RAM:
+#   0x0203D776  the army whose turn it is (0 Orange Star, 1 Blue Moon)
+run 300
+mashmem START 600 0x03000220 28 a9 19 08
+tapmem DOWN 90 900 0x0200002f 01
+run 60
+# Link Mode, then Single-Pak (its second entry), and its first map.
+press A 5
+run 120
+press DOWN 5
+run 30
+press A 5
+run 320
+press A 5
+run 300
+# Start: the other GBA is there. The BIOS sends it the program (MultiBoot),
+# and that takes its pictures and maps in normal mode.
+press START 5
+run 6000
+dump lobby
+expect turn_before 0x0203d776 00
+press START 5
+run 700
+dump battle
+# End the turn: the map menu's last entry.
+press A 5
+run 60
+press UP 5
+run 20
+press A 5
+waitmem 1200 0x0203d776 01
+# Blue Moon ends its turn, which has to arrive over the link.
+waitmem 7200 0x0203d776 00
+expect turn_back 0x0203d776 00
+run 300
+dump day2
+msg singlepak: done
+waitpeer run

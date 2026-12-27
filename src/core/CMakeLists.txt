@@ -149,6 +149,7 @@ if(ENABLE_LINK)
         gba/linkRollbackRfu.cpp
         gba/internal/gbFourPlayer.h
         gba/internal/linkGuess.h
+        gba/internal/linkNormal.h
         gba/internal/linkRollback.h
         gba/internal/linkRollbackCable.h
         gba/internal/linkRollbackGB.h

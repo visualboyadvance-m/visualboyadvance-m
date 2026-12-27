@@ -1,0 +1,23 @@
+# Advance Wars Single-Pak link battle, player 1 (2P, Blue Moon), without a
+# cartridge; see advancewars_singlepak_p0.script.
+#
+# The program comes over the cable, and then the end of Orange Star's turn.
+# (The memory is the BIOS's program's and then a part of what is sent, until
+# the lobby is up.)
+run 6000
+waitmem 12000 0x0203d776 01
+run 500
+dump turn
+expect turn 0x0203d776 01
+# End this one: the map menu's last entry.
+press A 5
+run 60
+press UP 5
+run 20
+press A 5
+waitmem 1200 0x0203d776 00
+expect turn_done 0x0203d776 00
+run 300
+dump day2
+msg singlepak: done
+waitpeer run
