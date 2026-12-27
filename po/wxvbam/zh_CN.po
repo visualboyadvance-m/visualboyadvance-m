@@ -25,7 +25,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: VBA-M\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 00:00+0000\n"
+"POT-Creation-Date: 2026-12-27 19:00+0000\n"
 "PO-Revision-Date: 2011-12-03 19:42+0000\n"
 "Last-Translator: yeo siang yu, 2026\n"
 "Language-Team: Chinese (China) (http://app.transifex.com/bgk/vba-m/language/zh_CN/)\n"
@@ -120,7 +120,7 @@ msgstr "导入电池文件会覆盖当前的 .sav 文件并重置当前正在运
 msgid "Confirm import"
 msgstr "确认导入"
 
-#: cmdevents.cpp:569 panel.cpp:1212
+#: cmdevents.cpp:569 panel.cpp:1238
 #, c-format
 msgid "Loaded battery %s"
 msgstr "已读取电池档 %s"
@@ -203,7 +203,7 @@ msgstr "快照文件读取错误 %s"
 msgid "Wrote battery %s"
 msgstr "已写入电池档 %s"
 
-#: cmdevents.cpp:772 panel.cpp:1598
+#: cmdevents.cpp:772 panel.cpp:1627
 #, c-format
 msgid "Error writing battery %s"
 msgstr "写入电池档错误 %s"
@@ -261,7 +261,7 @@ msgstr "选择状态文件"
 msgid "Visual Boy Advance saved game files|*.sgm"
 msgstr "Visual Boy Advance 保存游戏文件|*.sgm"
 
-#: cmdevents.cpp:1579 panel.cpp:1570
+#: cmdevents.cpp:1579 panel.cpp:1599
 #, c-format
 msgid "Error saving state %s"
 msgstr "保存状态错误 %s"
@@ -382,24 +382,24 @@ msgstr "关闭"
 msgid "Cannot use Game Boy BIOS when Colorizer Hack is enabled."
 msgstr "启用色彩修改时无法使用 GB BIOS。"
 
-#: cmdevents.cpp:2940
+#: cmdevents.cpp:2948
 msgid "Stop &Link"
 msgstr ""
 
-#: cmdevents.cpp:2940 xrc/MainMenu.xrc:272
+#: cmdevents.cpp:2948 xrc/MainMenu.xrc:272
 msgid "Start &Link..."
 msgstr "Start &Link..."
 
-#: cmdevents.cpp:2975
+#: cmdevents.cpp:2983
 #, c-format
 msgid "Started local link as player %d"
 msgstr "Started local link as player %d"
 
-#: cmdevents.cpp:2993
+#: cmdevents.cpp:3001
 msgid "Link stopped: restart it to apply the new settings"
 msgstr ""
 
-#: cmdevents.cpp:3025 panel.cpp:1146
+#: cmdevents.cpp:3033 panel.cpp:1172
 msgid "Link stopped"
 msgstr ""
 
@@ -748,7 +748,7 @@ msgstr "(无)"
 msgid "System"
 msgstr "系统"
 
-#: dialogs/game-boy-config.cpp:378 guiinit.cpp:2812
+#: dialogs/game-boy-config.cpp:378 guiinit.cpp:2875
 msgid "Boot ROM"
 msgstr "引导 ROM"
 
@@ -985,34 +985,34 @@ msgid ""
 "Table (*.act)|*.act"
 msgstr "Windows 调色板 (*.pal)|*.pal|PaintShop 调色板 (*.pal)|*.pal|Adobe 色表 (*.act)|*.act"
 
-#: guiinit.cpp:179
+#: guiinit.cpp:234
 msgid "Start!"
 msgstr "开始！"
 
-#: guiinit.cpp:179
+#: guiinit.cpp:234
 msgid "Connect"
 msgstr "连接"
 
-#: guiinit.cpp:218
+#: guiinit.cpp:273
 msgid "Button press mode: load a game, or choose player 2's ROM."
 msgstr ""
 
-#: guiinit.cpp:283
+#: guiinit.cpp:338
 msgid "Looking up..."
 msgstr ""
 
-#: guiinit.cpp:376
+#: guiinit.cpp:431
 msgid "Unavailable"
 msgstr ""
 
-#: guiinit.cpp:386
+#: guiinit.cpp:441
 #, c-format
 msgid ""
 "Your router's internet address, %s, is carrier-grade NAT: players on the "
 "internet cannot connect to this computer, even with the port forwarded."
 msgstr ""
 
-#: guiinit.cpp:389
+#: guiinit.cpp:444
 #, c-format
 msgid ""
 "Your router's internet address, %s, is private (it is behind another "
@@ -1020,143 +1020,143 @@ msgid ""
 "the port too."
 msgstr ""
 
-#: guiinit.cpp:431 guiinit.cpp:475
+#: guiinit.cpp:486 guiinit.cpp:531
 msgid "You must enter a valid host name"
 msgstr "必须输入有效的主机名"
 
-#: guiinit.cpp:432 guiinit.cpp:476
+#: guiinit.cpp:487 guiinit.cpp:532
 msgid "Host name invalid"
 msgstr "主机名无效"
 
-#: guiinit.cpp:478
+#: guiinit.cpp:534
 msgid "Waiting for clients..."
 msgstr "正在等待客户端..."
 
-#: guiinit.cpp:479
+#: guiinit.cpp:535
 #, c-format
 msgid "Server IP address is: %s\n"
 msgstr "服务器 IP 地址: %s\n"
 
-#: guiinit.cpp:481
+#: guiinit.cpp:537
 msgid "Waiting for connection..."
 msgstr "等待连接"
 
-#: guiinit.cpp:482
+#: guiinit.cpp:538
 #, c-format
 msgid "Connecting to %s\n"
 msgstr "正在连接到 %s\n"
 
-#: guiinit.cpp:519
+#: guiinit.cpp:575
 #, c-format
 msgid "Link connection failed: %s"
 msgstr "Link connection failed: %s"
 
-#: guiinit.cpp:586 guiinit.cpp:642
+#: guiinit.cpp:647 guiinit.cpp:703
 msgid "Select cheat file"
 msgstr "选择金手指文件"
 
-#: guiinit.cpp:587
+#: guiinit.cpp:648
 msgid "VBA cheat lists (*.clt)|*.clt|CHT cheat lists (*.cht)|*.cht"
 msgstr "VBA 金手指列表 (*.clt)|*.clt|CHT 金手指列表 (*.cht)|*.cht"
 
-#: guiinit.cpp:609 panel.cpp:1270
+#: guiinit.cpp:670 panel.cpp:1296
 msgid "Loaded cheats"
 msgstr "打开金手指"
 
-#: guiinit.cpp:643
+#: guiinit.cpp:704
 msgid "VBA cheat lists (*.clt)|*.clt"
 msgstr "VBA 金手指列表 (*.clt)|*.clt"
 
-#: guiinit.cpp:664
+#: guiinit.cpp:725
 msgid "Saved cheats"
 msgstr "保存金手指"
 
-#: guiinit.cpp:692 guiinit.cpp:711
+#: guiinit.cpp:753 guiinit.cpp:772
 msgid "Restore old values?"
 msgstr "恢复原先数值？"
 
-#: guiinit.cpp:693 guiinit.cpp:712
+#: guiinit.cpp:754 guiinit.cpp:773
 msgid "Removing cheats"
 msgstr "正在移除金手指"
 
-#: guiinit.cpp:1108
+#: guiinit.cpp:1169
 msgid "Generic Code"
 msgstr "通用代码"
 
-#: guiinit.cpp:1191 guiinit.cpp:1443
+#: guiinit.cpp:1252 guiinit.cpp:1504
 msgid "Number cannot be empty"
 msgstr "编号不能为空"
 
-#: guiinit.cpp:1241
+#: guiinit.cpp:1302
 msgid "Search produced no results"
 msgstr "搜索不到结果"
 
-#: guiinit.cpp:1404
+#: guiinit.cpp:1465
 msgid "8-bit "
 msgstr "8 位"
 
-#: guiinit.cpp:1408
+#: guiinit.cpp:1469
 msgid "16-bit "
 msgstr "16 位"
 
-#: guiinit.cpp:1412
+#: guiinit.cpp:1473
 msgid "32-bit "
 msgstr "32 位"
 
-#: guiinit.cpp:1418
+#: guiinit.cpp:1479
 msgid "Signed decimal"
 msgstr "有符号十进制"
 
-#: guiinit.cpp:1422
+#: guiinit.cpp:1483
 msgid "Unsigned decimal"
 msgstr "无符号十进制"
 
-#: guiinit.cpp:1426
+#: guiinit.cpp:1487
 msgid "Unsigned hexadecimal"
 msgstr "无符号十六进制"
 
-#: guiinit.cpp:2018
+#: guiinit.cpp:2079
 msgid "Main icon not found"
 msgstr "未找到主图标"
 
-#: guiinit.cpp:2056
+#: guiinit.cpp:2117
 msgid "Main display panel not found"
 msgstr "未找到主显示面板"
 
-#: guiinit.cpp:2339
+#: guiinit.cpp:2400
 #, c-format
 msgid "Invalid menu item %s; removing"
 msgstr "无效的菜单项目 %s; 正在移除"
 
-#: guiinit.cpp:2386
+#: guiinit.cpp:2447
 msgid "JoyBus host invalid; disabling"
 msgstr "JoyBus 主机无效; 正在禁用"
 
-#: guiinit.cpp:2624
+#: guiinit.cpp:2687
 msgid "Code"
 msgstr "代码"
 
-#: guiinit.cpp:2630
+#: guiinit.cpp:2693
 msgid "Description"
 msgstr "描述"
 
-#: guiinit.cpp:2683 xrc/CheatAdd.xrc:31
+#: guiinit.cpp:2746 xrc/CheatAdd.xrc:31
 msgid "Address"
 msgstr "地址"
 
-#: guiinit.cpp:2684
+#: guiinit.cpp:2747
 msgid "Old Value"
 msgstr "旧数值"
 
-#: guiinit.cpp:2685
+#: guiinit.cpp:2748
 msgid "New Value"
 msgstr "新数值"
 
-#: guiinit.cpp:2787
+#: guiinit.cpp:2850
 msgid "Save type"
 msgstr "保存类型"
 
-#: guiinit.cpp:2826
+#: guiinit.cpp:2889
 msgid "Game Overrides"
 msgstr "游戏覆盖"
 
@@ -1199,42 +1199,42 @@ msgstr ""
 msgid "%s is not a valid ROM file"
 msgstr "%s 不是有效的 ROM 文件"
 
-#: panel.cpp:828 panel.cpp:900 panel.cpp:994
+#: panel.cpp:828 panel.cpp:922 panel.cpp:1017
 msgid "Problem loading file"
 msgstr "载入文件发生问题"
 
-#: panel.cpp:899
+#: panel.cpp:921
 #, c-format
 msgid "Unable to load Game Boy ROM %s"
 msgstr "无法载入 Game Boy ROM %s"
 
-#: panel.cpp:940
+#: panel.cpp:962
 msgid ""
 "Cannot use Game Boy BIOS file when Colorizer Hack is enabled, disabling Game"
 " Boy BIOS file."
 msgstr "启用色彩修改时无法使用 GB BIOS 文件，正在禁用 GB BIOS 文件。"
 
-#: panel.cpp:970 panel.cpp:1098
+#: panel.cpp:992 panel.cpp:1124
 #, c-format
 msgid "Could not load BIOS %s"
 msgstr "无法载入 BIOS %s"
 
-#: panel.cpp:993
+#: panel.cpp:1016
 #, c-format
 msgid "Unable to load Game Boy Advance ROM %s"
 msgstr "无法载入 Game Boy Advance ROM %s"
 
-#: panel.cpp:1167
+#: panel.cpp:1193
 msgid ""
 "Active link mode does not match this ROM; use Options > Link > Start Link to"
 " reconnect."
 msgstr "Active link mode does not match this ROM; use Options > Link > Start Link to reconnect."
 
-#: panel.cpp:1312
+#: panel.cpp:1338
 msgid " player "
 msgstr "玩家"
 
-#: panel.cpp:1369
+#: panel.cpp:1395
 #, c-format
 msgid ""
 "Could not create Native Saves directory:\n"
@@ -1243,11 +1243,11 @@ msgid ""
 "Please check your configured path in Options > Directories."
 msgstr "无法创建原生存档目录：\n%s\n\n请检查您在“选项”>“目录”中配置的路径。"
 
-#: panel.cpp:1370 panel.cpp:1391 wxvbam.cpp:2241
+#: panel.cpp:1396 panel.cpp:1417 wxvbam.cpp:2241
 msgid "Directory Error"
 msgstr "目录错误"
 
-#: panel.cpp:1390
+#: panel.cpp:1416
 #, c-format
 msgid ""
 "Could not create Emulator Saves directory:\n"
@@ -1256,774 +1256,774 @@ msgid ""
 "Please check your configured path in Options > Directories."
 msgstr "无法创建模拟器存档目录：\n%s\n\n请检查您在“选项”>“目录”中配置的路径。"
 
-#: panel.cpp:1546
+#: panel.cpp:1575
 #, c-format
 msgid "Loaded state %s"
 msgstr "载入状态 %s"
 
-#: panel.cpp:1546
+#: panel.cpp:1575
 #, c-format
 msgid "Error loading state %s"
 msgstr "载入状态错误 %s"
 
-#: panel.cpp:1570
+#: panel.cpp:1599
 #, c-format
 msgid "Saved state %s"
 msgstr "保存状态 %s"
 
-#: panel.cpp:2007
+#: panel.cpp:2036
 msgid "Done"
 msgstr "Done"
 
-#: panel.cpp:2044
+#: panel.cpp:2073
 msgid "Running quick first-time performance test"
 msgstr "Running quick first-time performance test"
 
-#: panel.cpp:2197
+#: panel.cpp:2226
 #, c-format
 msgid "Fullscreen mode %d x %d - %d @ %d not supported; looking for another"
 msgstr "不支持 %d x %d - %d @ %d 全屏模式，正在寻找其他模式"
 
-#: panel.cpp:2235
+#: panel.cpp:2264
 #, c-format
 msgid "Fullscreen mode %d x %d - %d @ %d not supported"
 msgstr "不支持 %d x %d - %d @ %d 全屏模式"
 
-#: panel.cpp:2240
+#: panel.cpp:2269
 #, c-format
 msgid "Valid mode: %d x %d - %d @ %d"
 msgstr "有效模式: %d x %d - %d @ %d"
 
-#: panel.cpp:2248
+#: panel.cpp:2277
 #, c-format
 msgid "Chose mode %d x %d - %d @ %d"
 msgstr "选择模式 %d x %d - %d @ %d"
 
-#: panel.cpp:2252
+#: panel.cpp:2281
 #, c-format
 msgid "Failed to change mode to %d x %d - %d @ %d"
 msgstr "切换模式失败 %d x %d - %d @ %d"
 
-#: panel.cpp:2356
+#: panel.cpp:2385
 msgid "Not a valid Game Boy Advance cartridge"
 msgstr "无效 GBA 卡带"
 
-#: panel.cpp:2667
+#: panel.cpp:2696
 msgid "No memory for rewinding"
 msgstr "没有用于回退的内存"
 
-#: panel.cpp:2677
+#: panel.cpp:2706
 msgid "Error writing rewind state"
 msgstr "回写状态错误"
 
-#: panel.cpp:2895
+#: panel.cpp:2924
 msgid "Open GBA..."
 msgstr "Open GBA..."
 
-#: panel.cpp:2896
+#: panel.cpp:2925
 msgid "Open Game Boy..."
 msgstr "Open Game Boy..."
 
-#: panel.cpp:2897
+#: panel.cpp:2926
 msgid "Open Game Boy Color..."
 msgstr "Open Game Boy Color..."
 
-#: panel.cpp:2899
+#: panel.cpp:2928
 msgid "Pause"
 msgstr "Pause"
 
-#: panel.cpp:2900
+#: panel.cpp:2929
 msgid "Reset"
 msgstr "Reset"
 
-#: panel.cpp:2901
+#: panel.cpp:2930
 msgid "Save state"
 msgstr "Save state"
 
-#: panel.cpp:2902
+#: panel.cpp:2931
 msgid "Load state"
 msgstr "Load state"
 
-#: panel.cpp:2904
+#: panel.cpp:2933
 msgid "Full screen"
 msgstr "Full screen"
 
-#: panel.cpp:2909
+#: panel.cpp:2938
 msgid "Hide menu bar"
 msgstr ""
 
-#: panel.cpp:2924
+#: panel.cpp:2953
 msgid "Settings..."
 msgstr "Settings..."
 
-#: panel.cpp:2926
+#: panel.cpp:2955
 msgid "Quit"
 msgstr "Quit"
 
-#: panel.cpp:3089
+#: panel.cpp:3118
 msgid "DLSS NR is not available in this build; turning it off."
 msgstr ""
 
-#: panel.cpp:4727
+#: panel.cpp:4756
 msgid "DLSS NR: loading model..."
 msgstr ""
 
-#: panel.cpp:4749
+#: panel.cpp:4778
 #, c-format
 msgid "DLSS NR filter failed: %s"
 msgstr ""
 
-#: panel.cpp:4750
+#: panel.cpp:4779
 msgid "DLSS NR unavailable, filter disabled"
 msgstr ""
 
-#: panel.cpp:4760
+#: panel.cpp:4789
 msgid "DLSS NR ready"
 msgstr ""
 
-#: panel.cpp:5116
+#: panel.cpp:5145
 msgid "Failed to set wayland display"
 msgstr "设置 wayland 显示失败"
 
-#: panel.cpp:5158
+#: panel.cpp:5187
 msgid "Failed to create Android video surface"
 msgstr "Failed to create Android video surface"
 
-#: panel.cpp:5183
+#: panel.cpp:5212
 msgid "Failed to initialize SDL video subsystem"
 msgstr "初始化 SDL 视频子系统失败"
 
-#: panel.cpp:5195
+#: panel.cpp:5224
 msgid "Failed to initialize SDL video"
 msgstr "初始化 SDL 视频失败"
 
-#: panel.cpp:5210
+#: panel.cpp:5239
 msgid "Failed to set wayland surface"
 msgstr "设置 wayland 表面失败"
 
-#: panel.cpp:5258
+#: panel.cpp:5287
 msgid "Failed to set parent window"
 msgstr "设置主窗口失败"
 
-#: panel.cpp:5272
+#: panel.cpp:5301
 msgid "Failed to set OpenGL properties"
 msgstr "设置 OpenGL 属性失败"
 
-#: panel.cpp:5294 panel.cpp:5487
+#: panel.cpp:5323 panel.cpp:5516
 msgid "Failed to create SDL window"
 msgstr "创建 SDL 窗口失败"
 
-#: panel.cpp:5405 panel.cpp:5516
+#: panel.cpp:5434 panel.cpp:5545
 msgid "Renderer creating failed, using default renderer"
 msgstr "渲染器创建失败，开始使用默认渲染器"
 
-#: panel.cpp:5406
+#: panel.cpp:5435
 #, c-format
 msgid "SDL Error: %s"
 msgstr "SDL 错误: %s"
 
-#: panel.cpp:5413 panel.cpp:5522
+#: panel.cpp:5442 panel.cpp:5551
 msgid "Failed to create SDL renderer"
 msgstr "创建 SDL 渲染器失败"
 
-#: panel.cpp:5472
+#: panel.cpp:5501
 msgid "Failed to set vsync for SDL renderer"
 msgstr "无法为 SDL 渲染器设置垂直同步"
 
-#: panel.cpp:5476 panel.cpp:5511
+#: panel.cpp:5505 panel.cpp:5540
 #, c-format
 msgid "SDL renderer: %s"
 msgstr "SDL 渲染器: %s"
 
-#: panel.cpp:5496
+#: panel.cpp:5525
 msgid "SDL renderer: default"
 msgstr "SDL 渲染器: 默认"
 
-#: panel.cpp:7422
+#: panel.cpp:7451
 msgid "Enabling EGL VSync."
 msgstr "正在启用 EGL 垂直同步。"
 
-#: panel.cpp:7424
+#: panel.cpp:7453
 msgid "Disabling EGL VSync."
 msgstr "正在禁用 EGL 垂直同步。"
 
-#: panel.cpp:7432
+#: panel.cpp:7461
 msgid "Enabling GLX VSync."
 msgstr "正在启用 GLX 垂直同步。"
 
-#: panel.cpp:7434
+#: panel.cpp:7463
 msgid "Disabling GLX VSync."
 msgstr "正在禁用 GLX 垂直同步。"
 
-#: panel.cpp:7452
+#: panel.cpp:7481
 msgid "Failed to set glXSwapIntervalEXT"
 msgstr "设置 glXSwapIntervalEXT 失败"
 
-#: panel.cpp:7461
+#: panel.cpp:7490
 msgid "Failed to set glXSwapIntervalSGI"
 msgstr "设置 glXSwapIntervalSGI 失败"
 
-#: panel.cpp:7470
+#: panel.cpp:7499
 msgid "Failed to set glXSwapIntervalMESA"
 msgstr "设置 glXSwapIntervalMESA 失败"
 
-#: panel.cpp:7479
+#: panel.cpp:7508
 msgid "No support for wglGetExtensionsStringEXT"
 msgstr "不支持 wglGetExtensionsStringEXT"
 
-#: panel.cpp:7482
+#: panel.cpp:7511
 msgid "No support for WGL_EXT_swap_control"
 msgstr "不支持 WGL_EXT_swap_control"
 
-#: panel.cpp:7491
+#: panel.cpp:7520
 msgid "Failed to set wglSwapIntervalEXT"
 msgstr "设置 wglSwapIntervalEXT 失败"
 
-#: panel.cpp:7497
+#: panel.cpp:7526
 msgid "No VSYNC available on this platform"
 msgstr "垂直同步在该平台上不可用 "
 
-#: panel.cpp:7586
+#: panel.cpp:7615
 msgid "HDR: failed to create BT.2020 PQ surface; falling back to SDR."
 msgstr "HDR：无法创建 BT.2020 PQ 表面；回退至 SDR。"
 
-#: panel.cpp:7894
+#: panel.cpp:7923
 msgid "Failed to load D3D12 or D3DCompiler DLLs"
 msgstr "加载 D3D12 或 D3DCompiler DLL 失败"
 
-#: panel.cpp:7920
+#: panel.cpp:7949
 msgid "Failed to get D3D12 function pointers"
 msgstr "获取 D3D12 函数指针失败"
 
-#: panel.cpp:7925
+#: panel.cpp:7954
 #, c-format
 msgid "Failed to create DXGI factory: 0x%08X"
 msgstr "创建 DXGI 工厂失败：0x%08X"
 
-#: panel.cpp:7939
+#: panel.cpp:7968
 msgid "No hardware adapter found, falling back to WARP"
 msgstr "未找到硬件适配器，回退到 WARP"
 
-#: panel.cpp:7946
+#: panel.cpp:7975
 #, c-format
 msgid "Failed to create D3D12 device: 0x%08X"
 msgstr "创建 D3D12 设备失败：0x%08X"
 
-#: panel.cpp:7947
+#: panel.cpp:7976
 #, c-format
 msgid "D3D12 device created (%s)"
 msgstr "D3D12 设备已创建 (%s)"
 
-#: panel.cpp:7954
+#: panel.cpp:7983
 #, c-format
 msgid "Failed to create command queue: 0x%08X"
 msgstr "创建命令队列失败：0x%08X"
 
-#: panel.cpp:7980
+#: panel.cpp:8009
 #, c-format
 msgid "Failed to create swap chain: 0x%08X"
 msgstr "创建交换链失败：0x%08X"
 
-#: panel.cpp:7986
+#: panel.cpp:8015
 #, c-format
 msgid "Failed to get IDXGISwapChain3: 0x%08X"
 msgstr "获取 IDXGISwapChain3 失败：0x%08X"
 
-#: panel.cpp:8017
+#: panel.cpp:8046
 msgid ""
 "HDR: display/swapchain does not support BT.2020 PQ; output will be SDR."
 msgstr "HDR：显示设备/交换链不支持 BT.2020 PQ；输出将为 SDR。"
 
-#: panel.cpp:8027
+#: panel.cpp:8056
 #, c-format
 msgid "Failed to create RTV heap: 0x%08X"
 msgstr "创建 RTV 堆失败：0x%08X"
 
-#: panel.cpp:8036
+#: panel.cpp:8065
 #, c-format
 msgid "Failed to create SRV heap: 0x%08X"
 msgstr "创建 SRV 堆失败：0x%08X"
 
-#: panel.cpp:8044
+#: panel.cpp:8073
 #, c-format
 msgid "Failed to get back buffer %u: 0x%08X"
 msgstr "无法获取缓冲区 %u: 0x%08X"
 
-#: panel.cpp:8053
+#: panel.cpp:8082
 #, c-format
 msgid "Failed to create command allocator: 0x%08X"
 msgstr "创建命令分配器失败：0x%08X"
 
-#: panel.cpp:8059
+#: panel.cpp:8088
 #, c-format
 msgid "Failed to create command list: 0x%08X"
 msgstr "创建命令列表失败：0x%08X"
 
-#: panel.cpp:8098
+#: panel.cpp:8127
 #, c-format
 msgid "Failed to serialize root signature: %s"
 msgstr "序列化根签名失败：%s"
 
-#: panel.cpp:8105
+#: panel.cpp:8134
 #, c-format
 msgid "Failed to create root signature: 0x%08X"
 msgstr "创建根签名失败：0x%08X"
 
-#: panel.cpp:8119
+#: panel.cpp:8148
 #, c-format
 msgid "VS compile failed: %s"
 msgstr "VS 编译失败：%s"
 
-#: panel.cpp:8127
+#: panel.cpp:8156
 #, c-format
 msgid "PS compile failed: %s"
 msgstr "PS 编译失败： %s"
 
-#: panel.cpp:8156
+#: panel.cpp:8185
 #, c-format
 msgid "Failed to create PSO: 0x%08X"
 msgstr "创建 PSO 失败：0x%08X"
 
-#: panel.cpp:8251
+#: panel.cpp:8280
 #, c-format
 msgid "Failed to create vertex buffer: 0x%08X"
 msgstr "创建顶点缓冲区失败：0x%08X"
 
-#: panel.cpp:8261
+#: panel.cpp:8290
 #, c-format
 msgid "Failed to create fence: 0x%08X"
 msgstr "创建围栏失败：0x%08X"
 
-#: panel.cpp:8264
+#: panel.cpp:8293
 msgid "Failed to create fence event"
 msgstr "创建围栏事件失败"
 
-#: panel.cpp:8266
+#: panel.cpp:8295
 msgid "D3D12 pipeline fully initialized"
 msgstr "D3D12 流水线已完全初始化"
 
-#: panel.cpp:8309
+#: panel.cpp:8338
 #, c-format
 msgid "DX12DrawingPanel initialized: %dx%d (scale: %f)"
 msgstr "DX12DrawingPanel 已初始化：%dx%d (缩放：%f)"
 
-#: panel.cpp:8331
+#: panel.cpp:8360
 #, c-format
 msgid "ResizeBuffers failed: 0x%08X"
 msgstr "调整缓冲区大小失败：0x%08X"
 
-#: panel.cpp:8342
+#: panel.cpp:8371
 #, c-format
 msgid "Swap chain resized to %dx%d"
 msgstr "交换链已调整大小为 %dx%d"
 
-#: panel.cpp:8711 panel.cpp:8792
+#: panel.cpp:8740 panel.cpp:8821
 msgid "Texture upload failed"
 msgstr "纹理上传失败"
 
-#: panel.cpp:8955
+#: panel.cpp:8984
 msgid ""
 "D3D11: failed to create device; Simple renderer will use the software (wx) "
 "path."
 msgstr "D3D11：创建设备失败；简单渲染器将使用软件 (wx) 路径。"
 
-#: panel.cpp:9007
+#: panel.cpp:9036
 #, c-format
 msgid "D3D11: failed to create swap chain: 0x%08X"
 msgstr "D3D11：创建交换链失败：0x%08X"
 
-#: panel.cpp:9073
+#: panel.cpp:9102
 msgid ""
 "D3D11: d3dcompiler_47.dll not found; Simple renderer will use the software "
 "(wx) path."
 msgstr "D3D11：未找到 d3dcompiler_47.dll；简单渲染器将使用软件 (wx) 路径。"
 
-#: panel.cpp:9125
+#: panel.cpp:9154
 msgid ""
 "D3D11: blit shader setup failed; Simple renderer will use the software (wx) "
 "path."
 msgstr "D3D11：Blit 着色器设置失败；简单渲染器将使用软件 (wx) 路径。"
 
-#: panel.cpp:9451
+#: panel.cpp:9480
 msgid "Using Direct3D 9Ex (dynamically loaded)"
 msgstr "使用 Direct3D 9Ex (动态加载)"
 
-#: panel.cpp:9455
+#: panel.cpp:9484
 msgid "Failed to load d3d9.dll"
 msgstr "加载 d3d9.dll 失败"
 
-#: panel.cpp:9464
+#: panel.cpp:9493
 msgid "Failed to create Direct3D 9 interface"
 msgstr "创建 Direct3D 9 接口失败"
 
-#: panel.cpp:9467
+#: panel.cpp:9496
 msgid "Using Direct3D 9"
 msgstr "使用 Direct3D 9"
 
-#: panel.cpp:9474
+#: panel.cpp:9503
 #, c-format
 msgid "Failed to get adapter display mode: 0x%08X"
 msgstr "获取适配器显示模式失败: 0x%08X"
 
-#: panel.cpp:9498
+#: panel.cpp:9527
 msgid "FlipEx not supported, falling back to Discard swap effect"
 msgstr "FlipEx 功能不支持，回退到弃用 SwapEffect"
 
-#: panel.cpp:9514
+#: panel.cpp:9543
 msgid "Hardware vertex processing not available, falling back to software"
 msgstr "硬件顶点处理不可用，回退到软件顶点处理"
 
-#: panel.cpp:9538
+#: panel.cpp:9567
 #, c-format
 msgid "Failed to create Direct3D device: 0x%08X"
 msgstr "创建 Direct3D 设备失败: 0x%08X"
 
-#: panel.cpp:9543
+#: panel.cpp:9572
 #, c-format
 msgid "Direct3D 9%s device created successfully (SwapEffect: %s)"
 msgstr "Direct3D 9%s 设备创建成功 (SwapEffect: %s)"
 
-#: panel.cpp:9579
+#: panel.cpp:9608
 #, c-format
 msgid "DXDrawingPanel initialized: %dx%d (scale: %f)"
 msgstr "DXDrawingPanel 已初始化: %dx%d(缩放: %f)"
 
-#: panel.cpp:9601
+#: panel.cpp:9630
 #, c-format
 msgid "Failed to get adapter display mode for reset: 0x%08X"
 msgstr "获取适配器显示模式进行重置失败: 0x%08X"
 
-#: panel.cpp:9633
+#: panel.cpp:9662
 #, c-format
 msgid "Attempting Direct3D device reset (SwapEffect: %s)"
 msgstr "尝试重置 Direct3D 设备 (SwapEffect: %s)"
 
-#: panel.cpp:9640
+#: panel.cpp:9669
 msgid "Reset with FlipEx failed, retrying with Discard swap effect"
 msgstr "使用 FlipEx 重置失败，正在尝试弃用 SwapEffect"
 
-#: panel.cpp:9652
+#: panel.cpp:9681
 #, c-format
 msgid "Failed to reset Direct3D device: 0x%08X"
 msgstr "重置 Direct3D 设备失败: 0x%08X"
 
-#: panel.cpp:9657
+#: panel.cpp:9686
 #, c-format
 msgid "Direct3D device reset successfully (Final SwapEffect: %s)"
 msgstr "Direct3D 设备重置成功 (最终 SwapEffect: %s)"
 
-#: panel.cpp:9725
+#: panel.cpp:9754
 #, c-format
 msgid "Failed to create texture: 0x%08X"
 msgstr "创建纹理失败: 0x%08X"
 
-#: panel.cpp:9737
+#: panel.cpp:9766
 #, c-format
 msgid "Failed to lock texture: 0x%08X"
 msgstr "锁定纹理失败: 0x%08X"
 
-#: panel.cpp:9929
+#: panel.cpp:9958
 msgid "Memory allocation error"
 msgstr "内存分配错误"
 
-#: panel.cpp:9932
+#: panel.cpp:9961
 msgid "Error initializing codec"
 msgstr "初始化代码错误"
 
-#: panel.cpp:9935 panel.cpp:10000 panel.cpp:10048
+#: panel.cpp:9964 panel.cpp:10029 panel.cpp:10077
 msgid "Error writing to output file"
 msgstr "写入输出文件错误"
 
-#: panel.cpp:9938
+#: panel.cpp:9967
 msgid "Can't guess output format from file name"
 msgstr "无法从文件名猜测输出格式"
 
-#: panel.cpp:9943
+#: panel.cpp:9972
 msgid "Programming error; aborting!"
 msgstr "程序错误；正在中止！"
 
-#: panel.cpp:9961 panel.cpp:10012
+#: panel.cpp:9990 panel.cpp:10041
 #, c-format
 msgid "Unable to begin recording to %s (%s)"
 msgstr "不能开始录制到 %s (%s)"
 
-#: panel.cpp:10056
+#: panel.cpp:10085
 #, c-format
 msgid "Error in audio / video recording (%s); aborting"
 msgstr "录制音频/视频时错误 (%s); 正在中止"
 
-#: panel.cpp:10062
+#: panel.cpp:10091
 #, c-format
 msgid "Error in audio recording (%s); aborting"
 msgstr "录制音频时错误 (%s); 正在中止"
 
-#: panel.cpp:10072
+#: panel.cpp:10101
 #, c-format
 msgid "Error in video recording (%s); aborting"
 msgstr "录制视频时错误 (%s); 正在中止"
 
-#: panel.cpp:10448
+#: panel.cpp:10477
 msgid "Renderer failed to initialize; trying the next available renderer."
 msgstr "渲染器初始化失败；正在尝试下一个可用渲染器。"
 
-#: panel.cpp:10456
+#: panel.cpp:10485
 msgid "No renderer could be initialized."
 msgstr "无法初始化任何渲染器。"
 
-#: panel.cpp:10557
+#: panel.cpp:10586
 msgid ""
 "No renderer could present 10-bit deep color; using 8-bit for this session."
 msgstr "没有渲染器能够呈现 10-bit 深度色彩；本次会话将使用 8-bit。"
 
-#: panel.cpp:10657
+#: panel.cpp:10686
 msgid "Metal is unavailable, defaulting to OpenGL"
 msgstr "Metal 后端不可用，默认使用 OpenGL"
 
-#: panel.cpp:10675
+#: panel.cpp:10704
 msgid "OpenGL is unavailable on Wayland without EGL, using Vulkan"
 msgstr "在没有 EGL 的情况下，Wayland 上无法使用 OpenGL，将改用 Vulkan。"
 
-#: panel.cpp:10703
+#: panel.cpp:10732
 msgid "Vulkan is unavailable, defaulting to OpenGL"
 msgstr "Vulkan 不可用，默认使用 OpenGL。"
 
-#: panel.cpp:11029
+#: panel.cpp:11058
 #, c-format
 msgid "Volume: %d %%"
 msgstr "音量: %d %%"
 
-#: panel.cpp:12371
+#: panel.cpp:12400
 msgid "Vulkan device created successfully"
 msgstr "Vulkan 设备创建成功"
 
-#: panel.cpp:12542
+#: panel.cpp:12571
 msgid ""
 "Neither VK_KHR_wayland_surface nor VK_KHR_xlib_surface is available — cannot"
 " create Vulkan surface on this system"
 msgstr "VK_KHR_wayland_surface 和 VK_KHR_xlib_surface 均不可用 — 无法在此系统上创建 Vulkan 表面。"
 
-#: panel.cpp:12587
+#: panel.cpp:12616
 #, c-format
 msgid "Failed to create Vulkan instance: %d"
 msgstr "创建 Vulkan 实例失败：%d"
 
-#: panel.cpp:12590
+#: panel.cpp:12619
 msgid "Vulkan instance created"
 msgstr "创建 Vulkan 实例"
 
-#: panel.cpp:12609
+#: panel.cpp:12638
 #, c-format
 msgid "Failed to create Vulkan Win32 surface: %d"
 msgstr "创建 Vulkan Win32 表面失败：%d"
 
-#: panel.cpp:12632
+#: panel.cpp:12661
 msgid "Failed to obtain NSView handle for Vulkan surface"
 msgstr "无法获取 Vulkan 表面的 NSView 句柄"
 
-#: panel.cpp:12643
+#: panel.cpp:12672
 #, c-format
 msgid "Failed to create Vulkan Metal surface: %d"
 msgstr "创建 Vulkan Metal 表面失败：%d"
 
-#: panel.cpp:12668
+#: panel.cpp:12697
 msgid "Failed to obtain QWidget handle for Vulkan surface"
 msgstr "Failed to obtain QWidget handle for Vulkan surface"
 
-#: panel.cpp:12678
+#: panel.cpp:12707
 msgid "Failed to obtain ANativeWindow for the panel"
 msgstr "Failed to obtain ANativeWindow for the panel"
 
-#: panel.cpp:12688
+#: panel.cpp:12717
 #, c-format
 msgid "Failed to create Vulkan Android surface: %d"
 msgstr "Failed to create Vulkan Android surface: %d"
 
-#: panel.cpp:12705
+#: panel.cpp:12734
 #, c-format
 msgid "Failed to create Vulkan Xlib surface: %d"
 msgstr "创建 Vulkan Xlib 表面失败：%d"
 
-#: panel.cpp:12761
+#: panel.cpp:12790
 msgid ""
 "Wayland: wl_compositor/wl_subcompositor unavailable; cannot create Vulkan "
 "subsurface"
 msgstr "Wayland：wl_compositor/wl_subcompositor 不可用；无法创建 Vulkan 子表面"
 
-#: panel.cpp:12770
+#: panel.cpp:12799
 msgid "Wayland: failed to create Vulkan subsurface"
 msgstr "Wayland：无法创建 Vulkan 子表面"
 
-#: panel.cpp:12816
+#: panel.cpp:12845
 #, c-format
 msgid "Failed to create Vulkan Wayland surface: %d"
 msgstr "创建 Vulkan Wayland 表面失败：%d"
 
-#: panel.cpp:12855
+#: panel.cpp:12884
 msgid "Failed to obtain Wayland display/surface handles"
 msgstr "获取 Wayland 显示/表面句柄失败"
 
-#: panel.cpp:12873
+#: panel.cpp:12902
 msgid "No supported Vulkan surface extension available"
 msgstr "暂无支持的 Vulkan 表面扩展可用"
 
-#: panel.cpp:12884
+#: panel.cpp:12913
 msgid "No Vulkan physical devices found"
 msgstr "未找到 Vulkan 物理设备"
 
-#: panel.cpp:12943
+#: panel.cpp:12972
 #, c-format
 msgid "Selected Vulkan device: %s"
 msgstr "已选择 Vulkan 设备：%s"
 
-#: panel.cpp:12947
+#: panel.cpp:12976
 msgid "No suitable Vulkan physical device found"
 msgstr "未找到合适的 Vulkan 物理设备"
 
-#: panel.cpp:13155
+#: panel.cpp:13184
 #, c-format
 msgid "Failed to create Vulkan logical device: %d"
 msgstr "创建 Vulkan 逻辑设备失败：%d"
 
-#: panel.cpp:13408
+#: panel.cpp:13437
 #, c-format
 msgid "Failed to create Vulkan swapchain: %d"
 msgstr "创建 Vulkan 交换链失败：%d"
 
-#: panel.cpp:13455
+#: panel.cpp:13484
 #, c-format
 msgid "Swapchain created: %ux%u, %u images, vsync=%s, pre-transform=0x%x"
 msgstr "Swapchain created: %ux%u, %u images, vsync=%s, pre-transform=0x%x"
 
-#: panel.cpp:13560
+#: panel.cpp:13589
 #, c-format
 msgid "Failed to create swapchain image view %zu: %d"
 msgstr "创建交换链图像视图 %zu 失败：%d"
 
-#: panel.cpp:13606
+#: panel.cpp:13635
 #, c-format
 msgid "Failed to create render pass: %d"
 msgstr "创建渲染通道失败：%d"
 
-#: panel.cpp:13628
+#: panel.cpp:13657
 #, c-format
 msgid "Failed to create framebuffer %zu: %d"
 msgstr "创建帧缓冲区 %zu 失败：%d"
 
-#: panel.cpp:13651
+#: panel.cpp:13680
 #, c-format
 msgid "Failed to create descriptor set layout: %d"
 msgstr "创建描述符集布局失败：%d"
 
-#: panel.cpp:13674
+#: panel.cpp:13703
 msgid "Failed to create shader modules"
 msgstr "创建着色器模块失败"
 
-#: panel.cpp:13751
+#: panel.cpp:13780
 #, c-format
 msgid "Failed to create pipeline layout: %d"
 msgstr "创建管道布局失败：%d"
 
-#: panel.cpp:13788
+#: panel.cpp:13817
 msgid "Failed to create overlay pipeline"
 msgstr "Failed to create overlay pipeline"
 
-#: panel.cpp:13798
+#: panel.cpp:13827
 #, c-format
 msgid "Failed to create graphics pipeline: %d"
 msgstr "创建图形管线失败：%d"
 
-#: panel.cpp:13814
+#: panel.cpp:13843
 #, c-format
 msgid "Failed to create command pool: %d"
 msgstr "创建命令池失败：%d"
 
-#: panel.cpp:13832
+#: panel.cpp:13861
 #, c-format
 msgid "Failed to allocate command buffers: %d"
 msgstr "分配命令缓冲区失败：%d"
 
-#: panel.cpp:13852
+#: panel.cpp:13881
 #, c-format
 msgid "Failed to create sync objects for frame %d"
 msgstr "创建帧 %d 的同步对象失败"
 
-#: panel.cpp:13876
+#: panel.cpp:13905
 #, c-format
 msgid "Failed to create descriptor pool: %d"
 msgstr "创建描述符池失败：%d"
 
-#: panel.cpp:13888
+#: panel.cpp:13917
 #, c-format
 msgid "Failed to allocate descriptor set: %d"
 msgstr "分配描述符集失败：%d"
 
-#: panel.cpp:13896
+#: panel.cpp:13925
 #, c-format
 msgid "Failed to allocate overlay descriptor set: %d"
 msgstr "Failed to allocate overlay descriptor set: %d"
 
-#: panel.cpp:13938
+#: panel.cpp:13967
 #, c-format
 msgid "Failed to create texture image: %d"
 msgstr "创建纹理图像失败：%d"
 
-#: panel.cpp:13952
+#: panel.cpp:13981
 msgid "Failed to allocate texture memory"
 msgstr "分配纹理内存失败"
 
-#: panel.cpp:13968
+#: panel.cpp:13997
 #, c-format
 msgid "Failed to create texture image view: %d"
 msgstr "创建纹理图像视图失败：%d"
 
-#: panel.cpp:13986
+#: panel.cpp:14015
 #, c-format
 msgid "Failed to create texture sampler: %d"
 msgstr "创建纹理采样器失败：%d"
 
-#: panel.cpp:14026
+#: panel.cpp:14055
 msgid "Failed to create staging buffer"
 msgstr "创建暂存缓冲区失败"
 
-#: panel.cpp:14041
+#: panel.cpp:14070
 msgid "Failed to allocate staging memory"
 msgstr "分配暂存内存失败"
 
-#: panel.cpp:14378
+#: panel.cpp:14407
 msgid "Failed to create overlay image"
 msgstr "Failed to create overlay image"
 
-#: panel.cpp:14392
+#: panel.cpp:14421
 msgid "Failed to allocate overlay image memory"
 msgstr "Failed to allocate overlay image memory"
 
-#: panel.cpp:14407
+#: panel.cpp:14436
 msgid "Failed to create overlay image view"
 msgstr "Failed to create overlay image view"
 
-#: panel.cpp:14424
+#: panel.cpp:14453
 msgid "Failed to create overlay sampler"
 msgstr "Failed to create overlay sampler"
 
-#: panel.cpp:14468
+#: panel.cpp:14497
 msgid "Failed to create overlay staging buffer"
 msgstr "Failed to create overlay staging buffer"
 
-#: panel.cpp:14482
+#: panel.cpp:14511
 msgid "Failed to allocate overlay staging memory"
 msgstr "Failed to allocate overlay staging memory"
 
-#: panel.cpp:14562
+#: panel.cpp:14591
 #, c-format
 msgid "VKDrawingPanel initialized: %ux%u (scale: %f)"
 msgstr "VKDrawingPanel 已初始化：%ux%u (缩放：%f)"
 
-#: panel.cpp:14658
+#: panel.cpp:14687
 #, c-format
 msgid "Failed to acquire swapchain image: %d"
 msgstr "获取交换链镜像失败：%d"
 
-#: panel.cpp:15070
+#: panel.cpp:15099
 #, c-format
 msgid "Failed to present swapchain image: %d"
 msgstr "交换链镜像呈现失败：%d"
@@ -2341,347 +2341,351 @@ msgstr "GameShark"
 msgid "Joypad %zu %s"
 msgstr "手柄 %zu %s"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:579
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:581
 msgid "Use bilinear filter with 3d renderer"
 msgstr "在 3D 渲染器中使用双线过滤 "
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:580
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:582
 msgid "Use the SDL pixel art filter with an SDL renderer"
 msgstr "将 SDL 像素艺术滤镜与 SDL 渲染器一起使用"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:581
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:583
 msgid "Full-screen filter to apply"
 msgstr "要应用的全屏滤镜"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:582
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:584
 msgid "Filter plugin library"
 msgstr "滤镜插件库"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:584
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:586
 msgid "Run the DLSS NR neural filter alongside the display filter"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:586
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:588
 msgid ""
 "Whether DLSS NR runs before or after the display filter, or at display size"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:588
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:590
 msgid ""
 "Blend of the DLSS NR picture against the source, in percent; above 100 "
 "extrapolates"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:590
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:592
 msgid ""
 "DLSS NR profile: 0 standard, 1 natural, 2 cinematic, 3 neutral, 4 vendor"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:592
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:594
 msgid ""
 "Frames taller than this are scaled down before DLSS NR runs, and back up "
 "after"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:594
-msgid "Feed the previous DLSS NR output back into the model"
-msgstr ""
-
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:596
-msgid ""
-"Run DLSS NR less often while the frame rate falls short of the throttle's"
+msgid "Feed the previous DLSS NR output back into the model"
 msgstr ""
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:598
 msgid ""
-"Lay DLSS NR's correction down at the scaled height rather than the frame's"
+"Run DLSS NR less often while the frame rate falls short of the throttle's"
 msgstr ""
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:600
-msgid "DLSS NR style index; -1 keeps the profile's"
+msgid ""
+"Lay DLSS NR's correction down at the scaled height rather than the frame's"
 msgstr ""
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:602
-msgid "DLSS NR local tone; negative keeps the profile's"
+msgid "DLSS NR style index; -1 keeps the profile's"
 msgstr ""
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:604
-msgid "DLSS NR local structure; negative keeps the profile's"
+msgid "DLSS NR local tone; negative keeps the profile's"
 msgstr ""
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:606
-msgid "DLSS NR structure on skin through the automatic mask; negative is off"
+msgid "DLSS NR local structure; negative keeps the profile's"
 msgstr ""
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:608
+msgid "DLSS NR structure on skin through the automatic mask; negative is off"
+msgstr ""
+
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:610
 msgid ""
 "DLSS NR structure through the automatic mask outside skin; negative is off"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:610
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:612
 msgid "High-frequency weight of the DLSS NR change"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:612
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:614
 msgid "Low-frequency weight of the DLSS NR change"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:614
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:616
 msgid "Radius of the DLSS NR split between detail and colour, in pixels"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:616
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:618
 msgid "Seeds the DLSS NR model's noise channels"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:618
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:620
 msgid ""
 "PNG control mask for DLSS NR: red scales the blend, green the tone, blue the"
 " structure"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:619
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:621
 msgid "Directory containing RPI filter plugins"
 msgstr "包含 RPI 过滤器插件的目录"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:620
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:622
 msgid "Interframe blending function"
 msgstr "帧间混合功能"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:621
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:623
 msgid "Bit depth"
 msgstr "位深"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:622
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:624
 msgid "Keep window on top"
 msgstr "保持窗口在最前"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:624
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:626
 msgid "Maximum number of threads to run filters in"
 msgstr "运行滤镜的最大线程数"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:626
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:628
 msgid "Render method; if unsupported, simple method will be used"
 msgstr "渲染方式；如果不支持，则使用简单方式"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:627
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:629
 msgid "Default scale factor"
 msgstr "默认缩放系数"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:628
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:630
 msgid "Retain aspect ratio when resizing"
 msgstr "调整大小时保持长宽比"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:629
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:631
 msgid "SDL renderer"
 msgstr "SDL 渲染器"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:630
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:632
 msgid "Color correction profile"
 msgstr "颜色校正配置文件"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:632
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:634
 msgid "Auto-select color correction profile (sRGB for SDR, Rec2020 for HDR)"
 msgstr "自动选择色彩校正配置文件（SDR 使用 sRGB，HDR 使用 Rec.2020）"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:633
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:635
 msgid "Output HDR on supported displays and renderers"
 msgstr "在支持的显示器和渲染器上输出 HDR"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:635
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:637
 msgid "HDR diffuse (paper) white luminance, in nits"
 msgstr "HDR 漫反射（纸张）白亮度（单位：尼特）"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:637
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:639
 msgid "HDR peak/highlight luminance, in nits"
 msgstr "HDR 峰值/高光亮度（单位：尼特）"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:639
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:641
 msgid "Input level percentage above which HDR highlights ramp to peak"
 msgstr "HDR 高光开始向峰值亮度过渡的输入电平百分比阈值"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:641
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:643
 msgid ""
 "HDR shadow contrast as a percentage gamma (100 = neutral; higher deepens "
 "blacks)"
 msgstr "HDR 阴影对比度（以 Gamma 百分比表示；100 为中性；数值越高，黑色越深）"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:644
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:646
 msgid "Use a 10-bit deep color SDR visual for OpenGL (X11; reduces banding)"
 msgstr "在 OpenGL (X11) 中使用 10-bit 深度色彩 SDR 视觉效果（可减少色彩断层）"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:647
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:649
 msgid "BIOS file to use for Game Boy, if enabled"
 msgstr "用于 GB 的 BIOS 文件（如果启用）"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:648
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:650
 msgid "Enable DX Colorization Hacks"
 msgstr "启用 DX 色彩修改"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:649
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:677
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:651
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:679
 msgid "Apply LCD filter, if enabled"
 msgstr "应用 LCD 滤镜（如果启用）"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:651
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:653
 msgid "LCD panel the GBC color correction emulates (0 = GBC, 1 = NSO)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:653
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:655
 msgid "BIOS file to use for Game Boy Color, if enabled"
 msgstr "用于 GBC 的 BIOS 文件（如果启用）"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:655
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:657
 msgid ""
 "The default palette, as 8 comma-separated 4-digit hex integers (rgb555)."
 msgstr "默认调色板，8 个逗号分隔的 4 位十六进制整数 (rgb555)。"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:658
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:660
 msgid ""
 "The first user palette, as 8 comma-separated 4-digit hex integers (rgb555)."
 msgstr "第一用户调色板，8 个逗号分隔的 4 位十六进制整数 (rgb555)。"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:661
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:663
 msgid ""
 "The second user palette, as 8 comma-separated 4-digit hex integers (rgb555)."
 msgstr "第二用户调色板，8 个逗号分隔的 4 位十六进制整数 (rgb555)。"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:664
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:666
 msgid "Automatically gather a full page before printing"
 msgstr "打印前自动聚集整个页面"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:666
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:668
 msgid "Automatically save printouts as screen captures with -print suffix"
 msgstr "使用 -print 后缀自动将打印输出保存为屏幕截图"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:668
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:712
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:670
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:719
 msgid "Directory to look for ROM files"
 msgstr "要查找 ROM 文件的目录"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:669
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:671
 msgid "Directory to look for Game Boy Color ROM files"
 msgstr "要查找 GBC ROM 文件的目录"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:670
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:672
 msgid "Color lightness factor"
 msgstr "颜色亮度系数"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:673
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:675
 msgid "BIOS file to use, if enabled"
 msgstr "要使用的 BIOS 文件（如果启用）"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:680
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:682
 msgid ""
 "LCD panel the GBA color correction emulates (0 = GBA, 1 = GBASP Backlit, 2 ="
 " Micro, 3 = DS, 4 = DS-Lite, 5 = NSO)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:686
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:688
 msgid "Enable link at boot"
 msgstr "在启动时启用联机"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:689
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:691
 msgid ""
 "Network link server: run the other players' games here too, and send their "
 "picture and sound (button press mode)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:692
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:694
 msgid "Player 2's ROM in button press mode (empty: the game loaded here)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:694
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:696
 msgid "Player 3's ROM in button press mode (empty: player 2's)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:696
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:698
 msgid "Player 4's ROM in button press mode (empty: player 2's)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:698
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:700
 msgid ""
 "Network link server: link the players' games in rollback mode, without "
 "waiting for the network"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:703
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:705
 msgid "Enable faster network protocol by default"
 msgstr "默认启用更快的网络协议"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:705
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:707
 msgid "Default network link client host"
 msgstr "默认网络联机客户端主机"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:706
-msgid "Default network link server IP to bind"
-msgstr "要绑定的默认网络联机服务器 IP"
-
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:707
-msgid "Default network link port (server and client)"
-msgstr "默认网络联机端口（服务器和客户端）"
-
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:708
-msgid "Default network protocol"
-msgstr "默认网络协议"
-
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:709
-msgid "Link cable type"
-msgstr "联机线缆类型"
-
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:710
-msgid "Forward the link server port on the router with UPnP"
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:711
+msgid "Start the link to a GameCube without a game, which it sends"
 msgstr ""
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:713
+msgid "Default network link server IP to bind"
+msgstr "要绑定的默认网络联机服务器 IP"
+
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:714
+msgid "Default network link port (server and client)"
+msgstr "默认网络联机端口（服务器和客户端）"
+
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:715
+msgid "Default network protocol"
+msgstr "默认网络协议"
+
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:716
+msgid "Link cable type"
+msgstr "联机线缆类型"
+
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:717
+msgid "Forward the link server port on the router with UPnP"
+msgstr ""
+
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:720
 msgid "Color darkness factor"
 msgstr "颜色暗度系数"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:716
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:723
 msgid "Automatically load last saved state"
 msgstr "自动加载上次保存的状态"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:718
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:725
 msgid ""
 "Directory to store game save files (relative paths are relative to the "
 "executable; blank is ROM dir)"
 msgstr "用于存储游戏存档文件的目录（相对路径相对于可执行文件；留空则为 ROM 目录）"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:720
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:727
 msgid "Freeze recent load list"
 msgstr "冻结最近的加载列表"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:722
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:729
 msgid ""
 "Directory to store A / V and game recordings (relative paths paths are "
 "relative to the executable; blank is ROM dir)"
 msgstr "用于存储音视频和游戏录像的目录（相对路径，路径相对于可执行文件；留空为 ROM 目录）"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:725
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:732
 msgid "Number of seconds between rewind snapshots (0 to disable)"
 msgstr "倒带快照之间的秒数（0 表示禁用）"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:727
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:734
 msgid ""
 "Directory to store screenshots (relative paths are relative to the "
 "executable; blank is ROM dir)"
 msgstr "用于存储屏幕截图的目录（相对路径相对于可执行文件；留空则为 ROM 目录）"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:730
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:737
 msgid ""
 "Directory to store saved state files (relative paths are relative to the "
 "executable; blank is ROM dir)"
 msgstr "用于存储已保存状态文件的目录（相对路径相对于可执行文件；留空则为 ROM 目录）"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:732
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:739
 msgid "Enable status bar"
 msgstr "启用状态栏"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:733
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:740
 msgid "INI file version (DO NOT MODIFY)"
 msgstr "INI 文件版本 (请勿修改)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:737
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:744
 msgid ""
 "The parameter Joypad/<n>/<button> contains a comma-separated list of key "
 "names which map to joypad #<n> button <button>. Button is one of Up, Down, "
@@ -2689,279 +2693,279 @@ msgid ""
 "MotionRight, AutoA, AutoB, Speed, Capture, GS"
 msgstr "参数 手柄/<n>/<button> 包含一个逗号分隔的键名列表，这些键名映射到 手柄 #<n> 按键 <button>。 按键是 上、下、左、右、A、B、L、R、Select、Start、体感上、体感下、体感左、体感右、连发A、连发B、加速、截图、GS 中某一个"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:742
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:749
 msgid "The autofire toggle period, in frames (1/60 s)"
 msgstr "连发切换周期，以帧为单位（1/60 秒）"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:743
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:750
 msgid "The number of the stick to use in single-player mode"
 msgstr "在单人模式中使用的摇杆数量"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:745
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:752
 msgid "Whether to enable SDL GameController mode"
 msgstr "选择是否启用 SDL 游戏控制器模式"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:749
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:756
 msgid ""
 "The parameter Keyboard/<cmd> contains a comma-separated list of key names "
 "(e.g. Alt-Shift-F1).  When the named key is pressed, the command <cmd> is "
 "executed."
 msgstr "参数 键盘/<cmd> 包含一个以逗号分隔的键名列表（例如 Alt-Shift-F1）。 当按下指定的键时，命令 <cmd> 被执行。"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:754
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:761
 msgid "Enable AGB debug print"
 msgstr "启用 AGB 调试打印"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:755
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:762
 msgid "Auto skip frames"
 msgstr "自动跳帧"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:757
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:764
 msgid "Apply IPS / UPS / IPF patches if found"
 msgstr "如发现 IPS/UPS/IPF 补丁即应用"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:759
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:766
 msgid "Automatically save and load cheat list"
 msgstr "自动保存和加载金手指列表"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:763
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:770
 msgid "Automatically enable border for Super Game Boy games"
 msgstr "对 Super GameBoy 游戏自动启用边框"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:765
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:772
 msgid "Always enable border"
 msgstr "始终启用边框"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:766
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:773
 msgid "Screen capture file format"
 msgstr "屏幕截图文件格式"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:767
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:774
 msgid "Enable cheats"
 msgstr "启用金手指"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:768
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:775
 msgid "Disable on-screen status messages"
 msgstr "禁用屏幕状态消息"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:769
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:776
 msgid "Type of system to emulate"
 msgstr "要模拟的系统类型"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:770
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:777
 msgid "Flash size 0 = 64 KB 1 = 128 KB"
 msgstr "Flash 大小 0 = 64 KB 1 = 128 KB"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:772
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:779
 msgid "Skip frames. Values are 0-9 or -1 to skip automatically based on time."
 msgstr "跳帧。值为 0-9 或 -1 以根据时间自动跳过。"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:774
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:781
 msgid "The palette to use"
 msgstr "要使用的调色板"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:775
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:782
 msgid "Enable printer emulation"
 msgstr "启用打印机模拟"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:777
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:784
 msgid "Break into GDB after loading the game."
 msgstr "加载游戏后切入 GDB"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:778
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:785
 msgid "Port to connect GDB to"
 msgstr "连接 GDB 的端口"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:780
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:787
 msgid "Number of players in network"
 msgstr "联机中的玩家数量"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:782
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:789
 msgid "Maximum scale factor (0 = no limit)"
 msgstr "最大缩放系数（0 = 无限制）"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:784
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:791
 msgid "Pause game when main window loses focus"
 msgstr "当主窗口非活动时暂停游戏"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:786
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:793
 msgid "Enable RTC (vba-over.ini override is rtcEnabled"
 msgstr "启用 RTC（vba-over.ini 里覆盖为 rtcEnabled"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:787
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:794
 msgid "Native save (\"battery\") hardware type"
 msgstr "原生存档（“电池档”）硬件类型"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:788
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:795
 msgid "Show speed indicator"
 msgstr "显示速度指示器"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:789
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:796
 msgid "Skip BIOS initialization"
 msgstr "跳过 BIOS 初始化"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:791
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:798
 msgid "Do not overwrite cheat list when loading state"
 msgstr "加载状态时不覆盖金手指列表"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:793
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:800
 msgid "Do not overwrite native (battery) save when loading state"
 msgstr "加载状态时不覆盖原生 (电池) 存档"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:795
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:802
 msgid "Throttle game speed, even when accelerated (0-450 %, 0 = no throttle)"
 msgstr "限制游戏速度，包括加速后的（0-450 %，0 = 无限制）"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:798
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:805
 msgid "Set throttle for speedup key (0-3000 %, 0 = no throttle)"
 msgstr "设置加速键的限制（0-3000 %，0 = 无限制）"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:800
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:807
 msgid "Number of frames to skip with speedup (instead of speedup throttle)"
 msgstr "加速时跳过的帧数（而不是加速限制）"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:803
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:810
 msgid "Use frame skip for speedup throttle"
 msgstr "使用跳帧来限制加速"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:805
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:812
 msgid "Mute sound during speedup"
 msgstr "游戏加速时静音"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:806
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:813
 msgid "Use the specified BIOS file for Game Boy"
 msgstr "对 GB 使用指定的 BIOS 文件"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:807
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:814
 msgid "Use the specified BIOS file"
 msgstr "使用指定的 BIOS 文件"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:809
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:816
 msgid "Use the specified BIOS file for Game Boy Color"
 msgstr "对 GBC 使用指定的 BIOS 文件"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:810
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:817
 msgid "Wait for vertical sync"
 msgstr "等待垂直同步"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:813
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:820
 msgid "Enter fullscreen mode at startup"
 msgstr "启动时进入全屏模式"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:814
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:821
 msgid "Window maximized"
 msgstr "窗口最大化"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:815
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:822
 msgid "Window height at startup"
 msgstr "启动时的窗口高度"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:816
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:823
 msgid "Window width at startup"
 msgstr "启动时的窗口宽度"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:817
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:824
 msgid "Window axis X position at startup"
 msgstr "启动时的窗口 X 坐标位置"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:818
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:825
 msgid "Window axis Y position at startup"
 msgstr "启动时的窗口 Y 坐标位置"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:822
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:829
 msgid "Capture key events while on background"
 msgstr "在后台截取按键事件"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:824
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:831
 msgid "Capture joy events while on background"
 msgstr "在后台截取摇杆事件"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:825
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:832
 msgid "Hide menu bar when mouse is inactive"
 msgstr "鼠标非活动时隐藏菜单栏"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:827
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:834
 msgid "Show the on-screen touch controller"
 msgstr "Show the on-screen touch controller"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:829
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:836
 msgid "Suspend screensaver when game is running"
 msgstr "游戏运行时暂停屏幕保护程序"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:832
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:839
 msgid "Sound API; if unsupported, default API will be used"
 msgstr "声音 API；如果不支持，将使用默认 API"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:833
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:840
 msgid "Device ID of chosen audio device for chosen driver"
 msgstr "所选驱动程序下的所选音频设备 ID"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:834
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:841
 msgid "Number of sound buffers"
 msgstr "声音缓冲区数"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:835
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:842
 msgid "Bit mask of sound channels to enable"
 msgstr "要启用的声道位掩码"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:836
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:843
 msgid "Game Boy Advance sound filtering (%)"
 msgstr "GBA 声音过滤 (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:838
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:845
 msgid "Game Boy Advance sound interpolation"
 msgstr "GBA 声音插值"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:839
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:846
 msgid "Game Boy sound declicking"
 msgstr "GB 声音降噪"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:840
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:847
 msgid "Game Boy echo effect (%)"
 msgstr "GB 回声音效 (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:841
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:848
 msgid "Enable Game Boy sound effects"
 msgstr "启用 GB 音效"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:842
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:849
 msgid "Game Boy stereo effect (%)"
 msgstr "GB 立体声音效 (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:843
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:850
 msgid "Game Boy surround sound effect (%)"
 msgstr "GB 环绕音效 (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:844
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:851
 msgid "Sound sample rate (kHz)"
 msgstr "声音采样率 (kHz)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:845
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:852
 msgid "Use DirectSound hardware acceleration"
 msgstr "启用 DirectSound 硬件加速"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:846
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:853
 msgid "Upmix stereo to surround"
 msgstr "将立体声升级为环绕立体声"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:847
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:854
 msgid "Sound volume (%)"
 msgstr "音量 (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:848
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:855
 msgid "Language"
 msgstr "语言"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:849
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:856
 msgid "External translations"
 msgstr "外部翻译"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:924
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:944
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:965
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:986
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:1006
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:1026
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:931
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:951
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:972
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:993
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:1013
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:1033
 #, c-format
 msgid "Invalid value %s for option %s; valid values are %s"
 msgstr "数值 %s 对于选项 %s 无效，有效数值为 %s"
@@ -3399,218 +3403,218 @@ msgstr "XAudio2：XAudio2 实例似乎无效"
 msgid "XAudio2: Exception during device enumeration"
 msgstr "XAudio2：设备枚举期间发生异常"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2175
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2177
 msgid "Error, link already connected"
 msgstr "错误，联机已连接"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2188
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2190
 msgid "Button press mode links two to four players."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2206
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2208
 msgid ""
 "Three or four Game Boy players need the rollback or the button press mode."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2220
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2222
 msgid "Unable to find link driver"
 msgstr "无法找到联机驱动程序"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2347
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2349
 msgid "Link connection does not need updates."
 msgstr "联机连接不需要更新。"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3002
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3004
 msgid "Player 2 disconnected."
 msgstr "玩家 2 已断开连接。"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3005
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4108
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5256
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:9261
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:9319
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3007
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4110
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:5272
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:9277
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:9335
 msgid "Server disconnected."
 msgstr "服务器已断开连接。"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3461
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3463
 msgid "the GBA link cable"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3463
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3465
 msgid "the Wireless Adapter"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3465
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3467
 msgid "the Game Boy link cable"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3467
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3469
 msgid "an unknown link"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3488
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3490
 msgid ""
 "The link server runs an older version of VBA-M, which links differently. "
 "Both players need the same version."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3495
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3497
 #, c-format
 msgid ""
 "The link server (VBA-M %s) speaks version %u of the link protocol and this "
 "VBA-M (%s) version %u. Both players need the same version."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3502
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3934
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3504
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3936
 msgid "Invalid link server response."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3507
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3509
 #, c-format
 msgid "The link server links in a mode this VBA-M does not know (%s)."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3512
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3514
 #, c-format
 msgid ""
 "The link server uses %s and this VBA-M %s. Choose the same link type on "
 "both."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3590
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3592
 #, c-format
 msgid "Could not initiate connection to %s port %d: %s"
 msgstr "Could not initiate connection to %s port %d: %s"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3620
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3622
 #, c-format
 msgid ""
 "Could not resolve link server bind address \"%s\".\n"
 "Use \"*\" to listen on all interfaces."
 msgstr "Could not resolve link server bind address \"%s\".\nUse \"*\" to listen on all interfaces."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3633
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3635
 #, c-format
 msgid ""
 "Bind address \"%s\" is not a local address; listening on all interfaces "
 "instead."
 msgstr "Bind address \"%s\" is not a local address; listening on all interfaces instead."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3647
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3649
 #, c-format
 msgid ""
 "Port %d is already in use by another program (or another emulator instance acting as server).\n"
 "Close it or change the link port."
 msgstr "Port %d is already in use by another program (or another emulator instance acting as server).\nClose it or change the link port."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3650
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3652
 #, c-format
 msgid "Failed to start link server on port %d: %s"
 msgstr "Failed to start link server on port %d: %s"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3765
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3767
 msgid "Connecting to server..."
 msgstr "Connecting to server..."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3837
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3839
 #, c-format
 msgid "Player %d connected"
 msgstr "玩家 %d 已连接"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3881
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3883
 msgid "All players connected"
 msgstr "所有玩家已连接"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3910
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3960
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3912
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3962
 msgid "Network error."
 msgstr "网络错误。"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3964
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3966
 #, c-format
 msgid "Connected as #%d, Waiting for %d players to join"
 msgstr "以 #%d 方式连接，正在等待 %d 名玩家加入"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3986
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3994
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3988
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3996
 msgid "All players joined."
 msgstr "所有玩家已加入。"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4111
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6999
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:9214
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:9452
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4113
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:7015
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:9230
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:9468
 #, c-format
 msgid "Player %d disconnected."
 msgstr "玩家 %d 已断开连接。"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4592
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4929
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4594
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4931
 msgid "Link lost; waiting for the players to reconnect..."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4594
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4930
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4596
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4932
 msgid "Link lost; reconnecting to the server..."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4630
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4933
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4632
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4935
 msgid "All players reconnected."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4631
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4934
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4633
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4936
 msgid "Reconnected to the server."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6324
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6340
 msgid ""
 "The same-machine (IPC) link is not available on this system. Use a network "
 "link instead."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6335
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6352
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6404
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6351
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6368
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6420
 msgid "Error creating file mapping"
 msgstr "创建文件映射错误"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6347
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6363
 msgid "Error mapping file"
 msgstr "映射文件错误"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6468
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6484
 msgid "5 or more GBAs not supported."
 msgstr "不支持 5 台或更多 GBA 机器。"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6498
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6514
 msgid "The GB link supports only 2 players."
 msgstr "The GB link supports only 2 players."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6524
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6545
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6540
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6561
 msgid "Error opening event"
 msgstr "打开事件错误"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6722
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6738
 msgid "Lost link; reinitialize to reconnect"
 msgstr "联机丢失；重新初始化以重新连接"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6736
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:6752
 msgid "Lost link; reconnected"
 msgstr "联机丢失；已重新连接"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:7064
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:7080
 msgid "Unknown slave timed out; resetting comm"
 msgstr "未知从机超时；正在重置通讯"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:9097
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:9113
 msgid "Waiting for the other player..."
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:9583
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:9599
 msgid "Server timed out."
 msgstr "服务器超时。"
 
@@ -5515,21 +5519,31 @@ msgid "Player 4 ROM:"
 msgstr ""
 
 #: xrc/NetLink.xrc:221
+msgid "Start without a game, and wait for the GameCube to send one"
+msgstr ""
+
+#: xrc/NetLink.xrc:222
+msgid ""
+"As a Game Boy Advance with no cartridge in it; a loaded game is closed. A "
+"BIOS file is not needed"
+msgstr ""
+
+#: xrc/NetLink.xrc:230
 msgid "Forward the port on the router, TCP and UDP (UPnP)"
 msgstr ""
 
-#: xrc/NetLink.xrc:228
+#: xrc/NetLink.xrc:237
 msgid ""
 "The link uses the port for TCP and, except in Button press mode, for UDP as "
 "well. To host over the internet both must be forwarded to this computer; "
 "without UDP the link works, but less smoothly over long distances."
 msgstr ""
 
-#: xrc/NetLink.xrc:240
+#: xrc/NetLink.xrc:249
 msgid "Public IP:"
 msgstr ""
 
-#: xrc/NetLink.xrc:255
+#: xrc/NetLink.xrc:264
 msgid "Copy"
 msgstr ""
 
