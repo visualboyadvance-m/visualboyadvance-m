@@ -94,6 +94,10 @@ public:
     uint8_t old_licensee_code() const { return old_licensee_code_; }
     // The ROM title.
     const std::string& title() const { return title_; }
+    // Whether the game is known to play with the Four Player Adapter (DMG-07).
+    // No header field says so: this goes by the title.
+    bool four_player_adapter() const { return IsFourPlayerAdapterTitle(title_); }
+    static bool IsFourPlayerAdapterTitle(const std::string& title);
     // The 2-characters Maker code.
     const std::string& maker_code() const { return maker_code_; }
     // The 4-characters manufacturer code.

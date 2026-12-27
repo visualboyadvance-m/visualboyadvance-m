@@ -829,6 +829,11 @@ packet of each other, and what each receives depends on nothing but what
 they sent. A player who leaves takes no more part, and the others see it
 gone from the adapter's status, as when its cable is pulled.
 
+Nothing in a ROM's header says whether the game is made for the adapter.
+The link dialogs offer three and four players for the games whose title
+is in the list of `gbCartData::IsFourPlayerAdapterTitle()`
+(`src/core/gb/gbCartData.cpp`), and only two for the others.
+
 #### The start
 
 Each player's thread loads its game. Then the door listens on the link

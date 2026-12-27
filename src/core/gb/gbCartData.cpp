@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <iterator>
 
 #include "core/base/check.h"
 #include "core/base/sizes.h"
@@ -511,4 +512,53 @@ gbCartData::gbCartData(const uint8_t* romData, size_t romDataSize) {
     }
 
     validity_ = Validity::kValid;
+}
+
+// static
+bool gbCartData::IsFourPlayerAdapterTitle(const std::string& title) {
+    // Whole titles, without the spaces some have at the ends: JANSHIRO is
+    // the start of JANSHIRO2.
+    static const char* const kTitles[] = {
+        "- TRUMP BOY2 -",   // Trump Boy II
+        "CHACHAMARUPANIC",  // Chachamaru Panic
+        "DMG-UQJ",          // America Oudan Ultra Quiz
+        "DODGE BALL",       // Nekketsu Koukou Dodgeball-bu
+        "F-1 HEROGB",       // Nakajima Satoru F-1 Hero GB '91
+        "F-1HERO GB92",     // Nakajima Satoru F-1 Hero GB '92
+        "F1 POLE POSITION", // F1 Pole Position
+        "F1 SPIRIT",        // F-1 Spirit
+        "F1RACE",           // F-1 Race
+        "FACEBALL 2000",    // Faceball 2000
+        "GAUNTLET II",      // Gauntlet II
+        "GB UNDOUKAI",      // Downtown Nekketsu Koushinkyoku
+        "JANSHIRO",         // Janshirou
+        "JANSHIRO2",        // Janshirou II
+        "JANTAKUBOY",       // Jantaku Boy
+        "JINSEI",           // Jinsei Game Densetsu
+        "MOMOTETU",         // Super Momotarou Dentetsu
+        "SUPER RC PRO-AM",  // Super R.C. Pro-Am
+        "THE SPIRIT OF F1", // The Spirit of F-1
+        "TOPRANKINGTENNIS", // Top Ranking Tennis
+        "TOPRANKTENNIS",    // Top Rank Tennis
+        "TOTSUGEKI TANK",   // Totsugeki! Ponkotsu Tank
+        "TRAX",             // Trax
+        "UNO-SMALL WORLD",  // Uno: Small World
+        "UNO2SMALL WORLD",  // Uno 2: Small World
+        "W CIRCUIT SERIES", // World Circuit Series
+        "WAVERACE",         // Wave Race
+        "WORLD CUP",        // Nintendo World Cup, Nekketsu Koukou Soccer-bu
+        "YOSHI'S COOKIE",   // Yoshi's Cookie
+        "YOSSY NO COOKIE",  // Yoshi no Cookie
+    };
+
+    // The original header's title has 16 characters; title() may have the two
+    // bytes after them as well.
+    const std::string field = title.substr(0, 16);
+    const size_t first = field.find_first_not_of(' ');
+    if (first == std::string::npos) {
+        return false;
+    }
+    const std::string trimmed = field.substr(first, field.find_last_not_of(' ') + 1 - first);
+    return std::any_of(std::begin(kTitles), std::end(kTitles),
+                       [&trimmed](const char* known) { return trimmed == known; });
 }

@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "core/base/system.h"
+#include "core/gb/gbCartData.h"
 
 struct CoreOptions coreOptions;
 
@@ -121,6 +122,15 @@ TEST(GbFourPlayerTest, DataGoesToEveryoneAPacketLater)
     EXPECT_EQ(t.PacketOf(1), Bytes(8, 0xff));
     EXPECT_EQ(t.PacketOf(1), (Bytes{ 0xfe, 0x02, 0x02, 0x02 }));
     EXPECT_EQ(t.PacketOf(1), (Bytes{ 0xfe, 0xb2, 0xb2, 0xb2 }));
+}
+
+TEST(GbFourPlayerTest, KnowsTheGamesByTitle)
+{
+    for (const char* title : { "F1RACE", "WAVERACE", "JANSHIRO", "JANSHIRO2", "FACEBALL 2000   ",
+             " - TRUMP BOY2 - ", "F1 POLE POSITION", "F1 POLE POSITION01" })
+        EXPECT_TRUE(gbCartData::IsFourPlayerAdapterTitle(title)) << title;
+    for (const char* title : { "", "   ", "TETRIS", "PM_CRYSTAL", "F1RACE2", "F1RAC", "JANSHIRO3", "f1race" })
+        EXPECT_FALSE(gbCartData::IsFourPlayerAdapterTitle(title)) << title;
 }
 
 double Ms(int64_t ticks) { return ticks * 1000.0 / GbFourPlayerAdapter::kTicksPerSecond; }
