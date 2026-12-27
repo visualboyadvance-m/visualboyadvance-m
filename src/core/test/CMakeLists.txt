@@ -1634,6 +1634,12 @@ if(TEST link.advancewars.versus.rollback)
         "${TEST_ADVANCE_WARS_ROM}" "${_advancewars_dir}/advancewars_p0.sav"
         "${_advancewars_dir}/advancewars_p1.sav"
         ${_fps_scripts} ${_fps_buttons} --link cable --no-rtc)
+    # The download to a player without a cartridge as well, and the battle.
+    vbam_link_fps_test(advancewars.singlepak.rollback emerald_link_runner
+        "${TEST_ADVANCE_WARS_ROM}" "${_advancewars_dir}/advancewars_p0.sav" none
+        "${CMAKE_CURRENT_SOURCE_DIR}/advancewars_singlepak_p0.script"
+        "${CMAKE_CURRENT_SOURCE_DIR}/advancewars_singlepak_p1.script"
+        ${_fps_played} --no-rtc --no-cartridge)
 endif()
 if(TEST link.ffta.trade.rollback)
     foreach(_scenario trade battle)
