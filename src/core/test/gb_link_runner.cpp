@@ -215,6 +215,9 @@ static bool g_buttons_client = false;
 static bool g_live = false;
 // --mode buttons, player 0: the server, with player 1's game in a thread.
 static bool g_buttons_server = false;
+// Set once this side's script is done: a button press server whose player
+// then leaves (its own script done too) does not wait for it to come back.
+static bool g_script_done = false;
 
 struct CoreOptions coreOptions;
 
@@ -250,6 +253,12 @@ std::unique_ptr<SoundDriver> TestHost::SoundInit() {
 }
 void TestHost::ScreenMessage(const char* msg) {
     fprintf(stderr, "[P%d f%06ld] screenMessage: %s\n", g_player, g_frame, msg);
+    // Players leave once everyone's script is done. One of four who asked for
+    // one more frame just then would not get it: the games are paused.
+    if (g_buttons_client && g_script_done && !strncmp(msg, "Another player is gone", 22)) {
+        fprintf(stderr, "[P%d f%06ld] done, and another player has left\n", g_player, g_frame);
+        _exit(0);
+    }
 }
 
 namespace {
@@ -596,9 +605,6 @@ static void pace_frame() {
 
 // What the frontends do while a dropped connection is being resumed: run no
 // frames, and drive the resume (IsLinkResuming).
-// Set once this side's script is done: a button press server whose player
-// then leaves (its own script done too) does not wait for it to come back.
-static bool g_script_done = false;
 
 // The game is not to be run: a button press server whose player has left
 // after the script (the game would wait forever on player 2's, paused).

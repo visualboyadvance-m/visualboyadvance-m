@@ -1319,7 +1319,8 @@ void Player::Play()
 
     // The same in the middle of a frame that waits for another player's game,
     // which can be as long as the games are paused. In lockstep, whose
-    // messages belong between the frames, only to see the player leave.
+    // messages belong between the frames, only to tell the player of the pause
+    // and to see it leave.
     auto last_served = Clock::now();
     SetLinkWaitHook([&] {
         const auto now = Clock::now();
@@ -1334,8 +1335,12 @@ void Player::Play()
             held = session_.held;
         }
         if (lockstep) {
-            if (held)
+            if (held) {
+                tell_held(true);
                 look_ahead();
+                if (socket && !out.Flush(*socket, 0, session_.stop))
+                    lose("The other player disconnected.", false);
+            }
             return;
         }
         if (held)
