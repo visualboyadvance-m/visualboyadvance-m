@@ -320,7 +320,7 @@ msgstr "Filter: %s"
 #: cmdevents.cpp:2470 cmdevents.cpp:2486
 #, c-format
 msgid "Filter: Plugin (%s)"
-msgstr "Filter: insticksmodul (%s)"
+msgstr "Filter: Insticksmodul (%s)"
 
 #: cmdevents.cpp:2506
 #, c-format
@@ -340,7 +340,7 @@ msgstr "FABRIKSÅTERSTÄLLNING"
 
 #: cmdevents.cpp:2615
 msgid "Nintendo Game Boy / Color / Advance emulator."
-msgstr "Nintendo Game Boy / Color / Advance-emulator."
+msgstr "Emulator för Nintendo Game Boy / Color / Advance."
 
 #: cmdevents.cpp:2616
 msgid ""
@@ -400,7 +400,7 @@ msgstr "Menykommandon"
 
 #: dialogs/accel-config.cpp:259
 msgid "This will clear all user-defined accelerators. Are you sure?"
-msgstr "Detta kommer att radera alla användardefinierade genvägar. Är du säker?"
+msgstr "Det här tar bort alla användardefinierade snabbtangenter. Är du säker?"
 
 #: dialogs/accel-config.cpp:259 dialogs/accel-config.cpp:306
 msgid "Confirm"
@@ -948,7 +948,7 @@ msgstr "&Tillämpa"
 
 #: extra-translations.cpp:15
 msgid "Artists"
-msgstr "Konstnärliga bidrag"
+msgstr "Konstnärer"
 
 #: extra-translations.cpp:16
 msgid "Cancel"
@@ -982,7 +982,7 @@ msgstr "Starta utan ett spel och vänta på att GameCube skickar ett"
 
 #: guiinit.cpp:178
 msgid "Join without a game, and wait for player 1 to send one (Single-Pak)"
-msgstr "Anslut utan ett spel och vänta på att spelare 1 skickar ett (en kassett)"
+msgstr "Anslut utan ett spel och vänta på att spelare 1 skickar ett (Single-Pak)"
 
 #: guiinit.cpp:249
 msgid "Start!"
@@ -2162,7 +2162,7 @@ msgstr "Ange en konfigurationsfil"
 
 #: wxvbam.cpp:1650
 msgid "Delete shared link state first, if it exists"
-msgstr "Radera delat länktillstånd först, om det existerar"
+msgstr "Ta först bort det delade länktillståndet om det finns"
 
 #: wxvbam.cpp:1657
 msgid "List all settable options and exit"
@@ -2614,7 +2614,7 @@ msgstr "Standardvärd för klienten i nätverkslänken"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:711
 msgid "Start the link to a GameCube without a game, which it sends"
-msgstr "Starta länken till en GameCube utan spel och ta emot spelet från den"
+msgstr "Starta länken till en GameCube utan spel och låt den skicka ett"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:713
 msgid "Default network link server IP to bind"
@@ -2678,7 +2678,7 @@ msgstr "Katalog för sparade tillståndsfiler (relativa sökvägar utgår från 
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:739
 msgid "Enable status bar"
-msgstr "Aktivera statusrad"
+msgstr "Aktivera statusfältet"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:740
 msgid "INI file version (DO NOT MODIFY)"
@@ -2698,7 +2698,7 @@ msgstr "Växlingsperiod för automatisk avfyrning, i bildrutor (1/60 s)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:750
 msgid "The number of the stick to use in single-player mode"
-msgstr "Nummer på den spak som ska användas i enspelarläge"
+msgstr "Nummer på den styrspak som ska användas i enspelarläge"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:752
 msgid "Whether to enable SDL GameController mode"
@@ -2785,7 +2785,7 @@ msgstr "Maximal skalfaktor (0 = ingen gräns)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:791
 msgid "Pause game when main window loses focus"
-msgstr "Pausa spel när huvudfönstret förlorar fokus"
+msgstr "Pausa spelet när huvudfönstret förlorar fokus"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:793
 msgid "Enable RTC (vba-over.ini override is rtcEnabled"
@@ -2853,7 +2853,7 @@ msgstr "Aktivera helskärmsläge vid uppstart"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:821
 msgid "Window maximized"
-msgstr "Fönster maximerat"
+msgstr "Fönstret är maximerat"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:822
 msgid "Window height at startup"
@@ -3413,7 +3413,7 @@ msgstr "Knapptryckningsläget länkar samman två till fyra spelare."
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2286
 msgid ""
 "Three or four Game Boy players need the rollback or the button press mode."
-msgstr "Tre eller fyra Game Boy-spelare behöver återspolningsläget eller knapptryckningsläget."
+msgstr "Tre eller fyra Game Boy-spelare behöver återställningsläget eller knapptryckningsläget."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2300
 msgid "Unable to find link driver"
@@ -4946,7 +4946,7 @@ msgstr "&Starta i helskärm"
 
 #: xrc/MainMenu.xrc:321
 msgid "&Scaled resize"
-msgstr "&Skalad storleksändring"
+msgstr "&Skala vid storleksändring"
 
 #: xrc/MainMenu.xrc:323
 msgid "&1x"
@@ -5521,7 +5521,7 @@ msgstr "Spelare 4:s ROM:"
 msgid ""
 "As a Game Boy Advance with no cartridge in it; a loaded game is closed. A "
 "BIOS file is not needed"
-msgstr "Som en Game Boy Advance utan isatt kassett stängs ett inläst spel. Ingen BIOS-fil behövs."
+msgstr "Som en Game Boy Advance utan isatt kassett. Ett inläst spel stängs. Ingen BIOS-fil behövs"
 
 #: xrc/NetLink.xrc:230
 msgid "Forward the port on the router, TCP and UDP (UPnP)"
