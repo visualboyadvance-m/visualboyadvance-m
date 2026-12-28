@@ -19,6 +19,7 @@
 #include <cstring>
 #include <memory>
 #include <mutex>
+#include <random>
 #include <thread>
 #include <vector>
 
@@ -49,8 +50,7 @@ Bytes Write(uint32_t word) // 1: JOYSTAT
 
 class Dolphin {
 public:
-    // On the ports given, or on any that are free.
-    explicit Dolphin(uint16_t port = sf::Socket::AnyPort, uint16_t clock_port = sf::Socket::AnyPort)
+    Dolphin(uint16_t port, uint16_t clock_port)
     {
         ok_ = data_listener_.listen(port, sf::IpAddress::LocalHost) == sf::Socket::Status::Done
             && clock_listener_.listen(clock_port, sf::IpAddress::LocalHost) == sf::Socket::Status::Done;
@@ -218,7 +218,14 @@ protected:
         gba_->CPUInit("", false);
         gba_->CPUReset();
 
-        dolphin_.reset(new Dolphin);
+        // Not ports that the system picks: while Dolphin is closed, that gave
+        // them to another of these tests, whose Dolphin this GBA then took.
+        // Nor those of the other link tests, from 20000 on.
+        std::random_device random;
+        for (int i = 0; i < 100 && !(dolphin_ && dolphin_->ok()); i++) {
+            const uint16_t port = (uint16_t)(10000 + random() % 5000 * 2);
+            dolphin_.reset(new Dolphin(port, (uint16_t)(port + 1)));
+        }
         ASSERT_TRUE(dolphin_->ok());
         port_ = dolphin_->port();
         clock_port_ = dolphin_->clock_port();
