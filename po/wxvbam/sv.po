@@ -978,11 +978,11 @@ msgstr "Windows-palett (*.pal)|*.pal|PaintShop-palett (*.pal)|*.pal|Adobe-färgt
 
 #: guiinit.cpp:177 xrc/NetLink.xrc:221
 msgid "Start without a game, and wait for the GameCube to send one"
-msgstr ""
+msgstr "Starta utan ett spel och vänta på att GameCube skickar ett"
 
 #: guiinit.cpp:178
 msgid "Join without a game, and wait for player 1 to send one (Single-Pak)"
-msgstr ""
+msgstr "Anslut utan ett spel och vänta på att spelare 1 skickar ett (en kassett)"
 
 #: guiinit.cpp:249
 msgid "Start!"
@@ -2614,7 +2614,7 @@ msgstr "Standardvärd för klienten i nätverkslänken"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:711
 msgid "Start the link to a GameCube without a game, which it sends"
-msgstr ""
+msgstr "Starta länken till en GameCube utan spel och ta emot spelet från den"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:713
 msgid "Default network link server IP to bind"
@@ -3413,7 +3413,7 @@ msgstr "Knapptryckningsläget länkar samman två till fyra spelare."
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2286
 msgid ""
 "Three or four Game Boy players need the rollback or the button press mode."
-msgstr ""
+msgstr "Tre eller fyra Game Boy-spelare behöver återspolningsläget eller knapptryckningsläget."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2300
 msgid "Unable to find link driver"
@@ -5521,7 +5521,7 @@ msgstr "Spelare 4:s ROM:"
 msgid ""
 "As a Game Boy Advance with no cartridge in it; a loaded game is closed. A "
 "BIOS file is not needed"
-msgstr ""
+msgstr "Som en Game Boy Advance utan isatt kassett stängs ett inläst spel. Ingen BIOS-fil behövs."
 
 #: xrc/NetLink.xrc:230
 msgid "Forward the port on the router, TCP and UDP (UPnP)"

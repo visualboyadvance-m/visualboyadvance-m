@@ -971,11 +971,11 @@ msgstr "Windows-палітра|*.pal|Paint Shop-палітра|*.pal|Adobe Color
 
 #: guiinit.cpp:177 xrc/NetLink.xrc:221
 msgid "Start without a game, and wait for the GameCube to send one"
-msgstr ""
+msgstr "Почни без гри та зачекай її надсилання Game Cube."
 
 #: guiinit.cpp:178
 msgid "Join without a game, and wait for player 1 to send one (Single-Pak)"
-msgstr ""
+msgstr "Приєднайся без гри та зачекай її надсилання гравцем 1 (Single-Pak)."
 
 #: guiinit.cpp:249
 msgid "Start!"
@@ -2577,7 +2577,7 @@ msgstr "Увімкнути зв'язок при завантаженні"
 msgid ""
 "Network link server: run the other players' games here too, and send their "
 "picture and sound (button press mode)"
-msgstr ""
+msgstr "Сервер мережевого зв'язку: запусти також ігри інших гравців і надішли їхні зображення та звук (режим натискання кнопок)."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:694
 msgid "Player 2's ROM in button press mode (empty: the game loaded here)"
@@ -2585,17 +2585,17 @@ msgstr "ROM гравця 2 в режимі натискання кнопок (п
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:696
 msgid "Player 3's ROM in button press mode (empty: player 2's)"
-msgstr ""
+msgstr "ROM гравця 3 в режимі натискання кнопок (порожньо: ROM гравця 2)."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:698
 msgid "Player 4's ROM in button press mode (empty: player 2's)"
-msgstr ""
+msgstr "ROM гравця 4 в режимі натискання кнопок (порожньо: ROM гравця 2)."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:700
 msgid ""
 "Network link server: link the players' games in rollback mode, without "
 "waiting for the network"
-msgstr ""
+msgstr "Сервер мережевого зв'язку: зв'яжи ігри гравців у режимі відкату без очікування мережі."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:705
 msgid "Enable faster network protocol by default"
@@ -2607,7 +2607,7 @@ msgstr "Типовий хост клієнта мережевого зв'язк�
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:711
 msgid "Start the link to a GameCube without a game, which it sends"
-msgstr ""
+msgstr "Почни зв'язок із Game Cube без гри, яку буде надіслано."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:713
 msgid "Default network link server IP to bind"
@@ -3401,12 +3401,12 @@ msgstr "Помилка, зв'язок встановлено."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2268
 msgid "Button press mode links two to four players."
-msgstr ""
+msgstr "Режим натискання кнопок з'єднує 2-4 гравців."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2286
 msgid ""
 "Three or four Game Boy players need the rollback or the button press mode."
-msgstr ""
+msgstr "Для 3-4 гравців на Game Boy необхідно відкат або режим натискання кнопок."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:2300
 msgid "Unable to find link driver"
@@ -3604,7 +3604,7 @@ msgstr "Час очікування невідомого підпорядкув�
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:9366
 msgid "Waiting for the other player..."
-msgstr ""
+msgstr "Очікування іншого гравця..."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:9874
 msgid "Server timed out."
@@ -5445,18 +5445,18 @@ msgstr "Протокол зв'язку"
 msgid ""
 "Each player runs the game on their own computer; the link's transfers go "
 "over the network"
-msgstr "Кожен гравець запускає гру на власному комп'ютері; передача зв'язку здійснюється мережею."
+msgstr "Кожен гравець запускає гру на власному комп'ютері; передачу зв'язку буде здійснено мережею."
 
 #: xrc/NetLink.xrc:62
 msgid "Rollback"
-msgstr ""
+msgstr "Відкат"
 
 #: xrc/NetLink.xrc:63
 msgid ""
 "Each player runs the game on their own computer, without waiting for the "
 "others: a wrong guess of what another sent is corrected by going back and "
 "running those frames again"
-msgstr ""
+msgstr "Кожен гравець запускає гру на власному комп'ютері без очікування інших: неправильне припущення щодо надсилання іншого буде виправлено поверненням назад і повторного виконання кадрів."
 
 #: xrc/NetLink.xrc:70
 msgid "Button press"
@@ -5466,13 +5466,13 @@ msgstr "Натискання кнопок"
 msgid ""
 "This computer runs all the players' games at full speed; the other players "
 "send buttons and receive the picture and sound"
-msgstr ""
+msgstr "Комп'ютер запускає ігри всіх гравців на повну швидкість; інші гравці надсилають кнопки й отримують зображення та звук."
 
 #: xrc/NetLink.xrc:80
 msgid ""
 "If the game runs slowly, use Rollback, or Button press mode if that is still"
 " slow. The server chooses the mode."
-msgstr ""
+msgstr "За повільної гри використовуй режим натискання кнопок, його буде обрано сервером."
 
 #: xrc/NetLink.xrc:97
 msgid "Players:"
@@ -5500,32 +5500,32 @@ msgstr "Порожньо: сюди завантажено гру."
 
 #: xrc/NetLink.xrc:187
 msgid "Player 3 ROM:"
-msgstr ""
+msgstr "ROM гравця 3:"
 
 #: xrc/NetLink.xrc:196 xrc/NetLink.xrc:212
 msgid "Empty: player 2's"
-msgstr ""
+msgstr "Порожньо: ROM гравця 2."
 
 #: xrc/NetLink.xrc:203
 msgid "Player 4 ROM:"
-msgstr ""
+msgstr "ROM гравця 4:"
 
 #: xrc/NetLink.xrc:222
 msgid ""
 "As a Game Boy Advance with no cartridge in it; a loaded game is closed. A "
 "BIOS file is not needed"
-msgstr ""
+msgstr "Як і з Game Boy Advance без картриджа; завантажену гру закрито. BIOS не потрібно."
 
 #: xrc/NetLink.xrc:230
 msgid "Forward the port on the router, TCP and UDP (UPnP)"
-msgstr ""
+msgstr "Перенаправити порт на маршрутизаторі, TCP та UDP (UPnP)"
 
 #: xrc/NetLink.xrc:237
 msgid ""
 "The link uses the port for TCP and, except in Button press mode, for UDP as "
 "well. To host over the internet both must be forwarded to this computer; "
 "without UDP the link works, but less smoothly over long distances."
-msgstr ""
+msgstr "Зв'язок використовує порт для TCP, а також для UDP, за винятком режиму натискання кнопок. Для Інтернет-хосту необхідно перенаправити обидва протоколи до комп'ютера; без UDP зв'язок працюватиме менш плавно на великих відстанях."
 
 #: xrc/NetLink.xrc:249
 msgid "Public IP:"
