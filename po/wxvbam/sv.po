@@ -59,7 +59,7 @@ msgid ""
 "(*.agb;*.gba;*.bin;*.elf;*.mb;*.zip;*.7z;*.rar)|*.agb;*.gba;*.bin;*.elf;*.mb;*.agb.lz;*.gba.lz;*.bin.lz;*.elf.lz;*.mb.lz;*.agb.xz;*.gba.xz;*.bin.xz;*.elf.xz;*.mb.xz;*.agb.bz2;*.gba.bz2;*.bin.bz2;*.elf.bz2;*.mb.bz2;*.agb.gz;*.gba.gz;*.bin.gz;*.elf.gz;*.mb.gz;*.agb.z;*.gba.z;*.bin.z;*.elf.z;*.mb.z;*.zip;*.7z;*.rar|Game"
 " Boy Files "
 "(*.dmg;*.gb;*.gbc;*.cgb;*.sgb;*.zip;*.7z;*.rar)|*.dmg;*.gb;*.gbc;*.cgb;*.sgb;*.dmg.lz;*.gb.lz;*.gbc.lz;*.cgb.lz;*.sgb.lz;*.dmg.xz;*.gb.xz;*.gbc.xz;*.cgb.xz;*.sgb.xz;*.dmg.bz2;*.gb.bz2;*.gbc.bz2;*.cgb.bz2;*.sgb.bz2;*.dmg.gz;*.gb.gz;*.gbc.gz;*.cgb.gz;*.sgb.gz;*.dmg.z;*.gb.z;*.gbc.z;*.cgb.z;*.sgb.z;*.tar;*.zip;*.7z;*.rar|"
-msgstr "Game Boy Advance-filer (*.agb;*.gba;*.bin;*.elf;*.mb;*.zip;*.7z;*.rar)|*.agb;*.gba;*.bin;*.elf;*.mb;*.agb.lz;*.gba.lz;*.bin.lz;*.elf.lz;*.mb.lz;*.agb.xz;*.gba.xz;*.bin.xz;*.elf.xz;*.mb.xz;*.agb.bz2;*.gba.bz2;*.bin.bz2;*.elf.bz2;*.mb.bz2;*.agb.gz;*.gba.gz;*.bin.gz;*.elf.gz;*.mb.gz;*.agb.z;*.gba.z;*.bin.z;*.elf.z;*.mb.z;*.zip;*.7z;*.rar|Game Boy-filer (*.dmg;*.gb;*.gbc;*.cgb;*.sgb;*.zip;*.7z;*.rar)|*.dmg;*.gb;*.gbc;*.cgb;*.sgb;*.dmg.lz;*.gb.lz;*.gbc.lz;*.cgb.lz;*.sgb.lz;*.dmg.xz;*.gb.xz;*.gbc.xz;*.cgb.xz;*.sgb.xz;*.dmg.bz2;*.gb.bz2;*.gbc.bz2;*.cgb.bz2;*.sgb.bz2;*.dmg.gz;*.gb.gz;*.gbc.gz;*.cgb.gz;*.sgb.gz;*.dmg.z;*.gb.z;*.gbc.z;*.cgb.z;*.sgb.z;*.tar;*.zip;*.7z;*.rar|"
+msgstr "Game Boy Advance-filer (*.agb;*.gba;*.bin;*.elf;*.mb;*.zip;*.7z;*.rar)|*.agb;*.gba;*.bin;*.elf;*.mb;*.zip;*.7z;*.rar"
 
 #: cmdevents.cpp:240
 msgid "Open ROM file"
@@ -948,7 +948,7 @@ msgstr "&Tillämpa"
 
 #: extra-translations.cpp:15
 msgid "Artists"
-msgstr "Konstnärer"
+msgstr "Artister"
 
 #: extra-translations.cpp:16
 msgid "Cancel"
@@ -2329,7 +2329,7 @@ msgstr "Hastighet"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/command.cpp:32
 msgid "Capture"
-msgstr "Ta skärmbild"
+msgstr "Ta en skärmbild"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/command.cpp:33
 msgid "GameShark"
@@ -2917,7 +2917,7 @@ msgstr "Ljudinterpolering för Game Boy Advance"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:846
 msgid "Game Boy sound declicking"
-msgstr "Klickreducering för Game Boy-ljud"
+msgstr "Borttagning av klickljud för Game Boy"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:847
 msgid "Game Boy echo effect (%)"
@@ -2945,7 +2945,7 @@ msgstr "Använd DirectSound-maskinvaruacceleration"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:853
 msgid "Upmix stereo to surround"
-msgstr "Mixa upp stereoljud till surroundljud"
+msgstr "Uppmixa stereoljud till surroundljud"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:854
 msgid "Sound volume (%)"
@@ -3619,7 +3619,7 @@ msgstr "Tidsgränsen för serveranslutningen löpte ut."
 
 #: xrc/AccelConfig.xrc:4
 msgid "Key Shortcuts"
-msgstr "Tangentbordsgenvägar"
+msgstr "Kortkommandon"
 
 #: xrc/AccelConfig.xrc:26
 msgid "Co&mmands:"
@@ -3957,7 +3957,7 @@ msgstr "Bilinjär plus"
 
 #: xrc/DisplayConfigBasic.xrc:177
 msgid "Scanlines"
-msgstr "Skanningslinjer"
+msgstr "Rasterlinjer"
 
 #: xrc/DisplayConfigBasic.xrc:178
 msgid "TV Mode"
@@ -4113,7 +4113,7 @@ msgstr "Intern titel:"
 
 #: xrc/GBAROMInfo.xrc:35
 msgid "Scene Release:"
-msgstr "Scen-utgåva:"
+msgstr "Scenutgåva:"
 
 #: xrc/GBAROMInfo.xrc:47
 msgid "Release Number:"
@@ -4190,7 +4190,7 @@ msgstr "Bakgrund"
 
 #: xrc/GBColorPrefPanel.xrc:74
 msgid "Sprites"
-msgstr "Sprites"
+msgstr "Spritar"
 
 #: xrc/GBColorPrefPanel.xrc:84
 msgid "Use this palette"
@@ -5644,7 +5644,7 @@ msgstr "Ljudfiltrering"
 
 #: xrc/TileViewer.xrc:4
 msgid "Tile Viewer"
-msgstr "Tile-visare"
+msgstr "Plattvisare"
 
 #: xrc/TileViewer.xrc:24
 msgid "Colors"
