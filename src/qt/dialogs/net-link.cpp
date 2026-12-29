@@ -89,14 +89,11 @@ NetLink::NetLink(QWidget* parent) : BaseDialog(parent, "NetLink") {
     network_only_ = {server_rb_, client_rb_, players_box, form->labelForField(players_box),
                      server_port_, form->labelForField(server_port_)};
 
-    // Link protocol: each player's game on their own computer. Button press:
+    // Rollback: each player's game on their own computer. Button press:
     // all on the server, each other player's in a thread of its own.
     link_mode_box_ = new QWidget(this);
     auto* link_mode = new QHBoxLayout(link_mode_box_);
     link_mode->setContentsMargins(0, 0, 0, 0);
-    mode_protocol_rb_ = new QRadioButton(tr("Link protocol"), link_mode_box_);
-    mode_protocol_rb_->setToolTip(tr("Each player runs the game on their own computer; the "
-                                     "link's transfers go over the network"));
     mode_rollback_rb_ = new QRadioButton(tr("Rollback"), link_mode_box_);
     mode_rollback_rb_->setToolTip(tr("Each player runs the game on their own computer, without "
                                      "waiting for the others: a wrong guess of what another "
@@ -106,15 +103,15 @@ NetLink::NetLink(QWidget* parent) : BaseDialog(parent, "NetLink") {
     mode_buttons_rb_->setToolTip(tr("This computer runs all the players' games at full speed; "
                                     "the other players send buttons and receive the picture "
                                     "and sound"));
-    link_mode->addWidget(mode_protocol_rb_);
     link_mode->addWidget(mode_rollback_rb_);
     link_mode->addWidget(mode_buttons_rb_);
     link_mode->addStretch(1);
     form->addRow(tr("Mode:"), link_mode_box_);
     network_only_.push_back(link_mode_box_);
     network_only_.push_back(form->labelForField(link_mode_box_));
-    auto* mode_note = new QLabel(tr("If the game runs slowly, use Rollback, or Button press mode "
-                                    "if that is still slow. The server chooses the mode."), this);
+    auto* mode_note = new QLabel(tr("Each player runs the game on their own computer, or Button "
+                                    "press mode runs all the games on the server. The server "
+                                    "chooses the mode."), this);
     mode_note->setWordWrap(true);
     form->addRow(mode_note);
     network_only_.push_back(mode_note);
@@ -274,12 +271,12 @@ void NetLink::UpdateButtonsControls() {
     // Also called from the constructor, through the Server radio.
     // The Game Boy's link cable is for two players. Three and four are on a
     // Four Player Adapter, which few games are made for; the choices are not
-    // shown for the others. The link protocol mode does not have it.
+    // shown for the others.
     const bool gb = vbamApp().frame
         && vbamApp().frame->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET;
     const bool cable_only = gb && !CurrentGB().g_gbCartData.four_player_adapter();
     const bool more = !cable_only && !ForGameCube();
-    const bool gb2p = cable_only || (gb && mode_protocol_rb_->isChecked());
+    const bool gb2p = cable_only;
     for (int i = 1; i < 3; i++) {
         players_rb_[i]->setVisible(more);
         buttons_rom_label_[i]->setVisible(more);
@@ -345,8 +342,9 @@ void NetLink::OnDialogShown() {
     ShowChoices();
 
     const bool buttons = OPTION(kGBALinkButtons);
-    const bool rollback = !buttons && OPTION(kGBALinkRollback);
-    mode_protocol_rb_->setChecked(!buttons && !rollback);
+    // Rollback is the network link mode (the plain "link protocol" mode is
+    // gone), so it is the mode when button press mode is not.
+    const bool rollback = !buttons;
     mode_rollback_rb_->setChecked(rollback);
     mode_buttons_rb_->setChecked(buttons);
     // After the mode, which not every number of players goes with.
@@ -495,14 +493,14 @@ bool NetLink::OnAccept() {
     const bool buttons = ButtonsModeSelected();
     const bool rollback = RollbackModeSelected();
 
-    // Backstop for the 2-player limit of the Game Boy's cable: a server with
-    // more slaves would not start in the link protocol mode.
+    // Backstop for the 2-player limit of the Game Boy's cable: a game with
+    // no Four Player Adapter, and the client (which does not choose the
+    // mode), run two players.
     if (mf->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET
         && ((!buttons && !rollback) || !CurrentGB().g_gbCartData.four_player_adapter()))
         n_players_ = 2;
     if (server_) {
         OPTION(kGBALinkButtons) = buttons;
-        OPTION(kGBALinkRollback) = rollback;
         OPTION(kGBALinkButtonsRom) = buttons_rom_[0]->text().trimmed();
         OPTION(kGBALinkButtonsRom3) = buttons_rom_[1]->text().trimmed();
         OPTION(kGBALinkButtonsRom4) = buttons_rom_[2]->text().trimmed();

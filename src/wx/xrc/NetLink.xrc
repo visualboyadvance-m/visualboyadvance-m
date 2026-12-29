@@ -48,18 +48,10 @@
           <object class="sizeritem">
             <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
             <border>5</border>
-            <object class="wxRadioButton" name="LinkModeProtocol">
-              <style>wxRB_GROUP</style>
-              <label>Link protocol</label>
-              <tooltip>Each player runs the game on their own computer; the link's transfers go over the network</tooltip>
-              <value>1</value>
-            </object>
-          </object>
-          <object class="sizeritem">
-            <flag>wxALL|wxALIGN_CENTER_VERTICAL</flag>
-            <border>5</border>
             <object class="wxRadioButton" name="LinkModeRollback">
+              <style>wxRB_GROUP</style>
               <label>Rollback</label>
+              <value>1</value>
               <tooltip>Each player runs the game on their own computer, without waiting for the others: a wrong guess of what another sent is corrected by going back and running those frames again</tooltip>
             </object>
           </object>
@@ -77,7 +69,7 @@
         <flag>wxLEFT|wxRIGHT|wxBOTTOM|wxEXPAND</flag>
         <border>5</border>
         <object class="wxStaticText" name="LinkModeNote">
-          <label>If the game runs slowly, use Rollback, or Button press mode if that is still slow. The server chooses the mode.</label>
+          <label>Each player runs the game on their own computer, or Button press mode runs all the games on the server. The server chooses the mode.</label>
           <wrap>300</wrap>
         </object>
       </object>

@@ -72,7 +72,6 @@ enum class OptionID {
     kGBALinkButtonsRom,
     kGBALinkButtonsRom3,
     kGBALinkButtonsRom4,
-    kGBALinkRollback,
     kGBALinkFast,
     kGBALinkHost,
     kGBALinkNoCartridge,

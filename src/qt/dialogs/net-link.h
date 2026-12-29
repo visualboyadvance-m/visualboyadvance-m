@@ -76,7 +76,6 @@ private:
     QComboBox* server_ip_;
     QLineEdit* server_port_;
     QWidget* link_mode_box_;
-    QRadioButton* mode_protocol_rb_;
     QRadioButton* mode_rollback_rb_;
     QRadioButton* mode_buttons_rb_;
     QWidget* buttons_rom_row_[3];  // players 2, 3, 4

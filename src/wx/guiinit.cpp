@@ -168,7 +168,7 @@ public:
             else
                 BindLinkHost(none);
         }
-        for (const char* name : {"Server", "Client", "LinkModeLab", "LinkModeProtocol",
+        for (const char* name : {"Server", "Client", "LinkModeLab",
                  "LinkModeRollback", "LinkModeButtons", "LinkModeNote", "PlayersLab", "Link2P",
                  "ServerPortLab", "ServerPort", "ButtonsRomLab", "ButtonsRom", "LinkPortNote"})
             XRCCTRL_D(*dlg, wxString::FromAscii(name), wxWindow)->Show(!gamecube);
@@ -199,8 +199,9 @@ public:
     void OnInitDialog(wxInitDialogEvent& ev)
     {
         const bool buttons = OPTION(kGBALinkButtons);
-        const bool rollback = !buttons && OPTION(kGBALinkRollback);
-        XRCCTRL(*dlg, "LinkModeProtocol", wxRadioButton)->SetValue(!buttons && !rollback);
+        // Rollback is the network link mode (the plain "link protocol" mode is
+        // gone), so it is the mode when button press mode is not.
+        const bool rollback = !buttons;
         XRCCTRL(*dlg, "LinkModeRollback", wxRadioButton)->SetValue(rollback);
         XRCCTRL(*dlg, "LinkModeButtons", wxRadioButton)->SetValue(buttons);
         // On the cable it is not a setting, which would close a loaded game
@@ -238,10 +239,9 @@ public:
     {
         const bool srv = XRCCTRL(*dlg, "Server", wxRadioButton)->GetValue();
         const bool buttons = ButtonsModeSelected();
-        // The link protocol mode does not have the Four Player Adapter.
-        const bool gb2p = GBCableOnly()
-            || (wxGetApp().frame->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET
-                && XRCCTRL(*dlg, "LinkModeProtocol", wxRadioButton)->GetValue());
+        // The Game Boy's cable is two players when the game has no Four
+        // Player Adapter.
+        const bool gb2p = GBCableOnly();
         if (gb2p && !XRCCTRL(*dlg, "Link2P", wxRadioButton)->GetValue())
             XRCCTRL(*dlg, "Link2P", wxRadioButton)->SetValue(true);
 
@@ -249,7 +249,6 @@ public:
             okb->SetLabel(srv ? _("Start!") : _("Connect"));
         XRCCTRL(*dlg, "LinkNoCartridge", wxCheckBox)->Enable(ForGameCube() || !srv);
         XRCCTRL(*dlg, "LinkModeLab", wxStaticText)->Enable(srv);
-        XRCCTRL(*dlg, "LinkModeProtocol", wxRadioButton)->Enable(srv);
         XRCCTRL(*dlg, "LinkModeRollback", wxRadioButton)->Enable(srv);
         XRCCTRL(*dlg, "LinkModeButtons", wxRadioButton)->Enable(srv);
         XRCCTRL(*dlg, "ButtonsRomLab", wxStaticText)->Enable(buttons);
@@ -510,15 +509,15 @@ public:
         const bool buttons = ButtonsModeSelected();
         const bool rollback = RollbackModeSelected();
 
-        // Backstop for the 2-player limit of the Game Boy's cable: a server
-        // with more slaves would not start in the link protocol mode.
+        // Backstop for the 2-player limit of the Game Boy's cable: a game
+        // with no Four Player Adapter, and the client (which does not choose
+        // the mode), run two players.
         if (mf->GetConfiguredLinkMode() == LINK_GAMEBOY_SOCKET
             && ((!buttons && !rollback) || GBCableOnly()))
             n_players = 2;
 
         if (server) {
             OPTION(kGBALinkButtons) = buttons;
-            OPTION(kGBALinkRollback) = rollback;
             OPTION(kGBALinkButtonsRom) =
                 XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->GetPath();
             OPTION(kGBALinkButtonsRom3) =
@@ -2688,7 +2687,7 @@ wxDialog* MainFrame::LoadDialog(const wxString& name)
                 d->Connect(wxEVT_INIT_DIALOG,
                     wxInitDialogEventHandler(NetLink_t::OnInitDialog),
                     NULL, &net_link_handler);
-                for (const char* radio : {"Server", "Client", "LinkModeProtocol", "LinkModeRollback",
+                for (const char* radio : {"Server", "Client", "LinkModeRollback",
                          "LinkModeButtons", "Link2P", "Link3P", "Link4P"})
                     d->Bind(wxEVT_RADIOBUTTON, &NetLink_t::OnModeRadio, &net_link_handler,
                         XRCID(radio));
