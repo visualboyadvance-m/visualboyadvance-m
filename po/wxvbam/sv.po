@@ -434,7 +434,7 @@ msgstr "Det gick inte att läsa in fliken DisplayConfig ”%s”"
 msgid ""
 "Neither HDR nor 10-bit SDR is available: no native Wayland (Vulkan) renderer"
 " was found, so the display fell back to XWayland (8-bit SDR only)."
-msgstr "Varken HDR eller 10-bitars SDR är tillgängligt. Ingen inbyggd Wayland-renderare (Vulkan) hittades, så bildvisningen använder XWayland i stället (endast 8-bitars SDR)."
+msgstr "Varken HDR eller 10-bitars SDR är tillgängligt: ingen inbyggd Wayland-renderare (Vulkan) hittades, så bildvisningen använder XWayland i stället (endast 8-bitars SDR)."
 
 #: dialogs/display-config.cpp:1057
 msgid "Invalid color correction profile"
@@ -526,7 +526,7 @@ msgstr "Kör DLSS-NR på visningsfiltrets utdata i den upplösning som filtret g
 
 #: dialogs/display-config.cpp:1485
 msgid "At display si&ze"
-msgstr "Vid visad storlek"
+msgstr "Vid visad storle&k"
 
 #: dialogs/display-config.cpp:1486
 msgid ""
@@ -4196,11 +4196,11 @@ msgstr "Återställ"
 
 #: xrc/GBMapViewer.xrc:23 xrc/GBTileViewer.xrc:42 xrc/TileViewer.xrc:58
 msgid "Char Base"
-msgstr "Teckenbas:"
+msgstr "Teckenbas"
 
 #: xrc/GBMapViewer.xrc:42
 msgid "Map Base"
-msgstr "Kartbas:"
+msgstr "Kartbas"
 
 #: xrc/GBMapViewer.xrc:54 xrc/GBOAMViewer.xrc:88 xrc/GBTileViewer.xrc:68
 #: xrc/MapViewer.xrc:62 xrc/OAMViewer.xrc:104 xrc/TileViewer.xrc:84
@@ -5447,7 +5447,7 @@ msgid ""
 "Each player runs the game on their own computer, without waiting for the "
 "others: a wrong guess of what another sent is corrected by going back and "
 "running those frames again"
-msgstr "Varje spelare kör spelet på sin egen dator utan att vänta på de andra. Om en gissning om vad en annan spelare skickade är fel korrigeras den genom att gå tillbaka och köra bildrutorna igen."
+msgstr "Varje spelare kör spelet på sin egen dator utan att vänta på de andra: om en gissning om vad en annan spelare skickade är fel korrigeras den genom att gå tillbaka och köra bildrutorna igen"
 
 #: xrc/NetLink.xrc:62
 msgid "Button press"
@@ -5457,13 +5457,13 @@ msgstr "Knapptryckningsläge"
 msgid ""
 "This computer runs all the players' games at full speed; the other players "
 "send buttons and receive the picture and sound"
-msgstr "Den här datorn kör alla spelares spel i full hastighet. De andra spelarna skickar knapptryckningar och tar emot bild och ljud."
+msgstr "Den här datorn kör alla spelares spel i full hastighet: de andra spelarna skickar knapptryckningar och tar emot bild och ljud"
 
 #: xrc/NetLink.xrc:72
 msgid ""
 "Each player runs the game on their own computer, or Button press mode runs "
 "all the games on the server. The server chooses the mode."
-msgstr ""
+msgstr "Varje spelare kör spelet på sin egen dator, eller så kör läget för knapptryckningar alla spel på servern. Servern väljer läge."
 
 #: xrc/NetLink.xrc:89
 msgid "Players:"
@@ -5505,7 +5505,7 @@ msgstr "Spelare 4:s ROM:"
 msgid ""
 "As a Game Boy Advance with no cartridge in it; a loaded game is closed. A "
 "BIOS file is not needed"
-msgstr "Som en Game Boy Advance utan isatt spelkassett. Ett inläst spel stängs. Ingen BIOS-fil behövs."
+msgstr "Som en Game Boy Advance utan isatt spelkassett stängs ett inläst spel. Ingen BIOS-fil behövs"
 
 #: xrc/NetLink.xrc:222
 msgid "Forward the port on the router, TCP and UDP (UPnP)"
