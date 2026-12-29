@@ -5494,7 +5494,7 @@ msgstr "Este computador executa os jogos de todos os jogadores em velocidade má
 msgid ""
 "Each player runs the game on their own computer, or Button press mode runs "
 "all the games on the server. The server chooses the mode."
-msgstr ""
+msgstr "Cada jogador executa o jogo em seu próprio computador, ou o modo de pressionar o botão executa todos os jogos no servidor. O servidor escolhe o modo."
 
 #: xrc/NetLink.xrc:89
 msgid "Players:"
