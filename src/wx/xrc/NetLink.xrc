@@ -9,11 +9,12 @@
       <object class="sizeritem" name="gridSizer131">
         <flag>wxALL|wxEXPAND</flag>
         <border>5</border>
-        <object class="wxGridSizer">
+        <object class="wxFlexGridSizer">
           <cols>2</cols>
           <rows>0</rows>
           <vgap>0</vgap>
           <hgap>0</hgap>
+          <growablecols>0,1</growablecols>
           <object class="sizeritem">
             <flag>wxALL|wxALIGN_CENTER</flag>
             <border>5</border>
@@ -50,7 +51,7 @@
             <border>5</border>
             <object class="wxRadioButton" name="LinkModeRollback">
               <style>wxRB_GROUP</style>
-              <label>Rollback</label>
+              <label>Link protocol</label>
               <value>1</value>
               <tooltip>Each player runs the game on their own computer, without waiting for the others: a wrong guess of what another sent is corrected by going back and running those frames again</tooltip>
             </object>
@@ -92,11 +93,12 @@
           </object>
           <object class="sizeritem" name="gridSizer136">
             <flag>wxEXPAND</flag>
-            <object class="wxGridSizer">
+            <object class="wxFlexGridSizer">
               <cols>3</cols>
               <rows>0</rows>
               <vgap>0</vgap>
               <hgap>0</hgap>
+              <growablecols>0,1,2</growablecols>
               <object class="sizeritem">
                 <flag>wxALL|wxALIGN_CENTER</flag>
                 <border>5</border>

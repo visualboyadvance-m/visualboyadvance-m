@@ -199,8 +199,9 @@ public:
     void OnInitDialog(wxInitDialogEvent& ev)
     {
         const bool buttons = OPTION(kGBALinkButtons);
-        // Rollback is the network link mode (the plain "link protocol" mode is
-        // gone), so it is the mode when button press mode is not.
+        // Rollback is the network link mode and its radio is labelled "Link
+        // protocol" (the plain mode of that name is gone), so it is the mode
+        // when button press mode is not.
         const bool rollback = !buttons;
         XRCCTRL(*dlg, "LinkModeRollback", wxRadioButton)->SetValue(rollback);
         XRCCTRL(*dlg, "LinkModeButtons", wxRadioButton)->SetValue(buttons);
@@ -247,22 +248,39 @@ public:
 
         if (okb)
             okb->SetLabel(srv ? _("Start!") : _("Connect"));
-        XRCCTRL(*dlg, "LinkNoCartridge", wxCheckBox)->Enable(ForGameCube() || !srv);
-        XRCCTRL(*dlg, "LinkModeLab", wxStaticText)->Enable(srv);
-        XRCCTRL(*dlg, "LinkModeRollback", wxRadioButton)->Enable(srv);
-        XRCCTRL(*dlg, "LinkModeButtons", wxRadioButton)->Enable(srv);
-        XRCCTRL(*dlg, "ButtonsRomLab", wxStaticText)->Enable(buttons);
-        XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->Enable(buttons);
+        // What depends on the Server choice, the mode or the player count is
+        // hidden when it does not apply, not greyed out. ShowChoices() has
+        // already hidden what the GameCube link, where none of them are,
+        // takes away; the conditions here carry that over.
+        const bool gamecube = ForGameCube();
+        XRCCTRL(*dlg, "LinkNoCartridge", wxCheckBox)
+            ->Show(gamecube || (ForGBACable() && !srv));
+        XRCCTRL(*dlg, "LinkModeLab", wxStaticText)->Show(!gamecube && srv);
+        XRCCTRL(*dlg, "LinkModeRollback", wxRadioButton)->Show(!gamecube && srv);
+        XRCCTRL(*dlg, "LinkModeButtons", wxRadioButton)->Show(!gamecube && srv);
+        XRCCTRL(*dlg, "ButtonsRomLab", wxStaticText)->Show(!gamecube && buttons);
+        XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->Show(!gamecube && buttons);
 
         const bool four = XRCCTRL(*dlg, "Link4P", wxRadioButton)->GetValue();
         const bool three = four || XRCCTRL(*dlg, "Link3P", wxRadioButton)->GetValue();
-        XRCCTRL(*dlg, "ButtonsRom3Lab", wxStaticText)->Enable(buttons && three);
-        XRCCTRL(*dlg, "ButtonsRom3", wxFilePickerCtrl)->Enable(buttons && three);
-        XRCCTRL(*dlg, "ButtonsRom4Lab", wxStaticText)->Enable(buttons && four);
-        XRCCTRL(*dlg, "ButtonsRom4", wxFilePickerCtrl)->Enable(buttons && four);
+        const bool more = !gamecube && !gb2p;
+        XRCCTRL(*dlg, "ButtonsRom3Lab", wxStaticText)->Show(more && buttons && three);
+        XRCCTRL(*dlg, "ButtonsRom3", wxFilePickerCtrl)->Show(more && buttons && three);
+        XRCCTRL(*dlg, "ButtonsRom4Lab", wxStaticText)->Show(more && buttons && four);
+        XRCCTRL(*dlg, "ButtonsRom4", wxFilePickerCtrl)->Show(more && buttons && four);
 
-        XRCCTRL(*dlg, "Link3P", wxRadioButton)->Enable(srv && !gb2p);
-        XRCCTRL(*dlg, "Link4P", wxRadioButton)->Enable(srv && !gb2p);
+        // The player count is the server's choice: the row goes with it,
+        // where the enablers used to grey it out on the client.
+        XRCCTRL(*dlg, "PlayersLab", wxStaticText)->Show(!gamecube && srv);
+        XRCCTRL(*dlg, "Link2P", wxRadioButton)->Show(!gamecube && srv);
+        XRCCTRL(*dlg, "Link3P", wxRadioButton)->Show(more && srv);
+        XRCCTRL(*dlg, "Link4P", wxRadioButton)->Show(more && srv);
+
+        // The rows come and go: not the size with all of them.
+        dlg->SetMinSize(wxDefaultSize);
+        dlg->GetSizer()->SetSizeHints(dlg);
+        dlg->Layout();
+        dlg->Fit();
     }
 
     void OnModeRadio(wxCommandEvent& ev)
