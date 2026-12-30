@@ -5433,7 +5433,7 @@ msgstr "Клієнт"
 
 #: xrc/NetLink.xrc:54
 msgid "Link protocol"
-msgstr ""
+msgstr "Протокол зв'язку"
 
 #: xrc/NetLink.xrc:56
 msgid ""
@@ -5456,7 +5456,7 @@ msgstr "Комп'ютер запускає ігри всіх гравців на
 msgid ""
 "Each player runs the game on their own computer, or Button press mode runs "
 "all the games on the server. The server chooses the mode."
-msgstr ""
+msgstr "Кожен гравець запускає гру на власному комп'ютері, або всі ігри на сервері буде запущено в режимі натискання кнопок. Режим буде обрано сервером."
 
 #: xrc/NetLink.xrc:90
 msgid "Players:"
