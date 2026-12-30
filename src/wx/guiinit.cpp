@@ -276,6 +276,18 @@ public:
         XRCCTRL(*dlg, "Link3P", wxRadioButton)->Show(more && srv);
         XRCCTRL(*dlg, "Link4P", wxRadioButton)->Show(more && srv);
 
+        // Port forwarding and the public address are the server's: the
+        // client connects to the server, it does not host.
+        XRCCTRL(*dlg, "LinkUPnP", wxCheckBox)
+            ->Show(!gamecube && srv && link_upnp::Compiled());
+        XRCCTRL(*dlg, "LinkPortNote", wxStaticText)->Show(!gamecube && srv);
+        const bool pubip = PublicIpRowShown();
+        XRCCTRL(*dlg, "PublicIPLab", wxStaticText)->Show(pubip);
+        XRCCTRL(*dlg, "PublicIP", wxTextCtrl)->Show(pubip);
+        XRCCTRL(*dlg, "CopyPublicIP", wxButton)->Show(pubip);
+        wxStaticText* ipnote = XRCCTRL(*dlg, "PublicIPNote", wxStaticText);
+        ipnote->Show(pubip && !ipnote->GetLabel().empty());
+
         // The rows come and go: not the size with all of them.
         dlg->SetMinSize(wxDefaultSize);
         dlg->GetSizer()->SetSizeHints(dlg);
@@ -339,6 +351,14 @@ public:
 #else
         return link_upnp::Compiled();
 #endif
+    }
+
+    // The public address is the server's to show: the client connects to
+    // the server's address, it hosts nothing.
+    bool PublicIpRowShown() const
+    {
+        return !ForGameCube() && PublicIpAvailable()
+            && XRCCTRL(*dlg, "Server", wxRadioButton)->GetValue();
     }
 
     void InitPublicIp()
@@ -487,7 +507,9 @@ public:
             return;
         lab->SetLabel(note);
         lab->Wrap(300);
-        lab->Show(!note.empty());
+        // The lookup can finish while the dialog shows the client, which
+        // has no use for the note.
+        lab->Show(!note.empty() && PublicIpRowShown());
         dlg->Layout();
         dlg->Fit();
     }
