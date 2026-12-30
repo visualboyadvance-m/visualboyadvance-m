@@ -16,7 +16,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: VBA-M\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 21:00+0000\n"
+"POT-Creation-Date: 2026-12-30 07:00+0000\n"
 "PO-Revision-Date: 2011-12-03 19:42+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2025\n"
 "Language-Team: Swedish (http://app.transifex.com/bgk/vba-m/language/sv/)\n"
@@ -739,7 +739,7 @@ msgstr "(Ingen)"
 msgid "System"
 msgstr "System"
 
-#: dialogs/game-boy-config.cpp:378 guiinit.cpp:2900
+#: dialogs/game-boy-config.cpp:378 guiinit.cpp:2918
 msgid "Boot ROM"
 msgstr "Boot-ROM"
 
@@ -976,7 +976,7 @@ msgid ""
 "Table (*.act)|*.act"
 msgstr "Windows-palett (*.pal)|*.pal|PaintShop-palett (*.pal)|*.pal|Adobe-färgtabell (*.act)|*.act"
 
-#: guiinit.cpp:177 xrc/NetLink.xrc:213
+#: guiinit.cpp:177 xrc/NetLink.xrc:215
 msgid "Start without a game, and wait for the GameCube to send one"
 msgstr "Starta utan spel och vänta på att GameCube skickar ett"
 
@@ -984,34 +984,34 @@ msgstr "Starta utan spel och vänta på att GameCube skickar ett"
 msgid "Join without a game, and wait for player 1 to send one (Single-Pak)"
 msgstr "Anslut utan spel och vänta på att spelare 1 skickar ett (Single-Pak)"
 
-#: guiinit.cpp:249
+#: guiinit.cpp:250
 msgid "Start!"
 msgstr "Starta!"
 
-#: guiinit.cpp:249
+#: guiinit.cpp:250
 msgid "Connect"
 msgstr "Anslut"
 
-#: guiinit.cpp:288
+#: guiinit.cpp:306
 msgid "Button press mode: load a game, or choose player 2's ROM."
 msgstr "Knapptryckningsläge: läs in ett spel eller välj ROM-filen för spelare 2."
 
-#: guiinit.cpp:353
+#: guiinit.cpp:371
 msgid "Looking up..."
 msgstr "Söker…"
 
-#: guiinit.cpp:446
+#: guiinit.cpp:464
 msgid "Unavailable"
 msgstr "Inte tillgänglig"
 
-#: guiinit.cpp:456
+#: guiinit.cpp:474
 #, c-format
 msgid ""
 "Your router's internet address, %s, is carrier-grade NAT: players on the "
 "internet cannot connect to this computer, even with the port forwarded."
 msgstr "Din routers internetadress, %s, ligger bakom operatörs-NAT (CGNAT): spelare på internet kan därför inte ansluta till den här datorn, även om porten har vidarebefordrats."
 
-#: guiinit.cpp:459
+#: guiinit.cpp:477
 #, c-format
 msgid ""
 "Your router's internet address, %s, is private (it is behind another "
@@ -1019,143 +1019,143 @@ msgid ""
 "the port too."
 msgstr "Din routers internetadress, %s, är privat (routern är ansluten bakom en annan router): spelare på internet kan inte ansluta om inte även den andra routern vidarebefordrar porten."
 
-#: guiinit.cpp:501 guiinit.cpp:546
+#: guiinit.cpp:519 guiinit.cpp:564
 msgid "You must enter a valid host name"
 msgstr "Du måste ange ett giltigt värdnamn"
 
-#: guiinit.cpp:502 guiinit.cpp:547
+#: guiinit.cpp:520 guiinit.cpp:565
 msgid "Host name invalid"
 msgstr "Värdnamnet är ogiltigt"
 
-#: guiinit.cpp:549
+#: guiinit.cpp:567
 msgid "Waiting for clients..."
 msgstr "Väntar på klienter…"
 
-#: guiinit.cpp:550
+#: guiinit.cpp:568
 #, c-format
 msgid "Server IP address is: %s\n"
 msgstr "Serverns IP-adress är: %s\n"
 
-#: guiinit.cpp:552
+#: guiinit.cpp:570
 msgid "Waiting for connection..."
 msgstr "Väntar på anslutning…"
 
-#: guiinit.cpp:553
+#: guiinit.cpp:571
 #, c-format
 msgid "Connecting to %s\n"
 msgstr "Ansluter till %s\n"
 
-#: guiinit.cpp:590
+#: guiinit.cpp:608
 #, c-format
 msgid "Link connection failed: %s"
 msgstr "Länken kunde inte upprättas: %s"
 
-#: guiinit.cpp:674 guiinit.cpp:730
+#: guiinit.cpp:692 guiinit.cpp:748
 msgid "Select cheat file"
 msgstr "Välj fuskfil"
 
-#: guiinit.cpp:675
+#: guiinit.cpp:693
 msgid "VBA cheat lists (*.clt)|*.clt|CHT cheat lists (*.cht)|*.cht"
 msgstr "VBA-fusklistor (*.clt)|*.clt|CHT-fusklistor (*.cht)|*.cht"
 
-#: guiinit.cpp:697 panel.cpp:1301
+#: guiinit.cpp:715 panel.cpp:1301
 msgid "Loaded cheats"
 msgstr "Fusk har lästs in"
 
-#: guiinit.cpp:731
+#: guiinit.cpp:749
 msgid "VBA cheat lists (*.clt)|*.clt"
 msgstr "VBA-fusklistor (*.clt)|*.clt"
 
-#: guiinit.cpp:752
+#: guiinit.cpp:770
 msgid "Saved cheats"
 msgstr "Fusk har sparats"
 
-#: guiinit.cpp:780 guiinit.cpp:799
+#: guiinit.cpp:798 guiinit.cpp:817
 msgid "Restore old values?"
 msgstr "Återställ gamla värden?"
 
-#: guiinit.cpp:781 guiinit.cpp:800
+#: guiinit.cpp:799 guiinit.cpp:818
 msgid "Removing cheats"
 msgstr "Tar bort fusk"
 
-#: guiinit.cpp:1196
+#: guiinit.cpp:1214
 msgid "Generic Code"
 msgstr "Generisk kod"
 
-#: guiinit.cpp:1279 guiinit.cpp:1531
+#: guiinit.cpp:1297 guiinit.cpp:1549
 msgid "Number cannot be empty"
 msgstr "Numret får inte vara tomt"
 
-#: guiinit.cpp:1329
+#: guiinit.cpp:1347
 msgid "Search produced no results"
 msgstr "Sökningen gav inga resultat"
 
-#: guiinit.cpp:1492
+#: guiinit.cpp:1510
 msgid "8-bit "
 msgstr "8-bit "
 
-#: guiinit.cpp:1496
+#: guiinit.cpp:1514
 msgid "16-bit "
 msgstr "16-bit "
 
-#: guiinit.cpp:1500
+#: guiinit.cpp:1518
 msgid "32-bit "
 msgstr "32-bit "
 
-#: guiinit.cpp:1506
+#: guiinit.cpp:1524
 msgid "Signed decimal"
 msgstr "Decimal med tecken"
 
-#: guiinit.cpp:1510
+#: guiinit.cpp:1528
 msgid "Unsigned decimal"
 msgstr "Decimal utan tecken"
 
-#: guiinit.cpp:1514
+#: guiinit.cpp:1532
 msgid "Unsigned hexadecimal"
 msgstr "Hexadecimal utan tecken"
 
-#: guiinit.cpp:2106
+#: guiinit.cpp:2124
 msgid "Main icon not found"
 msgstr "Huvudikonen hittades inte"
 
-#: guiinit.cpp:2144
+#: guiinit.cpp:2162
 msgid "Main display panel not found"
 msgstr "Huvudpanelen hittades inte"
 
-#: guiinit.cpp:2427
+#: guiinit.cpp:2445
 #, c-format
 msgid "Invalid menu item %s; removing"
 msgstr "Ogiltigt menyalternativ %s; tar bort det"
 
-#: guiinit.cpp:2474
+#: guiinit.cpp:2492
 msgid "JoyBus host invalid; disabling"
 msgstr "Ogiltig JoyBus-värd. Inaktiverar anslutningen"
 
-#: guiinit.cpp:2712
+#: guiinit.cpp:2730
 msgid "Code"
 msgstr "Kod"
 
-#: guiinit.cpp:2718
+#: guiinit.cpp:2736
 msgid "Description"
 msgstr "Beskrivning"
 
-#: guiinit.cpp:2771 xrc/CheatAdd.xrc:31
+#: guiinit.cpp:2789 xrc/CheatAdd.xrc:31
 msgid "Address"
 msgstr "Adress"
 
-#: guiinit.cpp:2772
+#: guiinit.cpp:2790
 msgid "Old Value"
 msgstr "Gammalt värde"
 
-#: guiinit.cpp:2773
+#: guiinit.cpp:2791
 msgid "New Value"
 msgstr "Nytt värde"
 
-#: guiinit.cpp:2875
+#: guiinit.cpp:2893
 msgid "Save type"
 msgstr "Sparningstyp"
 
-#: guiinit.cpp:2914
+#: guiinit.cpp:2932
 msgid "Game Overrides"
 msgstr "Åsidosättningar för spel"
 
@@ -3853,7 +3853,7 @@ msgstr "&Automatisk"
 msgid "&Go"
 msgstr "&Gå"
 
-#: xrc/Disassemble.xrc:414 xrc/MapViewer.xrc:76 xrc/NetLink.xrc:45
+#: xrc/Disassemble.xrc:414 xrc/MapViewer.xrc:76 xrc/NetLink.xrc:46
 #: xrc/OAMViewer.xrc:37
 msgid "Mode:"
 msgstr "Läge:"
@@ -5430,99 +5430,99 @@ msgstr "&Läs in…"
 msgid "Start Network Link"
 msgstr "Starta nätverkslänk"
 
-#: xrc/NetLink.xrc:22
+#: xrc/NetLink.xrc:23
 msgid "Server"
 msgstr "Server"
 
-#: xrc/NetLink.xrc:31
+#: xrc/NetLink.xrc:32
 msgid "Client"
 msgstr "Klient"
 
-#: xrc/NetLink.xrc:53
-msgid "Rollback"
-msgstr "Rollback"
+#: xrc/NetLink.xrc:54
+msgid "Link protocol"
+msgstr ""
 
-#: xrc/NetLink.xrc:55
+#: xrc/NetLink.xrc:56
 msgid ""
 "Each player runs the game on their own computer, without waiting for the "
 "others: a wrong guess of what another sent is corrected by going back and "
 "running those frames again"
 msgstr "Varje spelare kör spelet på sin egen dator utan att vänta på de andra: om en gissning om vad en annan spelare skickade är fel korrigeras den genom att gå tillbaka och köra bildrutorna igen"
 
-#: xrc/NetLink.xrc:62
+#: xrc/NetLink.xrc:63
 msgid "Button press"
 msgstr "Knapptryckningsläge"
 
-#: xrc/NetLink.xrc:63
+#: xrc/NetLink.xrc:64
 msgid ""
 "This computer runs all the players' games at full speed; the other players "
 "send buttons and receive the picture and sound"
 msgstr "Den här datorn kör alla spelares spel i full hastighet: de andra spelarna skickar knapptryckningar och tar emot bild och ljud"
 
-#: xrc/NetLink.xrc:72
+#: xrc/NetLink.xrc:73
 msgid ""
 "Each player runs the game on their own computer, or Button press mode runs "
 "all the games on the server. The server chooses the mode."
 msgstr "Varje spelare kör spelet på sin egen dator, eller så kör läget för knapptryckningar alla spel på servern. Servern väljer läge."
 
-#: xrc/NetLink.xrc:89
+#: xrc/NetLink.xrc:90
 msgid "Players:"
 msgstr "Spelare:"
 
-#: xrc/NetLink.xrc:106
+#: xrc/NetLink.xrc:108
 msgid "2"
 msgstr "2"
 
-#: xrc/NetLink.xrc:130
+#: xrc/NetLink.xrc:132
 msgid "Server:"
 msgstr "Server:"
 
-#: xrc/NetLink.xrc:147
+#: xrc/NetLink.xrc:149
 msgid "Port:"
 msgstr "Port:"
 
-#: xrc/NetLink.xrc:163
+#: xrc/NetLink.xrc:165
 msgid "Player 2 ROM:"
 msgstr "Spelare 2:s ROM-fil:"
 
-#: xrc/NetLink.xrc:172
+#: xrc/NetLink.xrc:174
 msgid "Empty: the game loaded here"
 msgstr "Tomt: spelet som lästs in här"
 
-#: xrc/NetLink.xrc:179
+#: xrc/NetLink.xrc:181
 msgid "Player 3 ROM:"
 msgstr "Spelare 3:s ROM:"
 
-#: xrc/NetLink.xrc:188 xrc/NetLink.xrc:204
+#: xrc/NetLink.xrc:190 xrc/NetLink.xrc:206
 msgid "Empty: player 2's"
 msgstr "Tomt: spelare 2:s"
 
-#: xrc/NetLink.xrc:195
+#: xrc/NetLink.xrc:197
 msgid "Player 4 ROM:"
 msgstr "Spelare 4:s ROM:"
 
-#: xrc/NetLink.xrc:214
+#: xrc/NetLink.xrc:216
 msgid ""
 "As a Game Boy Advance with no cartridge in it; a loaded game is closed. A "
 "BIOS file is not needed"
 msgstr "Som en Game Boy Advance utan isatt spelkassett stängs ett inläst spel. Ingen BIOS-fil behövs"
 
-#: xrc/NetLink.xrc:222
+#: xrc/NetLink.xrc:224
 msgid "Forward the port on the router, TCP and UDP (UPnP)"
 msgstr "Vidarebefordra porten i routern för TCP och UDP (UPnP)"
 
-#: xrc/NetLink.xrc:229
+#: xrc/NetLink.xrc:231
 msgid ""
 "The link uses the port for TCP and, except in Button press mode, for UDP as "
 "well. To host over the internet both must be forwarded to this computer; "
 "without UDP the link works, but less smoothly over long distances."
 msgstr "Länken använder porten för TCP och, utom i knapptryckningsläge, även för UDP. Om du vill vara värd över internet måste båda vidarebefordras till den här datorn. Utan UDP fungerar länken, men mindre smidigt över långa avstånd."
 
-#: xrc/NetLink.xrc:241
+#: xrc/NetLink.xrc:243
 msgid "Public IP:"
 msgstr "Publik IP-adress:"
 
-#: xrc/NetLink.xrc:256
+#: xrc/NetLink.xrc:258
 msgid "Copy"
 msgstr "Kopiera"
 

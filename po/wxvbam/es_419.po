@@ -27,7 +27,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: VBA-M\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 21:00+0000\n"
+"POT-Creation-Date: 2026-12-30 07:00+0000\n"
 "PO-Revision-Date: 2011-12-03 19:42+0000\n"
 "Last-Translator: Uriel Sánchez, 2026\n"
 "Language-Team: Spanish (Latin America) (http://app.transifex.com/bgk/vba-m/language/es_419/)\n"
@@ -750,7 +750,7 @@ msgstr "(None)"
 msgid "System"
 msgstr "System"
 
-#: dialogs/game-boy-config.cpp:378 guiinit.cpp:2900
+#: dialogs/game-boy-config.cpp:378 guiinit.cpp:2918
 msgid "Boot ROM"
 msgstr "Boot ROM"
 
@@ -987,7 +987,7 @@ msgid ""
 "Table (*.act)|*.act"
 msgstr "Windows Palette (*.pal)|*.pal|PaintShop Palette (*.pal)|*.pal|Adobe Color Table (*.act)|*.act"
 
-#: guiinit.cpp:177 xrc/NetLink.xrc:213
+#: guiinit.cpp:177 xrc/NetLink.xrc:215
 msgid "Start without a game, and wait for the GameCube to send one"
 msgstr ""
 
@@ -995,34 +995,34 @@ msgstr ""
 msgid "Join without a game, and wait for player 1 to send one (Single-Pak)"
 msgstr ""
 
-#: guiinit.cpp:249
+#: guiinit.cpp:250
 msgid "Start!"
 msgstr "Start!"
 
-#: guiinit.cpp:249
+#: guiinit.cpp:250
 msgid "Connect"
 msgstr "Conectar"
 
-#: guiinit.cpp:288
+#: guiinit.cpp:306
 msgid "Button press mode: load a game, or choose player 2's ROM."
 msgstr ""
 
-#: guiinit.cpp:353
+#: guiinit.cpp:371
 msgid "Looking up..."
 msgstr ""
 
-#: guiinit.cpp:446
+#: guiinit.cpp:464
 msgid "Unavailable"
 msgstr ""
 
-#: guiinit.cpp:456
+#: guiinit.cpp:474
 #, c-format
 msgid ""
 "Your router's internet address, %s, is carrier-grade NAT: players on the "
 "internet cannot connect to this computer, even with the port forwarded."
 msgstr ""
 
-#: guiinit.cpp:459
+#: guiinit.cpp:477
 #, c-format
 msgid ""
 "Your router's internet address, %s, is private (it is behind another "
@@ -1030,143 +1030,143 @@ msgid ""
 "the port too."
 msgstr ""
 
-#: guiinit.cpp:501 guiinit.cpp:546
+#: guiinit.cpp:519 guiinit.cpp:564
 msgid "You must enter a valid host name"
 msgstr "Debe introducir un nombre de host válido"
 
-#: guiinit.cpp:502 guiinit.cpp:547
+#: guiinit.cpp:520 guiinit.cpp:565
 msgid "Host name invalid"
 msgstr "Nombre de host inválido"
 
-#: guiinit.cpp:549
+#: guiinit.cpp:567
 msgid "Waiting for clients..."
 msgstr "Waiting for clients..."
 
-#: guiinit.cpp:550
+#: guiinit.cpp:568
 #, c-format
 msgid "Server IP address is: %s\n"
 msgstr "Server IP address is: %s\n"
 
-#: guiinit.cpp:552
+#: guiinit.cpp:570
 msgid "Waiting for connection..."
 msgstr "Waiting for connection..."
 
-#: guiinit.cpp:553
+#: guiinit.cpp:571
 #, c-format
 msgid "Connecting to %s\n"
 msgstr "Connecting to %s\n"
 
-#: guiinit.cpp:590
+#: guiinit.cpp:608
 #, c-format
 msgid "Link connection failed: %s"
 msgstr ""
 
-#: guiinit.cpp:674 guiinit.cpp:730
+#: guiinit.cpp:692 guiinit.cpp:748
 msgid "Select cheat file"
 msgstr "Select cheat file"
 
-#: guiinit.cpp:675
+#: guiinit.cpp:693
 msgid "VBA cheat lists (*.clt)|*.clt|CHT cheat lists (*.cht)|*.cht"
 msgstr "VBA cheat lists (*.clt)|*.clt|CHT cheat lists (*.cht)|*.cht"
 
-#: guiinit.cpp:697 panel.cpp:1301
+#: guiinit.cpp:715 panel.cpp:1301
 msgid "Loaded cheats"
 msgstr "Loaded cheats"
 
-#: guiinit.cpp:731
+#: guiinit.cpp:749
 msgid "VBA cheat lists (*.clt)|*.clt"
 msgstr "VBA cheat lists (*.clt)|*.clt"
 
-#: guiinit.cpp:752
+#: guiinit.cpp:770
 msgid "Saved cheats"
 msgstr "Saved cheats"
 
-#: guiinit.cpp:780 guiinit.cpp:799
+#: guiinit.cpp:798 guiinit.cpp:817
 msgid "Restore old values?"
 msgstr "Restore old values?"
 
-#: guiinit.cpp:781 guiinit.cpp:800
+#: guiinit.cpp:799 guiinit.cpp:818
 msgid "Removing cheats"
 msgstr "Removing cheats"
 
-#: guiinit.cpp:1196
+#: guiinit.cpp:1214
 msgid "Generic Code"
 msgstr "Generic Code"
 
-#: guiinit.cpp:1279 guiinit.cpp:1531
+#: guiinit.cpp:1297 guiinit.cpp:1549
 msgid "Number cannot be empty"
 msgstr "Number cannot be empty"
 
-#: guiinit.cpp:1329
+#: guiinit.cpp:1347
 msgid "Search produced no results"
 msgstr "Search produced no results"
 
-#: guiinit.cpp:1492
+#: guiinit.cpp:1510
 msgid "8-bit "
 msgstr "8-bit "
 
-#: guiinit.cpp:1496
+#: guiinit.cpp:1514
 msgid "16-bit "
 msgstr "16-bit "
 
-#: guiinit.cpp:1500
+#: guiinit.cpp:1518
 msgid "32-bit "
 msgstr "32-bit "
 
-#: guiinit.cpp:1506
+#: guiinit.cpp:1524
 msgid "Signed decimal"
 msgstr "decimal con signo"
 
-#: guiinit.cpp:1510
+#: guiinit.cpp:1528
 msgid "Unsigned decimal"
 msgstr "decimal sin signo"
 
-#: guiinit.cpp:1514
+#: guiinit.cpp:1532
 msgid "Unsigned hexadecimal"
 msgstr "hexadecimal sin signo"
 
-#: guiinit.cpp:2106
+#: guiinit.cpp:2124
 msgid "Main icon not found"
 msgstr "Main icon not found"
 
-#: guiinit.cpp:2144
+#: guiinit.cpp:2162
 msgid "Main display panel not found"
 msgstr "Main display panel not found"
 
-#: guiinit.cpp:2427
+#: guiinit.cpp:2445
 #, c-format
 msgid "Invalid menu item %s; removing"
 msgstr "Invalid menu item %s; removing"
 
-#: guiinit.cpp:2474
+#: guiinit.cpp:2492
 msgid "JoyBus host invalid; disabling"
 msgstr "JoyBus host invalid; disabling"
 
-#: guiinit.cpp:2712
+#: guiinit.cpp:2730
 msgid "Code"
 msgstr "Code"
 
-#: guiinit.cpp:2718
+#: guiinit.cpp:2736
 msgid "Description"
 msgstr "Description"
 
-#: guiinit.cpp:2771 xrc/CheatAdd.xrc:31
+#: guiinit.cpp:2789 xrc/CheatAdd.xrc:31
 msgid "Address"
 msgstr "Address"
 
-#: guiinit.cpp:2772
+#: guiinit.cpp:2790
 msgid "Old Value"
 msgstr "Old Value"
 
-#: guiinit.cpp:2773
+#: guiinit.cpp:2791
 msgid "New Value"
 msgstr "New Value"
 
-#: guiinit.cpp:2875
+#: guiinit.cpp:2893
 msgid "Save type"
 msgstr "Save type"
 
-#: guiinit.cpp:2914
+#: guiinit.cpp:2932
 msgid "Game Overrides"
 msgstr "Game Overrides"
 
@@ -3864,7 +3864,7 @@ msgstr "&Automatic"
 msgid "&Go"
 msgstr "&Go"
 
-#: xrc/Disassemble.xrc:414 xrc/MapViewer.xrc:76 xrc/NetLink.xrc:45
+#: xrc/Disassemble.xrc:414 xrc/MapViewer.xrc:76 xrc/NetLink.xrc:46
 #: xrc/OAMViewer.xrc:37
 msgid "Mode:"
 msgstr "Mode:"
@@ -5441,99 +5441,99 @@ msgstr "&Load..."
 msgid "Start Network Link"
 msgstr "Start Network Link"
 
-#: xrc/NetLink.xrc:22
+#: xrc/NetLink.xrc:23
 msgid "Server"
 msgstr "Server"
 
-#: xrc/NetLink.xrc:31
+#: xrc/NetLink.xrc:32
 msgid "Client"
 msgstr "Client"
 
-#: xrc/NetLink.xrc:53
-msgid "Rollback"
+#: xrc/NetLink.xrc:54
+msgid "Link protocol"
 msgstr ""
 
-#: xrc/NetLink.xrc:55
+#: xrc/NetLink.xrc:56
 msgid ""
 "Each player runs the game on their own computer, without waiting for the "
 "others: a wrong guess of what another sent is corrected by going back and "
 "running those frames again"
 msgstr ""
 
-#: xrc/NetLink.xrc:62
+#: xrc/NetLink.xrc:63
 msgid "Button press"
 msgstr ""
 
-#: xrc/NetLink.xrc:63
+#: xrc/NetLink.xrc:64
 msgid ""
 "This computer runs all the players' games at full speed; the other players "
 "send buttons and receive the picture and sound"
 msgstr ""
 
-#: xrc/NetLink.xrc:72
+#: xrc/NetLink.xrc:73
 msgid ""
 "Each player runs the game on their own computer, or Button press mode runs "
 "all the games on the server. The server chooses the mode."
 msgstr ""
 
-#: xrc/NetLink.xrc:89
+#: xrc/NetLink.xrc:90
 msgid "Players:"
 msgstr "Players:"
 
-#: xrc/NetLink.xrc:106
+#: xrc/NetLink.xrc:108
 msgid "2"
 msgstr "2"
 
-#: xrc/NetLink.xrc:130
+#: xrc/NetLink.xrc:132
 msgid "Server:"
 msgstr "Server:"
 
-#: xrc/NetLink.xrc:147
+#: xrc/NetLink.xrc:149
 msgid "Port:"
 msgstr "Port:"
 
-#: xrc/NetLink.xrc:163
+#: xrc/NetLink.xrc:165
 msgid "Player 2 ROM:"
 msgstr ""
 
-#: xrc/NetLink.xrc:172
+#: xrc/NetLink.xrc:174
 msgid "Empty: the game loaded here"
 msgstr ""
 
-#: xrc/NetLink.xrc:179
+#: xrc/NetLink.xrc:181
 msgid "Player 3 ROM:"
 msgstr ""
 
-#: xrc/NetLink.xrc:188 xrc/NetLink.xrc:204
+#: xrc/NetLink.xrc:190 xrc/NetLink.xrc:206
 msgid "Empty: player 2's"
 msgstr ""
 
-#: xrc/NetLink.xrc:195
+#: xrc/NetLink.xrc:197
 msgid "Player 4 ROM:"
 msgstr ""
 
-#: xrc/NetLink.xrc:214
+#: xrc/NetLink.xrc:216
 msgid ""
 "As a Game Boy Advance with no cartridge in it; a loaded game is closed. A "
 "BIOS file is not needed"
 msgstr ""
 
-#: xrc/NetLink.xrc:222
+#: xrc/NetLink.xrc:224
 msgid "Forward the port on the router, TCP and UDP (UPnP)"
 msgstr ""
 
-#: xrc/NetLink.xrc:229
+#: xrc/NetLink.xrc:231
 msgid ""
 "The link uses the port for TCP and, except in Button press mode, for UDP as "
 "well. To host over the internet both must be forwarded to this computer; "
 "without UDP the link works, but less smoothly over long distances."
 msgstr ""
 
-#: xrc/NetLink.xrc:241
+#: xrc/NetLink.xrc:243
 msgid "Public IP:"
 msgstr ""
 
-#: xrc/NetLink.xrc:256
+#: xrc/NetLink.xrc:258
 msgid "Copy"
 msgstr ""
 
