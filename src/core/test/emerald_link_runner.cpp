@@ -377,7 +377,7 @@ static uint32_t parse_keys(const char* s) {
     if (!strcasecmp(s, "none"))
         return 0;
     uint32_t mask = 0;
-    char buf[128];
+    char buf[256]; // as large as the callers' %255s arguments
     snprintf(buf, sizeof(buf), "%s", s);
     for (char* tok = strtok(buf, ","); tok; tok = strtok(nullptr, ",")) {
         bool found = false;
