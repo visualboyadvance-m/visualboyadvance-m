@@ -1595,7 +1595,7 @@ msgstr "Det gick inte att skapa fence-objekt: 0x%08X"
 
 #: panel.cpp:8298
 msgid "Failed to create fence event"
-msgstr "Det gick inte att skapa en fence-händelse"
+msgstr "Det gick inte att skapa en synkroniseringshändelse"
 
 #: panel.cpp:8300
 msgid "D3D12 pipeline fully initialized"
@@ -1920,7 +1920,7 @@ msgstr "Det gick inte att skapa skuggprogramsmodulerna"
 #: panel.cpp:13785
 #, c-format
 msgid "Failed to create pipeline layout: %d"
-msgstr "Det gick inte att skapa pipelinelayout: %d"
+msgstr "Det gick inte att skapa pipelinelayouten: %d"
 
 #: panel.cpp:13822
 msgid "Failed to create overlay pipeline"
