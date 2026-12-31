@@ -515,7 +515,7 @@ msgstr "Alimenta o frame filtrado anterior de volta para o modelo, pra um movime
 
 #: dialogs/display-config.cpp:1457
 msgid "Adaptive &Frame Rate"
-msgstr "Taxa de &Frames Adptável"
+msgstr "Taxa de &Frames Adaptável"
 
 #: dialogs/display-config.cpp:1458
 msgid ""
@@ -535,11 +535,11 @@ msgid ""
 " and it leaves the display filter's own detail on screen -- composed at full"
 " size the correction replaces it with the model's scaled-up output. The "
 "picture is sharper, and no longer the model's exactly."
-msgstr "Trabalha a correção na Altura Ampliada e a espalha sobre o frame ao invés do próprio tamanho do frame. Muito mais rápido nos fatores maiores de ampliação e deixa o próprio detalhe do filtro de exibição na tela - composto no tamanho total a correção substitui ele com a saída ampliada do modelo. O quadro é mais nítido e não mais igual ao modelo."
+msgstr "Trabalha a correção na Altura Ampliada e a espalha sobre o frame ao invés do próprio tamanho do frame. Muito mais rápido nos fatores maiores de ampliação e deixa o próprio detalhe do filtro de exibição na tela - composto no tamanho total a correção substitui ele com a saída ampliada do modelo. A imagem é mais nítida e não mais igual ao modelo."
 
 #: dialogs/display-config.cpp:1476
 msgid "&Pre-filter"
-msgstr "& Pré-filtro"
+msgstr "&Pré-filtro"
 
 #: dialogs/display-config.cpp:1478
 msgid ""
@@ -670,7 +670,7 @@ msgstr "Estrutura da Skin:"
 msgid ""
 "Structure on skin, through the automatic mask (nr_frame --skin-structure). "
 "Setting this or Automatic Mask turns the automatic mask on."
-msgstr "Estrutura na skin, através da máscara automática (nr_frame --estrutura da pele). Configurar isto ou a Máscara Automática ativa a máscara automática."
+msgstr "Estrutura na skin, através da máscara automática (nr_frame --skin-structure). Configurar isto ou a Máscara Automática ativa a máscara automática."
 
 #: dialogs/display-config.cpp:1550
 msgid "Automatic Mask:"
@@ -700,7 +700,7 @@ msgstr "Peso da alta frequência da mudança do modelo (nr_frame --detail-streng
 
 #: dialogs/display-config.cpp:1559
 msgid "Colour Strength:"
-msgstr "Força da Cores:"
+msgstr "Força das Cores:"
 
 #: dialogs/display-config.cpp:1561
 msgid ""
@@ -720,7 +720,7 @@ msgstr "Raio da divisão entre o detalhe e a cor (nr_frame --detail-radius)."
 msgid ""
 "A PNG control mask (nr_frame --control-mask): red scales the blend, green "
 "the tone and blue the structure. It is resized to the filtered frame."
-msgstr "Uma máscara de controle PNG (nr_frame --control-mask): o vermelho amplia a mistura, o verde o tom e o azul a estrutura. Ela é redimensionada para o quadro filtrado."
+msgstr "Uma máscara de controle PNG (nr_frame --control-mask): o vermelho amplia a mistura, o verde o tom e o azul a estrutura. Ela é redimensionada para o frame filtrado."
 
 #: dialogs/display-config.cpp:1572
 msgid "Browse..."
@@ -1029,7 +1029,7 @@ msgstr "Modo de pressionar o botão: carregue um jogo ou escolha a ROM do jogado
 
 #: guiinit.cpp:371
 msgid "Looking up..."
-msgstr "Olhando pra cima..."
+msgstr "Procurar..."
 
 #: guiinit.cpp:464
 msgid "Unavailable"
@@ -1199,7 +1199,7 @@ msgstr "O arquivo INI foi escrito pra uma versão mais recente do VBA-M. Alguns 
 #: opts.cpp:353 opts.cpp:369 opts.cpp:593
 #, c-format
 msgid "Invalid key binding %s for %s"
-msgstr "Chave obrigatória inválida %s pra %s"
+msgstr "Tecla inválida vinculando o %s pro %s"
 
 #: opts.cpp:538 opts.cpp:547 opts.cpp:556 opts.cpp:565
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/option.cpp:517
@@ -1327,7 +1327,7 @@ msgstr "Modo válido: %d x %d - %d @ %d"
 #: panel.cpp:2282
 #, c-format
 msgid "Chose mode %d x %d - %d @ %d"
-msgstr "Escolher o modo %d x %d - %d @ %d"
+msgstr "Escolheu o modo %d x %d - %d @ %d"
 
 #: panel.cpp:2286
 #, c-format
@@ -1577,7 +1577,7 @@ msgstr "Falhou em criar a pilha do SRV: 0x%08X"
 #: panel.cpp:8078
 #, c-format
 msgid "Failed to get back buffer %u: 0x%08X"
-msgstr "Falhou em obter de volta o buffer %u: 0x%08X"
+msgstr "Falhou em obter o back buffer %u: 0x%08X"
 
 #: panel.cpp:8087
 #, c-format
@@ -1844,7 +1844,7 @@ msgstr "Instância do Vulkan criada"
 #: panel.cpp:12643
 #, c-format
 msgid "Failed to create Vulkan Win32 surface: %d"
-msgstr "Falhou em criar o dispositivo Win32 do Vulkan: %d"
+msgstr "Falhou em criar a superfície Win32 do Vulkan: %d"
 
 #: panel.cpp:12666
 msgid "Failed to obtain NSView handle for Vulkan surface"
@@ -1881,7 +1881,7 @@ msgstr "Wayland: wl_compositor/wl_subcompositor indisponível; não consegue cri
 
 #: panel.cpp:12804
 msgid "Wayland: failed to create Vulkan subsurface"
-msgstr "Wayland: falhou em criar a superfície do Vulkan pro Xlib: %d"
+msgstr "Wayland: falhou em criar a sub-superfície do Vulkan pro Xlib: %d"
 
 #: panel.cpp:12850
 #, c-format
@@ -1894,7 +1894,7 @@ msgstr "Falhou em obter as alavancas de exibição/superfície do Wayland"
 
 #: panel.cpp:12907
 msgid "No supported Vulkan surface extension available"
-msgstr "Nenhuma extensão de superfície do Vulkan suportada disponível"
+msgstr "Nenhuma extensão da superfície do Vulkan suportada disponível"
 
 #: panel.cpp:12918
 msgid "No Vulkan physical devices found"
@@ -1942,7 +1942,7 @@ msgstr "Falhou em criar o framebuffer %zu: %d"
 #: panel.cpp:13685
 #, c-format
 msgid "Failed to create descriptor set layout: %d"
-msgstr "Falhou em criar o esquema do conjunto de descritores: %d"
+msgstr "Falhou em criar o esquema do grupo de descritores: %d"
 
 #: panel.cpp:13708
 msgid "Failed to create shader modules"
@@ -1985,12 +1985,12 @@ msgstr "Falhou em criar o agrupamento dos descritores: %d"
 #: panel.cpp:13922
 #, c-format
 msgid "Failed to allocate descriptor set: %d"
-msgstr "Falhou em alocar o agrupamento dos descritores: %d"
+msgstr "Falhou em alocar o grupo dos descritores: %d"
 
 #: panel.cpp:13930
 #, c-format
 msgid "Failed to allocate overlay descriptor set: %d"
-msgstr "Falhou em alocar o conjunto de descritores da sobreposição: %d"
+msgstr "Falhou em alocar o grupo dos descritores da sobreposição: %d"
 
 #: panel.cpp:13972
 #, c-format
@@ -2065,7 +2065,7 @@ msgstr "Nenhum jogo em progresso pra gravar"
 #: sys.cpp:288
 #, c-format
 msgid "Cannot open output file %s"
-msgstr "Não pôde abrir o arquivo de saída%s"
+msgstr "Não pôde abrir o arquivo de saída %s"
 
 #: sys.cpp:296 sys.cpp:318 sys.cpp:326 sys.cpp:544
 msgid "Error writing game recording"
@@ -2169,7 +2169,7 @@ msgstr "Arquivo de configuração inválido fornecido: %s"
 
 #: wxvbam.cpp:1631
 msgid "Save built-in XRC file and exit"
-msgstr "Salvar o arquivo e a saída embutidos do XRC"
+msgstr "Salvar o arquivo do XRC e sair"
 
 #: wxvbam.cpp:1634
 msgid "Save built-in vba-over.ini and exit"
@@ -2177,7 +2177,7 @@ msgstr "Salvar o vba-over.ini embutido e sair"
 
 #: wxvbam.cpp:1637
 msgid "Print configuration path and exit"
-msgstr "Imprimir o caminho e a saída da configuração"
+msgstr "Imprimir o caminho da configuração e sair"
 
 #: wxvbam.cpp:1640
 msgid "Start in full-screen mode"
@@ -2615,7 +2615,7 @@ msgstr "Ativar o link ao inicializar"
 msgid ""
 "Network link server: run the other players' games here too, and send their "
 "picture and sound (button press mode)"
-msgstr "O servidor do link de rede: executa os jogos dos outros jogadores aqui também e envia a imagem e som deles (modo de pressionar o botão)"
+msgstr "Servidor do link de rede: executa os jogos dos outros jogadores aqui também e envia a imagem e som deles (modo de pressionar o botão)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:692
 msgid "Player 2's ROM in button press mode (empty: the game loaded here)"
@@ -2687,7 +2687,7 @@ msgstr "Diretório pra armazenar as gravações dos jogos e A/V (os caminhos rel
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:727
 msgid "Number of seconds between rewind snapshots (0 to disable)"
-msgstr "Número de segundos entre snapshots de rebobinamento (0 pra desativar)"
+msgstr "Número de segundos entre os snapshots do retrocesso (0 pra desativar)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:729
 msgid ""
@@ -2719,7 +2719,7 @@ msgstr "O parâmetro Joypad/<n>/<button> contém uma lista separada por vírgula
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:744
 msgid "The autofire toggle period, in frames (1/60 s)"
-msgstr "O período de alternância do auto-disparo, em quadros (1/60 s)"
+msgstr "O período de alternância do auto-disparo, em frames (1/60 s)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:745
 msgid "The number of the stick to use in single-player mode"
@@ -2838,7 +2838,7 @@ msgstr "Não sobrescrever o save nativo (bateria) quando carregar o state"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:797
 msgid "Throttle game speed, even when accelerated (0-450 %, 0 = no throttle)"
-msgstr "Sufocar a velocidade do jogo mesmo quando acelerado (0-450%, 0 = sem acelerador)"
+msgstr "Limitar a velocidade do jogo mesmo quando acelerado (0-450%, 0 = sem acelerador)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:800
 msgid "Set throttle for speedup key (0-3000 %, 0 = no throttle)"
@@ -2846,11 +2846,11 @@ msgstr "Definir o acelerador pra tecla de aceleração (0-3000%, 0 = sem acelera
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:802
 msgid "Number of frames to skip with speedup (instead of speedup throttle)"
-msgstr "Número de quadros a pular com aceleração (ao invés de sufocamento da aceleração)"
+msgstr "Número de frames a pular com aceleração (ao invés da limitação da aceleração)"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:805
 msgid "Use frame skip for speedup throttle"
-msgstr "Use o pulo de quadros pra sufocar a aceleração"
+msgstr "Use o pulo dos frames pra limitar a aceleração"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:807
 msgid "Mute sound during speedup"
@@ -2898,11 +2898,11 @@ msgstr "Posição do eixo Y da janela na inicialização"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:824
 msgid "Capture key events while on background"
-msgstr "Capturar os eventos-chave enquanto em segundo plano"
+msgstr "Capturar os eventos das teclas enquanto em segundo plano"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:826
 msgid "Capture joy events while on background"
-msgstr "Capture eventos de alegria enquanto em segundo plano"
+msgstr "Capturar os eventos do joystick enquanto em segundo plano"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:827
 msgid "Hide menu bar when mouse is inactive"
@@ -2970,7 +2970,7 @@ msgstr "Usar aceleração do hardware pro DirectSound"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:848
 msgid "Upmix stereo to surround"
-msgstr "Aumentar número de canais de estéreo pra surroun"
+msgstr "Aumentar o número de canais de estéreo pra surround"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:849
 msgid "Sound volume (%)"
@@ -3492,7 +3492,7 @@ msgstr "O servidor do link (VBA-M %s) fala a versão %u do protocolo do link e e
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3593
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:4026
 msgid "Invalid link server response."
-msgstr "Resposta inválida do servidor de links."
+msgstr "Resposta inválida do servidor dos links."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3598
 #, c-format
@@ -3516,7 +3516,7 @@ msgstr "Não pôde iniciar a conexão com %s na porta %d: %s"
 msgid ""
 "Could not resolve link server bind address \"%s\".\n"
 "Use \"*\" to listen on all interfaces."
-msgstr "Não pôde resolver o link do endereço de vinculação do servidor \"%s\".\nUse \"*\" pra escutar todas as interfaces."
+msgstr "Não pôde resolver o lendereço de vinculação do servidor do link \"%s\".\nUse \"*\" pra escutar todas as interfaces."
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3725
 #, c-format
@@ -3535,7 +3535,7 @@ msgstr "A porta %d já está em uso por outro programa (ou outra instância do e
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3742
 #, c-format
 msgid "Failed to start link server on port %d: %s"
-msgstr "Falhou em iniciar o link do servidor na porta %d: %s"
+msgstr "Falhou em iniciar o servidor do link na porta %d: %s"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/core/gba/gbaLink.cpp:3857
 msgid "Connecting to server..."
@@ -4387,7 +4387,7 @@ msgstr "Checksum do cabeçalho:"
 
 #: xrc/GBROMInfo.xrc:156
 msgid "Cartridge checksum:"
-msgstr "Checksum do catucho:"
+msgstr "Checksum do cartucho:"
 
 #: xrc/GBTileViewer.xrc:23
 msgid "VRAM Bank"
@@ -4819,7 +4819,7 @@ msgstr "Arquivo do &código do Game Shark..."
 
 #: xrc/MainMenu.xrc:164 xrc/MainMenu.xrc:173
 msgid "&Game Shark snapshot..."
-msgstr "Snapshot do Game Shark..."
+msgstr "&Snapshot do Game Shark..."
 
 #: xrc/MainMenu.xrc:166
 msgid "&Import"
@@ -5488,7 +5488,7 @@ msgstr "Pressionar do botão"
 msgid ""
 "This computer runs all the players' games at full speed; the other players "
 "send buttons and receive the picture and sound"
-msgstr "Este computador executa os jogos de ambos os jogadores na velocidade máxima; os outros jogadores enviam os botões e recebem a imagem e o som"
+msgstr "Este computador executa os jogos de todos os jogadores na velocidade máxima; os outros jogadores enviam os botões e recebem a imagem e o som"
 
 #: xrc/NetLink.xrc:73
 msgid ""
