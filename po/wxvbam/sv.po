@@ -5440,7 +5440,7 @@ msgstr "Klient"
 
 #: xrc/NetLink.xrc:54
 msgid "Link protocol"
-msgstr ""
+msgstr "Länkprotokoll"
 
 #: xrc/NetLink.xrc:56
 msgid ""
