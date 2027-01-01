@@ -69,6 +69,15 @@ public:
 protected:
     BaseDialog(wxWindow* parent, const wxString& xrc_file);
 
+    // Resizes the dialog to what it shows. Rows that come and go -- a field
+    // hidden for the client, a notebook page with less in it -- would
+    // otherwise leave the window at the size of a layout with more rows. The
+    // control events that change what is visible (bound in the constructor)
+    // and every show queue this; code that changes the content outside a
+    // control event can call it too. Many changes in one idle tick coalesce
+    // into a single refit.
+    void RequestRefit();
+
     // Helper function to assert on the returned value.
     wxWindow* GetValidatedChild(const wxString& name) const;
 
@@ -82,6 +91,16 @@ protected:
 private:
     // Handler for the wxEVT_SHOW event.
     void OnBaseDialogShow(wxShowEvent& event);
+
+    // Does the refit RequestRefit() queued: recomputes the size hints from
+    // the content that is shown and fits the dialog to it. Nothing to do on
+    // Android, where the dialog is sized to the screen instead (see
+    // AdaptDialogToScreen()).
+    void RefitToContent();
+
+    // True between RequestRefit() queueing a refit and it running, so a burst
+    // of changes coalesces into one.
+    bool refit_pending_ = false;
 
     // Repositions the dialog to the bottom-right of the parent.
     void RepositionDialog();

@@ -181,22 +181,26 @@ public:
         for (const char* name : {"PublicIPLab", "PublicIP", "CopyPublicIP"})
             XRCCTRL_D(*dlg, wxString::FromAscii(name), wxWindow)
                 ->Show(!gamecube && PublicIpAvailable());
-        if (gamecube)
-            SetPublicIpNote(wxEmptyString);
+        // An old note from the last show would otherwise size the dialog at
+        // map; the lookup on show sets the real one.
+        SetPublicIpNote(wxEmptyString);
 
         // Players 3 and 4, where the game can have them.
         const bool show = !gamecube && !GBCableOnly();
         for (const char* name : {"Link3P", "Link4P", "ButtonsRom3Lab", "ButtonsRom3",
                  "ButtonsRom4Lab", "ButtonsRom4"})
             XRCCTRL_D(*dlg, wxString::FromAscii(name), wxWindow)->Show(show);
-        // The rows come and go with the game: not the size with all of them.
-        dlg->SetMinSize(wxDefaultSize);
-        dlg->GetSizer()->SetSizeHints(dlg);
+        // Settle the rows before the window maps, so the dialog opens at the
+        // size its choices need instead of resizing after the show.
+        LoadModeControls();
+        dlg->TransferDataToWindow();
+        UpdateButtonsControls(); // hides the rows and fits
     }
 
-    // Runs on every show, before the validators push data into the
-    // controls.
-    void OnInitDialog(wxInitDialogEvent& ev)
+    // The mode controls, from the settings they remember: the protocol
+    // radios, the no-cartridge choice and the button press ROMs. ShowChoices
+    // loads them before the dialog maps, so its rows settle at their size.
+    void LoadModeControls()
     {
         const bool buttons = OPTION(kGBALinkButtons);
         // Rollback is the network link mode and its radio is labelled "Link
@@ -213,7 +217,16 @@ public:
         XRCCTRL(*dlg, "ButtonsRom", wxFilePickerCtrl)->SetPath(OPTION(kGBALinkButtonsRom).Get());
         XRCCTRL(*dlg, "ButtonsRom3", wxFilePickerCtrl)->SetPath(OPTION(kGBALinkButtonsRom3).Get());
         XRCCTRL(*dlg, "ButtonsRom4", wxFilePickerCtrl)->SetPath(OPTION(kGBALinkButtonsRom4).Get());
-        // After the validators and the Server radio's enablers have run.
+    }
+
+    // Runs on every show, before the validators push data into the
+    // controls.
+    void OnInitDialog(wxInitDialogEvent& ev)
+    {
+        // The rows settled before the show (ShowChoices); the data transfer
+        // that follows can undo the two-player choice the Game Boy's cable
+        // forces, so they settle again -- after the validators and the
+        // Server radio's enablers have run.
         dlg->CallAfter([this] { UpdateButtonsControls(); });
 
         if (!ForGameCube())

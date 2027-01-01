@@ -7,7 +7,12 @@
 #include <wx/panel.h>
 #include <wx/persist.h>
 #include <wx/persist/toplevel.h>
+#include <wx/sizer.h>
 #include <wx/xrc/xmlres.h>
+
+#ifdef __WXGTK__
+#include <gtk/gtk.h>
+#endif
 
 #ifdef __WXMSW__
 #include <windows.h>
@@ -152,6 +157,26 @@ BaseDialog::BaseDialog(wxWindow* parent, const wxString& xrc_file)
     // Bind the event handler.
     this->Bind(wxEVT_SHOW, &BaseDialog::OnBaseDialogShow, this);
 
+    // Resize to what shows when a control that can change what is visible
+    // changes: a radio or a checkbox hiding rows, a choice or a combo, a
+    // notebook page switch, text that rewraps a label. The dialog's own
+    // handlers run with the event; the refit is queued behind them, so it
+    // sees the visibility they leave behind.
+    auto refit = [this](wxCommandEvent& event) {
+        event.Skip();
+        RequestRefit();
+    };
+    this->Bind(wxEVT_RADIOBUTTON, refit);
+    this->Bind(wxEVT_CHECKBOX, refit);
+    this->Bind(wxEVT_CHOICE, refit);
+    this->Bind(wxEVT_COMBOBOX, refit);
+    this->Bind(wxEVT_LISTBOX, refit);
+    this->Bind(wxEVT_TEXT, refit);
+    this->Bind(wxEVT_NOTEBOOK_PAGE_CHANGED, [this](wxNotebookEvent& event) {
+        event.Skip();
+        RequestRefit();
+    });
+
     wxPersistenceManager::Get().Register(this, new PersistentBaseDialog(this));
 }
 
@@ -223,6 +248,20 @@ void BaseDialog::Fit() {
         return;
     }
     wxDialog::Fit();
+#ifdef __WXGTK__
+    // MainFrame::ShowModal() adds wxRESIZE_BORDER after the dialog was
+    // created, which wxGTK does not pass on to GTK: wx then thinks the
+    // window is resizable while GTK does not, so Fit() only lowers the
+    // size request and a mapped window keeps the size it has. Ask GTK
+    // for the fitted size, as wx's own resizable branch would.
+    GtkWidget* const widget = GetHandle();
+    if (widget && gtk_widget_get_realized(widget)) {
+        const wxSize client = GetClientSize();
+        if (client.x > 0 && client.y > 0) {
+            gtk_window_resize(GTK_WINDOW(widget), client.x, client.y);
+        }
+    }
+#endif
 }
 
 wxWindow* BaseDialog::GetValidatedChild(const wxString& name) const {
@@ -238,6 +277,11 @@ void BaseDialog::OnBaseDialogShow(wxShowEvent& event) {
     if (!event.IsShown()) {
         return;
     }
+
+    // Resize to what shows. Queued, so it runs after the dialog's own show
+    // handling, wxEVT_INIT_DIALOG and the validators have populated the
+    // controls and decided what is visible.
+    RequestRefit();
 
 #if defined(__WXQT__) && defined(__ANDROID__)
     // Nothing to restore or bounds-check: BaseDialog::Show() has just sized the
@@ -291,6 +335,41 @@ void BaseDialog::RepositionDialog() {
     }
     const wxPoint dialog_pos = parent_pos + wxPoint(40, 40);
     this->SetPosition(dialog_pos);
+}
+
+void BaseDialog::RequestRefit() {
+    if (refit_pending_) {
+        return;
+    }
+    refit_pending_ = true;
+    this->CallAfter([this] {
+        refit_pending_ = false;
+        RefitToContent();
+    });
+}
+
+void BaseDialog::RefitToContent() {
+#if defined(__WXQT__) && defined(__ANDROID__)
+    // On Android the dialog is sized to the screen and its content lives in a
+    // scroller (AdaptDialogToScreen); fitting to the content would collapse it
+    // to the scroller's minimum. The screen sizing owns the size here.
+    return;
+#else
+    wxSizer* sizer = this->GetSizer();
+    if (!sizer) {
+        // Hand-built dialogs without a sizer have nothing to reflow.
+        this->Fit();
+        return;
+    }
+    // The size hints are whatever the last layout computed -- they can be the
+    // size with rows that are now hidden, and a window will not shrink below
+    // its minimum. Clear them and recompute from the content that shows, so
+    // the dialog shrinks as well as grows, then fit.
+    this->SetMinSize(wxDefaultSize);
+    sizer->SetSizeHints(this);
+    this->Layout();
+    this->Fit();
+#endif
 }
 
 }  // namespace dialogs
