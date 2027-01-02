@@ -158,6 +158,7 @@ CORE_SRCS = \
     core/base/file_util_libretro.cpp \
     core/base/null_sound_driver.cpp \
     core/base/system.cpp \
+    core/base/rollback.cpp \
     core/apu/Gb_Oscs.cpp \
     core/apu/Gb_Apu_State.cpp \
     core/apu/Blip_Buffer.cpp \
