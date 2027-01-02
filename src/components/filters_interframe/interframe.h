@@ -4,6 +4,10 @@
 #ifndef VBAM_COMPONENTS_FILTERS_INTERFRAME_INTERFRAME_H_
 #define VBAM_COMPONENTS_FILTERS_INTERFRAME_INTERFRAME_H_
 
+#ifdef __DJGPP__
+#define __SYS_WTIME_H
+#endif
+
 #include <cstdint>
 #include <memory>
 #include <mutex>

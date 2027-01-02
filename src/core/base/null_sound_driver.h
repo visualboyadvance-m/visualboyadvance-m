@@ -1,6 +1,10 @@
 #ifndef VBAM_CORE_BASE_NULL_SOUND_DRIVER_H_
 #define VBAM_CORE_BASE_NULL_SOUND_DRIVER_H_
 
+#ifdef __DJGPP__
+#define __SYS_WTIME_H
+#endif
+
 #include <chrono>
 
 #include "core/base/sound_driver.h"

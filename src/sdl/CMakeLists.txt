@@ -67,6 +67,7 @@ elseif(DOS)
         getopt.c
         getopt.h
     )
+    target_link_libraries(vbam -lssp) 
 endif()
 
 if(ENABLE_LIRC)

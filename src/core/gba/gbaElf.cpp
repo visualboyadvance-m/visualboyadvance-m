@@ -770,14 +770,14 @@ int32_t GBA::elfReadSignedLEB128(uint8_t* data, int* bytesRead)
     int shift = 0;
     int count = 0;
 
-    uint8_t byte;
+    uint8_t b;
     do {
-        byte = *data++;
+        b = *data++;
         count++;
-        result |= (byte & 0x7f) << shift;
+        result |= (b & 0x7f) << shift;
         shift += 7;
-    } while (byte & 0x80);
-    if ((shift < 32) && (byte & 0x40))
+    } while (b & 0x80);
+    if ((shift < 32) && (b & 0x40))
         result |= -(1 << shift);
     *bytesRead = count;
     return result;
@@ -788,13 +788,13 @@ uint32_t GBA::elfReadLEB128(uint8_t* data, int* bytesRead)
     uint32_t result = 0;
     int shift = 0;
     int count = 0;
-    uint8_t byte;
+    uint8_t b;
     do {
-        byte = *data++;
+        b = *data++;
         count++;
-        result |= (byte & 0x7f) << shift;
+        result |= (b & 0x7f) << shift;
         shift += 7;
-    } while (byte & 0x80);
+    } while (b & 0x80);
     *bytesRead = count;
     return result;
 }

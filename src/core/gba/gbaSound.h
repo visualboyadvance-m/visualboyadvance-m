@@ -1,6 +1,10 @@
 #ifndef VBAM_CORE_GBA_GBASOUND_H_
 #define VBAM_CORE_GBA_GBASOUND_H_
 
+#ifdef __DJGPP__
+#define __SYS_WTIME_H
+#endif
+
 #include <cstddef>
 #include <cstdint>
 

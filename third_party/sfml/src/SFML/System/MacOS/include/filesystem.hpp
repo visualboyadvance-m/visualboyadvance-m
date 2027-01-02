@@ -14,6 +14,7 @@
 
 #include <cerrno>
 #include <cstdio>
+#include <fstream>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -193,5 +194,63 @@ inline bool remove(const path& p, std::error_code& ec) noexcept
     ec = std::error_code(errno, std::generic_category());
     return false;
 }
+
+// ghc::filesystem's streams, which open a path: a path here is the narrow
+// text the C library opens, so they only add the constructor and open().
+template <class Base>
+class basic_path_stream : public Base
+{
+public:
+    basic_path_stream() = default;
+    explicit basic_path_stream(const path& p, std::ios_base::openmode mode) : Base(p.c_str(), mode)
+    {
+    }
+    void open(const path& p, std::ios_base::openmode mode)
+    {
+        Base::open(p.c_str(), mode);
+    }
+};
+
+class ifstream : public basic_path_stream<std::ifstream>
+{
+public:
+    ifstream() = default;
+    explicit ifstream(const path& p, std::ios_base::openmode mode = std::ios_base::in) :
+        basic_path_stream<std::ifstream>(p, mode)
+    {
+    }
+    void open(const path& p, std::ios_base::openmode mode = std::ios_base::in)
+    {
+        basic_path_stream<std::ifstream>::open(p, mode);
+    }
+};
+
+class ofstream : public basic_path_stream<std::ofstream>
+{
+public:
+    ofstream() = default;
+    explicit ofstream(const path& p, std::ios_base::openmode mode = std::ios_base::out) :
+        basic_path_stream<std::ofstream>(p, mode)
+    {
+    }
+    void open(const path& p, std::ios_base::openmode mode = std::ios_base::out)
+    {
+        basic_path_stream<std::ofstream>::open(p, mode);
+    }
+};
+
+class fstream : public basic_path_stream<std::fstream>
+{
+public:
+    fstream() = default;
+    explicit fstream(const path& p, std::ios_base::openmode mode = std::ios_base::in | std::ios_base::out) :
+        basic_path_stream<std::fstream>(p, mode)
+    {
+    }
+    void open(const path& p, std::ios_base::openmode mode = std::ios_base::in | std::ios_base::out)
+    {
+        basic_path_stream<std::fstream>::open(p, mode);
+    }
+};
 
 } // namespace ghc::filesystem
