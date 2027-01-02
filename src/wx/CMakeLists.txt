@@ -2616,6 +2616,7 @@ if(RETRO68 AND NOT COMPILE_ONLY)
         retro68/open-retry.cpp
         retro68/quickdraw-blit.cpp
         retro68/quickdraw-panel.cpp
+        retro68/scrap.cpp
         retro68/sdl-panel.cpp
     )
 

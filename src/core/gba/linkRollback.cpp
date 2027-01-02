@@ -391,7 +391,7 @@ void LinkRollback::Idle(Emulator& emu, int ms, const RunFrameFn& run_frame)
         }
         if (!WaitAny(peers_.size() > 1 ? std::min(left, 2 * (int)peers_.size()) : left)) {
             // The next frame call ends the session.
-            sf::sleep(sf::milliseconds(std::max(0, ms - spent.getElapsedTime().asMilliseconds())));
+            sf::sleep(sf::milliseconds(std::max<int>(0, ms - spent.getElapsedTime().asMilliseconds())));
             return;
         }
         if (!Receive())

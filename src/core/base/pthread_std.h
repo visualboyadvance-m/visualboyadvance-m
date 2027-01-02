@@ -67,7 +67,7 @@ inline timespec MonotonicDeadline(const std::chrono::duration<Rep, Period>& rel)
     if (duration<double>(rel).count() >= static_cast<double>(kMaxSeconds))
         ns = kMaxSeconds * INT64_C(1000000000);
     else if (rel > rel.zero())
-        ns = std::chrono::ceil<nanoseconds>(rel).count();
+        ns = std::chrono::__detail::ceil<nanoseconds>(rel).count();
 
     timespec now;
     clock_gettime(CLOCK_MONOTONIC, &now);

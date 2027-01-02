@@ -41,7 +41,11 @@
 #include <wx/wfstream.h>
 
 #ifndef NO_LINK
+#if wxUSE_CLIPBOARD
 #include <wx/clipbrd.h>
+#elif defined(__WXRETRO68__)
+#include "wx/retro68/scrap.h"
+#endif
 #include <wx/stdpaths.h>
 #include <wx/version.h>
 #if wxCHECK_VERSION(3, 1, 5)
@@ -531,10 +535,16 @@ public:
     {
         (void)ev; // unused param
         const wxString address = XRCCTRL(*dlg, "PublicIP", wxTextCtrl)->GetValue();
+#if wxUSE_CLIPBOARD
         if (wxTheClipboard->Open()) {
             wxTheClipboard->SetData(new wxTextDataObject(address));
             wxTheClipboard->Close();
         }
+#elif defined(__WXRETRO68__)
+        // wxRetro68 has no wxClipboard; an address is ASCII.
+        const wxScopedCharBuffer text = address.ToAscii();
+        retro68::CopyTextToScrap(text.data(), text.length());
+#endif
     }
     // attached to OK, so skip when OK
     void NetConnect(wxCommandEvent& ev)

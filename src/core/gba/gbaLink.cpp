@@ -6800,7 +6800,7 @@ void UpdateNormalIPC()
         if (linktime < t.gap)
             return;
         // As in UpdateNormalSocket().
-        linktime = std::min(linktime - t.gap, (int)kNormalCarryTicks);
+        linktime = std::min<int32_t>(linktime - t.gap, kNormalCarryTicks);
         normal_word = t.word;
         normal_mode = t.mode;
         normal_taken++;

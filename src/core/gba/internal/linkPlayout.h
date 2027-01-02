@@ -24,6 +24,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <math.h> // lround(): newlib's libstdc++ has no std::lround
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -190,7 +191,7 @@ public:
             for (int c = 0; c < 2; c++) {
                 const double a = pairs_[2 * at + c];
                 const double b = pairs_[2 * (at + 1) + c];
-                out[2 * i + c] = (uint16_t)(int16_t)std::lround(a + (b - a) * f);
+                out[2 * i + c] = (uint16_t)(int16_t)lround(a + (b - a) * f);
             }
             pos += step;
         }

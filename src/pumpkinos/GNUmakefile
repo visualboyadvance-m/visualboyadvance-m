@@ -245,9 +245,10 @@ endif
 # by the table's std::this_thread::sleep_for import, reference
 # __pthread_sleep/usleep/detach; see src/sdl/dos-libstdcxx-shims.c) are
 # installed into $(PUMPKIN)/src/msdos, whose GNUmakefile compiles whatever
-# dxe*.c it finds there into pumpkin.exe. Relink pumpkin.exe after this
-# (make OSNAME=msdosdjgpp MACHINE=i686 -f GNUMakefile -C $(PUMPKIN)/src/msdos),
-# or dlopen fails with "unresolved symbol" on the module's first import.
+# dxe*.c it finds there into pumpkin.exe. pumpkin.exe is then relinked
+# (RELINK_HOST=0 leaves that to you): one linked with an older table makes
+# dlopen fail with "unresolved symbol" on the first import it does not list.
+RELINK_HOST ?= 1
 dxesyms.c: $(PROGRAM).dlib dxe3res.py
 	@echo Generating $@
 	@python3 dxe3res.py -o $@ $<
@@ -255,6 +256,10 @@ dxesyms.c: $(PROGRAM).dlib dxe3res.py
 	@mkdir -p $(PUMPKIN)/src/msdos
 	@cp $@ $(PUMPKIN)/src/msdos/dxesyms.c
 	@cp $(VBAM_SRC)/sdl/dos-libstdcxx-shims.c $(PUMPKIN)/src/msdos/dxeshims.c
+ifneq ($(RELINK_HOST),0)
+	@echo Relinking $(PUMPKIN)/bin/pumpkin.exe
+	@$(MAKE) OSNAME=msdosdjgpp MACHINE=i686 -f GNUMakefile -C $(PUMPKIN)/src/msdos
+endif
 
 res.flag: resource.rcp resource.h vbam.bmp
 	@echo Compiling resources
