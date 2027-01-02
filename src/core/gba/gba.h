@@ -921,7 +921,7 @@ public:
     // 32 bits: the word that this side sends, and one that came from another
     // side with its clock, if the game waits for that.
     uint32_t CPUNormalWord(bool is_32_bits) const;
-    void CPUTakeNormalWord(uint32_t word, bool is_32_bits);
+    void CPUTakeNormalWord(uint32_t w, bool is_32_bits);
     uint8_t CPUReadBackup(uint32_t address);
     bool CPUReadBatteryFile(const char* fileName);
     uint8_t CPUReadByte(uint32_t address);

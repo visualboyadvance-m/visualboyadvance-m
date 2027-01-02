@@ -720,16 +720,16 @@ uint32_t GBA::CPUNormalWord(bool is_32_bits) const
     return is_32_bits ? READ32LE(&g_ioMem[COMM_SIODATA32_L]) : g_ioMem[COMM_SIODATA8];
 }
 
-void GBA::CPUTakeNormalWord(uint32_t word, bool is_32_bits)
+void GBA::CPUTakeNormalWord(uint32_t w, bool is_32_bits)
 {
     const uint16_t siocnt = READ16LE(&g_ioMem[COMM_SIOCNT]);
     // In this mode, with the external clock, and ready.
     if ((READ16LE(&g_ioMem[COMM_RCNT]) & 0x8000) || (siocnt & 0x3081) != (is_32_bits ? 0x1080 : 0x0080))
         return;
     if (is_32_bits)
-        WRITE32LE(&g_ioMem[COMM_SIODATA32_L], word);
+        WRITE32LE(&g_ioMem[COMM_SIODATA32_L], w);
     else
-        g_ioMem[COMM_SIODATA8] = (uint8_t)word;
+        g_ioMem[COMM_SIODATA8] = (uint8_t)w;
     UPDATE_REG(COMM_SIOCNT, siocnt & ~0x80);
     if (siocnt & 0x4000)
         CPURaiseSioIRQ();

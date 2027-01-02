@@ -57,12 +57,12 @@ struct gbRomHeader {
 
 #pragma pack(pop)
 
-char byte_to_char(uint8_t byte) {
-    if (byte < 10) {
-        return '0' + byte;
+char byte_to_char(uint8_t b) {
+    if (b < 10) {
+        return '0' + b;
     }
-    if (byte < 16) {
-        return 'A' + (byte - 10);
+    if (b < 16) {
+        return 'A' + (b - 10);
     }
     VBAM_NOTREACHED_RETURN('\0');
 }
