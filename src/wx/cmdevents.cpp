@@ -2968,8 +2968,6 @@ static bool RestartLinkSession()
     if (configured == LINK_GAMECUBE_DOLPHIN || !OPTION(kGBALinkProto))
         return false;
 
-    EnableSpeedHacks(OPTION(kGBALinkFast));
-
     if (InitLink(configured, &CurrentGB(), &CurrentGBA()) != LINK_OK) {
         // InitIPC already reported the specific failure.
         CloseLink();
@@ -3104,13 +3102,6 @@ EVT_HANDLER(LinkAuto, "Enable link at boot")
 {
 #ifndef NO_LINK
     GetMenuOptionConfig("LinkAuto", config::OptionID::kGBALinkAuto);
-#endif
-}
-
-EVT_HANDLER(SpeedOn, "Enable faster network protocol by default")
-{
-#ifndef NO_LINK
-    GetMenuOptionConfig("SpeedOn", config::OptionID::kGBALinkFast);
 #endif
 }
 

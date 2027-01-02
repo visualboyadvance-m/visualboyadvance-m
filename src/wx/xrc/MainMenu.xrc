@@ -302,10 +302,6 @@
           <label>_Link at boot</label>
           <checkable>1</checkable>
         </object>
-        <object class="wxMenuItem" name="SpeedOn">
-          <label>_Speed hack</label>
-          <checkable>1</checkable>
-        </object>
       </object>
       <object class="wxMenu">
         <label>_Video</label>

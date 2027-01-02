@@ -585,12 +585,11 @@ public:
         SetLinkRollback(rollback);
 
         gopts.link_num_players = n_players;
-        update_opts(); // save fast flag and client host
+        update_opts(); // save client host
         // Close any previous link
         CloseLink();
         wxString connmsg;
         wxString title;
-        EnableSpeedHacks(OPTION(kGBALinkFast));
         EnableLinkServer(server, gopts.link_num_players - 1);
 
         if (server) {
@@ -2280,7 +2279,7 @@ bool MainFrame::BindControls()
 #endif
 #ifdef NO_LINK
 
-            if (cmd_item.cmd_id == XRCID("LanLink") || cmd_item.cmd_id == XRCID("LinkType0Nothing") || cmd_item.cmd_id == XRCID("LinkType1Cable") || cmd_item.cmd_id == XRCID("LinkType2Wireless") || cmd_item.cmd_id == XRCID("LinkType3GameCube") || cmd_item.cmd_id == XRCID("LinkType4Gameboy") || cmd_item.cmd_id == XRCID("LinkAuto") || cmd_item.cmd_id == XRCID("SpeedOn") || cmd_item.cmd_id == XRCID("LinkProto")) {
+            if (cmd_item.cmd_id == XRCID("LanLink") || cmd_item.cmd_id == XRCID("LinkType0Nothing") || cmd_item.cmd_id == XRCID("LinkType1Cable") || cmd_item.cmd_id == XRCID("LinkType2Wireless") || cmd_item.cmd_id == XRCID("LinkType3GameCube") || cmd_item.cmd_id == XRCID("LinkType4Gameboy") || cmd_item.cmd_id == XRCID("LinkAuto") || cmd_item.cmd_id == XRCID("LinkProto")) {
                 if (mi)
                     mi->GetMenu()->Remove(mi);
                 cmd_item.mi = NULL;
@@ -2537,7 +2536,6 @@ bool MainFrame::BindControls()
 
     if (GetLinkMode() != LINK_DISCONNECTED) {
         cmd_enable |= CMDEN_LINK_ANY;
-        EnableSpeedHacks(OPTION(kGBALinkFast));
     }
 
     EnableNetworkMenu();

@@ -1307,7 +1307,7 @@ void GameArea::StartGame(const wxString& name, const wxFileName& fnfn, IMAGE_TYP
 #ifndef NO_LINK
     if (OPTION(kGBALinkAuto)) {
         BootLink(mf->GetConfiguredLinkMode(), UTF8(gopts.link_host),
-                 OPTION(kGBALinkFast), gopts.link_num_players);
+                 true, gopts.link_num_players);
     }
 
     // The title and the link menu were set earlier in the load, before either
