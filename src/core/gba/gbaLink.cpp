@@ -329,8 +329,6 @@ enum siocnt_lo_32bit {
 // If disabled, gba core won't call any (non-joybus) link functions
 bool gba_link_enabled = false;
 
-bool speedhack = true;
-
 // Transfer-start doorbell, one per slot (see LinkAheadThrottleStep and the
 // ring in StartCableIPC). The master publishes a new transfer by bumping
 // linkmem->numtransfers, which peers only ever POLL -- there is no wakeup at
@@ -800,9 +798,6 @@ typedef struct {
     uint16_t numslaves;
     int connectedSlaves;
     bool server;
-    // speedhack toggle from EnableSpeedHacks(); currently write-only, kept
-    // because it is part of the public link configuration surface.
-    bool speed;
 } LANLINKDATA;
 
 class CableServer {
@@ -2188,12 +2183,7 @@ void EnableLinkServer(bool enable, int numSlaves)
     lanlink.numslaves = (uint16_t)numSlaves;
 }
 
-void EnableSpeedHacks(bool enable)
-{
-    lanlink.speed = enable;
-}
-
-void BootLink(int m_type, const char* hostAddr, bool m_hacks, int m_numplayers)
+void BootLink(int m_type, const char* hostAddr, int m_numplayers)
 {
     (void)m_numplayers; // unused param
     if (linkDriver) {
@@ -2218,8 +2208,6 @@ void BootLink(int m_type, const char* hostAddr, bool m_hacks, int m_numplayers)
             return;
         }
     }
-
-    EnableSpeedHacks(m_hacks);
 
     // Init link
     ConnectionState state = InitLink(mode);
@@ -5573,8 +5561,7 @@ void StartRFUSocket(uint16_t value)
                                 rfu_cansend = true;
                                 rfu_data.rfu_q[linkid] = 0; //rfu_qsend;
                                 rfu_data.rfu_qid[linkid] = 0;
-                            } else if (!speedhack)
-                                rfu_waiting = true; //don't wait with speedhack
+                            }
                         } else if (rfu_cmd == 0x25 || rfu_cmd == 0x35) {
                             rfu_lastcmd2 = rfu_cmd;
                             rfu_cansend = false;
@@ -5584,8 +5571,7 @@ void StartRFUSocket(uint16_t value)
                                 rfu_cansend = true;
                                 rfu_data.rfu_q[linkid] = 0; //rfu_qsend;
                                 rfu_data.rfu_qid[linkid] = 0;
-                            } else if (!speedhack)
-                                rfu_waiting = true; //don't wait with speedhack
+                            }
                         } else if (rfu_cmd == 0xa8 || rfu_cmd == 0xb6) {
                             //wait for [important] data when previously sent is important data, might only need to wait for the 1st 0x25 cmd
                         } else if (rfu_cmd == 0x11 || rfu_cmd == 0x1a || rfu_cmd == 0x26) {
@@ -7477,83 +7463,42 @@ void StartRFU(uint16_t value)
                             rfu_cansend = false;
                             //previous important data need to be received successfully before sending another important data
                             rfu_lasttime = GetTickCount(); //just to mark the last time a data being sent
-                            if (!speedhack) {
-                                while (linkmem->numgbas >= 2 && linkmem->rfu_q[vbaid] > 1 && vbaid != gbaid && linkmem->rfu_signal[vbaid] && linkmem->rfu_signal[gbaid] && (GetTickCount() - rfu_lasttime) < (uint32_t)linktimeout) {
-                                    if (!rfu_ishost)
-                                        SetEvent(linksync[gbaid]);
-                                    else //unlock other gba, allow other gba to move (sending their data)  //is max value of vbaid=1 ?
-                                        for (int j = 0; j < linkmem->numgbas; j++)
-                                            if (j != vbaid)
-                                                SetEvent(linksync[j]);
-                                    WaitForSingleObject(linksync[vbaid], 1); //linktimeout //wait until this gba allowed to move (to prevent both GBAs from using 0x25 at the same time)
-                                    ResetEvent(linksync[vbaid]); //lock this gba, don't allow this gba to move (prevent sending another data too fast w/o giving the other side chances to read it)
-                                    if (!rfu_ishost && linkmem->rfu_is_host[vbaid]) {
-                                        linkmem->rfu_is_host[vbaid] = 0;
-                                        break;
-                                    } //workaround for a bug where rfu_request failed to reset when GBA act as client
-                                }
-                            }
-                            //SetEvent(linksync[vbaid]); //set again to reduce the lag since it will be waited again during finalization cmd
-                            else {
-                                if (linkmem->numgbas >= 2 && gbaid != vbaid && linkmem->rfu_q[vbaid] > 1 && linkmem->rfu_signal[vbaid] && linkmem->rfu_signal[gbaid]) {
-                                    if (!rfu_ishost)
-                                        SetEvent(linksync[gbaid]);
-                                    else //unlock other gba, allow other gba to move (sending their data)  //is max value of vbaid=1 ?
-                                        for (int j = 0; j < linkmem->numgbas; j++)
-                                            if (j != vbaid)
-                                                SetEvent(linksync[j]);
-                                    WaitForSingleObject(linksync[vbaid], speedhack ? 1 : linktimeout); //wait until this gba allowed to move
-                                    ResetEvent(linksync[vbaid]); //lock this gba, don't allow this gba to move (prevent sending another data too fast w/o giving the other side chances to read it)
-                                }
+                            if (linkmem->numgbas >= 2 && gbaid != vbaid && linkmem->rfu_q[vbaid] > 1 && linkmem->rfu_signal[vbaid] && linkmem->rfu_signal[gbaid]) {
+                                if (!rfu_ishost)
+                                    SetEvent(linksync[gbaid]);
+                                else //unlock other gba, allow other gba to move (sending their data)  //is max value of vbaid=1 ?
+                                    for (int j = 0; j < linkmem->numgbas; j++)
+                                        if (j != vbaid)
+                                            SetEvent(linksync[j]);
+                                WaitForSingleObject(linksync[vbaid], 1); //wait until this gba allowed to move
+                                ResetEvent(linksync[vbaid]); //lock this gba, don't allow this gba to move (prevent sending another data too fast w/o giving the other side chances to read it)
                             }
                             if (linkmem->rfu_q[vbaid] < 2) { //can overwrite now
                                 rfu_cansend = true;
                                 linkmem->rfu_q[vbaid] = 0; //rfu_qsend;
                                 linkmem->rfu_qid[vbaid] = 0;
-                            } else if (!speedhack)
-                                rfu_waiting = true; //don't wait with speedhack
+                            }
                         } else if (rfu_cmd == 0x25 || rfu_cmd == 0x35) {
                             rfu_lastcmd2 = rfu_cmd;
                             rfu_cansend = false;
                             //previous important data need to be received successfully before sending another important data
                             rfu_lasttime = GetTickCount();
-                            if (!speedhack) {
-                                //2 players connected
-                                while (linkmem->numgbas >= 2 && linkmem->rfu_q[vbaid] > 1 && vbaid != gbaid && linkmem->rfu_signal[vbaid] && linkmem->rfu_signal[gbaid] && (GetTickCount() - rfu_lasttime) < (uint32_t)linktimeout) {
-                                    if (!rfu_ishost)
-                                        SetEvent(linksync[gbaid]); //unlock other gba, allow other gba to move (sending their data)  //is max value of vbaid=1 ?
-                                    else
-                                        for (int j = 0; j < linkmem->numgbas; j++)
-                                            if (j != vbaid)
-                                                SetEvent(linksync[j]);
-                                    WaitForSingleObject(linksync[vbaid], 1); //linktimeout //wait until this gba allowed to move (to prevent both GBAs from using 0x25 at the same time)
-                                    ResetEvent(linksync[vbaid]); //lock this gba, don't allow this gba to move (prevent sending another data too fast w/o giving the other side chances to read it)
-                                    if (!rfu_ishost && linkmem->rfu_is_host[vbaid]) {
-                                        linkmem->rfu_is_host[vbaid] = 0;
-                                        break;
-                                    } //workaround for a bug where rfu_request failed to reset when GBA act as client
-                                }
-                            }
-                            //SetEvent(linksync[vbaid]); //set again to reduce the lag since it will be waited again during finalization cmd
-                            else {
-                                //2 players connected
-                                if (linkmem->numgbas >= 2 && gbaid != vbaid && linkmem->rfu_q[vbaid] > 1 && linkmem->rfu_signal[vbaid] && linkmem->rfu_signal[gbaid]) {
-                                    if (!rfu_ishost)
-                                        SetEvent(linksync[gbaid]);
-                                    else //unlock other gba, allow other gba to move (sending their data)  //is max value of vbaid=1 ?
-                                        for (int j = 0; j < linkmem->numgbas; j++)
-                                            if (j != vbaid)
-                                                SetEvent(linksync[j]);
-                                    WaitForSingleObject(linksync[vbaid], speedhack ? 1 : linktimeout); //wait until this gba allowed to move
-                                    ResetEvent(linksync[vbaid]); //lock this gba, don't allow this gba to move (prevent sending another data too fast w/o giving the other side chances to read it)
-                                }
+                            //2 players connected
+                            if (linkmem->numgbas >= 2 && gbaid != vbaid && linkmem->rfu_q[vbaid] > 1 && linkmem->rfu_signal[vbaid] && linkmem->rfu_signal[gbaid]) {
+                                if (!rfu_ishost)
+                                    SetEvent(linksync[gbaid]);
+                                else //unlock other gba, allow other gba to move (sending their data)  //is max value of vbaid=1 ?
+                                    for (int j = 0; j < linkmem->numgbas; j++)
+                                        if (j != vbaid)
+                                            SetEvent(linksync[j]);
+                                WaitForSingleObject(linksync[vbaid], 1); //wait until this gba allowed to move
+                                ResetEvent(linksync[vbaid]); //lock this gba, don't allow this gba to move (prevent sending another data too fast w/o giving the other side chances to read it)
                             }
                             if (linkmem->rfu_q[vbaid] < 2) {
                                 rfu_cansend = true;
                                 linkmem->rfu_q[vbaid] = 0; //rfu_qsend;
-                                linkmem->rfu_qid[vbaid] = 0; //don't wait with speedhack
-                            } else if (!speedhack)
-                                rfu_waiting = true;
+                                linkmem->rfu_qid[vbaid] = 0;
+                            }
                         } else if (rfu_cmd == 0xa8 || rfu_cmd == 0xb6) {
                             //wait for [important] data when previously sent is important data, might only need to wait for the 1st 0x25 cmd
                             // bool ok = false;
@@ -8363,7 +8308,6 @@ bool LinkRFUUpdate()
             if (rfu_waiting) {
                 bool ok = false;
                 // uint32_t tmout = linktimeout;
-                // if ((!lanlink.active&&speedhack) || (lanlink.speed&&IsLinkConnected()))tmout = 16;
                 if (rfu_state != RFU_INIT) {
                     if (rfu_cmd == 0x24 || rfu_cmd == 0x25 || rfu_cmd == 0x35) {
                         //c_s.Lock();
@@ -9980,10 +9924,9 @@ void SetJoyBusPorts(uint16_t port, uint16_t clock_port)
 int GetLinkPlayerId() { return CurrentLink().GetLinkPlayerId(); }
 void SetLinkTimeout(int value) { CurrentLink().SetLinkTimeout(value); }
 void EnableLinkServer(bool enable, int numSlaves) { CurrentLink().EnableLinkServer(enable, numSlaves); }
-void EnableSpeedHacks(bool enable) { CurrentLink().EnableSpeedHacks(enable); }
-void BootLink(int m_type, const char* host, bool m_hacks, int m_numplayers)
+void BootLink(int m_type, const char* host, int m_numplayers)
 {
-    CurrentLink().BootLink(m_type, host, m_hacks, m_numplayers);
+    CurrentLink().BootLink(m_type, host, m_numplayers);
 }
 ConnectionState InitLink(LinkMode mode, GB* gb, GBA* gba) { return CurrentLink().InitLink(mode, gb, gba); }
 ConnectionState ConnectLinkUpdate(char* const message, size_t size) { return CurrentLink().ConnectLinkUpdate(message, size); }

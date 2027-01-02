@@ -170,13 +170,6 @@ typedef void (*LinkRollbackFrameHook)(int64_t frame);
 extern void SetLinkRollbackFrameHook(LinkRollbackFrameHook hook);
 
 /**
- * Should speed hacks be used?
- *
- * @param enabled Speed hacks
- */
-extern void EnableSpeedHacks(bool enable);
-
-/**
  * Set the host to connect to when in socket mode
  *
  * @return false if the address is invalid
@@ -393,7 +386,7 @@ extern void gbInitLinkIPC();
 extern uint8_t gbStartLinkIPC(uint8_t b);
 extern uint16_t gbLinkUpdateIPC(uint8_t b, int gbSerialOn);
 
-extern void BootLink(int m_type, const char* host, bool m_hacks, int m_numplayers);
+extern void BootLink(int m_type, const char* host, int m_numplayers);
 
 /**
  * Links of their own, for emulators in other threads of this process: the
