@@ -594,7 +594,9 @@ typedef struct {
     // An adapter session's pacing (RfuIpcPace): the slots in the host's
     // room (bits), and each one's core_clock when the room took its
     // current members, from which their progress is measured. Written by
-    // the host alone. Appended last, as above.
+    // the host, and by a member dropping one whose process is gone
+    // (RfuIpcPace); the host re-records the room on a mismatch, so a
+    // stale write heals. Appended last, as above.
     uint32_t rfu_pace_base[4];
     uint8_t rfu_pace_mask;
 
@@ -6616,6 +6618,10 @@ ConnectionState InitIPC()
         // (numgbas/linkflags); serialize it so two instances starting at
         // the same time cannot claim the same vbaid. (Old FIXME here.)
         LinkMemGuard guard(this);
+        // Our liveness token before our slot's bit is published: a peer
+        // that probes us and finds the bit up but no token reads us as
+        // gone (LinkPeerAlive, and the drop in RfuIpcPace).
+        LinkAliveAcquire(vbaid);
         if (firstone) {
 #if defined(VBAM_LINK_FILE_SHM)
             // Done in LinkFileShmOpen(), and a joiner may already have taken
@@ -6640,6 +6646,8 @@ ConnectionState InitIPC()
                 systemMessage(0, N_("5 or more GBAs not supported."));
                 return LINK_ERROR;
             }
+            // Our liveness token before our slot's bit goes up, as above.
+            LinkAliveAcquire(vbaid);
             if (vbaid == n)
                 linkmem->numgbas = (uint8_t)(n + 1);
             linkmem->linkflags = (uint8_t)(f | (1 << vbaid));
@@ -6659,9 +6667,6 @@ ConnectionState InitIPC()
     }
     linkid = (uint16_t)vbaid;
     link_doorbell_self = (int)linkid;
-    // Publish our per-slot liveness token before any peer could start
-    // waiting on us (see LinkPeerAlive).
-    LinkAliveAcquire(vbaid);
     GpResetState();
 
     // The cable's GB serial path is strictly 2-player: it indexes linkcmd/linkdata/
@@ -8461,14 +8466,48 @@ void RfuIpcPace(int ticks)
             wait_hook();
         // The host may have left the room or closed the session while we
         // wait: RfuIpcLead() reads the room afresh. Every ~2 s make sure
-        // the members we wait on still exist.
+        // the members we wait on still exist, and drop the ones whose
+        // process is gone: a peer that died with its bit still up would
+        // otherwise hold every survivor's clock here for good (as the
+        // cable path drops a crashed peer, see WaitForLinkToken). The
+        // drop is serialized and rechecked under the structural lock.
         if (++dry >= 2048) {
             dry = 0;
-            const uint8_t room = linkmem->rfu_pace_mask;
+            uint8_t room = linkmem->rfu_pace_mask;
             bool alive = false;
-            for (int i = 0; i < 4; i++)
-                if (i != vbaid && (room & (1 << i)) && LinkPeerAlive(i))
+            bool dropped = false;
+            for (int i = 0; i < 4; i++) {
+                if (i == vbaid || !(room & (1 << i)))
+                    continue;
+                if (LinkPeerAlive(i)) {
                     alive = true;
+                    continue;
+                }
+                // Its process is gone: drop it. linkflags has other
+                // writers -- a joiner claiming a slot between our read
+                // and our write would lose its bit, and a late clear
+                // could evict a process that claimed the slot since --
+                // so the clear goes under the structural lock, with the
+                // probe and the bit rechecked there.
+                LinkMemGuard guard(this);
+                int f = linkmem->linkflags;
+                if ((f & (1 << i)) && !LinkPeerAlive(i)) {
+                    f &= (uint8_t)~(1 << i);
+                    linkmem->linkflags = (uint8_t)f;
+                    int highest = 0;
+                    for (int k = 0; k < 4; k++)
+                        if (f & (1 << k))
+                            highest = k + 1;
+                    linkmem->numgbas = (uint8_t)highest;
+                    room &= (uint8_t)~(1 << i);
+                    dropped = true;
+                    char message[30];
+                    snprintf(message, sizeof(message), _("Player %d disconnected."), i + 1);
+                    systemScreenMessage(message);
+                }
+            }
+            if (dropped)
+                linkmem->rfu_pace_mask = room;
             if (!alive)
                 break;
         }
