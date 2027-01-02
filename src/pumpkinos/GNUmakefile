@@ -50,6 +50,9 @@ endif
 
 ifeq ($(MACHINE),i686)
 SYS_SIZE ?= 1
+else ifeq ($(MACHINE),arm64)
+# 64-bit ARM on macOS: uname -m prints arm64, not aarch64
+SYS_SIZE ?= 2
 else ifeq ($(findstring arm,$(MACHINE)),arm)
 SYS_SIZE ?= 1
 else
