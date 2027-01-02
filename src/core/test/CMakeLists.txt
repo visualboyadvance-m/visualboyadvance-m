@@ -616,6 +616,36 @@ if(ENABLE_LINK AND (UNIX OR WIN32) AND NOT ANDROID AND NOT CMAKE_CROSSCOMPILING)
         link.rfu.socket.internet link.rfu.socket.internet.pause
         link.rfu.socket.rough link.rfu.socket.split
         PROPERTIES LABELS "link" TIMEOUT 180)
+    # Three or four players in one room (--players): every child's packets
+    # must cross once and in order, over IPC and sockets; with one child
+    # stopping for 1.5 s, one leaving mid-session, and over an Internet's
+    # conditions and junk on the wire.
+    foreach(_m ipc socket)
+        foreach(_p 3 4)
+            add_test(NAME link.rfu.${_m}.players${_p}
+                COMMAND ${_link_rfu_test} --mode ${_m} --players ${_p})
+        endforeach()
+        add_test(NAME link.rfu.${_m}.players4.pause
+            COMMAND ${_link_rfu_test} --mode ${_m} --players 4 --pause-ms 1500)
+        add_test(NAME link.rfu.${_m}.players4.drop
+            COMMAND ${_link_rfu_test} --mode ${_m} --players 4 --drop-child 1
+                --rounds 60)
+    endforeach()
+    add_test(NAME link.rfu.socket.players4.internet
+        COMMAND ${_link_rfu_test} --mode socket --players 4 --rounds 60
+            --net ${VBAM_LINK_TEST_NET_INTERNET})
+    add_test(NAME link.rfu.socket.players4.junk
+        COMMAND ${_link_rfu_test} --mode socket --players 4 --rounds 60)
+    set_tests_properties(link.rfu.ipc.players3 link.rfu.ipc.players4
+        link.rfu.socket.players3 link.rfu.socket.players4
+        link.rfu.ipc.players4.pause link.rfu.socket.players4.pause
+        link.rfu.socket.players4.internet
+        PROPERTIES LABELS "link" TIMEOUT 180)
+    set_tests_properties(link.rfu.ipc.players4.drop
+        link.rfu.socket.players4.drop
+        PROPERTIES LABELS "link" TIMEOUT 120)
+    set_tests_properties(link.rfu.socket.players4.junk PROPERTIES
+        LABELS "link" TIMEOUT 120 ENVIRONMENT "VBAM_LINK_TEST_JUNK=3")
     foreach(_b ${_link_breaks})
         string(REGEX REPLACE "=.*" "" _bn "${_b}")
         add_test(NAME link.rfu.socket.path_break.${_bn}

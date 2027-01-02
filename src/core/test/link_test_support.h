@@ -99,11 +99,17 @@ static char g_last_screen_message[256];
 // screen, also when it was resumed inside a call into it (a transfer that
 // met the break waits for it), where IsLinkResuming() is never seen.
 static int g_resumes_seen = 0;
+// How many times a dropped connection was reported ("Player N
+// disconnected.", "Server disconnected."): that a drop was seen at all,
+// which the sessions that end on one check for.
+static int g_drops_seen = 0;
 void TestHost::ScreenMessage(const char* msg) {
     snprintf(g_last_screen_message, sizeof(g_last_screen_message), "%s", msg);
     if (strcmp(msg, "Reconnected to the server.") == 0
         || strcmp(msg, "All players reconnected.") == 0)
         g_resumes_seen++;
+    if (strstr(msg, "disconnected") != nullptr)
+        g_drops_seen++;
 }
 
 namespace {

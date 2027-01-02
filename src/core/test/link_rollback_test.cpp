@@ -741,7 +741,7 @@ struct RfuSide : Console {
     }
 };
 
-class LinkRollbackRfuTest : public ::testing::TestWithParam<std::tuple<int, uint32_t>> {};
+class LinkRollbackRfuTest : public ::testing::TestWithParam<std::tuple<int, uint32_t, int>> {};
 
 TEST_P(LinkRollbackRfuTest, AllGetAllOfTheOthersData)
 {
@@ -754,12 +754,14 @@ TEST_P(LinkRollbackRfuTest, AllGetAllOfTheOthersData)
         side[p].LoadConsole(p, Hash(seed * 4 + p), kFrames);
         consoles.push_back(&side[p]);
     }
+    // With a delay, what one sends is on its way that long: an entry is
+    // due as late as the way takes, and all of it must still arrive.
     Play(consoles, seed, kFrames, [&](Console& c, const std::vector<LinkStream*>& streams) {
         auto& s = static_cast<RfuSide&>(c);
         auto link = std::make_unique<LinkRollbackRfu>(c.player, players, streams, s.Hooks());
         s.rfu = link.get();
         return link;
-    });
+    }, std::get<2>(GetParam()));
     if (HasFatalFailure())
         return;
     for (int p = 0; p < players; p++) {
@@ -781,7 +783,7 @@ INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackGB4Test,
 INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackGBClubTest,
     ::testing::Combine(::testing::Range(1u, 9u), ::testing::Values(0, 2, 10)));
 INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackRfuTest,
-    ::testing::Combine(::testing::Values(2, 3, 4), ::testing::Range(1u, 5u)));
+    ::testing::Combine(::testing::Values(2, 3, 4), ::testing::Range(1u, 5u), ::testing::Values(0, 5)));
 INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackNormalTest,
     ::testing::Combine(::testing::Values(2, 3, 4), ::testing::Range(1u, 5u)));
 INSTANTIATE_TEST_SUITE_P(Seeds, LinkRollbackTest,
