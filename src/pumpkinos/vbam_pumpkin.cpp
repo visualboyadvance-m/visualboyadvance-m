@@ -217,16 +217,22 @@ static void ensureRomDir(void) {
 static uint8_t* readFile(const char* path, UInt32* size) {
     FileRef fr;
     uint8_t* buf = NULL;
-    UInt32 nread;
+    UInt32 nread = 0;
+    Err err;
 
     *size = 0;
     if (VFSFileOpen(volref, (char*)path, vfsModeRead, &fr) != errNone) return NULL;
 
     if (VFSFileSize(fr, size) == errNone && *size > 0) {
         buf = (uint8_t*)malloc(*size);
-        if (buf && (VFSFileRead(fr, *size, buf, &nread) != errNone || nread != *size)) {
-            free(buf);
-            buf = NULL;
+        if (buf) {
+            // A read that ends at the end of the file answers vfsErrFileEOF
+            // with all the bytes read, and this one always ends there.
+            err = VFSFileRead(fr, *size, buf, &nread);
+            if ((err != errNone && err != vfsErrFileEOF) || nread != *size) {
+                free(buf);
+                buf = NULL;
+            }
         }
     }
 
