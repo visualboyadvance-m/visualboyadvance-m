@@ -317,7 +317,6 @@ bool MainWindow::BindControls() {
 
     if (GetLinkMode() != LINK_DISCONNECTED) {
         cmd_enable |= CMDEN_LINK_ANY;
-        EnableSpeedHacks(OPTION(kGBALinkFast));
     }
 
     EnableNetworkMenu();

@@ -227,7 +227,6 @@ void MainWindow::BuildMenus() {
         item(link_type, cmd::kLinkType4Gameboy, "_Game Boy", true, link_group);
         check(link, cmd::kLinkProto, tr("_Local mode"));
         check(link, cmd::kLinkAuto, tr("_Link at boot"));
-        check(link, cmd::kSpeedOn, tr("_Speed hack"));
 #endif
 
         QMenu* video = submenu(options, tr("_Video"));

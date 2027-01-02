@@ -193,7 +193,6 @@ std::vector<cmditem> cmdtab = {
     {QStringLiteral("LinkType3GameCube"), "Link GameCube", cmd::kLinkType3GameCube, 0, nullptr},
     {QStringLiteral("LinkType4Gameboy"), "Link Gameboy", cmd::kLinkType4Gameboy, 0, nullptr},
     {QStringLiteral("LinkAuto"), "Enable link at boot", cmd::kLinkAuto, 0, nullptr},
-    {QStringLiteral("SpeedOn"), "Enable faster network protocol by default", cmd::kSpeedOn, 0, nullptr},
     {QStringLiteral("LinkProto"), "Local host IPC", cmd::kLinkProto, 0, nullptr},
     {QStringLiteral("ExternalTranslations"), "Use external translations", cmd::kExternalTranslations, 0, nullptr},
     {QStringLiteral("Language0"), "Default Language", cmd::kLanguage0, 0, nullptr},

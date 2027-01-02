@@ -398,8 +398,6 @@ bool RestartLinkSession() {
     if (configured == LINK_GAMECUBE_DOLPHIN || !OPTION(kGBALinkProto))
         return false;
 
-    EnableSpeedHacks(OPTION(kGBALinkFast));
-
     if (InitLink(configured, &CurrentGB(), &CurrentGBA()) != LINK_OK) {
         // InitIPC already reported the specific failure.
         CloseLink();
@@ -526,12 +524,6 @@ void MainWindow::OnLinkType4Gameboy() {
 void MainWindow::OnLinkAuto() {
 #ifndef NO_LINK
     GetMenuOptionConfig(cmd::kLinkAuto, config::OptionID::kGBALinkAuto);
-#endif
-}
-
-void MainWindow::OnSpeedOn() {
-#ifndef NO_LINK
-    GetMenuOptionConfig(cmd::kSpeedOn, config::OptionID::kGBALinkFast);
 #endif
 }
 

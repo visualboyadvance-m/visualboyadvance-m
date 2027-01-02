@@ -512,12 +512,11 @@ bool NetLink::OnAccept() {
     SetLinkRollback(rollback);
 
     gopts.link_num_players = n_players_;
-    update_opts(); // save fast flag and client host
+    update_opts(); // save client host
     // Close any previous link
     CloseLink();
     QString connmsg;
     QString title;
-    EnableSpeedHacks(OPTION(kGBALinkFast));
     EnableLinkServer(server_, gopts.link_num_players - 1);
 
     if (server_) {

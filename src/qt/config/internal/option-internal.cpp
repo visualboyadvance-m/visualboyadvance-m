@@ -230,7 +230,6 @@ std::array<Option, kNbOptions>& Option::All() {
         QString link_buttons_rom;
         QString link_buttons_rom3;
         QString link_buttons_rom4;
-        bool link_hacks = true;
         bool link_proto = false;
         bool link_no_cartridge = false;
         bool link_upnp = true;
@@ -395,7 +394,6 @@ std::array<Option, kNbOptions>& Option::All() {
         Option(OptionID::kGBALinkButtonsRom, &g_owned_opts.link_buttons_rom),
         Option(OptionID::kGBALinkButtonsRom3, &g_owned_opts.link_buttons_rom3),
         Option(OptionID::kGBALinkButtonsRom4, &g_owned_opts.link_buttons_rom4),
-        Option(OptionID::kGBALinkFast, &g_owned_opts.link_hacks),
         Option(OptionID::kGBALinkHost, &gopts.link_host),
         Option(OptionID::kGBALinkNoCartridge, &g_owned_opts.link_no_cartridge),
         Option(OptionID::kGBAServerIP, &gopts.server_ip),
@@ -624,7 +622,6 @@ const std::array<OptionData, kNbOptions + 1> kAllOptionsData = {
                H("Player 3's ROM in button press mode (empty: player 2's)")},
     OptionData{"GBA/LinkButtonsROM4", "",
                H("Player 4's ROM in button press mode (empty: player 2's)")},
-    OptionData{"GBA/LinkFast", "SpeedOn", H("Enable faster network protocol by default")},
     OptionData{"GBA/LinkHost", "", H("Default network link client host")},
     OptionData{
         "GBA/LinkNoCartridge",

@@ -2714,9 +2714,6 @@ bool MainWindow::DispatchCommand(int cmd_id) {
         case cmd::kLinkAuto:
             OnLinkAuto();
             return true;
-        case cmd::kSpeedOn:
-            OnSpeedOn();
-            return true;
         case cmd::kLinkProto:
             OnLinkProto();
             return true;

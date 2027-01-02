@@ -277,7 +277,6 @@ void OnLinkType2Wireless();
 void OnLinkType3GameCube();
 void OnLinkType4Gameboy();
 void OnLinkAuto();
-void OnSpeedOn();
 void OnLinkProto();
 void OnExternalTranslations();
 void OnLanguage0();

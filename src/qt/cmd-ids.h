@@ -197,7 +197,6 @@ enum Id : int {
     kLinkType3GameCube,
     kLinkType4Gameboy,
     kLinkAuto,
-    kSpeedOn,
     kLinkProto,
     kExternalTranslations,
     kLanguage0,
