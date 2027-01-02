@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: VBA-M\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 07:00+0000\n"
+"POT-Creation-Date: 2027-01-02 12:00+0000\n"
 "PO-Revision-Date: 2011-12-03 19:42+0000\n"
 "Last-Translator: Damian Drakon <dragon1590@gmail.com>, 2019-2020,2022-2023\n"
 "Language-Team: Polish (Poland) (http://app.transifex.com/bgk/vba-m/language/pl_PL/)\n"
@@ -373,16 +373,16 @@ msgstr ""
 msgid "Start &Link..."
 msgstr ""
 
-#: cmdevents.cpp:2983
+#: cmdevents.cpp:2981
 #, c-format
 msgid "Started local link as player %d"
 msgstr ""
 
-#: cmdevents.cpp:3001
+#: cmdevents.cpp:2999
 msgid "Link stopped: restart it to apply the new settings"
 msgstr ""
 
-#: cmdevents.cpp:3033 panel.cpp:1177
+#: cmdevents.cpp:3031 panel.cpp:1177
 msgid "Link stopped"
 msgstr ""
 
@@ -403,7 +403,7 @@ msgstr "Potwierdź "
 msgid "This will unassign \"%s\" from \"%s\". Are you sure?"
 msgstr "Spowoduje to usunięcie przypisania \"%s\" z \"%s\". Czy na pewno?"
 
-#: dialogs/base-dialog.cpp:183
+#: dialogs/base-dialog.cpp:208
 #, c-format
 msgid "Failed to load lazy tab '%s'"
 msgstr ""
@@ -731,7 +731,7 @@ msgstr "(Brak)"
 msgid "System"
 msgstr "Konsola"
 
-#: dialogs/game-boy-config.cpp:378 guiinit.cpp:2918
+#: dialogs/game-boy-config.cpp:378 guiinit.cpp:2951
 msgid "Boot ROM"
 msgstr "Rozruchowa pamięć ROM"
 
@@ -976,34 +976,34 @@ msgstr ""
 msgid "Join without a game, and wait for player 1 to send one (Single-Pak)"
 msgstr ""
 
-#: guiinit.cpp:250
+#: guiinit.cpp:263
 msgid "Start!"
 msgstr "Start!"
 
-#: guiinit.cpp:250
+#: guiinit.cpp:263
 msgid "Connect"
 msgstr "Połącz"
 
-#: guiinit.cpp:306
+#: guiinit.cpp:331
 msgid "Button press mode: load a game, or choose player 2's ROM."
 msgstr ""
 
-#: guiinit.cpp:371
+#: guiinit.cpp:404
 msgid "Looking up..."
 msgstr ""
 
-#: guiinit.cpp:464
+#: guiinit.cpp:497
 msgid "Unavailable"
 msgstr ""
 
-#: guiinit.cpp:474
+#: guiinit.cpp:507
 #, c-format
 msgid ""
 "Your router's internet address, %s, is carrier-grade NAT: players on the "
 "internet cannot connect to this computer, even with the port forwarded."
 msgstr ""
 
-#: guiinit.cpp:477
+#: guiinit.cpp:510
 #, c-format
 msgid ""
 "Your router's internet address, %s, is private (it is behind another "
@@ -1011,143 +1011,143 @@ msgid ""
 "the port too."
 msgstr ""
 
-#: guiinit.cpp:519 guiinit.cpp:564
+#: guiinit.cpp:554 guiinit.cpp:598
 msgid "You must enter a valid host name"
 msgstr "Musisz podać prawidłową nazwę hosta"
 
-#: guiinit.cpp:520 guiinit.cpp:565
+#: guiinit.cpp:555 guiinit.cpp:599
 msgid "Host name invalid"
 msgstr "Niepoprawna nazwa hosta"
 
-#: guiinit.cpp:567
+#: guiinit.cpp:601
 msgid "Waiting for clients..."
 msgstr "Oczekiwanie na klientów..."
 
-#: guiinit.cpp:568
+#: guiinit.cpp:602
 #, c-format
 msgid "Server IP address is: %s\n"
 msgstr "Adres IP serwera to: %s\n"
 
-#: guiinit.cpp:570
+#: guiinit.cpp:604
 msgid "Waiting for connection..."
 msgstr "Oczekiwanie na połączenie..."
 
-#: guiinit.cpp:571
+#: guiinit.cpp:605
 #, c-format
 msgid "Connecting to %s\n"
 msgstr "Łączenie z %s\n"
 
-#: guiinit.cpp:608
+#: guiinit.cpp:642
 #, c-format
 msgid "Link connection failed: %s"
 msgstr ""
 
-#: guiinit.cpp:692 guiinit.cpp:748
+#: guiinit.cpp:726 guiinit.cpp:782
 msgid "Select cheat file"
 msgstr "Wybierz plik z kodami"
 
-#: guiinit.cpp:693
+#: guiinit.cpp:727
 msgid "VBA cheat lists (*.clt)|*.clt|CHT cheat lists (*.cht)|*.cht"
 msgstr "Listy kodów VBA (*.clt)|*.clt|Listy kodów CHT (*.cht)|*.cht"
 
-#: guiinit.cpp:715 panel.cpp:1301
+#: guiinit.cpp:749 panel.cpp:1301
 msgid "Loaded cheats"
 msgstr "Wczytane kody"
 
-#: guiinit.cpp:749
+#: guiinit.cpp:783
 msgid "VBA cheat lists (*.clt)|*.clt"
 msgstr "Listy kodów VBA (*.clt)|*.clt"
 
-#: guiinit.cpp:770
+#: guiinit.cpp:804
 msgid "Saved cheats"
 msgstr "Zapisane kody"
 
-#: guiinit.cpp:798 guiinit.cpp:817
+#: guiinit.cpp:832 guiinit.cpp:851
 msgid "Restore old values?"
 msgstr "Przywrócić stare wartości?"
 
-#: guiinit.cpp:799 guiinit.cpp:818
+#: guiinit.cpp:833 guiinit.cpp:852
 msgid "Removing cheats"
 msgstr "Usuwanie kodów"
 
-#: guiinit.cpp:1214
+#: guiinit.cpp:1248
 msgid "Generic Code"
 msgstr "Kod Ogólny"
 
-#: guiinit.cpp:1297 guiinit.cpp:1549
+#: guiinit.cpp:1331 guiinit.cpp:1583
 msgid "Number cannot be empty"
 msgstr "Liczba nie może być pusta"
 
-#: guiinit.cpp:1347
+#: guiinit.cpp:1381
 msgid "Search produced no results"
 msgstr "Wyszukiwanie nie przyniosło rezultatów"
 
-#: guiinit.cpp:1510
+#: guiinit.cpp:1544
 msgid "8-bit "
 msgstr "8-bitowy "
 
-#: guiinit.cpp:1514
+#: guiinit.cpp:1548
 msgid "16-bit "
 msgstr "16-bitowy "
 
-#: guiinit.cpp:1518
+#: guiinit.cpp:1552
 msgid "32-bit "
 msgstr "32-bitowy "
 
-#: guiinit.cpp:1524
+#: guiinit.cpp:1558
 msgid "Signed decimal"
 msgstr ""
 
-#: guiinit.cpp:1528
+#: guiinit.cpp:1562
 msgid "Unsigned decimal"
 msgstr ""
 
-#: guiinit.cpp:1532
+#: guiinit.cpp:1566
 msgid "Unsigned hexadecimal"
 msgstr ""
 
-#: guiinit.cpp:2124
+#: guiinit.cpp:2158
 msgid "Main icon not found"
 msgstr "Nie znaleziono głównej ikony"
 
-#: guiinit.cpp:2162
+#: guiinit.cpp:2196
 msgid "Main display panel not found"
 msgstr "Nie znaleziono głównego panelu wyświetlacza"
 
-#: guiinit.cpp:2445
+#: guiinit.cpp:2479
 #, c-format
 msgid "Invalid menu item %s; removing"
 msgstr "Nieprawidłowy element menu %s; usuwanie"
 
-#: guiinit.cpp:2492
+#: guiinit.cpp:2526
 msgid "JoyBus host invalid; disabling"
 msgstr "Nieprawidłowy host JoyBus; wyłączanie"
 
-#: guiinit.cpp:2730
+#: guiinit.cpp:2763
 msgid "Code"
 msgstr "Kod"
 
-#: guiinit.cpp:2736
+#: guiinit.cpp:2769
 msgid "Description"
 msgstr "Opis"
 
-#: guiinit.cpp:2789 xrc/CheatAdd.xrc:31
+#: guiinit.cpp:2822 xrc/CheatAdd.xrc:31
 msgid "Address"
 msgstr "Adres"
 
-#: guiinit.cpp:2790
+#: guiinit.cpp:2823
 msgid "Old Value"
 msgstr "Stara Wartość"
 
-#: guiinit.cpp:2791
+#: guiinit.cpp:2824
 msgid "New Value"
 msgstr "Nowa Wartość"
 
-#: guiinit.cpp:2893
+#: guiinit.cpp:2926
 msgid "Save type"
 msgstr "Typ zapisu"
 
-#: guiinit.cpp:2932
+#: guiinit.cpp:2965
 msgid "Game Overrides"
 msgstr "Przedefiniowanie ustawień gry"
 
@@ -2232,22 +2232,22 @@ msgid "Failed to load dialog"
 msgstr ""
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/command.cpp:29
-#: xrc/JoyPanelStandard.xrc:7 xrc/MainMenu.xrc:443
+#: xrc/JoyPanelStandard.xrc:7 xrc/MainMenu.xrc:439
 msgid "Up"
 msgstr "Góra"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/command.cpp:29
-#: xrc/JoyPanelStandard.xrc:53 xrc/MainMenu.xrc:447
+#: xrc/JoyPanelStandard.xrc:53 xrc/MainMenu.xrc:443
 msgid "Down"
 msgstr "Dół"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/command.cpp:29
-#: xrc/JoyPanelStandard.xrc:99 xrc/MainMenu.xrc:451
+#: xrc/JoyPanelStandard.xrc:99 xrc/MainMenu.xrc:447
 msgid "Left"
 msgstr "Lewo"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/command.cpp:29
-#: xrc/JoyPanelStandard.xrc:145 xrc/MainMenu.xrc:455
+#: xrc/JoyPanelStandard.xrc:145 xrc/MainMenu.xrc:451
 msgid "Right"
 msgstr "Prawo"
 
@@ -2272,12 +2272,12 @@ msgid "R"
 msgstr "P"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/command.cpp:30
-#: xrc/JoyPanelStandard.xrc:192 xrc/MainMenu.xrc:475
+#: xrc/JoyPanelStandard.xrc:192 xrc/MainMenu.xrc:471
 msgid "Select"
 msgstr "Wybierz"
 
 #: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/command.cpp:30
-#: xrc/JoyPanelStandard.xrc:215 xrc/MainMenu.xrc:479
+#: xrc/JoyPanelStandard.xrc:215 xrc/MainMenu.xrc:475
 msgid "Start"
 msgstr "Start"
 
@@ -2332,345 +2332,341 @@ msgstr ""
 msgid "Joypad %zu %s"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:579
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:577
 msgid "Use bilinear filter with 3d renderer"
 msgstr "Użyj filtra bilinearnego z rendererem 3d"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:580
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:578
 msgid "Use the SDL pixel art filter with an SDL renderer"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:581
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:579
 msgid "Full-screen filter to apply"
 msgstr "Filtr pełnoekranowy do zastosowania"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:582
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:580
 msgid "Filter plugin library"
 msgstr "Biblioteka wtyczek filtrów"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:584
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:582
 msgid "Run the DLSS NR neural filter alongside the display filter"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:586
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:584
 msgid ""
 "Whether DLSS NR runs before or after the display filter, or at display size"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:588
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:586
 msgid ""
 "Blend of the DLSS NR picture against the source, in percent; above 100 "
 "extrapolates"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:590
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:588
 msgid ""
 "DLSS NR profile: 0 standard, 1 natural, 2 cinematic, 3 neutral, 4 vendor"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:592
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:590
 msgid ""
 "Frames taller than this are scaled down before DLSS NR runs, and back up "
 "after"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:594
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:592
 msgid "Feed the previous DLSS NR output back into the model"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:596
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:594
 msgid ""
 "Run DLSS NR less often while the frame rate falls short of the throttle's"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:598
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:596
 msgid ""
 "Lay DLSS NR's correction down at the scaled height rather than the frame's"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:600
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:598
 msgid "DLSS NR style index; -1 keeps the profile's"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:602
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:600
 msgid "DLSS NR local tone; negative keeps the profile's"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:604
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:602
 msgid "DLSS NR local structure; negative keeps the profile's"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:606
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:604
 msgid "DLSS NR structure on skin through the automatic mask; negative is off"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:608
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:606
 msgid ""
 "DLSS NR structure through the automatic mask outside skin; negative is off"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:610
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:608
 msgid "High-frequency weight of the DLSS NR change"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:612
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:610
 msgid "Low-frequency weight of the DLSS NR change"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:614
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:612
 msgid "Radius of the DLSS NR split between detail and colour, in pixels"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:616
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:614
 msgid "Seeds the DLSS NR model's noise channels"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:618
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:616
 msgid ""
 "PNG control mask for DLSS NR: red scales the blend, green the tone, blue the"
 " structure"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:619
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:617
 msgid "Directory containing RPI filter plugins"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:620
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:618
 msgid "Interframe blending function"
 msgstr "Funkcja mieszania międzyklatkowego"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:621
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:619
 msgid "Bit depth"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:622
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:620
 msgid "Keep window on top"
 msgstr "Zachowaj okno na wierzchu"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:624
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:622
 msgid "Maximum number of threads to run filters in"
 msgstr "Maksymalna liczba wątków do uruchomienia filtrów w"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:626
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:624
 msgid "Render method; if unsupported, simple method will be used"
 msgstr "Metoda renderowania; jeśli nie jest obsługiwana, zostanie użyta metoda prosta"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:627
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:625
 msgid "Default scale factor"
 msgstr "Domyślny współczynnik skali"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:628
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:626
 msgid "Retain aspect ratio when resizing"
 msgstr "Zachowaj współczynnik proporcji podczas zmiany rozmiaru"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:629
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:627
 msgid "SDL renderer"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:630
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:628
 msgid "Color correction profile"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:632
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:630
 msgid "Auto-select color correction profile (sRGB for SDR, Rec2020 for HDR)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:633
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:631
 msgid "Output HDR on supported displays and renderers"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:635
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:633
 msgid "HDR diffuse (paper) white luminance, in nits"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:637
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:635
 msgid "HDR peak/highlight luminance, in nits"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:639
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:637
 msgid "Input level percentage above which HDR highlights ramp to peak"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:641
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:639
 msgid ""
 "HDR shadow contrast as a percentage gamma (100 = neutral; higher deepens "
 "blacks)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:644
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:642
 msgid "Use a 10-bit deep color SDR visual for OpenGL (X11; reduces banding)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:647
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:645
 msgid "BIOS file to use for Game Boy, if enabled"
 msgstr "Plik BIOS-u używany dla konsoli Game Boy, jeśli jest włączony"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:648
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:646
 msgid "Enable DX Colorization Hacks"
 msgstr "Włącz hacki do koloryzacji DX-a"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:649
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:677
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:647
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:675
 msgid "Apply LCD filter, if enabled"
 msgstr "Zastosuj filtr LCD, jeśli jest włączony"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:651
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:649
 msgid "LCD panel the GBC color correction emulates (0 = GBC, 1 = NSO)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:653
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:651
 msgid "BIOS file to use for Game Boy Color, if enabled"
 msgstr "Plik BIOS-u używany dla konsoli Game Boy Color, jeśli jest włączony"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:655
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:653
 msgid ""
 "The default palette, as 8 comma-separated 4-digit hex integers (rgb555)."
 msgstr "Domyślna paleta, jako 8 oddzielonych przecinkami 4-cyfrowych liczb całkowitych w formacie hex (rgb555)."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:658
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:656
 msgid ""
 "The first user palette, as 8 comma-separated 4-digit hex integers (rgb555)."
 msgstr "Pierwsza paleta użytkownika, jako 8 oddzielonych przecinkami 4-cyfrowych liczb całkowitych w formacie hex (rgb555)."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:661
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:659
 msgid ""
 "The second user palette, as 8 comma-separated 4-digit hex integers (rgb555)."
 msgstr "Druga paleta użytkownika, jako 8 oddzielonych przecinkami 4-cyfrowych liczb całkowitych w formacie hex (rgb555)."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:664
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:662
 msgid "Automatically gather a full page before printing"
 msgstr "Automatycznie zbieraj pełną stronę przed drukowaniem"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:666
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:664
 msgid "Automatically save printouts as screen captures with -print suffix"
 msgstr "Automatycznie zapisuj wydruki jako zrzuty ekranu z przyrostkiem -print"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:668
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:714
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:666
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:707
 msgid "Directory to look for ROM files"
 msgstr "Katalog, w którym należy szukać plików ROM"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:669
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:667
 msgid "Directory to look for Game Boy Color ROM files"
 msgstr "Katalog do szukania plików ROM konsoli Game Boy Color"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:670
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:668
 msgid "Color lightness factor"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:673
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:671
 msgid "BIOS file to use, if enabled"
 msgstr "Plik BIOS-u do użycia, jeśli jest włączony"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:680
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:678
 msgid ""
 "LCD panel the GBA color correction emulates (0 = GBA, 1 = GBASP Backlit, 2 ="
 " Micro, 3 = DS, 4 = DS-Lite, 5 = NSO)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:686
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:684
 msgid "Enable link at boot"
 msgstr "Włącz połączenie przy rozruchu"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:689
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:687
 msgid ""
 "Network link server: run the other players' games here too, and send their "
 "picture and sound (button press mode)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:692
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:690
 msgid "Player 2's ROM in button press mode (empty: the game loaded here)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:694
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:692
 msgid "Player 3's ROM in button press mode (empty: player 2's)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:696
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:694
 msgid "Player 4's ROM in button press mode (empty: player 2's)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:700
-msgid "Enable faster network protocol by default"
-msgstr "Włącz domyślnie szybszy protokół sieciowy"
-
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:702
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:695
 msgid "Default network link client host"
 msgstr "Domyślny host klienta łącza sieciowego"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:706
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:699
 msgid "Start the link to a GameCube without a game, which it sends"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:708
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:701
 msgid "Default network link server IP to bind"
 msgstr "Domyślne IP serwera łącza sieciowego do powiązania"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:709
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:702
 msgid "Default network link port (server and client)"
 msgstr "Domyślny port łącza sieciowego (serwer i klient)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:710
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:703
 msgid "Default network protocol"
 msgstr "Domyślny protokół sieciowy"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:711
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:704
 msgid "Link cable type"
 msgstr "Rodzaj kabla łączącego"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:712
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:705
 msgid "Forward the link server port on the router with UPnP"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:715
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:708
 msgid "Color darkness factor"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:718
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:711
 msgid "Automatically load last saved state"
 msgstr "Automatycznie wczytaj ostatnio zapisany stan"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:720
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:713
 msgid ""
 "Directory to store game save files (relative paths are relative to the "
 "executable; blank is ROM dir)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:722
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:715
 msgid "Freeze recent load list"
 msgstr "Zamroź listę ostatnich załadowań"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:724
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:717
 msgid ""
 "Directory to store A / V and game recordings (relative paths paths are "
 "relative to the executable; blank is ROM dir)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:727
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:720
 msgid "Number of seconds between rewind snapshots (0 to disable)"
 msgstr "Liczba sekund pomiędzy kolejnymi migawkami do przewijania (0, aby wyłączyć)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:729
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:722
 msgid ""
 "Directory to store screenshots (relative paths are relative to the "
 "executable; blank is ROM dir)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:732
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:725
 msgid ""
 "Directory to store saved state files (relative paths are relative to the "
 "executable; blank is ROM dir)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:734
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:727
 msgid "Enable status bar"
 msgstr "Włącz pasek stanu"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:735
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:728
 msgid "INI file version (DO NOT MODIFY)"
 msgstr "Wersja pliku INI (NIE MODYFIKUJ)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:739
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:732
 msgid ""
 "The parameter Joypad/<n>/<button> contains a comma-separated list of key "
 "names which map to joypad #<n> button <button>. Button is one of Up, Down, "
@@ -2678,279 +2674,279 @@ msgid ""
 "MotionRight, AutoA, AutoB, Speed, Capture, GS"
 msgstr "Parametr Joypad/<n>/<button> zawiera oddzieloną przecinkami listę nazw klawiszy, które odpowiadają przyciskowi <button> na joypadzie #3. Przycisk jest jednym z następujących: góra, dół, lewo, prawo, A, B, L, R, Wybierz, Start, Ruch w górę, Ruch w dół, Ruch w lewo, Ruch w prawo, Autostrzał A, Autostrzał B, Prędkość, Capture, GS"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:744
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:737
 msgid "The autofire toggle period, in frames (1/60 s)"
 msgstr "Okres przełączania autostrzału, w klatkach (1/60 s)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:745
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:738
 msgid "The number of the stick to use in single-player mode"
 msgstr "Numer drążka do użycia w trybie dla jednego gracza"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:747
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:740
 msgid "Whether to enable SDL GameController mode"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:751
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:744
 msgid ""
 "The parameter Keyboard/<cmd> contains a comma-separated list of key names "
 "(e.g. Alt-Shift-F1).  When the named key is pressed, the command <cmd> is "
 "executed."
 msgstr "Parametr Klawiatura/<cmd> zawiera listę nazw klawiszy oddzielonych przecinkami (np. Alt-Shift-F1).  Po naciśnięciu nazwanego klawisza wykonywane jest polecenie <cmd> ."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:756
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:749
 msgid "Enable AGB debug print"
 msgstr "Włącz wydruk debugowania konsoli AGB"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:757
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:750
 msgid "Auto skip frames"
 msgstr "Automatyczne pomijanie klatek"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:759
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:752
 msgid "Apply IPS / UPS / IPF patches if found"
 msgstr "Zastosuj poprawki IPS / UPS / IPF, jeśli zostały znalezione"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:761
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:754
 msgid "Automatically save and load cheat list"
 msgstr "Automatycznie zapisz i wczytaj listę kodów"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:765
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:758
 msgid "Automatically enable border for Super Game Boy games"
 msgstr "Automatyczne włączanie obramowania dla gier Super Game Boy"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:767
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:760
 msgid "Always enable border"
 msgstr "Zawsze włączaj obramowanie"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:768
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:761
 msgid "Screen capture file format"
 msgstr "Format pliku zrzutu ekranu"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:769
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:762
 msgid "Enable cheats"
 msgstr "Włącz kody"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:770
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:763
 msgid "Disable on-screen status messages"
 msgstr "Wyłącz komunikaty o stanie na ekranie"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:771
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:764
 msgid "Type of system to emulate"
 msgstr "Typ systemu do emulacji"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:772
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:765
 msgid "Flash size 0 = 64 KB 1 = 128 KB"
 msgstr "Rozmiar pamięci flash 0 = 64 KB 1 = 128 KB"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:774
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:767
 msgid "Skip frames. Values are 0-9 or -1 to skip automatically based on time."
 msgstr "Pomijanie klatek. Wartości to 0-9 lub -1, aby pomijać automatycznie na podstawie czasu."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:776
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:769
 msgid "The palette to use"
 msgstr "Paleta do użycia"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:777
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:770
 msgid "Enable printer emulation"
 msgstr "Włącz emulację drukarki"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:779
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:772
 msgid "Break into GDB after loading the game."
 msgstr "Włam się do GDB po załadowaniu gry."
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:780
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:773
 msgid "Port to connect GDB to"
 msgstr "Port, do którego należy podłączyć GDB"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:782
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:775
 msgid "Number of players in network"
 msgstr "Liczba graczy w sieci"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:784
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:777
 msgid "Maximum scale factor (0 = no limit)"
 msgstr "Maksymalny współczynnik skali (0 = bez limitu)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:786
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:779
 msgid "Pause game when main window loses focus"
 msgstr "Wstrzymaj grę, gdy główne okno straci fokus"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:788
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:781
 msgid "Enable RTC (vba-over.ini override is rtcEnabled"
 msgstr "Włącz RTC (nadpisanie vba-over.ini to rtcEnabled)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:789
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:782
 msgid "Native save (\"battery\") hardware type"
 msgstr "Typ sprzętu natywnego zapisu (\"bateryjnego\")"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:790
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:783
 msgid "Show speed indicator"
 msgstr "Pokaż wskaźnik prędkości"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:791
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:784
 msgid "Skip BIOS initialization"
 msgstr "Pomiń inicjalizację BIOS-u"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:793
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:786
 msgid "Do not overwrite cheat list when loading state"
 msgstr "Nie nadpisuj listy kodów podczas ładowania zapisanego stanu gry"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:795
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:788
 msgid "Do not overwrite native (battery) save when loading state"
 msgstr "Nie nadpisuj natywnego (bateryjnego) zapisu podczas ładowania zapisanego stanu gry"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:797
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:790
 msgid "Throttle game speed, even when accelerated (0-450 %, 0 = no throttle)"
 msgstr "Dławienie prędkości gry, nawet gdy jest przyspieszona (0-450%, 0 = brak dławienia)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:800
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:793
 msgid "Set throttle for speedup key (0-3000 %, 0 = no throttle)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:802
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:795
 msgid "Number of frames to skip with speedup (instead of speedup throttle)"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:805
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:798
 msgid "Use frame skip for speedup throttle"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:807
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:800
 msgid "Mute sound during speedup"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:808
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:801
 msgid "Use the specified BIOS file for Game Boy"
 msgstr "Użyj określonego pliku BIOS dla konsoli Game Boy"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:809
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:802
 msgid "Use the specified BIOS file"
 msgstr "Użyj określonego pliku BIOS"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:811
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:804
 msgid "Use the specified BIOS file for Game Boy Color"
 msgstr "Użyj określonego pliku BIOS dla konsoli Game Boy Color"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:812
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:805
 msgid "Wait for vertical sync"
 msgstr "Zaczekaj na synchronizację pionową"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:815
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:808
 msgid "Enter fullscreen mode at startup"
 msgstr "Wejdź w tryb pełnoekranowy przy uruchomieniu"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:816
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:809
 msgid "Window maximized"
 msgstr "Okno zmaksymalizowane"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:817
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:810
 msgid "Window height at startup"
 msgstr "Wysokość okna przy uruchomieniu"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:818
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:811
 msgid "Window width at startup"
 msgstr "Szerokość okna przy uruchomieniu"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:819
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:812
 msgid "Window axis X position at startup"
 msgstr "Położenie osi X okna przy uruchomieniu"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:820
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:813
 msgid "Window axis Y position at startup"
 msgstr "Położenie osi Y okna przy uruchomieniu"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:824
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:817
 msgid "Capture key events while on background"
 msgstr "Przechwyć kluczowe zdarzenia w tle"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:826
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:819
 msgid "Capture joy events while on background"
 msgstr "Przechwyć radosne zdarzenia w tle"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:827
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:820
 msgid "Hide menu bar when mouse is inactive"
 msgstr "Ukryj pasek menu, gdy mysz jest nieaktywna"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:829
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:822
 msgid "Show the on-screen touch controller"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:831
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:824
 msgid "Suspend screensaver when game is running"
 msgstr "Zawieś wygaszacz ekranu, gdy gra jest uruchomiona"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:834
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:827
 msgid "Sound API; if unsupported, default API will be used"
 msgstr "Interfejs API dźwięku; jeśli nie jest obsługiwany, użyty zostanie domyślny interfejs API"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:835
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:828
 msgid "Device ID of chosen audio device for chosen driver"
 msgstr "Identyfikator urządzenia wybranego urządzenia audio dla wybranego sterownika"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:836
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:829
 msgid "Number of sound buffers"
 msgstr "Liczba buforów dźwięku"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:837
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:830
 msgid "Bit mask of sound channels to enable"
 msgstr "Maska bitowa kanałów dźwięku do włączenia"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:838
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:831
 msgid "Game Boy Advance sound filtering (%)"
 msgstr "Filtrowanie dźwięku konsoli Game Boy Advance (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:840
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:833
 msgid "Game Boy Advance sound interpolation"
 msgstr "Interpolacja dźwięku konsoli Game Boy Advance"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:841
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:834
 msgid "Game Boy sound declicking"
 msgstr "Tłumienie kliknięć dźwięku konsoli Game Boy"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:842
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:835
 msgid "Game Boy echo effect (%)"
 msgstr "Efekt echa konsoli Game Boy (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:843
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:836
 msgid "Enable Game Boy sound effects"
 msgstr "Włącz efekty dźwiękowe konsoli Game Boy"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:844
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:837
 msgid "Game Boy stereo effect (%)"
 msgstr "Efekt stereo konsoli Game Boy (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:845
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:838
 msgid "Game Boy surround sound effect (%)"
 msgstr "Efekt dźwięku przestrzennego konsoli Game Boy (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:846
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:839
 msgid "Sound sample rate (kHz)"
 msgstr "Częstotliwość próbkowania dźwięku (kHz)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:847
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:840
 msgid "Use DirectSound hardware acceleration"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:848
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:841
 msgid "Upmix stereo to surround"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:849
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:842
 msgid "Sound volume (%)"
 msgstr "Głośność dźwięku (%)"
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:850
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:843
 msgid "Language"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:851
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:844
 msgid "External translations"
 msgstr ""
 
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:926
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:946
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:967
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:988
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:1008
-#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:1028
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:919
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:939
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:960
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:981
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:1001
+#: /home/rkitover/source/repos/vbam-tx-pulls/src/wx/config/internal/option-internal.cpp:1021
 #, c-format
 msgid "Invalid value %s for option %s; valid values are %s"
 msgstr "Nieprawidłowa wartość %s dla opcji %s; prawidłowe wartości to %s"
@@ -4914,443 +4910,439 @@ msgstr "Tryb lokalny"
 msgid "&Link at boot"
 msgstr "Połącz przy uruchamianiu"
 
-#: xrc/MainMenu.xrc:306
-msgid "&Speed hack"
-msgstr "Złamanie prędkości"
-
-#: xrc/MainMenu.xrc:311
+#: xrc/MainMenu.xrc:307
 msgid "&Video"
 msgstr "Obraz"
 
-#: xrc/MainMenu.xrc:313 xrc/MainMenu.xrc:376 xrc/MainMenu.xrc:410
+#: xrc/MainMenu.xrc:309 xrc/MainMenu.xrc:372 xrc/MainMenu.xrc:406
 msgid "&Configure..."
 msgstr "Konfiguruj..."
 
-#: xrc/MainMenu.xrc:317
+#: xrc/MainMenu.xrc:313
 msgid "&Start in full screen"
 msgstr "Uruchom w trybie pełnoekranowym"
 
-#: xrc/MainMenu.xrc:321
+#: xrc/MainMenu.xrc:317
 msgid "&Scaled resize"
 msgstr "Skalowana zmiana rozmiaru"
 
-#: xrc/MainMenu.xrc:323
+#: xrc/MainMenu.xrc:319
 msgid "&1x"
 msgstr "1x"
 
-#: xrc/MainMenu.xrc:326
+#: xrc/MainMenu.xrc:322
 msgid "&2x"
 msgstr "2x"
 
-#: xrc/MainMenu.xrc:329
+#: xrc/MainMenu.xrc:325
 msgid "&3x"
 msgstr "3x"
 
-#: xrc/MainMenu.xrc:332
+#: xrc/MainMenu.xrc:328
 msgid "&4x"
 msgstr "4x"
 
-#: xrc/MainMenu.xrc:335
+#: xrc/MainMenu.xrc:331
 msgid "&5x"
 msgstr "5x"
 
-#: xrc/MainMenu.xrc:338
+#: xrc/MainMenu.xrc:334
 msgid "&6x"
 msgstr "6x"
 
-#: xrc/MainMenu.xrc:342
+#: xrc/MainMenu.xrc:338
 msgid "Change pixel filter"
 msgstr "Zmień filtr pikseli"
 
-#: xrc/MainMenu.xrc:345
+#: xrc/MainMenu.xrc:341
 msgid "Change interframe blending"
 msgstr "Zmień mieszanie międzyklatkowe"
 
-#: xrc/MainMenu.xrc:348
+#: xrc/MainMenu.xrc:344
 msgid "&Retain aspect ratio"
 msgstr "Zachowaj proporcje"
 
-#: xrc/MainMenu.xrc:353
+#: xrc/MainMenu.xrc:349
 msgid "&Bilinear filter"
 msgstr "Filtr dwuliniowy"
 
-#: xrc/MainMenu.xrc:364
+#: xrc/MainMenu.xrc:360
 msgid "&Keep window on top"
 msgstr "Utrzymaj okno na wierzchu"
 
-#: xrc/MainMenu.xrc:369
+#: xrc/MainMenu.xrc:365
 msgid "&Disable on-screen display"
 msgstr "Wyłącz wyświetlanie informacji na ekranie"
 
-#: xrc/MainMenu.xrc:374
+#: xrc/MainMenu.xrc:370
 msgid "&Audio"
 msgstr "Dźwięk"
 
-#: xrc/MainMenu.xrc:379
+#: xrc/MainMenu.xrc:375
 msgid "&Increase volume"
 msgstr "Zwiększ głośność"
 
-#: xrc/MainMenu.xrc:382
+#: xrc/MainMenu.xrc:378
 msgid "&Decrease volume"
 msgstr "Zmniejsz głośność"
 
-#: xrc/MainMenu.xrc:385
+#: xrc/MainMenu.xrc:381
 msgid "&Toggle sound"
 msgstr "Wł./Wył. dźwięk"
 
-#: xrc/MainMenu.xrc:390
+#: xrc/MainMenu.xrc:386
 msgid "&Game Boy Advance sound interpolation"
 msgstr "Interpolacja dźwięku konsoli Game Boy Advance"
 
-#: xrc/MainMenu.xrc:395
+#: xrc/MainMenu.xrc:391
 msgid "&Game Boy sound enhancement"
 msgstr "Ulepszenie dźwięku konsoli Game Boy"
 
-#: xrc/MainMenu.xrc:399
+#: xrc/MainMenu.xrc:395
 msgid "&Game Boy surround sound effect"
 msgstr "Efekt dźwięku przestrzennego konsoli Game Boy"
 
-#: xrc/MainMenu.xrc:403
+#: xrc/MainMenu.xrc:399
 msgid "&Game Boy sound declicking"
 msgstr "Tłumienie kliknięć dźwięku konsoli Game Boy"
 
-#: xrc/MainMenu.xrc:408
+#: xrc/MainMenu.xrc:404
 msgid "&Input"
 msgstr "Sterowanie"
 
-#: xrc/MainMenu.xrc:413
+#: xrc/MainMenu.xrc:409
 msgid "Allow &keyboard background input"
 msgstr "Zezwalaj na wprowadzanie za pomocą klawiatury w tle"
 
-#: xrc/MainMenu.xrc:417
+#: xrc/MainMenu.xrc:413
 msgid "Allow &joystick background input"
 msgstr "Zezwalaj na wprowadzanie za pomocą joysticka w tle"
 
-#: xrc/MainMenu.xrc:422
+#: xrc/MainMenu.xrc:418
 msgid "&Autofire"
 msgstr "Autostrzał"
 
-#: xrc/MainMenu.xrc:441
+#: xrc/MainMenu.xrc:437
 msgid "&Autohold"
 msgstr "Autotrzymanie"
 
-#: xrc/MainMenu.xrc:459
+#: xrc/MainMenu.xrc:455
 msgid "&A"
 msgstr "A"
 
-#: xrc/MainMenu.xrc:463
+#: xrc/MainMenu.xrc:459
 msgid "&B"
 msgstr "B"
 
-#: xrc/MainMenu.xrc:467
+#: xrc/MainMenu.xrc:463
 msgid "&L"
 msgstr "L"
 
-#: xrc/MainMenu.xrc:471
+#: xrc/MainMenu.xrc:467
 msgid "&R"
 msgstr "P"
 
-#: xrc/MainMenu.xrc:487 xrc/MainMenu.xrc:510
+#: xrc/MainMenu.xrc:483 xrc/MainMenu.xrc:506
 msgid "Configure..."
 msgstr "Konfiguruj..."
 
-#: xrc/MainMenu.xrc:491
+#: xrc/MainMenu.xrc:487
 msgid "&Real-time clock"
 msgstr "Zegar czasu rzeczywistego"
 
-#: xrc/MainMenu.xrc:495
+#: xrc/MainMenu.xrc:491
 msgid "&Use BIOS file"
 msgstr "Użyj pliku BIOS"
 
-#: xrc/MainMenu.xrc:499
+#: xrc/MainMenu.xrc:495
 msgid "&Debug print"
 msgstr "Wydruk debugowania"
 
-#: xrc/MainMenu.xrc:503 xrc/MainMenu.xrc:514
+#: xrc/MainMenu.xrc:499 xrc/MainMenu.xrc:510
 msgid "&LCD Filter"
 msgstr "Filtr LCD"
 
-#: xrc/MainMenu.xrc:518
+#: xrc/MainMenu.xrc:514
 msgid "&Game Boy Colorizer Hack [requires restart]"
 msgstr ""
 
-#: xrc/MainMenu.xrc:522
+#: xrc/MainMenu.xrc:518
 msgid "&Game Boy printer"
 msgstr "Drukarka konsoli Game Boy"
 
-#: xrc/MainMenu.xrc:526
+#: xrc/MainMenu.xrc:522
 msgid "&Gather a full page before printing"
 msgstr "Opóźnij wydruk, aż strona się zapełni"
 
-#: xrc/MainMenu.xrc:530
+#: xrc/MainMenu.xrc:526
 msgid "&Save printouts as screen captures"
 msgstr "Zapisz wydruki jako zrzuty ekranu"
 
-#: xrc/MainMenu.xrc:535
+#: xrc/MainMenu.xrc:531
 msgid "&Use Game Boy BIOS file [requires restart]"
 msgstr ""
 
-#: xrc/MainMenu.xrc:539
+#: xrc/MainMenu.xrc:535
 msgid "&Use Game Boy Color BIOS file"
 msgstr "Użyj pliku BIOS konsoli Game Boy Color"
 
-#: xrc/MainMenu.xrc:544
+#: xrc/MainMenu.xrc:540
 msgid "&General..."
 msgstr "Ogólne..."
 
-#: xrc/MainMenu.xrc:547
+#: xrc/MainMenu.xrc:543
 msgid "&Speedup / Turbo..."
 msgstr "Przyśpieszenie / Turbo..."
 
-#: xrc/MainMenu.xrc:550
+#: xrc/MainMenu.xrc:546
 msgid "D&irectories..."
 msgstr "Katalogi..."
 
-#: xrc/MainMenu.xrc:553
+#: xrc/MainMenu.xrc:549
 msgid "&Key Shortcuts..."
 msgstr "Skróty klawiszowe..."
 
-#: xrc/MainMenu.xrc:556
+#: xrc/MainMenu.xrc:552
 msgid "UI Settings"
 msgstr ""
 
-#: xrc/MainMenu.xrc:558
+#: xrc/MainMenu.xrc:554
 msgid "Enable &Status bar"
 msgstr ""
 
-#: xrc/MainMenu.xrc:562
+#: xrc/MainMenu.xrc:558
 msgid "Hide &Menu Bar"
 msgstr ""
 
-#: xrc/MainMenu.xrc:566
+#: xrc/MainMenu.xrc:562
 msgid "Show On-Screen &Controller"
 msgstr ""
 
-#: xrc/MainMenu.xrc:570
+#: xrc/MainMenu.xrc:566
 msgid "Suspend &Screen Saver"
 msgstr ""
 
-#: xrc/MainMenu.xrc:576
+#: xrc/MainMenu.xrc:572
 msgid "&Tools"
 msgstr "Narzędzia"
 
-#: xrc/MainMenu.xrc:578
+#: xrc/MainMenu.xrc:574
 msgid "&Cheats"
 msgstr "Kody"
 
-#: xrc/MainMenu.xrc:580
+#: xrc/MainMenu.xrc:576
 msgid "List &cheats..."
 msgstr "Lista kodów..."
 
-#: xrc/MainMenu.xrc:583
+#: xrc/MainMenu.xrc:579
 msgid "Find c&heat..."
 msgstr "Znajdź kod..."
 
-#: xrc/MainMenu.xrc:587
+#: xrc/MainMenu.xrc:583
 msgid "A&utomatically save / load cheats"
 msgstr "Automatycznie zapisz / wczytaj kody"
 
-#: xrc/MainMenu.xrc:591
+#: xrc/MainMenu.xrc:587
 msgid "&Enable cheats"
 msgstr "Włącz kody"
 
-#: xrc/MainMenu.xrc:598
+#: xrc/MainMenu.xrc:594
 msgid "&Break into GDB"
 msgstr "Włam się do GDB"
 
-#: xrc/MainMenu.xrc:602
+#: xrc/MainMenu.xrc:598
 msgid "&Configure port..."
 msgstr "Konfiguruj port..."
 
-#: xrc/MainMenu.xrc:605
+#: xrc/MainMenu.xrc:601
 msgid "&Break on load"
 msgstr "Włamanie przy wczytywania"
 
-#: xrc/MainMenu.xrc:610
+#: xrc/MainMenu.xrc:606
 msgid "&Disconnect"
 msgstr "Rozłącz się"
 
-#: xrc/MainMenu.xrc:615
+#: xrc/MainMenu.xrc:611
 msgid "&Disassemble..."
 msgstr "Deasembluj..."
 
-#: xrc/MainMenu.xrc:618
+#: xrc/MainMenu.xrc:614
 msgid "&Logging..."
 msgstr "Tworzenie dziennika..."
 
-#: xrc/MainMenu.xrc:621
+#: xrc/MainMenu.xrc:617
 msgid "&IO Viewer..."
 msgstr "Przeglądarka wej./wyj..."
 
-#: xrc/MainMenu.xrc:624
+#: xrc/MainMenu.xrc:620
 msgid "&Map Viewer..."
 msgstr "Przeglądarka map..."
 
-#: xrc/MainMenu.xrc:627
+#: xrc/MainMenu.xrc:623
 msgid "M&emory Viewer..."
 msgstr "Przeglądarka pamięci..."
 
-#: xrc/MainMenu.xrc:631
+#: xrc/MainMenu.xrc:627
 msgid "L&ua scripting"
 msgstr ""
 
-#: xrc/MainMenu.xrc:633
+#: xrc/MainMenu.xrc:629
 msgid "&Run script..."
 msgstr ""
 
-#: xrc/MainMenu.xrc:636
+#: xrc/MainMenu.xrc:632
 msgid "&Stop script"
 msgstr ""
 
-#: xrc/MainMenu.xrc:640
+#: xrc/MainMenu.xrc:636
 msgid "Show &console"
 msgstr ""
 
-#: xrc/MainMenu.xrc:643
+#: xrc/MainMenu.xrc:639
 msgid "Show &editor"
 msgstr ""
 
-#: xrc/MainMenu.xrc:647
+#: xrc/MainMenu.xrc:643
 msgid "&OAM Viewer..."
 msgstr "Przeglądarka OAM..."
 
-#: xrc/MainMenu.xrc:650
+#: xrc/MainMenu.xrc:646
 msgid "&Palette Viewer..."
 msgstr "Przeglądarka palet..."
 
-#: xrc/MainMenu.xrc:653
+#: xrc/MainMenu.xrc:649
 msgid "&Tile Viewer..."
 msgstr "Przeglądarka kafelków..."
 
-#: xrc/MainMenu.xrc:658
+#: xrc/MainMenu.xrc:654
 msgid "Show all video layers"
 msgstr "Pokaż wszystkie warstwy wideo"
 
-#: xrc/MainMenu.xrc:701
+#: xrc/MainMenu.xrc:697
 msgid "&View Layers"
 msgstr "Zobacz warstwy"
 
-#: xrc/MainMenu.xrc:705
+#: xrc/MainMenu.xrc:701
 msgid "Channel &1"
 msgstr "Kanał 1"
 
-#: xrc/MainMenu.xrc:710
+#: xrc/MainMenu.xrc:706
 msgid "Channel &2"
 msgstr "Kanał 2"
 
-#: xrc/MainMenu.xrc:715
+#: xrc/MainMenu.xrc:711
 msgid "Channel &3"
 msgstr "Kanał 3"
 
-#: xrc/MainMenu.xrc:720
+#: xrc/MainMenu.xrc:716
 msgid "Channel &4"
 msgstr "Kanał 4"
 
-#: xrc/MainMenu.xrc:725
+#: xrc/MainMenu.xrc:721
 msgid "Direct Sound &A"
 msgstr "Direct Sound A"
 
-#: xrc/MainMenu.xrc:730
+#: xrc/MainMenu.xrc:726
 msgid "Direct Sound &B"
 msgstr "Direct Sound B"
 
-#: xrc/MainMenu.xrc:734
+#: xrc/MainMenu.xrc:730
 msgid "&Sound Channels"
 msgstr "Kanały dźwięku"
 
-#: xrc/MainMenu.xrc:738
+#: xrc/MainMenu.xrc:734
 msgid "&Help"
 msgstr "Pomoc"
 
-#: xrc/MainMenu.xrc:740
+#: xrc/MainMenu.xrc:736
 msgid "Report &Bugs"
 msgstr "Zgłoś błędy"
 
-#: xrc/MainMenu.xrc:743
+#: xrc/MainMenu.xrc:739
 msgid "Visual Boy Advance-M Support &Forum"
 msgstr "Forum wsparcia dla Visual Boy Advance-M"
 
-#: xrc/MainMenu.xrc:746
+#: xrc/MainMenu.xrc:742
 msgid "Translations"
 msgstr "Tłumaczenia"
 
-#: xrc/MainMenu.xrc:754
+#: xrc/MainMenu.xrc:750
 msgid "Check for updates"
 msgstr "Sprawdź dostępność aktualizacji"
 
-#: xrc/MainMenu.xrc:757
+#: xrc/MainMenu.xrc:753
 msgid "&Factory Reset..."
 msgstr "Przywracanie ustawień fabrycznych..."
 
-#: xrc/MainMenu.xrc:761
+#: xrc/MainMenu.xrc:757
 msgid "&About..."
 msgstr "O programie..."
 
-#: xrc/MainMenu.xrc:765
+#: xrc/MainMenu.xrc:761
 msgid "&Languages"
 msgstr ""
 
-#: xrc/MainMenu.xrc:767
+#: xrc/MainMenu.xrc:763
 msgid "Default Language"
 msgstr ""
 
-#: xrc/MainMenu.xrc:771
+#: xrc/MainMenu.xrc:767
 msgid "Spanish [Latin American]"
 msgstr ""
 
-#: xrc/MainMenu.xrc:775
+#: xrc/MainMenu.xrc:771
 msgid "Spanish"
 msgstr ""
 
-#: xrc/MainMenu.xrc:779
+#: xrc/MainMenu.xrc:775
 msgid "French [France]"
 msgstr ""
 
-#: xrc/MainMenu.xrc:783
+#: xrc/MainMenu.xrc:779
 msgid "Hebrew [Israel]"
 msgstr ""
 
-#: xrc/MainMenu.xrc:787
+#: xrc/MainMenu.xrc:783
 msgid "Hungarian [Hungary]"
 msgstr ""
 
-#: xrc/MainMenu.xrc:791
+#: xrc/MainMenu.xrc:787
 msgid "Indonesian"
 msgstr ""
 
-#: xrc/MainMenu.xrc:795
+#: xrc/MainMenu.xrc:791
 msgid "Italian"
 msgstr ""
 
-#: xrc/MainMenu.xrc:799
+#: xrc/MainMenu.xrc:795
 msgid "Korean [Korea]"
 msgstr ""
 
-#: xrc/MainMenu.xrc:803
+#: xrc/MainMenu.xrc:799
 msgid "Polish [Poland]"
 msgstr ""
 
-#: xrc/MainMenu.xrc:807
+#: xrc/MainMenu.xrc:803
 msgid "Portuguese [Brazil]"
 msgstr ""
 
-#: xrc/MainMenu.xrc:811
+#: xrc/MainMenu.xrc:807
 msgid "Swedish"
 msgstr ""
 
-#: xrc/MainMenu.xrc:815
+#: xrc/MainMenu.xrc:811
 msgid "Turkish"
 msgstr ""
 
-#: xrc/MainMenu.xrc:819
+#: xrc/MainMenu.xrc:815
 msgid "Ukrainian"
 msgstr ""
 
-#: xrc/MainMenu.xrc:823
+#: xrc/MainMenu.xrc:819
 msgid "Chinese [China]"
 msgstr ""
 
-#: xrc/MainMenu.xrc:827
+#: xrc/MainMenu.xrc:823
 msgid "&Use external translations"
 msgstr ""
 
